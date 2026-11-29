@@ -3,9 +3,11 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[0-9A-Za-z.-]+$')][string]$Version,
     [ValidateSet('alpha','beta','release')][string]$ReleaseType = 'alpha',
     [ValidatePattern('^[1-9][0-9]*$')][string]$ParentFileID,
+    [switch]$UpdateReleaseType,
     [switch]$VerifyOnly
 )
 $ErrorActionPreference = 'Stop'
+if ($UpdateReleaseType -and -not $ParentFileID) { throw 'Changing a release type requires an existing file ID.' }
 
 $files = foreach ($suffix in @('', '-Source')) {
     $name = "ToonKit-$Version$suffix.zip"
@@ -106,14 +108,17 @@ ToonKit $Version for WoW Forever.
 "Matching source ZIP: $sourceUrl" >> $env:GITHUB_STEP_SUMMARY
 $parent = $ParentFileID
 if ($parent) {
-    $result = Invoke-RestMethod -Uri "$api/projects/$project/update-file" -Headers $headers -Method Post -TimeoutSec 60 -Form @{
-        metadata = @{
-            fileID = [int]$parent
-            changelogType = 'markdown'
-            changelog = $changelog
-        } | ConvertTo-Json -Compress
+    $metadata = @{
+        fileID = [int]$parent
+        changelogType = 'markdown'
+        changelog = $changelog
     }
-    if ($result.id -ne $parent) { throw 'CurseForge did not confirm the changelog update.' }
+    if ($UpdateReleaseType) { $metadata.releaseType = $ReleaseType }
+    $result = Invoke-RestMethod -Uri "$api/projects/$project/update-file" -Headers $headers -Method Post -TimeoutSec 60 -Form @{
+        metadata = $metadata | ConvertTo-Json -Compress
+    }
+    if ($result.id -ne $parent) { throw 'CurseForge did not confirm the file update.' }
+    if ($UpdateReleaseType) { Write-Host "CurseForge changed file $parent to $ReleaseType." }
     Write-Host "CurseForge linked the verified source ZIP in the changelog for existing file $parent."
 } else {
     $parent = Send-Archive $files[0] @{

@@ -17,6 +17,11 @@ on:
         description: Existing CurseForge file ID to link the source without another upload
         required: false
         type: string
+      update_release_type:
+        description: Apply the selected release type to the existing CurseForge file
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -72,7 +77,9 @@ jobs:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
           EXISTING_PARENT_FILE_ID: ${{ inputs.existing_parent_file_id }}
+          UPDATE_RELEASE_TYPE: ${{ inputs.update_release_type }}
         run: |
           $retry = @{}
           if ($env:EXISTING_PARENT_FILE_ID) { $retry.ParentFileID = $env:EXISTING_PARENT_FILE_ID }
+          if ($env:UPDATE_RELEASE_TYPE -eq 'true') { $retry.UpdateReleaseType = $true }
           ./tools/Publish-CurseForge.ps1 -PackageDirectory release -Version $env:BUILD_VERSION -ReleaseType $env:RELEASE_TYPE @retry
