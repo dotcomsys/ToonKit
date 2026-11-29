@@ -270,7 +270,6 @@ function M.DungeonQuestWorkspace(d,source)
         local q=selected
         text(q.title,"GameFontNormalLarge",true)
         text("Requires level "..tostring(q.req or "unknown").."  |  "..tostring(q.side or "Both factions"),"GameFontHighlightSmall")
-        if source.classic then text("Classic reference: Forever eligibility and rewards remain unverified.","GameFontHighlightSmall") end
         text("Objectives","GameFontNormal",true);text(q.goal or "Objective text is not supplied by this source.")
         if q.needsId then text("Prerequisite","GameFontNormal",true);text((q.needs or "Quest").." (#"..q.needsId..")") end
         if q.startAt then

@@ -5,7 +5,9 @@ A.catalogQueue={};A.itemHead=1;A.catalogHead=1;A.itemCache={};A.itemVersions={}
 A.errors={}
 function A.Client()
     local version,build,_,interface=GetBuildInfo()
-    return {version=ns.Safe(version),build=ns.Safe(build),interface=ns.Safe(interface),supported=ns.Safe(interface)==16001}
+    version,build,interface=ns.Safe(version),ns.Safe(build),ns.Safe(interface)
+    local supported=interface==16001 and type(version)=="string" and version:match("^1%.60%.%d+$")~=nil
+    return {version=version,build=build,interface=interface,supported=supported}
 end
 function A.CatalogVisible()
     local ui,m=ns.UI,ns.Main

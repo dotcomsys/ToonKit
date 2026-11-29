@@ -38,10 +38,11 @@ function P.Dungeon(slug)
     for _,q in ipairs(d.questSource or {}) do
         if ns.Journal.QuestAccess(q) and not ns.Journey.QuestDone(q.id) then
             local active=ns.Journey.OnQuest(q.id)
-            local blocked=ns.Journey.Blocked({t="accept",quest=q.id,pre=q.needsId and {q.needsId} or nil,minLevel=q.req})
+            local blocked=not active and ns.Journey.Blocked({t="accept",quest=q.id,
+                pre=q.prerequisites or (q.needsId and {q.needsId}),minLevel=q.req})
             rows[#rows+1]={quest=q.id,name=q.title,ready=active,blocked=blocked,
                 text=(active and "In quest log: " or blocked and "Unlock first: " or "Pick up before departure: ")..q.title,
-                note=blocked or q.startAt and (q.startAt.place or q.startAt.zone) or "Pickup location not supplied",classic=d.questSource.classic}
+                note=blocked or q.startAt and (q.startAt.place or q.startAt.zone) or "Pickup location not supplied"}
         end
     end
     return rows

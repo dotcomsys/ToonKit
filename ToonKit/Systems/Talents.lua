@@ -91,20 +91,41 @@ function T.Bind(key,nodeID)
     ns.char.talentBindings[ns.State.class][key]={node=nodeID,spell=chosen.spell,definition=chosen.definition,build=T.BuildStamp()}
     T.Read();ns.Emit("STATE_CHANGED");return true
 end
+function T.GearTree(index)
+    local tree=T.Definitions()[index]
+    local choices=ns.Data.gearTrees[ns.State.class]
+    if not tree or not choices then return end
+    for _,choice in ipairs(choices) do
+        if tree.name==choice[1] or choice[1]=="Feral Combat" and tree.name=="Feral" then return choice end
+    end
+    local matched
+    for _,choice in ipairs(choices) do
+        for _,talent in ipairs(tree.talents or {}) do
+            for i=3,#choice do
+                if talent.spellID==choice[i] then
+                    if matched and matched~=choice then return end
+                    matched=choice
+                end
+            end
+        end
+    end
+    return matched
+end
 function T.Detect()
     local order={1,2,3}; table.sort(order,function(a,b) return T.totals[a]>T.totals[b] end)
     local top,second=order[1],order[2]; local total=T.totals[1]+T.totals[2]+T.totals[3]
     T.hybrid=total>0 and T.totals[second]>0 and (T.totals[top]-T.totals[second]<=5 or T.totals[second]/total>=.35)
     local tree=T.Definitions()[top]
     T.detected=not T.available and "Allocation unavailable" or total==0 and "Unallocated" or T.hybrid and "Hybrid allocation" or ((tree and tree.name or "Unknown").." leaning")
-    local roles=ns.Data.treeRoles[ns.State.class] or {}
+    local primary,secondary=T.GearTree(top),T.GearTree(second)
+    local role=primary and primary[2]
     local tied=total>0 and T.totals[top]==T.totals[second]
-    local mixedTie=tied and roles[top]~=roles[second]
-    T.uncertain=ns.char.playstyle=="auto" and (not T.available or total==0 or mixedTie or T.mismatches>0)
+    local mixedTie=tied and (not secondary or secondary[2]~=role)
+    T.uncertain=ns.char.playstyle=="auto" and (not T.available or total==0 or mixedTie or T.mismatches>0 or not role)
     local manual=ns.char.playstyle~="auto" and ns.Data.priorities[ns.char.playstyle] and ns.char.playstyle or nil
-    T.role=manual or ns.char.playstyle=="auto" and not T.uncertain and roles[top] or "unknown"
+    T.role=manual or ns.char.playstyle=="auto" and not T.uncertain and role or "unknown"
     if not ns.Data.priorities[T.role] then T.role="unknown" end
-    T.specKey=T.available and total>0 and not mixedTie and T.mismatches==0 and tostring(top) or "unresolved"
+    T.specKey=T.available and total>0 and primary and not mixedTie and T.mismatches==0 and tostring(top) or "unresolved"
     ns.State.spec=T.specKey~="unresolved" and tree and (tree.name..(T.hybrid and " (hybrid allocation)" or "")) or "Unresolved specialization"
     ns.State.role=T.role
 end

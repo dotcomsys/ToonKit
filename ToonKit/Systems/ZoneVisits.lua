@@ -5,10 +5,13 @@ local function liveQuest(id)
     for _,q in ipairs(ns.State.quests or {}) do if q.id==id then return q end end
 end
 function J.ZoneVisitEligible(g,map)
+    if not ns.Rules.ForeverContent(g) then return false end
     if g.preparationFor==93 and g.item==2251 and g.map==map and map==1431 then
         return not J.QuestDone(93) and not J.GoalDone(g) and not J.OptionalDeferred(g)
     end
     if not g.quest or g.map~=map or not J.Applies(g.only) or J.GoalDone(g) then return false end
+    -- An elite kill's suggested group size does not apply to its turn-in.
+    if g.t=="turnin" then return J.ReadyToTurnIn(g.quest) and not J.Blocked(g) end
     local q=liveQuest(g.quest)
     if not q then
         -- Include source-listed pickups, so a new zone visit can start before
@@ -17,10 +20,6 @@ function J.ZoneVisitEligible(g,map)
         local m=ns.Data.questSupport.meta[g.quest]
         q={level=g.qlvl or m and m.level}
     end
-    -- Returning an already finished quest does not require fighting its elite.
-    if q.complete and J.ReadyToTurnIn(g.quest) then return g.t=="turnin" end
-    if g.t=="turnin" then return false end
-    if g.duskwoodBatch and g.t=="turnin" then return false end
     local level=q.level
     if not level or level<=0 then local m=ns.Data.questSupport.meta[g.quest];level=m and m.level end
     local ceiling=map==1433 and ns.State.level<25 and 24 or math.min(ns.State.level+2,ns.Rules.Cap())
@@ -45,7 +44,7 @@ local function visitGoals(route,index,step)
 end
 local function work(route,map)
     local count=0
-    for i,s in ipairs(route.steps or {}) do if J.Applies(s.only) then
+    for i,s in ipairs(route.steps or {}) do if ns.Rules.ForeverContent(s) and J.Applies(s.only) then
         for _,g in ipairs(visitGoals(route,i,s)) do if J.ZoneVisitEligible(g,map) then count=count+1 end end
     end end
     return count
@@ -103,12 +102,12 @@ function J.Current()
     local r=J.Selected();local visit=ns.char.zoneVisit
     if visit and ns.char.routeMode=="auto" and r.id==visit.route then
         local firstQuest
-        for i,s in ipairs(r.steps or {}) do if J.Applies(s.only) then
+        for i,s in ipairs(r.steps or {}) do if ns.Rules.ForeverContent(s) and J.Applies(s.only) then
             for _,g in ipairs(visitGoals(r,i,s)) do if J.ZoneVisitEligible(g,visit.map) then firstQuest=i;break end end
             if firstQuest then break end
         end end
         local service={getfp=true,sethome=true,hearth=true,vendor=true,train=true,goto=true}
-        for i,s in ipairs(r.steps or {}) do if J.Applies(s.only) then
+        for i,s in ipairs(r.steps or {}) do if ns.Rules.ForeverContent(s) and J.Applies(s.only) then
             local goals={};local sameArea=false
             for _,g in ipairs(s.goals or {}) do if g.map==visit.map then sameArea=true;break end end
             for _,g in ipairs(visitGoals(r,i,s)) do

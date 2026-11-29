@@ -1,5 +1,9 @@
 local addonName, ns = ...
 local R={};ns.GearRequirements=R
+local function excluded(spell)
+    local index=ns.Data.reagentRecipeIndex
+    return index and index.excluded and index.excluded[spell]==true
+end
 local learnedRecipes,personalUses={},{}
 local function isLearned(spell)
     if learnedRecipes[spell]~=nil then return learnedRecipes[spell] end
@@ -9,10 +13,12 @@ local function isLearned(spell)
     return learnedRecipes[spell]
 end
 local function professionSkill(id)
-    local info=ns.API.Call("C_TradeSkillUI","GetProfessionInfoBySkillLineID",id)
+    local skill=ns.Safe(ns.API.Call("C_SkillInfo","GetSkillLineInfoByID",id))
+    local info=ns.Safe(ns.API.Call("C_TradeSkillUI","GetProfessionInfoBySkillLineID",id))
     local source=ns.Data.reagentRecipeIndex and ns.Data.reagentRecipeIndex.skills[id]
-    local name=type(info)=="table" and (ns.Safe(info.professionName) or ns.Safe(info.name))
-    local current=type(info)=="table" and ns.Safe(info.skillLevel)
+    local name=type(skill)=="table" and ns.Safe(skill.name) or type(info)=="table" and ns.Safe(info.professionName)
+    local current=type(skill)=="table" and ns.Safe(skill.rank)
+    if type(current)~="number" then current=type(info)=="table" and ns.Safe(info.skillLevel) end
     return name or source and source.name or "Skill #"..id,
         type(current)=="number" and current>0 and current<math.huge and current or nil
 end
@@ -20,19 +26,23 @@ function R.Skill(packed)
     if type(packed)~="number" then return "Profession requirement unavailable" end
     local id,rank=math.floor(packed/10000),packed%10000
     local name,current=professionSkill(id)
-    return name.." "..rank.." (current "..(current or "unknown")..")"
+    return name.." "..rank.." (current "..(current or "unknown")..")",current and current>=rank
 end
 function R.Reputation(packed,minimum)
     if type(packed)~="number" then return "Reputation requirement unavailable" end
     local id,required=math.floor(packed/1000000),packed%1000000
-    local info=ns.API.Call("C_Reputation","GetFactionDataByID",id)
+    local info=ns.Safe(ns.API.Call("C_Reputation","GetFactionDataByID",id))
     local name=type(info)=="table" and ns.Safe(info.name)
     local current=type(info)=="table" and ns.Safe(info.currentStanding)
-    return (name or "Faction #"..id)..(minimum and " at least " or " at most ")..required..(type(current)=="number" and " (current "..current..")" or " (current standing unreadable)")
+    local met
+    if type(current)=="number" then
+        if minimum then met=current>=required else met=current<=required end
+    end
+    return (name or "Faction #"..id)..(minimum and " at least " or " at most ")..required..(type(current)=="number" and " (current "..current..")" or " (current standing unreadable)"),met
 end
 local function title(id)
     local meta=ns.Data.questSupport and ns.Data.questSupport.meta[id]
-    return meta and meta.name or ns.Safe(ns.API.Call("C_QuestLog","GetTitleForQuestID",id)) or "Quest #"..id
+    return meta and (meta.variantName or meta.name) or ns.Safe(ns.API.Call("C_QuestLog","GetTitleForQuestID",id)) or "Quest #"..id
 end
 function R.Quests(record)
     local result,seen={},{}
@@ -45,6 +55,8 @@ function R.Quests(record)
         result[#result+1]=row
         if not meta then row.unknown=true;return end
         row.all=ns.Copy(meta.preAll or {});row.any=ns.Copy(meta.pre or {})
+        row.parent=meta.parent
+        if row.parent then visit(row.parent,depth+1,"Must remain in quest log") end
         for _,prior in ipairs(row.all) do visit(prior,depth+1,"All required") end
         for _,prior in ipairs(row.any) do visit(prior,depth+1,"Alternative prerequisite (any one)") end
     end
@@ -54,10 +66,11 @@ end
 function R.Guide(record)
     if not record.quest then return {} end
     local result={}
-    for _,route in ipairs(ns.Journey.RouteSource()) do if route.category=="Class" and ns.Journey.Applies({classes=route.classes,factions=route.faction and {route.faction}}) then
+    for _,route in ipairs(ns.Journey.RouteSource()) do if route.category=="Class" and ns.Rules.RouteAvailable(route)
+        and ns.Journey.Applies({classes=route.classes,races=route.races,factions=route.faction and {route.faction}}) then
         local rows,seen={},{}
-        for _,step in ipairs(route.steps or {}) do if ns.Journey.Applies(step.only) then for _,goal in ipairs(step.goals or {}) do
-            if goal.t=="accept" and goal.quest and ns.Journey.Applies(goal.only) and not seen[goal.quest] then
+        for _,step in ipairs(route.steps or {}) do if ns.Rules.ForeverContent(step) and ns.Journey.Applies(step.only) then for _,goal in ipairs(step.goals or {}) do
+            if ns.Rules.ForeverContent(goal) and goal.t=="accept" and goal.quest and ns.Journey.Applies(goal.only) and not seen[goal.quest] then
                 seen[goal.quest]=true;rows[#rows+1]={goal=goal,route=route.name,status=ns.Journey.QuestDone(goal.quest) and "Complete" or ns.Journey.OnQuest(goal.quest) and "In quest log" or "Not confirmed complete"}
                 if goal.quest==record.quest then return rows end
             end
@@ -66,7 +79,7 @@ function R.Guide(record)
     return result
 end
 local function native(recipe,id)
-    local schema=ns.API.Call("C_TradeSkillUI","GetRecipeSchematic",recipe.spell,false)
+    local schema=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeSchematic",recipe.spell,false))
     if type(schema)~="table" or ns.Safe(schema.outputItemID)~=id then return end
     local rows=ns.Safe(schema.reagentSlotSchematics)
     if type(rows)~="table" then return end
@@ -89,12 +102,13 @@ local function native(recipe,id)
     recipe.materialGroups=materials;recipe.materialIncomplete=incomplete;recipe.native=true;recipe.output=ns.Safe(schema.quantityMin)
 end
 function R.Recipes(record)
+    if excluded(record.recipeSpell) then return {} end
     if type(record.recipeSpell)~="number" then return {} end
     local recipe={spell=record.recipeSpell,materialGroups={}}
     native(recipe,record.id)
-    local info=ns.API.Call("C_TradeSkillUI","GetRecipeInfo",recipe.spell)
+    local info=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeInfo",recipe.spell))
     recipe.name=type(info)=="table" and ns.Safe(info.name) or ns.Safe(ns.API.Call("C_Spell","GetSpellName",recipe.spell)) or "Recipe #"..recipe.spell
-    recipe.learned=isLearned(recipe.spell) or nil
+    recipe.learned=isLearned(recipe.spell) or type(info)=="table" and ns.Safe(info.learned)==true
     return {recipe}
 end
 function R.Material(row)
@@ -112,95 +126,349 @@ function R.Material(row)
     return (row.optional and "Optional: " or "")..row.count.." x "..table.concat(parts," OR ")
 end
 
-local function recipeName(spell)
+function R.RecipeName(spell)
     local name=ns.Safe(ns.API.Call("C_Spell","GetSpellName",spell))
-    return type(name)=="string" and name~="" and name or "Recipe #"..spell
+    local index=ns.Data.reagentRecipeIndex
+    return type(name)=="string" and name~="" and name or index and index.names[spell] or "Recipe #"..spell
 end
-local classNames={WARRIOR="Warrior",PALADIN="Paladin",HUNTER="Hunter",ROGUE="Rogue",PRIEST="Priest",SHAMAN="Shaman",MAGE="Mage",WARLOCK="Warlock",DRUID="Druid"}
-local function appendClassUses(tooltip,groups,exact,expanded)
-    local classes={}
-    for class in pairs(groups) do classes[#classes+1]=class end
-    table.sort(classes,function(a,b)
-        if a==ns.State.class then return b~=a end
-        if b==ns.State.class then return false end
-        return a<b
-    end)
-    tooltip:AddLine(exact and "Class spell reagents" or "Class spell reference · Forever build 70959",.62,.86,1,true)
-    local hidden=false
-    for _,class in ipairs(classes) do
-        local spells=groups[class]
-        local names,seen={},{}
-        for _,row in ipairs(spells) do
-            local spell,count=row[1],row[2]
-            local name=ns.Safe(ns.API.Call("C_Spell","GetSpellName",spell))
-            if type(name)~="string" or name=="" then name="Spell #"..spell end
-            local known=class==ns.State.class and isLearned(spell)
-            local label=name..(exact and count>0 and (" ×"..count) or "")
-            if not seen[label] then
-                local entry={label=label,known=known}
-                names[#names+1]=entry;seen[label]=entry
-            elseif known then seen[label].known=true end
-        end
-        table.sort(names,function(a,b) if a.known~=b.known then return a.known end;return a.label<b.label end)
-        local lines={}
-        local limit=math.min(#names,expanded and 14 or 3)
-        hidden=hidden or #names>limit
-        for i=1,limit do
-            local entry=names[i]
-            lines[i]=entry.label..(entry.known and (exact and " (you know)" or " (spell known)") or "")
-        end
-        tooltip:AddLine((LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class] or classNames[class] or class)
-            ..": "..table.concat(lines,", ")..(#names>limit and (" · +"..(#names-limit).." more") or ""),.82,.9,.95,true)
-    end
-    if not groups[ns.State.class] then tooltip:AddLine("No class spell listed for your character.",.72,.77,.83,true) end
-    if hidden and not expanded then tooltip:AddLine("Shift-hover for more spells.",.68,.76,.82,true) end
-end
-local function recipeLine(index,spell,profession,currentRanks)
+function R.RecipeSkillLines(spell,profession,currentRanks)
+    local index=ns.Data.reagentRecipeIndex
+    currentRanks=currentRanks or {}
     local lines={}
-    for id in pairs(index.ranks[spell] or {}) do
+    for id in pairs(index and index.ranks[spell] or {}) do
         local skill=index.skills[id]
-        if skill and skill.profession==profession then lines[#lines+1]=id end
+        if skill and (not profession or skill.profession==profession) then lines[#lines+1]=id end
     end
     table.sort(lines)
     local requirements={}
     for _,id in ipairs(lines) do
-        if currentRanks[id]==nil then local _,current=professionSkill(id);currentRanks[id]=current or false end
-        local ranks=index.ranks[spell][id]
-        local minimum=#ranks==0 and "unknown" or table.concat(ranks," / ")
-        requirements[#requirements+1]=index.skills[id].name.." source minimum "..minimum..", current "..(currentRanks[id] or "unknown")
+        if not currentRanks[id] then local name,current=professionSkill(id);currentRanks[id]={name=name,rank=current} end
+        local name,current=currentRanks[id].name,currentRanks[id].rank
+        requirements[#requirements+1]="Your "..name.." rank · "..(current or "unavailable")
     end
-    local requirement=#requirements>0 and table.concat(requirements," / ") or (profession.." source minimum unknown, current unknown")
-    return recipeName(spell).." · "..requirement.." · "..(isLearned(spell) and "Known" or "Learning status unknown")
+    return requirements
 end
-local function hasMaterial(spell,itemID)
-    local schema=ns.API.Call("C_TradeSkillUI","GetRecipeSchematic",spell,false)
+function R.TrainerRanks(spell,profession)
+    if excluded(spell) then return {} end
+    local data=ns.Data.trainerRanks
+    local index=ns.Data.reagentRecipeIndex
+    local rows={}
+    local _,clientBuild=GetBuildInfo()
+    local buildNumber=tostring(ns.Safe(clientBuild))
+    local observed={}
+    local function includeRow(row,yourVisit)
+        if type(row)~="table" or row.build~=buildNumber or profession and row.profession~=profession then return end
+        if type(row.id)~="number" or type(row.rank)~="number" or type(row.name)~="string" then return end
+        local previous=observed[row.id]
+        local timestamp=type(row.observedAt)=="number" and row.observedAt or 0
+        if previous and previous.yourVisit then return end
+        if not previous or yourVisit or timestamp>previous.observedAt then
+            local copy=ns.Copy(row);copy.yourVisit=yourVisit;observed[row.id]=copy
+            copy.observedAt=timestamp
+        elseif timestamp==previous.observedAt and row.rank~=previous.rank then
+            previous.rankConflict=true
+        end
+    end
+    local function include(character,yourVisit)
+        local entry=type(character)=="table" and (character.observedRecipeTraining or {})[spell]
+        if type(entry)~="table" then return end
+        if entry.id then includeRow(entry,yourVisit)
+        else for _,row in pairs(entry) do includeRow(row,yourVisit) end end
+    end
+    include(ns.char,true)
+    for _,character in pairs(ns.db and ns.db.characters or {}) do
+        if character~=ns.char then include(character,false) end
+    end
+    for _,row in pairs(observed) do
+        if row.rankConflict then rows.altConflict=true else rows[#rows+1]=row end
+    end
+    for _,record in ipairs(data and data.spells[spell] or {}) do
+        local npc,skillID,rank,level,build=unpack(record)
+        local skill=index and index.skills[skillID]
+        if skill and (not profession or skill.profession==profession) and not observed[npc] then
+            rows[#rows+1]={id=npc,name=data.names[npc],skillID=skillID,rank=rank,level=level,build=build}
+        end
+    end
+    table.sort(rows,function(a,b)
+        if not not a.yourVisit~=not not b.yourVisit then return a.yourVisit==true end
+        if a.native~=b.native then return a.native==true end
+        if a.rank~=b.rank then return a.rank<b.rank end
+        if a.build~=b.build then return a.build>b.build end
+        if a.name~=b.name then return a.name<b.name end
+        return a.id<b.id
+    end)
+    return rows
+end
+function R.TeachingItems(spell,profession)
+    if excluded(spell) then return {} end
+    local data=ns.Data.recipeTeachingItems
+    local index=ns.Data.reagentRecipeIndex
+    local entries={}
+    for _,record in ipairs(data and data.spells[spell] or {}) do
+        local item,skillID,rank=unpack(record)
+        local skill=index and index.skills[skillID]
+        if not profession or skill and skill.profession==profession then
+            local name,current=professionSkill(skillID)
+            entries[#entries+1]={id=item,name=name,rank=rank,current=current,build=data.build}
+        end
+    end
+    return entries
+end
+function R.TrainerLine(spell,profession,rows)
+    if excluded(spell) then return "Recipe outside the Forever catalog" end
+    rows=rows or R.TrainerRanks(spell,profession)
+    if #rows==0 then
+        local items=ns.Data.recipeTeachingItems
+        local index=ns.Data.reagentRecipeIndex
+        for _,record in ipairs(items and items.spells[spell] or {}) do
+            local skill=index and index.skills[record[2]]
+            if not profession or skill and skill.profession==profession then
+                return "Teaching item listed · See recipe details for its skill requirement"
+            end
+        end
+        local automatic=R.AutomaticRanks(spell,profession)
+        if #automatic>0 then return table.concat(automatic," / ") end
+        local _,label=R.RecipeReference(spell,profession)
+        if label then return label end
+        return "Recipe learning requirement unconfirmed"
+    end
+    if rows[1].yourVisit then return "Observed on this character · "..rows[1].skill.." "..rows[1].rank end
+    local ranks={}
+    local seen={}
+    for _,row in ipairs(rows) do if not seen[row.rank] then
+        ranks[#ranks+1]=row.rank;seen[row.rank]=true
+    end end
+    table.sort(ranks)
+    return "Recorded trainer skill "..table.concat(ranks," / ")
+end
+local function questTeachesRecipe(quest,spell,build)
+    if not quest or not ns.Journey.OnQuest(quest) then return end
+    local rewards=ns.Safe(ns.API.Call("C_QuestInfoSystem","GetQuestRewardSpells",quest))
+    if type(rewards)~="table" then return end
+    local aliases=ns.Data.recipeTrainerAliases[build]
+    if not aliases then return end
+    local hasReadableReward,unreadable=false,false
+    for _,value in ipairs(rewards) do
+        local id=ns.Safe(value)
+        if type(id)=="number" then
+            hasReadableReward=true
+            for _,taught in ipairs(aliases and aliases[id] or {}) do
+                if taught==spell then return true end
+            end
+        else unreadable=true end
+    end
+    if hasReadableReward and not unreadable then return false end
+end
+local function recipeQuestEvidence(record,spell)
+    local quest=record.verifyQuest[(ns.State.faction or ""):lower()]
+    if not quest or not ns.db then return end
+    local _,build=GetBuildInfo()
+    build=tostring(ns.Safe(build))
+    local known=questTeachesRecipe(quest,spell,build)
+    local stored=ns.db.observedRecipeQuestRewards
+    local verified=stored and stored[quest]
+    if known==false then
+        if verified and verified.build==build and verified.spell==spell then stored[quest]=nil end
+        return
+    end
+    if known==true then
+        ns.db.observedRecipeQuestRewards=stored or {}
+        ns.db.observedRecipeQuestRewards[quest]={build=build,spell=spell}
+        return quest,true
+    end
+    if verified and verified.build==build and verified.spell==spell then return quest,false end
+end
+local function observeQuestRecipes()
+    local restorative=ns.Data.recipeReferences[11452]
+    if ns.char and restorative then recipeQuestEvidence(restorative,11452) end
+end
+ns.Listen("STATE_CHANGED",function(changes)
+    if ns.Changed(changes,"quests") then observeQuestRecipes() end
+end)
+ns.On("QUEST_COMPLETE",observeQuestRecipes)
+function R.RecipeReference(spell,profession)
+    if excluded(spell) then return end
+    local record=(ns.Data.recipeReferences or {})[spell]
+    local index=ns.Data.reagentRecipeIndex
+    local skill=record and index and index.skills[record.skill]
+    if skill and (not profession or skill.profession==profession) then
+        if record.verifyQuest then
+            local quest,live=recipeQuestEvidence(record,spell)
+            if not quest then return record,"Recipe acquisition unconfirmed" end
+            record=ns.Copy(record);record.quest=quest
+            record.note=live and "The active quest's native reward spell teaches this recipe."
+                or "A same-build native quest reward observation linked this recipe."
+        end
+        if record.quests then
+            local quest=record.quests[(ns.State.faction or ""):lower()]
+            if not quest then return record,"Forever quest source · Faction unresolved" end
+            record=ns.Copy(record);record.quest=quest
+        end
+        if record.quest then
+            if record.questOnly then return record,"Quest reward · Mage library research" end
+            local meta=ns.Data.questSupport and ns.Data.questSupport.meta[record.quest]
+            local requirement=meta and meta.skill
+            if type(requirement)=="number" and math.floor(requirement/10000)==record.skill then
+                return record,"Quest pickup · Requires "..R.Skill(requirement)
+            end
+            return record,"Quest reward recipe · Pickup skill unconfirmed"
+        end
+        if record.rank then
+            if record.unlock then return record,"Linked recipe unlock · "..skill.name.." "..record.rank end
+            return record,(record.item and "Teaching item · Requires " or "Forever reference · ")..skill.name.." "..record.rank
+        end
+        if record.unlockNPC then return record,"Recipe unlock · Speak to "..record.unlockNPC end
+        return record,"Forever acquisition source · Required skill unconfirmed"
+    end
+end
+function R.AutomaticRanks(spell,profession)
+    if excluded(spell) then return {} end
+    local index=ns.Data.reagentRecipeIndex
+    local entries={}
+    for id,ranks in pairs(index and index.automatic and index.automatic[spell] or {}) do
+        local skill=index.skills[id]
+        if skill and (not profession or skill.profession==profession) then
+            entries[#entries+1]="Automatic skill unlock · "..skill.name.." "..table.concat(ranks," / ")
+        end
+    end
+    table.sort(entries)
+    return entries
+end
+
+local trainerGUID
+local function trainerValue(fn,...)
+    if type(fn)~="function" then return end
+    local ok,a,b,c,d=pcall(fn,...)
+    if ok then return ns.Safe(a),ns.Safe(b),ns.Safe(c),ns.Safe(d) end
+end
+local function observeTrainer()
+    if not trainerGUID or not ns.char or not C_TooltipInfo then return end
+    local guid=trainerValue(UnitGUID,"npc")
+    if guid~=trainerGUID then return end
+    local npc=type(guid)=="string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
+    local name=trainerValue(UnitName,"npc")
+    local count=trainerValue(GetNumTrainerServices)
+    if not npc or type(name)~="string" or type(count)~="number" or count<1 or count>1000 or count~=math.floor(count) then return end
+    local index=ns.Data.reagentRecipeIndex
+    local professions={}
+    for id,skill in pairs(index and index.skills or {}) do
+        local localized=professionSkill(id)
+        professions[localized]=skill.profession
+        professions[skill.name]=skill.profession
+    end
+    local _,build=GetBuildInfo()
+    build=tostring(ns.Safe(build))
+    if not build:match("^%d+$") then return end
+    local aliases=ns.Data.recipeTrainerAliases[build]
+    local observations=ns.char.observedRecipeTraining or {}
+    ns.char.observedRecipeTraining=observations
+    local observedAt=trainerValue(GetServerTime)
+    local function save(spell,record)
+        local entries=observations[spell]
+        if type(entries)~="table" then entries={}
+        elseif entries.id then entries={[entries.id]=entries} end
+        entries[npc]=record
+        observations[spell]=entries
+    end
+    for i=1,count do
+        local skill,rank=trainerValue(GetTrainerServiceSkillReq,i)
+        local profession=type(skill)=="string" and professions[skill]
+        if profession and type(rank)=="number" and rank>=0 and rank<=1000 and rank==math.floor(rank) then
+            local tip=ns.Safe(ns.API.Call("C_TooltipInfo","GetTrainerService",i))
+            local spell=type(tip)=="table" and ns.Safe(tip.id)
+            if type(spell)=="number" and spell>0 and spell==math.floor(spell) then
+                local _,_,_,level=trainerValue(GetTrainerServiceInfo,i)
+                local observation={id=npc,name=name,native=true,profession=profession,skill=skill,rank=rank,
+                    level=type(level)=="number" and level>0 and level<=ns.Rules.Cap() and level or 0,
+                    build=build,observedAt=type(observedAt)=="number" and observedAt or nil}
+                save(spell,observation)
+                for _,taught in ipairs(aliases and aliases[spell] or {}) do
+                    for skillID in pairs(index.ranks[taught] or {}) do
+                        local skillLine=index.skills[skillID]
+                        if skillLine and skillLine.profession==profession then
+                            local linked=ns.Copy(observation);linked.teachingSpell=spell
+                            save(taught,linked)
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    ns.Emit("PROFESSION_DATA_CHANGED")
+end
+ns.On("TRAINER_SHOW",function()
+    trainerGUID=trainerValue(UnitGUID,"npc")
+    if trainerGUID then ns.After("readProfessionTrainer",observeTrainer) end
+end)
+ns.On("TRAINER_UPDATE",function() if trainerGUID then ns.After("readProfessionTrainer",observeTrainer) end end)
+ns.On("TRAINER_CLOSED",function() trainerGUID=nil end)
+local function recipeLine(spell,profession)
+    local label=R.RecipeName(spell).." · "..R.TrainerLine(spell,profession)
+    if ns.Data.recipeUnverifiedOutputs[spell] and not isLearned(spell) then
+        label=label.." · Output unconfirmed"
+    end
+    return label
+end
+function R.ReagentDetails(spell,itemID)
+    local schema=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeSchematic",spell,false))
     local slots=type(schema)=="table" and ns.Safe(schema.reagentSlotSchematics)
-    if type(slots)~="table" then return false end
+    local recipe=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeInfo",spell))
+    local learned=isLearned(spell) or type(recipe)=="table" and ns.Safe(recipe.learned)==true
+    local details={uses={},learned=learned,output=type(schema)=="table" and ns.Safe(schema.outputItemID)}
+    local expected=ns.Data.recipeUnverifiedOutputs[spell]
+    details.outputUnverified=expected and details.output~=expected
+    if type(slots)~="table" then return details end
     for _,slot in ipairs(slots) do
         local reagents=ns.Safe(slot.reagents)
         if type(reagents)=="table" then
-            for _,reagent in ipairs(reagents) do if ns.Safe(reagent.itemID)==itemID then return true end end
+            for _,reagent in ipairs(reagents) do if ns.Safe(reagent.itemID)==itemID then
+                local quantity=ns.Safe(slot.quantityRequired)
+                if type(quantity)~="number" or quantity<=0 or quantity>=math.huge or quantity~=math.floor(quantity) then quantity=nil end
+                details.uses[#details.uses+1]={quantity=quantity,required=ns.Safe(slot.required),alternatives=#reagents>1}
+                break
+            end end
         end
     end
-    return false
+    return details
+end
+function R.ReagentUses(itemID,includeReferences)
+    local index=ns.Data.reagentRecipeIndex
+    local listed=index and index.items[itemID]
+    if not listed then return nil,0 end
+    local active,hidden={},0
+    for profession,spells in pairs(listed) do
+        local keep={}
+        for _,spell in ipairs(spells) do
+            local expected=ns.Data.recipeUnverifiedOutputs[spell]
+            local confirmed=not expected
+            if expected then
+                local details=R.ReagentDetails(spell,itemID)
+                confirmed=details.learned and details.output==expected and #details.uses>0
+            end
+            if not confirmed then hidden=hidden+1 end
+            if confirmed or includeReferences then keep[#keep+1]=spell end
+        end
+        if #keep>0 then active[profession]=keep end
+    end
+    return next(active) and active or nil,hidden
 end
 for _,event in ipairs({"SPELLS_CHANGED","SKILL_LINES_CHANGED","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","TRADE_SKILL_LIST_UPDATE","NEW_RECIPE_LEARNED"}) do
-    ns.On(event,function() learnedRecipes={};personalUses={} end)
+    ns.On(event,function()
+        learnedRecipes={};personalUses={}
+        ns.Emit("PROFESSION_DATA_CHANGED")
+    end)
 end
 function R.AppendReagentUses(tooltip,item)
     if tooltip.tkReagentUses==item.id then return end
     local index=ns.Data.reagentRecipeIndex
-    local uses=index and index.items[item.id]
-    local classUses=index and index.classItems and index.classItems[item.id]
-    local build=type(GetBuildInfo)=="function" and ns.Safe(select(2,GetBuildInfo()))
-    local exact=index and tostring(build)==index.build
-    local expanded=type(IsShiftKeyDown)=="function" and IsShiftKeyDown()
+    local uses,hidden=R.ReagentUses(item.id)
     local character=ns.State.name or "the active character"
     local unknown="No learned recipe confirmed for "..character
     if not uses then
-        if classUses then
+        if hidden>0 then
             tooltip.tkReagentUses=item.id
-            appendClassUses(tooltip,classUses,exact,expanded)
+            tooltip:AddLine("Only unconfirmed recipe references · Open Reagent uses to review",.68,.76,.82,true)
             return
         end
         local info=item.info or ns.API.Item(item.link or item.id)
@@ -213,33 +481,38 @@ function R.AppendReagentUses(tooltip,item)
     end
 
     tooltip.tkReagentUses=item.id
-    if classUses then appendClassUses(tooltip,classUses,exact,expanded) end
+    local build=type(GetBuildInfo)=="function" and ns.Safe(select(2,GetBuildInfo()))
+    local exact=tostring(build)==index.build
     local professions={}
     for name in pairs(uses) do professions[#professions+1]=name end
     table.sort(professions)
-    local personal=personalUses[item.id];local currentRanks={}
+    local personal=personalUses[item.id]
     if personal==nil then
         for _,name in ipairs(professions) do
             for _,spell in ipairs(uses[name]) do
-                if isLearned(spell) and (exact or hasMaterial(spell,item.id)) then personal={spell=spell,profession=name};break end
+                if isLearned(spell) and (exact or #R.ReagentDetails(spell,item.id).uses>0) then personal={spell=spell,profession=name};break end
             end
             if personal then break end
         end
         personalUses[item.id]=personal or false
     end
-    if personal then tooltip:AddLine("Known by "..character.." · "..recipeLine(index,personal.spell,personal.profession,currentRanks),.43,1,.55,true)
+    if personal then tooltip:AddLine("Known by "..character.." · "..recipeLine(personal.spell,personal.profession),.43,1,.55,true)
     else tooltip:AddLine(unknown,.72,.77,.83,true) end
+    local expanded=type(IsShiftKeyDown)=="function" and IsShiftKeyDown()
     local source=exact and "Crafting uses" or ("Forever recipe reference · Build "..index.build)
     if not expanded then
         tooltip:AddLine(source.." · "..table.concat(professions,", "),.62,.86,1,true)
-        for i=1,math.min(3,#professions) do
-            local profession=professions[i]
-            local spell=uses[profession][1]
-            if spell and (not personal or personal.spell~=spell) then
-                tooltip:AddLine(profession..": "..recipeName(spell),.82,.9,.95,true)
+        if not personal then
+            local example
+            for _,name in ipairs(professions) do
+                for _,spell in ipairs(uses[name]) do
+                    if not ns.Data.recipeUnverifiedOutputs[spell] then example=recipeLine(spell,name);break end
+                end
+                if example then break end
             end
+            tooltip:AddLine(example or "Listed recipe outputs are unconfirmed.",.82,.9,.95,true)
         end
-        tooltip:AddLine("Shift-hover for more recipes.",.68,.76,.82,true)
+        tooltip:AddLine("All listed recipes: Bags → Options → Reagent uses.",.68,.76,.82,true)
         return
     end
     tooltip:AddLine(source,.62,.86,1,true)
@@ -250,11 +523,12 @@ function R.AppendReagentUses(tooltip,item)
         local count=math.min(#spells,perProfession,remaining)
         tooltip:AddLine(name.." ("..#spells..")",.62,.86,1,true)
         for i=1,count do
-            tooltip:AddLine(recipeLine(index,spells[i],name,currentRanks),.82,.9,.95,true)
+            tooltip:AddLine(recipeLine(spells[i],name),.82,.9,.95,true)
         end
         remaining=remaining-count
         if #spells>count then tooltip:AddLine((#spells-count).." more recipes",.68,.76,.82,true) end
     end
+    tooltip:AddLine("Trainer requirements are separate. Browse all listed recipes in Bags → Options → Reagent uses.",.68,.76,.82,true)
 end
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then

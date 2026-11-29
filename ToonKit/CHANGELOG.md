@@ -1,3 +1,9 @@
+## 0.12 Alpha
+
+- Journey uses Polestar Forever 0.4.3.1 for leveling. Automatic recommendations favor nearby work at your level and follow Polestar's guide links.
+- Reagent details show supported Forever trainer ranks, teaching items and quest unlocks, including the Greater Mender's Potion reward from Badlands Reagent Run II.
+- Equipment advice uses spec-specific comparisons and available native item effects, including Enhancement's Stormstrike modifier for Rage of the Storm.
+
 ## 0.11 Alpha
 
 - Reagent tooltips show recipe examples by profession and named class spell uses. Known spells and recipes are identified when the client confirms them.

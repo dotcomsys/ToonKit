@@ -26,7 +26,7 @@ foreach ($name in @('AGENTS.md','CONTENT-COVERAGE.md','QUALITY.md','VERIFICATION
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-DungeonMinimaps.ps1'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-SoloRoutes.py'))
 Get-ChildItem -LiteralPath (Join-Path $reviewRoot 'Branding') -File -Recurse | ForEach-Object { [void]$sourceFiles.Add($_.FullName) }
-foreach ($scriptName in @('Import-LiveForever.py','Import-ForeverAdvice.py','Import-JournalCoverage.py','Import-Content.py','Import-QuestSupport.py','Import-GearSources.py','Import-DungeonPreparation.py','Import-EffectCoverage.py','Inspect-Delivery.py','Package.ps1','Sync-Brand.ps1','Package-Review.ps1','Recover-SourceInputs.cjs')) {
+foreach ($scriptName in @('Import-LiveForever.py','Import-ForeverAdvice.py','Import-JournalCoverage.py','Import-Content.py','Import-QuestSupport.py','Import-RecipeItems.py','Import-TrainerRanks.py','Import-GearRequirements.py','Import-GearSources.py','Import-DungeonPreparation.py','Import-EffectCoverage.py','Inspect-Delivery.py','Package.ps1','Sync-Brand.ps1','Package-Review.ps1','Recover-SourceInputs.cjs')) {
     [void]$sourceFiles.Add((Join-Path $reviewRoot "tools/$scriptName"))
 }
 $manifest = Get-Content -LiteralPath (Join-Path $reviewRoot 'ToonKit/SOURCE-MANIFEST.json') -Raw | ConvertFrom-Json
@@ -104,3 +104,4 @@ function Write-ReviewArchive($files, $name) {
 }
 Write-ReviewArchive $sourceFiles "ToonKit-$Version-Source.zip"
 Write-ReviewArchive $addonFiles "ToonKit-$Version.zip"
+

@@ -695,7 +695,7 @@ local function layoutGuide()
     local fullNote=view.paused and view.hint or view.blocked and view.hint or view.travel and view.travelInstructions or view.actionNote
 
     local showDirections=ns.db.settings.guideNotes~=false or view.blocked or view.route.live
-    local note=not view.paused and (view.travelStop or view.approachCaption) or (showDirections and fullNote) or ""
+    local note=not view.paused and view.approachCaption or (showDirections and fullNote) or ""
     local notesEnabled=showDirections or view.approachCaption or view.contact
 
     -- Full directions remain available in the hover and journal.
@@ -917,8 +917,6 @@ function M.DungeonPreparation(d)
 
     M.Heading(row.name);M.Line(row.text);M.Line(row.note)
 
-    if row.classic then M.Line("Classic reference; current Forever eligibility is not verified.","GameFontHighlightSmall") end
-
     if row.quest and not row.ready then
 
         local route=J.Prerequisite({t="complete",quest=row.quest})
@@ -945,7 +943,7 @@ local function questPriorities()
         if view.goal and view.goal.quest then seen[view.goal.quest]=true end
         for index=view.index,math.min(view.total,view.index+16) do
             local step=view.route.steps and view.route.steps[index]
-            if step and J.Applies(step.only) then
+            if ns.Rules.ForeverContent(step) and J.Applies(step.only) then
                 for _,goal in ipairs(step.goals or {}) do
                     local id=goal.quest
                     if id and shown<4 and not seen[id] and J.Applies(goal.only) and not J.GoalDone(goal) and not J.OptionalDeferred(goal) then

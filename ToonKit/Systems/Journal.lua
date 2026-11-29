@@ -30,21 +30,29 @@ function D.QuestRestrictions(quest)
     return faction,classes,meta
 end
 function D.QuestAccess(quest)
-    local allowed,reason=ns.Rules.QuestCharacterAllows(quest.id)
-    if not allowed then return false,reason end
+    local faction,classes,meta=D.QuestRestrictions(quest)
+    if faction and faction~=(ns.State.faction or ""):lower() then return false,"Other faction" end
+    if #classes>0 then
+        local match=false
+        for _,class in ipairs(classes) do if class==ns.State.class then match=true;break end end
+        if not match then return false,"Other class" end
+    end
+    if meta and not ns.Rules.QuestRaceAllowed(meta.races) then
+        return false,"Other race"
+    end
     return ns.Rules.Available(quest,false)
 end
 function D.Entries()
     if D.entries then return D.entries end
     local questDungeons=ns.Data.dungeons or {}
     local entries,used={},{}
-    for _,catalog in ipairs(ns.Data.journals or {}) do
+    for _,catalog in ipairs(ns.Data.journals or {}) do if ns.Rules.ForeverContent(catalog) then
         local d=ns.Copy(catalog); d.slug=aliases[d.key] or d.key
         local questSource
         if d.key=="stratholme" then
             local merged={slug="stratholme",name=d.name,min=d.min,max=d.max,classic=true,alliance={},horde={}}
             local seen={}
-            for _,q in ipairs(questDungeons) do if q.slug=="stratholme-live" or q.slug=="stratholme-undead" then
+            for _,q in ipairs(questDungeons) do if ns.Rules.ForeverContent(q) and (q.slug=="stratholme-live" or q.slug=="stratholme-undead") then
                 used[q.slug]=true
                 for _,entry in ipairs(q) do if not seen[entry.id] then seen[entry.id]=true; merged[#merged+1]=entry end end
                 for _,side in ipairs({"alliance","horde"}) do for _,note in ipairs(q[side] or {}) do merged[side][#merged[side]+1]=note end end
@@ -53,7 +61,7 @@ function D.Entries()
             if #merged>0 then questSource=merged end
         end
         for _,q in ipairs(questDungeons) do
-            if not questSource and (q.slug==d.slug or normalized(q.name)==normalized(d.name)) then questSource=q; break end
+            if ns.Rules.ForeverContent(q) and not questSource and (q.slug==d.slug or normalized(q.name)==normalized(d.name)) then questSource=q; break end
         end
         if questSource then
             d.slug=questSource.slug; d.questSource=questSource; used[questSource.slug]=true
@@ -63,8 +71,8 @@ function D.Entries()
         if not d.zone and d.zoneMap then local m=ns.API.Call("C_Map","GetMapInfo",d.zoneMap); d.zone=m and m.name end
         d.hasLoot=false; for _,e in ipairs(d.encounters or {}) do if #e.loot>0 then d.hasLoot=true; break end end
         entries[#entries+1]=d
-    end
-    for _,q in ipairs(questDungeons) do if not used[q.slug] then
+    end end
+    for _,q in ipairs(questDungeons) do if ns.Rules.ForeverContent(q) and not used[q.slug] then
         entries[#entries+1]={slug=q.slug,name=q.name,min=q.min,max=q.max,required=q.min,zone=q.zone,questSource=q,
             encounters={},hasLoot=false,betaListed=false,source="WoW Forever Builds quest reference (MIT)"}
     end end
@@ -83,31 +91,33 @@ function D.SourceAllowed(d,item)
     if d.required>ns.Rules.Cap() then return false,"Above active content cap" end
     if d.required>ns.State.level then return false,"Requires level "..d.required end
     if item and item.referenceOnly then return false,"Reference source only" end
-    if item then return ns.Rules.CharacterAllows(item) end
     return true
 end
 function D.Drops(d,query,encounter)
     local drops={}; query=(query or ""):lower()
     for _,e in ipairs(d.encounters or {}) do
-        for _,item in ipairs((not encounter or encounter==e) and e.loot or {}) do
+        for _,item in ipairs(ns.Rules.ForeverContent(e) and (not encounter or encounter==e) and e.loot or {}) do if ns.Rules.ForeverContent(item) then
             local info=ns.API.Item(item.id,encounter==nil)
             local name=(info and info.name) or item.name or ("Item #"..item.id)
             if query=="" or (name.." "..e.name.." "..item.id):lower():find(query,1,true) then
                 local allowed,reason=D.SourceAllowed(d,item)
                 if not info then allowed=false; reason="Item data not yet available" end
+                if item.classes and #item.classes>0 and ns.State.classID then
+                    local matches=false; for _,id in ipairs(item.classes) do if id==ns.State.classID then matches=true; break end end
+                    if not matches then allowed=false; reason="Other class" end
+                end
                 if info and info.required>math.min(ns.State.level,ns.Rules.Cap()) then allowed=false; reason="Requires level "..info.required end
                 if info and ns.Data.equipSlots[info.equip] then
                     local usable,eligibility=ns.API.ItemEligibility(item.id,info)
                     if usable~=true then allowed=false; reason=eligibility end
                 end
                 drops[#drops+1]={id=item.id,info=info,name=name,link=info and info.link,source=d.name..": "..e.name,
-                    dungeon=d.slug,boss=e.name,encounter=e,classes=item.classes,class=item.class,
-                    faction=item.faction or item.side,races=item.races,actionable=allowed,reason=reason,corroborated=item.corroborated,
+                    dungeon=d.slug,boss=e.name,encounter=e,classes=item.classes,actionable=allowed,reason=reason,corroborated=item.corroborated,
                     required=info and info.required or d.required,catalog=true,live=(ns.State.owned[item.id] or 0)>0,
                     foreverLive=d.foreverLive==true,sourceKnown=d.foreverLive==true and not item.referenceOnly,
                     referenceOnly=item.referenceOnly or d.foreverLive~=true}
             end
-        end
+        end end
     end
     return drops
 end

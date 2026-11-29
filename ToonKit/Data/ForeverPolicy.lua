@@ -56,6 +56,30 @@ end end
 -- Forever player-reported quest reward, corroborated by the pinned
 -- Forever quest comparison export. Preserve it as an association only.
 local support=ns.Data.questSupport
+-- Horde Elemental Aid follows an Air Totem quest. Orgrimmar, Thunder Bluff
+-- and the Windshaper pickup are alternatives for that same unlock.
+-- https://www.wowhead.com/forever/quest=79360/elemental-aid
+-- https://bindonforever.com/quest/79360
+local airTotemChoices={
+    {1531,"Call of Air (Orgrimmar)"},
+    {1532,"Call of Air (Thunder Bluff)"},
+    {96136,"Call of Air (Alaana Stormwalker)"},
+}
+if support and support.meta and support.meta[79360] then
+    local elementalAid=support.meta[79360]
+    elementalAid.pre={};elementalAid.preAll={};elementalAid.correctedPrerequisites=true
+    for _,choice in ipairs(airTotemChoices) do
+        local id,label=unpack(choice)
+        elementalAid.pre[#elementalAid.pre+1]=id
+        local branch=support.meta[id]
+        if branch then
+            branch.variantName=label;branch.excl={};branch.equivalentUnlock=true
+            for _,other in ipairs(airTotemChoices) do
+                if other[1]~=id then branch.excl[#branch.excl+1]=other[1] end
+            end
+        end
+    end
+end
 if support and support.quests and not support.quests[94435] then
     support.quests[94435]={name="A Lesson in Divinity",items={},rewards={6866},
         source="https://guide.wow4ever.se/en/quests/94435"}

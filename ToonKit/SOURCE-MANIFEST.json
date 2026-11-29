@@ -2533,22 +2533,6 @@
       "sha256": "3c6e6200cfe8783563246f25a0562a78ac435681942f9d4cd29ddc061dbfd7ce"
     },
     {
-      "url": "https://wago.tools/db2",
-      "localFile": "effect-facts-1.60.1.70959.json",
-      "generated": "2026-11-18",
-      "sha256": "2ea51ce5472e7a1bdd99a15dd8104210e53a7e6f3970f458e47444d2b79eb8b9",
-      "purpose": "Exact-build Forever item effects for automatic item advice"
-    },
-    {
-      "repository": "wowsims/forever",
-      "revision": "b83fe9df5fcd04d08061514332105ad9b769971d",
-      "file": "docs/evidence/EV-0136-proc-rates-from-the-warcraft-logs-sweep.md",
-      "localFile": "forever-proc-rates-20261118.json",
-      "generated": "2026-11-18",
-      "license": "MIT",
-      "sha256": "1ca07e6493066625378c2e2a34ecbe415dddbf614668260116d277b799c3987c"
-    },
-    {
       "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/7d81bce917e79b32d6343d8a396b6b8c2756bcb9/ForeverDungeonRoutes/Data/DefaultRoutes.lua",
       "localFile": "forever-dungeon-routes/7d81bce917e79b32d6343d8a396b6b8c2756bcb9/ForeverDungeonRoutes/Data/DefaultRoutes.lua",
       "sha256": "ca475c3279990c0d9d78a97a9a8e647daa9f669f78692a56a07db79e123c292e"
@@ -4449,598 +4433,6 @@
       "component": "forever-refresh"
     },
     {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/addon/Polestar_Guides/Guides.lua",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/addon/Polestar_Guides/Guides.lua",
-      "sha256": "61ef43379ceba1e8566eaf2f07ec4c54f3d170d0803a2ce7c41197f9c66b86c7",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/addon/Polestar_Guides_Alliance/Guides.lua",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/addon/Polestar_Guides_Alliance/Guides.lua",
-      "sha256": "141635ced9a4b2be2c3e090ebf5b1c09568c4cfd3e1d41a6bc859a4127fc608d",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/addon/Polestar_Guides_Horde/Guides.lua",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/addon/Polestar_Guides_Horde/Guides.lua",
-      "sha256": "4cfb3a54273c39a2fc27253413f9ba5393ebf7afd9b93e4490c408f323e5f0ff",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/40-50/shendralas.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/40-50/shendralas.guide",
-      "sha256": "777f6866c0fa48e82aafe77663b795091e350c3ddd1c123feaeec00d2f13033a",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/02-westfall.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/02-westfall.guide",
-      "sha256": "5c989f184ef92da70400d580cb93823a214a169d68b7ec128d44ed2945aef111",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/03-darkshore.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/03-darkshore.guide",
-      "sha256": "a82e566344fd6c94a57baed642867b32847caf74a5359b688c242d0d57c9e06d",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/03-darkshore-return.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/03-darkshore-return.guide",
-      "sha256": "b275c39f585bf563e34e502e158da6302b0d9bb3d1d8d48f4ba85b7e31bed213",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/03-loch-modan.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/03-loch-modan.guide",
-      "sha256": "4a488cd9205a9f2a13e688e65c6c2f3688fe71028b4400c819b1c550b6021ca0",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/04-redridge-mountains.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/04-redridge-mountains.guide",
-      "sha256": "63e5e2589e474b3551876c8d360056f9856c1ffbc02424f50f751ef3f6aeb5f3",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/05-duskwood.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/05-duskwood.guide",
-      "sha256": "3c71b02f549dfd94b01baa7bda3d86b6b54d66f7178759245f4dc08cb03b5455",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/06-ashenvale.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/06-ashenvale.guide",
-      "sha256": "2d57151beee65af5d7f403f50f8029552b7983a06c1914376a07165f4dd85a1d",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/06-wetlands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/06-wetlands.guide",
-      "sha256": "ceaf547780029c26b6a64d17618b3897a38961e123b3b317cde29b9e8a964c12",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/07-thousand-needles.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/07-thousand-needles.guide",
-      "sha256": "3109e52050b5bcf82ad073d5aaab5387e4d577e29507f22f68573dbe300a7454",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/01-hillsbrad-foothills.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/01-hillsbrad-foothills.guide",
-      "sha256": "22ef2a010424943bd118c02de53858eb05572640cee08f1168e45302fad3b094",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/02-desolace.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/02-desolace.guide",
-      "sha256": "ca78adcbef20b4bf81424e97aacca8ff875950fe0bf64a929ef173c06917ad39",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/03-ashenvale.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/03-ashenvale.guide",
-      "sha256": "3ec06593a2df2a1b1bc69843f270ec46e8687fc3b4c134a147b37912f87efa6b",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/04-stranglethorn-vale.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/04-stranglethorn-vale.guide",
-      "sha256": "77845923d04cf0f00e3d66c52b7bea7b4834228fe59805e693e1ac382368ee91",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/04b-stranglethorn-vale.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/04b-stranglethorn-vale.guide",
-      "sha256": "14ee104350c6faee2d11c632bce13927771859158745851ffd1cce40e9b5082c",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/05-arathi-highlands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/05-arathi-highlands.guide",
-      "sha256": "905bf503b857936e76d112d61359ca0e51d4474d3b8ed168b1e0f8f2c81669af",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/06-badlands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/06-badlands.guide",
-      "sha256": "e504efe2c877a052853d986aa2a674f4802bc7f9f81ea757d6f8bc1f011ce547",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/06b-desolace.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/30-40/06b-desolace.guide",
-      "sha256": "716b206e2bbc117ae403881c05b45843bf195c63ceea3a0cb05f7858f3c91764",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/01-stranglethorn-vale.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/01-stranglethorn-vale.guide",
-      "sha256": "8476879293b8323dfb73dfe5b08ea656b49684cc79608cf9c62890900510d6f6",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/01b-riverglades.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/01b-riverglades.guide",
-      "sha256": "18f17fe45138a9cafedb9d28360f4f8ed4eef017f3223d7391d31e0d35e4080c",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/02-badlands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/02-badlands.guide",
-      "sha256": "a6d980e2b2a82e46f3747baa0e968521f5f598dcde032e89aea6ca9e4154b38b",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/03-feralas.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/03-feralas.guide",
-      "sha256": "4dfaf6a79b860e2bd0d6568458dbd59aeaee76e01ac4e1f3a856b3fd50247eff",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/04-tanaris.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/04-tanaris.guide",
-      "sha256": "c62a5e612024501d5dc021433d890279def1db45842ead69f1048bfaa12e1ca4",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/05-the-hinterlands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/05-the-hinterlands.guide",
-      "sha256": "7d82e774c0ef74768cd99fea1d0490e25456ed29c71ce1ebef044584c4077a60",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/06-searing-gorge.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/06-searing-gorge.guide",
-      "sha256": "5db5e1e0d90be81cdcb5f0ed15c79b83e00378816d97cad3ce9ac6eded07775e",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/07-un-goro-crater.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/40-50/07-un-goro-crater.guide",
-      "sha256": "bc28722c95072c567be68c3701e88bfb8cc5dca4310071bc0244a16a79d5c668",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/01-burning-steppes.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/01-burning-steppes.guide",
-      "sha256": "bd38bf272b714ae0fd2cc135d1607820316c9fa4dfa2dac2b77999d955799ea1",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/02-felwood.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/02-felwood.guide",
-      "sha256": "28e908f7f291bfacd15a17d0c3f3586bc6e5ed7846d4d3f504cc696f987aaf9e",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/03-winterspring.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/03-winterspring.guide",
-      "sha256": "775fc5e07bf34839d199dedcffc9d21f8b527e3bcc5f55d2c2cd0dc7accf1858",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/04-western-plaguelands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/04-western-plaguelands.guide",
-      "sha256": "ce4d3d0144cffd7239b24a95e32999f81f138ae59be224554e3e443619c2052d",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/06-silithus.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/50-60/06-silithus.guide",
-      "sha256": "8f3c7c67b3d6408de9399d71f25ab798d54e94c33c8282c0135a71961626401b",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/dwarf/01-dun-morogh.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/dwarf/01-dun-morogh.guide",
-      "sha256": "a7d8849a6171d785cb3af51af319c26b010272035e622e0dd2f8e13ea6506c96",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/gnome/01-dun-morogh.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/gnome/01-dun-morogh.guide",
-      "sha256": "866051a171e28c10ec86f16c85845ee1d635e159f0f8a18105990736183a736a",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/human/01-elwynn-forest.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/human/01-elwynn-forest.guide",
-      "sha256": "1aff129ee987a4e6b6912a6777dc5b27c290310aa83d4a6f94c5dac7fb9faf4d",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/nightelf/01-teldrassil.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/nightelf/01-teldrassil.guide",
-      "sha256": "4a12bf1819544591c237e856c53317773e1998aa934087d3ca9acece182bec1b",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/nightelf/02-darkshore.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/nightelf/02-darkshore.guide",
-      "sha256": "acb567c8fc6fe8f5222e3e967871ec9c3885b37540c20aad6baf38225f9e0d24",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/skyborne/01-zephras-isle.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/alliance/skyborne/01-zephras-isle.guide",
-      "sha256": "36048255482c62cc070f170a9bd3b228542cdc24b565ec7c8ca1904fb9e86e29",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/02-the-barrens.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/02-the-barrens.guide",
-      "sha256": "3cfdf262a157164a0980bd0e6fdbcd78b62647b9cb9c3b49558a0cec901e18a1",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/03-silverpine-forest.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/03-silverpine-forest.guide",
-      "sha256": "66fb15ce39ea221878df5934884496d757b40e20cdbfff5c0812ff3648b1af45",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/04-the-barrens.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/04-the-barrens.guide",
-      "sha256": "ccf2452dbca9c8acc71695806bd67616ec0d0ffcd90af21028b5e73c44b96ce3",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/05-stonetalon-mountains.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/05-stonetalon-mountains.guide",
-      "sha256": "a11068c52488a752397ece497a1d877102e1738e73ff5a2f7febfb3f1d485ec0",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/06-hillsbrad-foothills.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/06-hillsbrad-foothills.guide",
-      "sha256": "f02862436dc7188c60670d5181d9acc50cb4d2b442e0256eba5e407c6ccce36f",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/07-ashenvale.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/07-ashenvale.guide",
-      "sha256": "2afb6695fec77cc84d2343388c5318277d0cece21cb73b495f6ad3f9f1b9a7db",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/01-hillsbrad-foothills.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/01-hillsbrad-foothills.guide",
-      "sha256": "122a5c431637b861f210760546bca1d814b110770fc711ff064a1c162ca012d4",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/02-thousand-needles.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/02-thousand-needles.guide",
-      "sha256": "79dac6b0a846cbf7babf6621781f913f0c51cdeea4a69a5c20f3925c8e1dd230",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/03-stranglethorn-vale.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/03-stranglethorn-vale.guide",
-      "sha256": "518b0e4718dfb648e4eab31a9c24fa52c37eb3201f8f7647b42842eef2675f23",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/04-dustwallow-marsh.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/04-dustwallow-marsh.guide",
-      "sha256": "73560ad29f733826e615ab49644d953c038008bf123cdc4b803504da6cdeb16e",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/05-arathi-highlands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/05-arathi-highlands.guide",
-      "sha256": "341a737af3c55f4e5c2f1a501c7741a13f69ed894b5a5f09e874c49e6d5cc58c",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/06-badlands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/30-40/06-badlands.guide",
-      "sha256": "c37ee5dab8c2088d5f78088f5a786a8c298fb9bdf1b4ee0b11b5335ab4d3616d",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/01-stranglethorn-vale.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/01-stranglethorn-vale.guide",
-      "sha256": "01c5566e9d787d1bd7e9884cbbe831ecf9a5b8a6c2459fb391246414bffbe2fd",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/01b-riverglades.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/01b-riverglades.guide",
-      "sha256": "e4527bb84c5605cc410d6be8aa25e71b4db8031ffe10a23f72069477f6f27179",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/02-feralas.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/02-feralas.guide",
-      "sha256": "531f1fe0c0c249ca26c7cf3c461af791c0c98614226e9641fbe8f3cdd702f581",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/03-feralas.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/03-feralas.guide",
-      "sha256": "03c1ad4ad011693c5caf3996ff64737c488cbef5157714ee846e062e115209b5",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/04-tanaris.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/04-tanaris.guide",
-      "sha256": "699680bc5e616a6f33d4efb9bbe4dcf951cf29f9b708d120d3216cb54e693191",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/05-the-hinterlands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/05-the-hinterlands.guide",
-      "sha256": "a58c4a4525aa1b88219a3af983ebf1eee239ac3db3906fad933cba4a3aa690f6",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/06-azshara.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/40-50/06-azshara.guide",
-      "sha256": "81840486d5885a8327bc4362ab6c25f24180ee0b2a1baa96819e4cd3bd510743",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/01-un-goro-crater.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/01-un-goro-crater.guide",
-      "sha256": "c7e77c99e34e915c6460776a78715dca6de5d39a304344a3f2fb0bfa2f70b29a",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/02-felwood.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/02-felwood.guide",
-      "sha256": "2f259b3da9539be43a0001362364876c6e12961e3ad7dffa05929fd4942ca27e",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/03-winterspring.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/03-winterspring.guide",
-      "sha256": "819835a9cb1d9ed938dad85b25e80ad194e5cc398d7419a60bf8f131a4664495",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/04-azshara.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/04-azshara.guide",
-      "sha256": "db9d057890e1da1515cd43a785878b5cb46c9680f375981283d323e10710bf71",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/05-eastern-plaguelands.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/05-eastern-plaguelands.guide",
-      "sha256": "6e296e4fe86eaf5f49b3d09a38df3b6a80e12e402addaf75f50f3a9c0ac6a881",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/06-silithus.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/06-silithus.guide",
-      "sha256": "0cb7a2cc84f41ef10e0815fd220045e0c3c7994f8fd436deb51be595e069b355",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/07-felwood.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/50-60/07-felwood.guide",
-      "sha256": "9bb781d6beb0ac099a066ce71ecd2602e6ab4d43199f0f79827ffaccb9fee0c4",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/orc/01-durotar.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/orc/01-durotar.guide",
-      "sha256": "7de437e09ff320de518d7caf38593fdcd9964599116d66a3d5cc4131ddcc40f8",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/skyborne/01-zephras-isle.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/skyborne/01-zephras-isle.guide",
-      "sha256": "33462fe1dd0e47f27e154335a81d8d0a34f4f73245d2e0230de4e86a3fa48a07",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/tauren/01-mulgore.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/tauren/01-mulgore.guide",
-      "sha256": "3715d8a987f09c5fb2d2bd5dc35ccb9d337d9f3deae575dd9de770fca581c9e5",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/troll/01-durotar.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/troll/01-durotar.guide",
-      "sha256": "c476d61af4c6b603b57d362113ba2dfa4c2f29d8f8254a7600e011b81643374a",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/undead/01-tirisfal-glades.guide",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/guides/forever/horde/undead/01-tirisfal-glades.guide",
-      "sha256": "2e951da0f19bd4488e452ed71aa345b435a68d03167e4e2d6c1347f98daeae1c",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/LICENSE",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/LICENSE",
-      "sha256": "74fb6001fb867b837de67b90577b2bd6bc184ad578ce9f676e7e48399f74e557",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/LICENSE-EXCEPTION.md",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/LICENSE-EXCEPTION.md",
-      "sha256": "0bd1d4250e7c265fba4047d4669496e7a5946bcec99fd014f7585bbe62807dec",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
-      "url": "https://github.com/fitzforge/polestar/blob/b753c783be39ccf9c91a94b1bfcb67ce01932d52/addon/Polestar_Guides/LICENSE-DATA.txt",
-      "revision": "b753c783be39ccf9c91a94b1bfcb67ce01932d52",
-      "localFile": "polestar-solo/b753c783be39ccf9c91a94b1bfcb67ce01932d52/addon/Polestar_Guides/LICENSE-DATA.txt",
-      "sha256": "7b36c3fc894875ec26495412b2baae62c1bd3223a0dff69f720fc4567cbaf340",
-      "license": "GPL-3.0-only",
-      "component": "solo-leveling"
-    },
-    {
       "url": "https://github.com/fitzforge/polestar/blob/0df6f58ab8eeabb248153fdd889e64211177e279/addon/Polestar_Guides_Alliance/Guides.lua",
       "revision": "0df6f58ab8eeabb248153fdd889e64211177e279",
       "localFile": "polestar-solo/0df6f58ab8eeabb248153fdd889e64211177e279/addon/Polestar_Guides_Alliance/Guides.lua",
@@ -5599,6 +4991,2095 @@
       "sha256": "59895a1239288b5a72d0e12d988554a0da0b7e782308dff28bdc8dcfa1e008c8",
       "license": "GPL-3.0-only",
       "component": "historical-baseline"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "5eebefd3682e32d661f307a28539b304e5e52fb1eb33ba214e61d7a57663e4f0",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/LICENSE",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/LICENSE"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "578ff3b37135d8cc16e52a0c4f20524691148fde146de01141e47ed261a70ec7",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/70790.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.70790/trainers.json"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "91a5b9fb19e58b369649e06d1ab8c3412cb7028dbf3c4f23055ad432d859cc88",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/70840.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.70840/trainers.json"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "7afdbfada777b97fb1bfe97cb1dddf3c2ca475126a3d83420213f78b586c2ce2",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/70862.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.70862/trainers.json"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "e124fe1bea28066f65c9061e7a79e91ab9b94f867ceea26f2e0ffe6b5915d2bd",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/70888.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.70888/trainers.json"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "4d94357ea0fde25af338781e72c372489a6a0c5cf7a3c316b344953ced6420ad",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/70938.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.70938/trainers.json"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "8bf2c52bc0e3dbeeedd562b0b8db9bf52df47f42fd8c7578032cb8d3220454f8",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/70959.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.70959/trainers.json"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "328b34f18616aa8e22c39c996d9978fccb7f022e0ea4f22020d2fba813c99e1c",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/71037.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.71037/trainers.json"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "4ec6c8fdd9da0c3ab67e1cef64198de57d716757bfcc5f6cc02f40978d9e843d",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/71091.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.71091/trainers.json"
+    },
+    {
+      "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
+      "sha256": "2aa1e513f0206f8eb90be9f5379281d9aa90d116d489f5edb01816997c8898a7",
+      "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/71139.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/data/wowf/1.60.1.71139/trainers.json"
+    },
+    {
+      "url": "https://wago.tools/db2",
+      "localFile": "recipe-items-1.60.1.71139.json",
+      "sha256": "17b250db7385fbe104ad0d7f2adcb7443bfc10e4210ef7679df46131b9ebc6f4",
+      "purpose": "Forever teaching item links and skill requirements from pinned client tables"
+    },
+    {
+      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.70959",
+      "localFile": "reagent-uses/1.60.1.70959/SkillLine.csv",
+      "sha256": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.70959",
+      "localFile": "reagent-uses/1.60.1.70959/SkillLineAbility.csv",
+      "sha256": "6696abd03ef90ad250a12ac23778616c292c46f6a0082130fbe187c96ead0aa0",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.70959",
+      "localFile": "reagent-uses/1.60.1.70959/SpellName.csv",
+      "sha256": "820691f35767955e96f929a5f66782d3825aeea8169644dbbbb5fa4d8578452f",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.70959",
+      "localFile": "reagent-uses/1.60.1.70959/SpellReagents.csv",
+      "sha256": "be6e987755f7097348eb072073ae3175b3d56016f43f90615a081d33d6affff6",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71139",
+      "localFile": "reagent-uses/1.60.1.71139/SkillLine.csv",
+      "sha256": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71139",
+      "localFile": "reagent-uses/1.60.1.71139/SkillLineAbility.csv",
+      "sha256": "ecdc96fca011a72281802b0a10e6e36dbcc9c072c2dfae93b5ceaa9f31aa74e7",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71139",
+      "localFile": "reagent-uses/1.60.1.71139/SpellName.csv",
+      "sha256": "02128e7f52b8741d2bd144f273cad5e29da384636096087f567db8734a939934",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71139",
+      "localFile": "reagent-uses/1.60.1.71139/SpellReagents.csv",
+      "sha256": "be6e987755f7097348eb072073ae3175b3d56016f43f90615a081d33d6affff6",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2/TradeSkillCategory/csv?build=1.60.1.71139",
+      "localFile": "reagent-uses/1.60.1.71139/TradeSkillCategory.csv",
+      "sha256": "96d291070c6e099a16e5251fcf511cdfe0fef700a7dc1d691d8839c8633699c8",
+      "purpose": "Forever recipe and skill identities"
+    },
+    {
+      "url": "https://wago.tools/db2",
+      "localFile": "effect-facts-1.60.1.70959.json",
+      "generated": "2026-11-18",
+      "sha256": "2ea51ce5472e7a1bdd99a15dd8104210e53a7e6f3970f458e47444d2b79eb8b9",
+      "purpose": "Exact-build Forever item effects for automatic item advice"
+    },
+    {
+      "url": "https://wago.tools/db2",
+      "localFile": "effect-facts-1.60.1.71139.json",
+      "generated": "2026-11-28",
+      "sha256": "f396f8523059cf2da15a7a1bacfa3329217f8145426839724e607e7f6521b22c",
+      "purpose": "Exact-build Forever item effects for automatic item advice"
+    },
+    {
+      "repository": "wowsims/forever",
+      "revision": "b83fe9df5fcd04d08061514332105ad9b769971d",
+      "file": "docs/evidence/EV-0136-proc-rates-from-the-warcraft-logs-sweep.md",
+      "localFile": "forever-proc-rates-20261118.json",
+      "generated": "2026-11-18",
+      "license": "MIT",
+      "sha256": "1ca07e6493066625378c2e2a34ecbe415dddbf614668260116d277b799c3987c"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides/Guides.lua",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides/Guides.lua",
+      "sha256": "e2de421e9f11c334f085e615c1b73b5e89831266fe38656f912bd9525ee922d4",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Alliance/Guides.lua",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Alliance/Guides.lua",
+      "sha256": "da1a849d5b87790c9d4f56ad9f86cf13cc6cde03bebfad0602c631c7626f65ed",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Horde/Guides.lua",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Horde/Guides.lua",
+      "sha256": "729a5f994cceba85e718704d39741f022b477973b6d6c31999ff198e380806c3",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/40-50/shendralas.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/40-50/shendralas.guide",
+      "sha256": "82243ab8d20f0fe70746b1cfe6eb8acf2a90edede3f46f90331cc5fd1e4ccbf4",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/50-60/mount-hyjal.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/50-60/mount-hyjal.guide",
+      "sha256": "74f681159eb87a7da26e24684fe813c43352b45b8142bd96cd230903e45604b9",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/aquatic-form.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/aquatic-form.guide",
+      "sha256": "277ea9fef5f591123875830d1ac60be8b32b6c4b75020fb5a578e6b5fb188f14",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/bear-form.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/bear-form.guide",
+      "sha256": "773dfaa15000bd39b3ce7277665152d9341dae85f5a91d52aa14e6ddf62e71b5",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/bloodpetal-poison.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/bloodpetal-poison.guide",
+      "sha256": "ccefe27f63539f3014a0be01e93cd7e53e9b06242308faa867b6e07a112dacaa",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/cat-form.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/cat-form.guide",
+      "sha256": "314181a279d89fa0a9bf8a9f533a7b133f1c25528683f870d01b57418eb1f269",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/cure-poison.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/druid/cure-poison.guide",
+      "sha256": "8961e46677010682c7e62e2f8f59caa6705442d20e6616c5c3c248c79b1cfc4d",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/hunter/rhokdelar.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/hunter/rhokdelar.guide",
+      "sha256": "8d3971ded7a52ee1acee0292f99fa99c1be4bc9e8c734fb33e8b8dec8324e4b0",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/hunter/the-hunters-charm.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/hunter/the-hunters-charm.guide",
+      "sha256": "6253c5e45d942f976efe0634d05b6f63475bca65aa97de0efcd0f566552d9402",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/arcane-refreshment.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/arcane-refreshment.guide",
+      "sha256": "9202efb9fbaa76f0b777ba61317e65b66ac51d0b33ce36cbef5c125184f73116",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/atiesh.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/atiesh.guide",
+      "sha256": "809f705644a78e6f93397cd53b6f0489942ea3d111b4aa95e02dd241be109682",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/celestial-orb.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/celestial-orb.guide",
+      "sha256": "461ac6c74eb3c640493e00f122f582dafaa165db8df625222a529f439705c1b5",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/destroy-morphaz.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/destroy-morphaz.guide",
+      "sha256": "9cacc07486b1ac3aa5b2427098cd1d0ff9c40d9f32738ab714cb1669aae06a48",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/mages-wand.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/mages-wand.guide",
+      "sha256": "7d32d661eaf6865e7daba81f7b76fd5a5e1ba67f08084363799c963f63c8a15b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/polymorph-pig.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/polymorph-pig.guide",
+      "sha256": "88c46683b8b96325d8e27d0195b1f1a8bd45bf293fde28c67bb5538764ebd1fe",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/benediction.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/benediction.guide",
+      "sha256": "e3d28b5a62c918bc850a28d6fbbf0c1c8aa1ecffcea6b2e10a255d0686cca62e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/blood-of-morphaz.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/blood-of-morphaz.guide",
+      "sha256": "64a690750be6a120b9eb80fefa3875609e3c503709ca40c5d07d1380908cafa1",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/ravenholdt.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/ravenholdt.guide",
+      "sha256": "bb4750bfe6936ddfefdf4fefb1a6a26dc75b74bd2666a9a1e358d34e751dc4b1",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/the-azure-key.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/the-azure-key.guide",
+      "sha256": "8e82f021210f2b72d0ccfba15acfe2f428e7041e6d32b7402c1577e73b481ba8",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/the-eye-of-bhossca.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/the-eye-of-bhossca.guide",
+      "sha256": "70801e8a55ce9d20894e0a102c49091d49daffb59c7bbd7e46d49c161f3a078b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/the-horn-of-xelthos.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/the-horn-of-xelthos.guide",
+      "sha256": "2b63e32d7b718a094f17f23417553a227cab12d0afacfe4b9d79000cd2e79bbd",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/enchanted-gold-bloodrobe.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/enchanted-gold-bloodrobe.guide",
+      "sha256": "0155f8b5ecc1a6dd1de19f3be4f01323d653f9402af1f9216123bc1708ddaceb",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/impsys-request.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/impsys-request.guide",
+      "sha256": "795ac3f5c16e090d6e82e3eecc20aefce453b64829af654f819a1104b57a4d3b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/orb-of-orahil.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/orb-of-orahil.guide",
+      "sha256": "de0a3a2d03ecb55fac6662a4b5c995f18dcc48f2513163a94fe6f8cabda25b0b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/orb-of-soranruk.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/orb-of-soranruk.guide",
+      "sha256": "e7a7778ecddddcaff6f88b3474c0859398ee947df5bdc6cf7012a2a71631f59d",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/shard-of-the-green-flame.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/shard-of-the-green-flame.guide",
+      "sha256": "819689821e0d16bf48c50f65c86fbf7f21b69573f8bcde6c7ceb456a8861c2d0",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/tome-of-sacrifice.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/tome-of-sacrifice.guide",
+      "sha256": "3998bdf7b465a4e5e283e290c2b74c67d634235fae4cbd6c51c32b72593a2229",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/quelserrar.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/quelserrar.guide",
+      "sha256": "8d9ffd14fbb86165ad4ee02aec90c921f5a277bf5e1f83715f1f8b9b6c95f79e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/voodoo-feathers.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/voodoo-feathers.guide",
+      "sha256": "7f05de8ab1af871e0a5a4104fd2a253fe2c35c7cd3e398ad3a1c18ce7d9289e0",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/whirlwind-weapon.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/whirlwind-weapon.guide",
+      "sha256": "c22a41564e70f07d6f32ce6de49f6367f3b65ebfc85de5d81d5965842fbb1cce",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/neutral/warlock-dreadsteed.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/neutral/warlock-dreadsteed.guide",
+      "sha256": "ffdccaef7aeb46b76bce484ae073c83c39dcc48219c783f4e3faa87c309dd69d",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/neutral/warlock-felsteed.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/neutral/warlock-felsteed.guide",
+      "sha256": "bc94411e7122213143fc4e8642b21fd491f59fd0ba5452dacee9bfaae3759e1d",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/02-westfall.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/02-westfall.guide",
+      "sha256": "8e7a7410c5f994be40bbf6402359a1d0e04aae10848b8540a85daba1be26daf9",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-darkshore.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-darkshore.guide",
+      "sha256": "21e7d8100d24c22dd53327d13f84fcc59b09436c30ea029dc7fc165b08dddd25",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-darkshore-return.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-darkshore-return.guide",
+      "sha256": "30695d410f665dfd4b37da76896c261b11c2de0b2a1fccbb3c705842abaeeac2",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-loch-modan.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-loch-modan.guide",
+      "sha256": "d68ec9037c99c908497624dfabeff28915bddac0656a887b40282f6fd4df8891",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/04-redridge-mountains.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/04-redridge-mountains.guide",
+      "sha256": "5a7b1fb404d403d29dc832187e710c147913327952582f461f76812d5bfe4947",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/05-duskwood.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/05-duskwood.guide",
+      "sha256": "33d71db5497c0171792a703b9e16a75b44174f4ca228c09fb5f187e8b5c4d20f",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/06-ashenvale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/06-ashenvale.guide",
+      "sha256": "180b4e4f65f34e78919b27b4fa4bf8f836a3462ab0230b7b4e39e703185233d6",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/06-wetlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/06-wetlands.guide",
+      "sha256": "5bab789d9c4f30ad71f31ad15aa828735e451e268ce5e73a8d34cda3961f6f4e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/07-thousand-needles.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/07-thousand-needles.guide",
+      "sha256": "cf621da2eb2adc11d311b827b93e42750cb53a5f89b6887f7626a75aa9943fc1",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/01-hillsbrad-foothills.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/01-hillsbrad-foothills.guide",
+      "sha256": "10629d052404d1642901c7e10a5678df13d8ef740420bfb5e4732b8a9e7e4aef",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/02-desolace.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/02-desolace.guide",
+      "sha256": "80bf948ea7dec6f862fe5bd7cabd9e365c00c3b64583679baa4740c1ef568345",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/03-ashenvale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/03-ashenvale.guide",
+      "sha256": "65102b5a177127c825d535b45778cf7f2bab1240bf175f143c5d1c20ff22afe5",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/04-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/04-stranglethorn-vale.guide",
+      "sha256": "efa2358948696c04a37bfe8ca65ca6f67c91364cd380ad7a42bde9ca48f80f1e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/04b-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/04b-stranglethorn-vale.guide",
+      "sha256": "e4bb2a90ae7188a06f1edbe710bf28f1317917c845bd5b747fbb3c092d9ef687",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/05-arathi-highlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/05-arathi-highlands.guide",
+      "sha256": "3822fd58cca681e827a851c4778ed27d035a76d8eb171796e29a92878b40c7fc",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/06-badlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/06-badlands.guide",
+      "sha256": "bc7eadead14f11528032b82ca144ee6c0849da3397b043170ac6227a8bb47f4f",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/06b-desolace.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/06b-desolace.guide",
+      "sha256": "c92bf538a4477fd97f17856ec4d4c12090c8fdd6ade1f0c70f6f2e3fc9cfbfe1",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/01-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/01-stranglethorn-vale.guide",
+      "sha256": "53d863972d26a68789ef245e6859c8e9009eebcb47df636e4dccccedf8767a9e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/01b-riverglades.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/01b-riverglades.guide",
+      "sha256": "c3c8b15d3a7aa76316147da8e2fd432416854f57b15b4f2baa6bd8d8c450f4d1",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/02-badlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/02-badlands.guide",
+      "sha256": "d3136fbadf8dc9e55b555fe01c0ddc5f69ac397eda132cb5e9708d1e18e33841",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/03-feralas.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/03-feralas.guide",
+      "sha256": "2668562273b9b3348b921cb37111afdb678e42bb80168d46d5a810dbfc80e4c0",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/04-tanaris.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/04-tanaris.guide",
+      "sha256": "5485f47cda86187697885a0f54474d013dc0c35b7c8b3c6c45c081eee52e8a3f",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/05-the-hinterlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/05-the-hinterlands.guide",
+      "sha256": "a788b5024dfcad55453b575cf1475f30f140d1e1f5c1008d96c48eeb73a418ac",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/06-searing-gorge.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/06-searing-gorge.guide",
+      "sha256": "2b7c29d199d573f6e8ec78f95939fafa7cc832840945010b22a529d512e8e1c4",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/07-un-goro-crater.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/07-un-goro-crater.guide",
+      "sha256": "0746481afbaa00b7d64e498e6e0482a7371983225993c505a5a6cbb9386c3be9",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/01-burning-steppes.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/01-burning-steppes.guide",
+      "sha256": "c131b71c65e356e16bc7afb536c61e662a8380f3347dd03a0d129e7cf41e6519",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/02-felwood.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/02-felwood.guide",
+      "sha256": "dd7515e8fe1fe3ccc2f5ba605a0458675493c9c444a2f974071162a760c3bf8d",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/03-winterspring.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/03-winterspring.guide",
+      "sha256": "eba87fb3be2bd94d67db77c9e29ebd5680c021586aa753c82deed9a3bbce148e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/04-western-plaguelands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/04-western-plaguelands.guide",
+      "sha256": "8f1dca5f49acfd6e9fdccbd4adc65db556b8e16af3cadd6cc02e49ed7caa6747",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/06-silithus.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/06-silithus.guide",
+      "sha256": "51b76fc8e8d850e8ec4431dfc175bb921d086a8f6ebb0c4037478f954bf7b791",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/dwarf/01-dun-morogh.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/dwarf/01-dun-morogh.guide",
+      "sha256": "248d2e941dc2b42d543e60075fca9abfd61da932d5eb39dc26d89cada5dd3e79",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/gnome/01-dun-morogh.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/gnome/01-dun-morogh.guide",
+      "sha256": "9067d40c510abb676333a22e5f870ddeafe4be62c24e81c67fc4c488a4d7d376",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/human/01-elwynn-forest.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/human/01-elwynn-forest.guide",
+      "sha256": "50cc531df20bbb19652ae7450e1c4d40be66f658d4b86593cdd13ca12597140e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/nightelf/01-teldrassil.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/nightelf/01-teldrassil.guide",
+      "sha256": "cec226230c5d2ad06a2286e89deb76128ff2472ff7e6e089a934c83f48a4700a",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/nightelf/02-darkshore.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/nightelf/02-darkshore.guide",
+      "sha256": "25f358cea9c39925a7d6fe5e0ae1721f666b2f26f77a606113c192959dab5814",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/skyborne/01-zephras-isle.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/skyborne/01-zephras-isle.guide",
+      "sha256": "a5aae78ed56c08e06fbfc9da4f1a492f50aeb185bc6fa6ef3c1adfb20c8a1c61",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/hunter/taming-the-beast-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/hunter/taming-the-beast-alliance.guide",
+      "sha256": "3446129f5f8c45fe852a6f621456fbd6b378f7336a0bb1b0f314323d1e6bd6aa",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/astral-knot-garment.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/astral-knot-garment.guide",
+      "sha256": "36e9f839079284ee1934ef077f454904fc7b79d65e444567c9694a85a7690fc5",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/manaweave-robe.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/manaweave-robe.guide",
+      "sha256": "b8a79408ada106920882561ead47b96601de55f733cac880f6331dd0a41788b6",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/staff-or-orb-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/staff-or-orb-alliance.guide",
+      "sha256": "0fc647ed57e96306ecffb662de611dfdc2d9ddcc9bd2c6a2a60da572f61aac6f",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/teleports-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/teleports-alliance.guide",
+      "sha256": "9c7e7ede649513f9751d83988cce0a3f97a71561350e318e898e5c3be9fd1915",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/cloak-of-the-divine-storm.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/cloak-of-the-divine-storm.guide",
+      "sha256": "bf3046fd405cd73782776094781b7b1fe4bd3e08e5431e7a8b64348d01ce8517",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/holy-mightstone.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/holy-mightstone.guide",
+      "sha256": "ca1f9f5204e4aec59cea44a139fb734a8dd427d25be5bef09d2fdc7e730c8807",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/tome-of-divinity.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/tome-of-divinity.guide",
+      "sha256": "e37737e712144de61d31c0cfebc6368f496069633f4fa65c1e0b18dbe8d1d44b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/verigans-fist.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/verigans-fist.guide",
+      "sha256": "aa0b91bbf7eda37422918ea568de9989e42f777d781b6ca571f086c0152e065b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/confounding-flash-and-contingency-plan.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/confounding-flash-and-contingency-plan.guide",
+      "sha256": "d9df0c59086f85abe7257f76e4969b80d77557fdd76fd8b40be8780337801d43",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/desperate-prayer-and-chastise.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/desperate-prayer-and-chastise.guide",
+      "sha256": "e8ac08527e7cff6c30ae93c2fd7356db32ba25c8fb2de35000e3ca51975a901d",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/divine-grace-and-feedback.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/divine-grace-and-feedback.guide",
+      "sha256": "6beac818ea1801416873a685cc25f8a7e965e1da55dde019ead82c735c8bab96",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/priest-robes-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/priest-robes-alliance.guide",
+      "sha256": "0be33fbbf2c5c4eaa39147ea0b4ca1803fa6ac6970fb498c5cc2e9f92622d467",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/starshards-and-elunes-grace.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/starshards-and-elunes-grace.guide",
+      "sha256": "7dc718aaeaa0c023e2e6a04fcef5bff0c4fe43d63499fbdb7ee6e92b0c34ab89",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/blade-of-cunning-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/blade-of-cunning-alliance.guide",
+      "sha256": "c12fb764ae02cbd91829a21deecbf387b3bbfeff85b5cb365a788b6fd5d4e936",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/certificate-of-thievery.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/certificate-of-thievery.guide",
+      "sha256": "e51af71cbd750f5c3f6e6dea16b84b7fe86fa9faeac7491918aab0fdf1026083",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/poisons-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/poisons-alliance.guide",
+      "sha256": "cdb0f3888af68bada7046cb8256eb123b5ae89788ea3f749f8b245d9ccd7b797",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-air-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-air-alliance.guide",
+      "sha256": "6036c8bb609dfd09903edb83e11d80f286ac606ca1dd50d77b627a47cb0e4138",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-earth-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-earth-alliance.guide",
+      "sha256": "6d1265978f57efc4947fdb74344ca9eabf60c8bc2ba683a88dad74601af4831e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-fire-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-fire-alliance.guide",
+      "sha256": "38dfe301ff5b6a44564c199cf01c3573752bac91b0ea4591d9bf5a1e3a926f10",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-water-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-water-alliance.guide",
+      "sha256": "b3c2a65db42b0a88c306c15e27e493712a10ce2e9ad2281ab23d023cb44e012e",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/dread-mage-hat.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/dread-mage-hat.guide",
+      "sha256": "04d8d7364ad35c9fdb004b21e90d256f2bcc860dab465f61340ee2730de99f01",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/felhunter-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/felhunter-alliance.guide",
+      "sha256": "7caa90699211dfb780b543969f09e389374aa7fe52391178954e71a99bcfd1af",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/imp-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/imp-alliance.guide",
+      "sha256": "634c24d44c0511394b746b2af7717032d5226bd3156f8637cad30e426a55445c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/incubus-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/incubus-alliance.guide",
+      "sha256": "0b57ca4a409f21902d065f96e1d291e0939c1da65c564f6229a3edbb909dfff0",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/voidwalker-alliance.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/voidwalker-alliance.guide",
+      "sha256": "f06b6b9a36208e0ec68f35bb9b8a69a444add44ade0e1f015a48c5dc9a12c7bc",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/fire-hardened-armor.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/fire-hardened-armor.guide",
+      "sha256": "43b131aece599459806b718a1cc885371248b917c1de1456a13a6e55330fbfcc",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/haggards-weapons.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/haggards-weapons.guide",
+      "sha256": "64d2e1f02b559adca865554a46dc57054cf66f1866a7159c4a57b836b36f1595",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/alliance/paladin-charger.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/alliance/paladin-charger.guide",
+      "sha256": "35f3698c0c148d90e739a195931cdef6f8b1e16e0da4acab05b58082ba1f1c83",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/alliance/paladin-warhorse.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/alliance/paladin-warhorse.guide",
+      "sha256": "9c55b8948372ce0d34b8b4819338f5b1ecda79b6b54b067404e98e9d57525315",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/hunter/taming-the-beast-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/hunter/taming-the-beast-horde.guide",
+      "sha256": "7f6aa031e521407b7d1a94547bb917ce02496bc4db9a7424e7361fe12e825258",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/ju-ju-heaps.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/ju-ju-heaps.guide",
+      "sha256": "f363aef71e71f18630ca7c57c7d89b145d534b11e6588ee8456a757b3679c72c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/nether-lace-garment.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/nether-lace-garment.guide",
+      "sha256": "7097aef28dd0abbe84c57d2b28fbafecbe99290b19da2bd8c09195c6fc5de83b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/spellfire-robes.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/spellfire-robes.guide",
+      "sha256": "7b32d0fc32bf53863b5eaaffaeaabcdede596a818cba3264025c8c6c2557f41b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/teleports-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/mage/teleports-horde.guide",
+      "sha256": "4aa32a10cd6098e3348dae7b3ed70210715d99ce0fcf37b64390f7330c4c3043",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/lumina-windsinger.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/lumina-windsinger.guide",
+      "sha256": "714592b994142eba93c561812786fff9df960c060114b265b1f716b6219650cc",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/tyrs-watch.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/paladin/tyrs-watch.guide",
+      "sha256": "d47bcae91ed0a9eeb3fcd15a56d5c50d27bf11f729d06357553ca715e306a24a",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/hex-of-weakness-and-shadowguard.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/hex-of-weakness-and-shadowguard.guide",
+      "sha256": "58480020b97a56c070b42ce0144c711c02052536dc8f5bc2d85661783ee69867",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/priest-robes-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/priest-robes-horde.guide",
+      "sha256": "b45375fd88cf7d665af6c3ec4137427055acdd3ab432ce2fa435fb89fbc66045",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/touch-of-weakness-and-dark-sacrifice.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/priest/touch-of-weakness-and-dark-sacrifice.guide",
+      "sha256": "b356af10dc817494284a28c60c8a9110e4f116503f25554faa8d65ddaeff9833",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/blade-of-cunning-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/blade-of-cunning-horde.guide",
+      "sha256": "96bc3cedddd4b7adde62bb4e02162000e211079b2a55bffcb1073985e5bd6c4c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/plundering-the-plunderers.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/plundering-the-plunderers.guide",
+      "sha256": "7820d9c3593e9f6bb36259848c379554d125c18c1c416f56a0528de797c3f95c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/poisons-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/rogue/poisons-horde.guide",
+      "sha256": "0750bd4e8fe395dcbe3f69e230bf7edf7c6b8ed43929aa613c6c990f1b581651",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-air-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-air-horde.guide",
+      "sha256": "95474fea0a98e2c321b1839bc9d8c87930701916f73bda04eec06279728528cb",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-earth-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-earth-horde.guide",
+      "sha256": "10c95ed2bf882993382fd523d79b22f7abb2185e8201b7dc171361385a817e1c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-fire-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-fire-horde.guide",
+      "sha256": "01bb841f3875a27b69163e983a0c66c496027e2f4e4441cbb7a64d58eb78e591",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-water-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/call-of-water-horde.guide",
+      "sha256": "45ac739d69f1254fa4656291530697e1b0c5b978f3f649a4f647b6ca89e4422c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/darkreaver.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/darkreaver.guide",
+      "sha256": "ae8f2f6d96b3da21cede1cf3c438ee0a6723c91ea7de1b150ed309af7b5e9751",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/spirit-totem.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/shaman/spirit-totem.guide",
+      "sha256": "563c8e0d60de92c871bcf781978f9ead24a9359aa3e811774a175cfc5c4b9e88",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/felhunter-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/felhunter-horde.guide",
+      "sha256": "e4b999bae158a9fb3c27ae8193aac668a62ce6b10530cea87b4d207ceba14631",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/imp-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/imp-horde.guide",
+      "sha256": "b8b450837cd0b92f9466515912d1342343c23358bbfd108bf2f9572d799a8012",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/incubus-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/incubus-horde.guide",
+      "sha256": "c3e1114ba8252cd61e3919ebe2263d88aeccbfbea9bbd994e318ebb7c4b111a0",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/voidwalker-horde.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warlock/voidwalker-horde.guide",
+      "sha256": "60f89dfb06fddcbc31d8448bc7b6135b6c2c9461870140116a495256cecabefe",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/brutal-armor.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/brutal-armor.guide",
+      "sha256": "11a2543c9ec5b613ad872462abf3375eba3371fdacf6ddf9890f68b1364c0a12",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/heirloom-weapon.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/class/warrior/heirloom-weapon.guide",
+      "sha256": "3ec0b07e34622d5018aab6d49e230c2eb7082419547a4d81da373b0353fa5410",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/horde/paladin-warhorse.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/collectibles/mounts/horde/paladin-warhorse.guide",
+      "sha256": "f39b0958fee017e8923508a6506cfec7bf329ec234f69ce78193c46fe03946a5",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/02-the-barrens.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/02-the-barrens.guide",
+      "sha256": "0b08647f1ba338023054c2d2c8d9f61d9ddeb3b14cea8ae217f34ba02f3c6032",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/03-silverpine-forest.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/03-silverpine-forest.guide",
+      "sha256": "f323c5e9ee06ab1179818ef9d163e193686670c70fef03f9bec3aa9d5f027b1a",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/04-the-barrens.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/04-the-barrens.guide",
+      "sha256": "12022e9c763654bed1475fff22489e8748b09c52ae588be1bb26aeea27ad7fce",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/05-stonetalon-mountains.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/05-stonetalon-mountains.guide",
+      "sha256": "cb689c5b54ac4ef05bf5b65231543f5271fb3078c7ce65166095080ada03c5b0",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/06-hillsbrad-foothills.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/06-hillsbrad-foothills.guide",
+      "sha256": "d1d96db09f600216f6512e7b5953749f129bb0d81f58792b7ffe24226d681458",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/07-ashenvale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/07-ashenvale.guide",
+      "sha256": "e06d1a1c5ce7eac0da2ae590ce8a7912aa99d8fee569ffa744cb8be5c1628e0c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/01-hillsbrad-foothills.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/01-hillsbrad-foothills.guide",
+      "sha256": "fd740f1038eb452df4e535066d4b09bb737c2feedc30b8c7731c5f16a1e3c32b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/02-thousand-needles.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/02-thousand-needles.guide",
+      "sha256": "15d508de8a3d849fc54d5b53754e0cd1d0aa13efbc5e5b45151bc67b89fcf5ac",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/03-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/03-stranglethorn-vale.guide",
+      "sha256": "73bcc78a9895dc15d11aad6800be09285f650bd2860e72e8f73bee36ed88ff69",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/04-dustwallow-marsh.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/04-dustwallow-marsh.guide",
+      "sha256": "f8bc12a22b0a79a601795058a590eaddfa209a24b7f527483f4d3f9f0f853c56",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/05-arathi-highlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/05-arathi-highlands.guide",
+      "sha256": "fbd5c62cfd50b0e360d525fbc321ea5779fadc712ed82ca68954c799c5dad59d",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/06-badlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/06-badlands.guide",
+      "sha256": "de875a43265f28268d62439325554a7f798a1b2baedb29a4bfa0b80de98ce555",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/01-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/01-stranglethorn-vale.guide",
+      "sha256": "8636d1d75dcb0d42e4f27c8f2d6a887dc2cf23f3cb8e83fbe28279939d629cdf",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/01b-riverglades.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/01b-riverglades.guide",
+      "sha256": "8d0a654e425a20650ec6b2b7ae93eae9f02cfecd4c6ac892ada2e67484fd6358",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/02-feralas.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/02-feralas.guide",
+      "sha256": "fd4428fcff9bc8bd44991adb259fa42c6a37793a82a51fca4aa4420388b3772a",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/03-feralas.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/03-feralas.guide",
+      "sha256": "2beb2417b86b216fd38899ea04acf3412266b37c204d0fb4cb4b167a7135442c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/04-tanaris.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/04-tanaris.guide",
+      "sha256": "44711a3be7b50ef50ab61ab5ecec489499339f949715af388a148654dc4a3a89",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/05-the-hinterlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/05-the-hinterlands.guide",
+      "sha256": "c542a46840980b921ba76d4f608f4cb15124f003b794828bf4049cbde0c69851",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/06-azshara.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/06-azshara.guide",
+      "sha256": "96a01f759b6096e05e20693174434dac143a26679c9b11e68f4a699b369ae162",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/01-un-goro-crater.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/01-un-goro-crater.guide",
+      "sha256": "26382562f5989b5c4eb1124cbd1bd7c288a2f616f5653bf90f20159277ecf07c",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/02-felwood.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/02-felwood.guide",
+      "sha256": "5f3ebd0c5d79ce132b33457df05c6e2d3ad6e92eb286894a65d059001796ecc8",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/03-winterspring.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/03-winterspring.guide",
+      "sha256": "75bb6e0d4906e8a66ef58583f06470e602cd7f13993947785000c3c93105e165",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/04-azshara.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/04-azshara.guide",
+      "sha256": "6da6f5c86bdda96c57a321e2ea4b224ed1e88e6a4dab3a97ff7315e053b1f9bb",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/05-eastern-plaguelands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/05-eastern-plaguelands.guide",
+      "sha256": "c6685e4eb13ae2dbd264949e6a51e2eaa659e5063a7e89d0e7f1bcaf0651c6fb",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/06-silithus.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/06-silithus.guide",
+      "sha256": "cb55dd0afe039cf76ed19e29d1672fb9dc1faf3ff82e76d57da913fb01f1bc5f",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/07-felwood.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/07-felwood.guide",
+      "sha256": "371c8866e1de3cb30b107c5d85c4af7fc3f69ef243b6fa9448b809c14c77898b",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/orc/01-durotar.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/orc/01-durotar.guide",
+      "sha256": "b8492488cc30fcb0159e9fbc55c18da80db1200ba5d165082bf374f805c2b6d8",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/skyborne/01-zephras-isle.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/skyborne/01-zephras-isle.guide",
+      "sha256": "3acd6701f8e9512a54f8df4f25bc5673e0a236fb4d34f366bf67f15cd0bc3084",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/tauren/01-mulgore.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/tauren/01-mulgore.guide",
+      "sha256": "c66cd413900e5d38491a98c17dc264222738285287f9c15f06d95050d3a8c896",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/troll/01-durotar.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/troll/01-durotar.guide",
+      "sha256": "c79c06cdacfef0345fc226810ffd94fd7de025c8f211be1e0de4f83e1a535bf8",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/undead/01-tirisfal-glades.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/undead/01-tirisfal-glades.guide",
+      "sha256": "7fc8afa4ebf4de7ad8108bcb4427777f9d63e3f6c0586169728e7e49648f8138",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/LICENSE",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/LICENSE",
+      "sha256": "74fb6001fb867b837de67b90577b2bd6bc184ad578ce9f676e7e48399f74e557",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/LICENSE-EXCEPTION.md",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/LICENSE-EXCEPTION.md",
+      "sha256": "0bd1d4250e7c265fba4047d4669496e7a5946bcec99fd014f7585bbe62807dec",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/THIRD_PARTY.md",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/THIRD_PARTY.md",
+      "sha256": "476be0298681cbf496e17fae131dbfa4552e51dbe0ac57ada17547eb45d3d4e6",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides/LICENSE-DATA.txt",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides/LICENSE-DATA.txt",
+      "sha256": "83ea374218f37770e460485fd67b68460db67c14057edfb132777a7ca09153a6",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Alliance/LICENSE-DATA.txt",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Alliance/LICENSE-DATA.txt",
+      "sha256": "83ea374218f37770e460485fd67b68460db67c14057edfb132777a7ca09153a6",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Horde/LICENSE-DATA.txt",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Horde/LICENSE-DATA.txt",
+      "sha256": "83ea374218f37770e460485fd67b68460db67c14057edfb132777a7ca09153a6",
+      "license": "GPL-3.0-only",
+      "component": "polestar-campaign"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides/Guides.lua",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides/Guides.lua",
+      "sha256": "e2de421e9f11c334f085e615c1b73b5e89831266fe38656f912bd9525ee922d4",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Alliance/Guides.lua",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Alliance/Guides.lua",
+      "sha256": "da1a849d5b87790c9d4f56ad9f86cf13cc6cde03bebfad0602c631c7626f65ed",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Horde/Guides.lua",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Horde/Guides.lua",
+      "sha256": "729a5f994cceba85e718704d39741f022b477973b6d6c31999ff198e380806c3",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/40-50/shendralas.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/40-50/shendralas.guide",
+      "sha256": "82243ab8d20f0fe70746b1cfe6eb8acf2a90edede3f46f90331cc5fd1e4ccbf4",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/50-60/mount-hyjal.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/50-60/mount-hyjal.guide",
+      "sha256": "74f681159eb87a7da26e24684fe813c43352b45b8142bd96cd230903e45604b9",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/02-westfall.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/02-westfall.guide",
+      "sha256": "8e7a7410c5f994be40bbf6402359a1d0e04aae10848b8540a85daba1be26daf9",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-darkshore.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-darkshore.guide",
+      "sha256": "21e7d8100d24c22dd53327d13f84fcc59b09436c30ea029dc7fc165b08dddd25",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-darkshore-return.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-darkshore-return.guide",
+      "sha256": "30695d410f665dfd4b37da76896c261b11c2de0b2a1fccbb3c705842abaeeac2",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-loch-modan.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/03-loch-modan.guide",
+      "sha256": "d68ec9037c99c908497624dfabeff28915bddac0656a887b40282f6fd4df8891",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/04-redridge-mountains.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/04-redridge-mountains.guide",
+      "sha256": "5a7b1fb404d403d29dc832187e710c147913327952582f461f76812d5bfe4947",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/05-duskwood.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/05-duskwood.guide",
+      "sha256": "33d71db5497c0171792a703b9e16a75b44174f4ca228c09fb5f187e8b5c4d20f",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/06-ashenvale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/06-ashenvale.guide",
+      "sha256": "180b4e4f65f34e78919b27b4fa4bf8f836a3462ab0230b7b4e39e703185233d6",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/06-wetlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/06-wetlands.guide",
+      "sha256": "5bab789d9c4f30ad71f31ad15aa828735e451e268ce5e73a8d34cda3961f6f4e",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/07-thousand-needles.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/07-thousand-needles.guide",
+      "sha256": "cf621da2eb2adc11d311b827b93e42750cb53a5f89b6887f7626a75aa9943fc1",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/01-hillsbrad-foothills.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/01-hillsbrad-foothills.guide",
+      "sha256": "10629d052404d1642901c7e10a5678df13d8ef740420bfb5e4732b8a9e7e4aef",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/02-desolace.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/02-desolace.guide",
+      "sha256": "80bf948ea7dec6f862fe5bd7cabd9e365c00c3b64583679baa4740c1ef568345",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/03-ashenvale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/03-ashenvale.guide",
+      "sha256": "65102b5a177127c825d535b45778cf7f2bab1240bf175f143c5d1c20ff22afe5",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/04-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/04-stranglethorn-vale.guide",
+      "sha256": "efa2358948696c04a37bfe8ca65ca6f67c91364cd380ad7a42bde9ca48f80f1e",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/04b-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/04b-stranglethorn-vale.guide",
+      "sha256": "e4bb2a90ae7188a06f1edbe710bf28f1317917c845bd5b747fbb3c092d9ef687",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/05-arathi-highlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/05-arathi-highlands.guide",
+      "sha256": "3822fd58cca681e827a851c4778ed27d035a76d8eb171796e29a92878b40c7fc",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/06-badlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/06-badlands.guide",
+      "sha256": "bc7eadead14f11528032b82ca144ee6c0849da3397b043170ac6227a8bb47f4f",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/06b-desolace.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/30-40/06b-desolace.guide",
+      "sha256": "c92bf538a4477fd97f17856ec4d4c12090c8fdd6ade1f0c70f6f2e3fc9cfbfe1",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/01-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/01-stranglethorn-vale.guide",
+      "sha256": "53d863972d26a68789ef245e6859c8e9009eebcb47df636e4dccccedf8767a9e",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/01b-riverglades.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/01b-riverglades.guide",
+      "sha256": "c3c8b15d3a7aa76316147da8e2fd432416854f57b15b4f2baa6bd8d8c450f4d1",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/02-badlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/02-badlands.guide",
+      "sha256": "d3136fbadf8dc9e55b555fe01c0ddc5f69ac397eda132cb5e9708d1e18e33841",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/03-feralas.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/03-feralas.guide",
+      "sha256": "2668562273b9b3348b921cb37111afdb678e42bb80168d46d5a810dbfc80e4c0",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/04-tanaris.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/04-tanaris.guide",
+      "sha256": "5485f47cda86187697885a0f54474d013dc0c35b7c8b3c6c45c081eee52e8a3f",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/05-the-hinterlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/05-the-hinterlands.guide",
+      "sha256": "a788b5024dfcad55453b575cf1475f30f140d1e1f5c1008d96c48eeb73a418ac",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/06-searing-gorge.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/06-searing-gorge.guide",
+      "sha256": "2b7c29d199d573f6e8ec78f95939fafa7cc832840945010b22a529d512e8e1c4",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/07-un-goro-crater.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/40-50/07-un-goro-crater.guide",
+      "sha256": "0746481afbaa00b7d64e498e6e0482a7371983225993c505a5a6cbb9386c3be9",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/01-burning-steppes.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/01-burning-steppes.guide",
+      "sha256": "c131b71c65e356e16bc7afb536c61e662a8380f3347dd03a0d129e7cf41e6519",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/02-felwood.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/02-felwood.guide",
+      "sha256": "dd7515e8fe1fe3ccc2f5ba605a0458675493c9c444a2f974071162a760c3bf8d",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/03-winterspring.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/03-winterspring.guide",
+      "sha256": "eba87fb3be2bd94d67db77c9e29ebd5680c021586aa753c82deed9a3bbce148e",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/04-western-plaguelands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/04-western-plaguelands.guide",
+      "sha256": "8f1dca5f49acfd6e9fdccbd4adc65db556b8e16af3cadd6cc02e49ed7caa6747",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/06-silithus.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/50-60/06-silithus.guide",
+      "sha256": "51b76fc8e8d850e8ec4431dfc175bb921d086a8f6ebb0c4037478f954bf7b791",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/dwarf/01-dun-morogh.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/dwarf/01-dun-morogh.guide",
+      "sha256": "248d2e941dc2b42d543e60075fca9abfd61da932d5eb39dc26d89cada5dd3e79",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/gnome/01-dun-morogh.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/gnome/01-dun-morogh.guide",
+      "sha256": "9067d40c510abb676333a22e5f870ddeafe4be62c24e81c67fc4c488a4d7d376",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/human/01-elwynn-forest.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/human/01-elwynn-forest.guide",
+      "sha256": "50cc531df20bbb19652ae7450e1c4d40be66f658d4b86593cdd13ca12597140e",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/nightelf/01-teldrassil.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/nightelf/01-teldrassil.guide",
+      "sha256": "cec226230c5d2ad06a2286e89deb76128ff2472ff7e6e089a934c83f48a4700a",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/nightelf/02-darkshore.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/nightelf/02-darkshore.guide",
+      "sha256": "25f358cea9c39925a7d6fe5e0ae1721f666b2f26f77a606113c192959dab5814",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/skyborne/01-zephras-isle.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/alliance/skyborne/01-zephras-isle.guide",
+      "sha256": "a5aae78ed56c08e06fbfc9da4f1a492f50aeb185bc6fa6ef3c1adfb20c8a1c61",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/02-the-barrens.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/02-the-barrens.guide",
+      "sha256": "0b08647f1ba338023054c2d2c8d9f61d9ddeb3b14cea8ae217f34ba02f3c6032",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/03-silverpine-forest.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/03-silverpine-forest.guide",
+      "sha256": "f323c5e9ee06ab1179818ef9d163e193686670c70fef03f9bec3aa9d5f027b1a",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/04-the-barrens.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/04-the-barrens.guide",
+      "sha256": "12022e9c763654bed1475fff22489e8748b09c52ae588be1bb26aeea27ad7fce",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/05-stonetalon-mountains.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/05-stonetalon-mountains.guide",
+      "sha256": "cb689c5b54ac4ef05bf5b65231543f5271fb3078c7ce65166095080ada03c5b0",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/06-hillsbrad-foothills.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/06-hillsbrad-foothills.guide",
+      "sha256": "d1d96db09f600216f6512e7b5953749f129bb0d81f58792b7ffe24226d681458",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/07-ashenvale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/07-ashenvale.guide",
+      "sha256": "e06d1a1c5ce7eac0da2ae590ce8a7912aa99d8fee569ffa744cb8be5c1628e0c",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/01-hillsbrad-foothills.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/01-hillsbrad-foothills.guide",
+      "sha256": "fd740f1038eb452df4e535066d4b09bb737c2feedc30b8c7731c5f16a1e3c32b",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/02-thousand-needles.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/02-thousand-needles.guide",
+      "sha256": "15d508de8a3d849fc54d5b53754e0cd1d0aa13efbc5e5b45151bc67b89fcf5ac",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/03-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/03-stranglethorn-vale.guide",
+      "sha256": "73bcc78a9895dc15d11aad6800be09285f650bd2860e72e8f73bee36ed88ff69",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/04-dustwallow-marsh.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/04-dustwallow-marsh.guide",
+      "sha256": "f8bc12a22b0a79a601795058a590eaddfa209a24b7f527483f4d3f9f0f853c56",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/05-arathi-highlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/05-arathi-highlands.guide",
+      "sha256": "fbd5c62cfd50b0e360d525fbc321ea5779fadc712ed82ca68954c799c5dad59d",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/06-badlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/30-40/06-badlands.guide",
+      "sha256": "de875a43265f28268d62439325554a7f798a1b2baedb29a4bfa0b80de98ce555",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/01-stranglethorn-vale.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/01-stranglethorn-vale.guide",
+      "sha256": "8636d1d75dcb0d42e4f27c8f2d6a887dc2cf23f3cb8e83fbe28279939d629cdf",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/01b-riverglades.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/01b-riverglades.guide",
+      "sha256": "8d0a654e425a20650ec6b2b7ae93eae9f02cfecd4c6ac892ada2e67484fd6358",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/02-feralas.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/02-feralas.guide",
+      "sha256": "fd4428fcff9bc8bd44991adb259fa42c6a37793a82a51fca4aa4420388b3772a",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/03-feralas.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/03-feralas.guide",
+      "sha256": "2beb2417b86b216fd38899ea04acf3412266b37c204d0fb4cb4b167a7135442c",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/04-tanaris.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/04-tanaris.guide",
+      "sha256": "44711a3be7b50ef50ab61ab5ecec489499339f949715af388a148654dc4a3a89",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/05-the-hinterlands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/05-the-hinterlands.guide",
+      "sha256": "c542a46840980b921ba76d4f608f4cb15124f003b794828bf4049cbde0c69851",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/06-azshara.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/40-50/06-azshara.guide",
+      "sha256": "96a01f759b6096e05e20693174434dac143a26679c9b11e68f4a699b369ae162",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/01-un-goro-crater.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/01-un-goro-crater.guide",
+      "sha256": "26382562f5989b5c4eb1124cbd1bd7c288a2f616f5653bf90f20159277ecf07c",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/02-felwood.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/02-felwood.guide",
+      "sha256": "5f3ebd0c5d79ce132b33457df05c6e2d3ad6e92eb286894a65d059001796ecc8",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/03-winterspring.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/03-winterspring.guide",
+      "sha256": "75bb6e0d4906e8a66ef58583f06470e602cd7f13993947785000c3c93105e165",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/04-azshara.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/04-azshara.guide",
+      "sha256": "6da6f5c86bdda96c57a321e2ea4b224ed1e88e6a4dab3a97ff7315e053b1f9bb",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/05-eastern-plaguelands.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/05-eastern-plaguelands.guide",
+      "sha256": "c6685e4eb13ae2dbd264949e6a51e2eaa659e5063a7e89d0e7f1bcaf0651c6fb",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/06-silithus.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/06-silithus.guide",
+      "sha256": "cb55dd0afe039cf76ed19e29d1672fb9dc1faf3ff82e76d57da913fb01f1bc5f",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/07-felwood.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/50-60/07-felwood.guide",
+      "sha256": "371c8866e1de3cb30b107c5d85c4af7fc3f69ef243b6fa9448b809c14c77898b",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/orc/01-durotar.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/orc/01-durotar.guide",
+      "sha256": "b8492488cc30fcb0159e9fbc55c18da80db1200ba5d165082bf374f805c2b6d8",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/skyborne/01-zephras-isle.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/skyborne/01-zephras-isle.guide",
+      "sha256": "3acd6701f8e9512a54f8df4f25bc5673e0a236fb4d34f366bf67f15cd0bc3084",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/tauren/01-mulgore.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/tauren/01-mulgore.guide",
+      "sha256": "c66cd413900e5d38491a98c17dc264222738285287f9c15f06d95050d3a8c896",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/troll/01-durotar.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/troll/01-durotar.guide",
+      "sha256": "c79c06cdacfef0345fc226810ffd94fd7de025c8f211be1e0de4f83e1a535bf8",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/undead/01-tirisfal-glades.guide",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/guides/forever/horde/undead/01-tirisfal-glades.guide",
+      "sha256": "7fc8afa4ebf4de7ad8108bcb4427777f9d63e3f6c0586169728e7e49648f8138",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/LICENSE",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/LICENSE",
+      "sha256": "74fb6001fb867b837de67b90577b2bd6bc184ad578ce9f676e7e48399f74e557",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/LICENSE-EXCEPTION.md",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/LICENSE-EXCEPTION.md",
+      "sha256": "0bd1d4250e7c265fba4047d4669496e7a5946bcec99fd014f7585bbe62807dec",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/THIRD_PARTY.md",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/THIRD_PARTY.md",
+      "sha256": "476be0298681cbf496e17fae131dbfa4552e51dbe0ac57ada17547eb45d3d4e6",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides/LICENSE-DATA.txt",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides/LICENSE-DATA.txt",
+      "sha256": "83ea374218f37770e460485fd67b68460db67c14057edfb132777a7ca09153a6",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Alliance/LICENSE-DATA.txt",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Alliance/LICENSE-DATA.txt",
+      "sha256": "83ea374218f37770e460485fd67b68460db67c14057edfb132777a7ca09153a6",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
+    },
+    {
+      "url": "https://github.com/fitzforge/polestar/blob/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Horde/LICENSE-DATA.txt",
+      "revision": "efccd3c027327537746819a6e60ec689ca2e6a71",
+      "localFile": "polestar-solo/efccd3c027327537746819a6e60ec689ca2e6a71/addon/Polestar_Guides_Horde/LICENSE-DATA.txt",
+      "sha256": "83ea374218f37770e460485fd67b68460db67c14057edfb132777a7ca09153a6",
+      "license": "GPL-3.0-only",
+      "component": "solo-leveling"
     }
   ],
   "counts": {
@@ -5641,7 +7122,13 @@
     "foreverDungeonQuestRecords": 704,
     "excludedClassicDungeonQuests": 235,
     "advisoryRoles": 5,
-    "originalOutdoorCircuits": 19
+    "originalOutdoorCircuits": 19,
+    "polestarCampaignRoutes": 155,
+    "polestarCampaignSteps": 5563,
+    "polestarCampaignGoals": 13695,
+    "soloLevelingRoutes": 69,
+    "soloLevelingSteps": 4604,
+    "soloLevelingGoals": 9317
   },
   "liveIntegration": {
     "revision": "forever-live-20261117",

@@ -52,7 +52,7 @@ function G.ClearPersonalTarget(slot,profile)
     if saved then saved[slot]=nil end
     G.capKey=nil;G.cacheKey=nil;ns.Emit("STATE_CHANGED")
 end
-function G.RoleKnown(profile) if profile and profile.valid==false then return false end;return ns.Data.treeRoles[ns.State.class]~=nil and ns.Data.priorities[profile and profile.role or ns.State.role]~=nil end
+function G.RoleKnown(profile) if profile and profile.valid==false then return false end;return ns.Data.gearTrees[ns.State.class]~=nil and ns.Data.priorities[profile and profile.role or ns.State.role]~=nil end
 function G.PreferredArmor()
     local preferred=armorBaseline[ns.State.class]
     if not preferred then return nil end
@@ -97,30 +97,64 @@ end
 function G.Weights(profile)
     local role=profile and profile.role or ns.State.role or "unknown"
     local weights=ns.Copy(ns.Data.priorities[role] or {})
-    -- Rogues and cat druids value agility more than strength. These remain advisory weights.
-    if role=="melee" and (ns.State.class=="ROGUE" or ns.State.class=="DRUID") then weights.ITEM_MOD_AGILITY_SHORT=2.4; weights.ITEM_MOD_STRENGTH_SHORT=1 end
+    -- Agility-oriented melee defaults. Personal preferences still apply below.
+    if role=="melee" and (ns.State.class=="ROGUE" or ns.State.class=="DRUID" or ns.State.class=="HUNTER") then
+        weights.ITEM_MOD_AGILITY_SHORT=2.4;weights.ITEM_MOD_STRENGTH_SHORT=1
+    end
     for stat,w in pairs(ns.db.settings.weights[ns.State.class..":"..role] or {}) do weights[stat]=w end
-    for stat,w in pairs(ns.db.settings.weights[G.ProfileKey(profile)] or {}) do weights[stat]=w end
+    local key=G.ProfileKey(profile)
+    for stat,w in pairs(ns.db.settings.weights[key] or {}) do weights[stat]=w end
+    if ns.char and ns.char.useCharacterGearWeights then
+        for stat,w in pairs((ns.char.gearWeights or {})[key] or {}) do weights[stat]=w end
+    end
     return weights
 end
+-- Expose optional native stats without assigning encounter-independent weights.
+G.editableStats={"RESISTANCE0_NAME","ITEM_MOD_CRIT_RATING_SHORT","ITEM_MOD_HIT_RATING_SHORT","ITEM_MOD_HASTE_RATING_SHORT","ITEM_MOD_EXPERTISE_RATING_SHORT",
+    "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT","ITEM_MOD_SPELL_PENETRATION_SHORT",
+    "ITEM_MOD_BLOCK_VALUE_SHORT","ITEM_MOD_BLOCK_RATING_SHORT","ITEM_MOD_RESILIENCE_RATING_SHORT",
+    "ITEM_MOD_HEALTH_REGEN_SHORT","RESISTANCE2_NAME","RESISTANCE3_NAME","RESISTANCE4_NAME","RESISTANCE5_NAME","RESISTANCE6_NAME"}
+function G.PowerValue(stats,role)
+    local generic=ns.Safe(stats.ITEM_MOD_SPELL_POWER_SHORT,0)
+    if role=="caster" then return math.max(generic,ns.Safe(stats.ITEM_MOD_SPELL_DAMAGE_DONE_SHORT,0)) end
+    if role=="healer" then return math.max(generic,ns.Safe(stats.ITEM_MOD_SPELL_HEALING_DONE_SHORT,0)) end
+    return generic
+end
+local ratingAliases={
+    caster={ITEM_MOD_CRIT_RATING_SHORT="ITEM_MOD_CRIT_SPELL_RATING_SHORT",
+        ITEM_MOD_HIT_RATING_SHORT="ITEM_MOD_HIT_SPELL_RATING_SHORT",
+        ITEM_MOD_HASTE_RATING_SHORT="ITEM_MOD_HASTE_SPELL_RATING_SHORT"},
+    ranged={ITEM_MOD_CRIT_RATING_SHORT="ITEM_MOD_CRIT_RANGED_RATING_SHORT",
+        ITEM_MOD_HIT_RATING_SHORT="ITEM_MOD_HIT_RANGED_RATING_SHORT",
+        ITEM_MOD_HASTE_RATING_SHORT="ITEM_MOD_HASTE_RANGED_RATING_SHORT",
+        ITEM_MOD_ATTACK_POWER_SHORT="ITEM_MOD_RANGED_ATTACK_POWER_SHORT"},
+    melee={ITEM_MOD_CRIT_RATING_SHORT="ITEM_MOD_CRIT_MELEE_RATING_SHORT",
+        ITEM_MOD_HIT_RATING_SHORT="ITEM_MOD_HIT_MELEE_RATING_SHORT",
+        ITEM_MOD_HASTE_RATING_SHORT="ITEM_MOD_HASTE_MELEE_RATING_SHORT"},
+}
+ratingAliases.healer=ratingAliases.caster
+ratingAliases.tank=ratingAliases.melee
 function G.Evaluate(link,profile,slot)
     if not link then return {score=0,stats={},notes={"Empty slot"}} end
     if type(link)=="number" then link="item:"..link end
     if type(link)~="string" then return nil end
-    local stats=ns.API.Call("C_Item","GetItemStats",link)
+    local stats=ns.Safe(ns.API.Call("C_Item","GetItemStats",link))
     if type(stats)~="table" then return nil end
     local adjusted,talentNotes=stats,{}
     if not (profile and profile.nativeOnly) and G.TalentAdjustments and (not profile or profile.live or profile.ranks and profile.valid) then adjusted,talentNotes=G.TalentAdjustments(stats,profile) end
+    local role=profile and profile.role or ns.State.role or "unknown"
+    local aliases=ratingAliases[role]
     local score,parts=0,{}
     for stat,weight in pairs(G.Weights(profile)) do
         local value=ns.Safe(adjusted[stat])
-        if value==nil and stat=="ITEM_MOD_SPELL_POWER_SHORT" and profile and profile.role=="caster" then
-            value=ns.Safe(adjusted.ITEM_MOD_SPELL_DAMAGE_DONE_SHORT)
+        if stat=="ITEM_MOD_SPELL_POWER_SHORT" then
+            value=G.PowerValue(adjusted,role)
+        elseif aliases and aliases[stat] then
+            value=math.max(value or 0,ns.Safe(adjusted[aliases[stat]],0))
         end
         value=value or 0
         if value~=0 then score=score+value*weight; parts[#parts+1]=( _G[stat] or stat ).." "..value end
     end
-    local role=profile and profile.role or ns.State.role or "unknown"
     local effect=ns.Data.effects[tonumber(link:match("item:(%d+)"))]
     if not (profile and profile.nativeOnly) and effect and effect[role] then score=score+effect[role].value end
     for _,note in ipairs(talentNotes) do parts[#parts+1]=note end
@@ -141,7 +175,7 @@ function G.Candidates()
     if G.cacheKey==cacheKey then return G.candidates end
     local out,seen={},{}
     local function add(id,source,available,quest,dungeon,infoLink,conditions)
-        if not id then return end
+        if not id or conditions and not ns.Rules.ForeverContent(conditions) then return end
         local key=tostring(infoLink or id)..":"..source; if seen[key] then return end; seen[key]=true
         local info=ns.API.Item(infoLink or id,true)
         if not info or not ns.Data.equipSlots[info.equip] then return end
@@ -167,13 +201,13 @@ function G.Candidates()
         if ns.Rules.Available({min=d.min,classic=d.classic},false) then
             for _,q in ipairs(d) do
                 local copy=ns.Copy(q)
-                if ns.Journal.QuestAccess(copy) and not ns.API.QuestDone(q.id) then
+                if ns.Rules.Available(copy,false) and not ns.API.QuestDone(q.id) then
                     for _,reward in ipairs(q.rewards or {}) do
-                        add(reward.id,d.name..": "..q.title,live[q.id],q.id,d.slug,nil,copy)
+                        add(reward.id,d.name..": "..q.title,live[q.id],q.id,d.slug)
                     end
                     for _,reward in ipairs(q.choice or {}) do
                         -- Quest acceptance proves the quest exists here, not eligibility for every choice.
-                        add(reward.id,d.name..": "..q.title,live[q.id],q.id,d.slug,nil,copy)
+                        add(reward.id,d.name..": "..q.title,live[q.id],q.id,d.slug)
                     end
                 end
             end
@@ -185,9 +219,10 @@ function G.Candidates()
         end
     end end end
     local support=ns.Data.questSupport or {quests={},meta={}}
+    local function maskAllows(mask,id) return not mask or mask==0 or type(id)=="number" and math.floor(mask/2^(id-1))%2==1 end
     for quest,rewards in pairs(support.quests) do
         local meta=support.meta[quest]
-        if meta and (meta.min or 1)<=ns.Rules.Cap() and ns.Rules.QuestCharacterAllows(quest)
+        if meta and (meta.min or 1)<=ns.Rules.Cap() and maskAllows(meta.classes,ns.State.classID) and ns.Rules.QuestRaceAllowed(meta.races)
             and not ns.API.QuestDone(quest) then
             for _,id in ipairs(rewards.rewards or {}) do
                 add(id,"Quest reward: "..(meta.name or "Quest #"..quest),live[quest]==true,quest,nil,nil,{required=meta.min,sourceKnown=true,sourceKind="quest",provenance="EverythingQuests Forever MIT quest rewards"})
@@ -229,17 +264,23 @@ function G.Compare(candidate,slot,profile)
     if info.classID==2 then
         local dps=ns.Safe(proposed.stats.ITEM_MOD_DAMAGE_PER_SECOND_SHORT)
         local currentDPS=ns.Safe(baseline.stats.ITEM_MOD_DAMAGE_PER_SECOND_SHORT)
-        if dps and currentDPS then notes[#notes+1]=string.format("Weapon DPS: %.1f vs %.1f equipped (%+.1f). Separate from the stat estimate.",dps,currentDPS,dps-currentDPS) end
+        if type(dps)=="number" and type(currentDPS)=="number" then
+            notes[#notes+1]=string.format("Weapon DPS: %.1f vs %.1f equipped (%+.1f). Separate from the stat estimate.",dps,currentDPS,dps-currentDPS)
+        end
         notes[#notes+1]="Compare weapon damage, speed, skill and talent interactions in the item tooltip."
     end
     if info.equip=="INVTYPE_2HWEAPON" and ns.State.equipment[17] and ns.State.equipment[17].link then
         local off=G.Evaluate(ns.State.equipment[17].link,profile,17)
-        if off then delta=delta-off.score end
+        if not off then return nil end
+        delta=delta-off.score
         notes[#notes+1]="Two-handed comparison includes the off-hand stat loss."
     end
     if info.equip=="INVTYPE_2HWEAPON" and ns.State.equipment[17] and ns.State.equipment[17].id and not ns.State.equipment[17].link then return nil end
     local limit,max=ns.API.Call("C_Item","GetItemUniqueness",candidate.id)
-    if limit and limit~=0 then notes[#notes+1]="Unique category limit: "..(max or 1).."; verify equipped combinations." end
+    limit,max=ns.Safe(limit),ns.Safe(max)
+    if type(limit)=="number" and limit>0 then
+        notes[#notes+1]="Unique category limit: "..(type(max)=="number" and max or 1)..". Check equipped combinations."
+    end
     notes[#notes+1]="Procs, sets, sockets and weapon handling can outweigh this stat estimate."
     if ns.Talents.uncertain then notes[#notes+1]="Build inference is uncertain; select a playstyle." end
     local loadout=not (profile and profile.withoutModels) and ns.Simulation and ns.db.settings.gearUseModels and ns.Simulation.CompareLoadout(candidate,slot,profile)

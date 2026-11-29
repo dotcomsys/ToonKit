@@ -28,18 +28,59 @@ local function plain(text)
     if type(text)~="string" then return "" end
     return text:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):gsub("|T.-|t","")
 end
+local function localizedPattern(template,first,second)
+    if type(template)~="string" then return end
+    local ok,sample=pcall(string.format,template,first,second)
+    if not ok or not sample:find(tostring(first),1,true) or second and not sample:find(tostring(second),1,true) then return end
+    local pattern=sample:gsub("([^%w%s])","%%%1"):gsub("%s+","%%s+")
+    for _,number in ipairs({first,second}) do
+        pattern=pattern:gsub(tostring(number),function() return "([0-9]+[.,]?[0-9]*)" end)
+    end
+    return "^%s*"..pattern.."%s*$"
+end
+local weaponNumberPatterns
+local function weaponNumbers(facts,left,right,english)
+    if not weaponNumberPatterns then
+        weaponNumberPatterns={
+            damage=localizedPattern(_G.DAMAGE_TEMPLATE,314159,271828),
+            dps=localizedPattern(_G.DPS_TEMPLATE,314159),
+            speed=localizedPattern(type(_G.SPEED)=="string" and (_G.SPEED.." %s"),314159),
+        }
+    end
+    local patterns=weaponNumberPatterns
+    local low,high
+    if patterns.damage then low,high=left:match(patterns.damage) end
+    if not low and english then low,high=left:match("^%s*(%d+%.?%d*)%s*%-%s*(%d+%.?%d*)%s+Damage") end
+    local speed=patterns.speed and (right:match(patterns.speed) or left:match(patterns.speed))
+    local dps=patterns.dps and left:match(patterns.dps)
+    if english then
+        speed=speed or right:match("Speed%s+(%d+%.?%d*)") or left:match("^Speed%s+(%d+%.?%d*)")
+        dps=dps or left:match("(%d+%.?%d*)%s+damage per second")
+    end
+    if low and high and not facts.minimum then
+        local a,b=tonumber((low:gsub(",","."))),tonumber((high:gsub(",",".")))
+        if a and b then facts.minimum=math.min(a,b);facts.maximum=math.max(a,b);facts.damageText=left end
+    end
+    if speed then facts.speed=tonumber((speed:gsub(",",".")));facts.speedText=right~="" and right or left end
+    if dps then facts.dps=tonumber((dps:gsub(",","."))) end
+end
 function G.Facts(link)
     if not link then return {lines={},effects={},gems={},sockets=0} end
+    if type(link)=="number" then link="item:"..link end
     local info=ns.API.Item(link)
     if not info then return {lines={},effects={},gems={},sockets=0,pending=true} end
-    G.factCache=G.factCache or {};local key=tostring(ns.State.inventoryRevision or 0)..":"..tostring(ns.State.itemRevision or 0)..":"..link
+    if G.factRevision~=ns.State.inventoryRevision or not G.factCache or G.factCount>=256 then
+        G.factCache={};G.factCount=0;G.factRevision=ns.State.inventoryRevision
+    end
+    local id=tonumber(link:match("item:(%d+)"))
+    local key=tostring(id and ns.API.itemVersions[id] or 0)..":"..link
     if G.factCache[key] then return G.factCache[key] end
-    if G.factRevision~=ns.State.inventoryRevision then G.factCache={};G.factRevision=ns.State.inventoryRevision end
-    local data=ns.API.Call("C_TooltipInfo","GetHyperlink",link)
+    local data=ns.Safe(ns.API.Call("C_TooltipInfo","GetHyperlink",link))
     local facts={lines={},effects={},gems={},setID=info.setID}
     local locale=type(GetLocale)=="function" and GetLocale() or "enUS"
     local english=locale=="enUS" or locale=="enGB"
-    for index,line in ipairs(data and ns.Safe(data.lines,{}) or {}) do
+    local lines=type(data)=="table" and ns.Safe(data.lines)
+    for index,line in ipairs(type(lines)=="table" and lines or {}) do
         local left=plain(ns.Safe(line.leftText));local right=plain(ns.Safe(line.rightText))
         if left~="" or right~="" then facts.lines[#facts.lines+1]=left..(right~="" and "  |  "..right or "") end
         local color=ns.Safe(line.leftColor);local red,green
@@ -47,32 +88,31 @@ function G.Facts(link)
             if color.GetRGB then red,green=color:GetRGB() else red,green=color.r,color.g end
             red,green=ns.Safe(red),ns.Safe(green)
         end
-        if english then
-            local low,high=left:match("^%s*(%d+%.?%d*)%s*%-%s*(%d+%.?%d*)%s+Damage")
-            if low and high and not facts.minimum then facts.minimum=tonumber(low);facts.maximum=tonumber(high);facts.damageText=left end
-            local speed=right:match("Speed%s+(%d+%.?%d*)") or left:match("^Speed%s+(%d+%.?%d*)")
-            if speed then facts.speed=tonumber(speed);facts.speedText=right~="" and right or left end
-            local dps=left:match("(%d+%.?%d*)%s+damage per second")
-            if dps then facts.dps=tonumber(dps) end
-        end
+        if info.classID==2 then weaponNumbers(facts,left,right,english) end
         -- Item quality colors the title green too; the title is never an effect.
         if index>1 and ((english and (left:match("^Equip:") or left:match("^Use:") or left:match("^Chance on hit:") or left:find("Set:",1,true))) or (red and green and green>.7 and green>red*1.3)) then
             facts.effects[#facts.effects+1]=left..(right~="" and "  "..right or "")
         end
     end
-    local stats=ns.API.Call("C_Item","GetItemStats",link)
-    facts.dps=facts.dps or stats and ns.Safe(stats.ITEM_MOD_DAMAGE_PER_SECOND_SHORT)
+    local stats=ns.Safe(ns.API.Call("C_Item","GetItemStats",link))
+    local nativeDPS=type(stats)=="table" and ns.Safe(stats.ITEM_MOD_DAMAGE_PER_SECOND_SHORT)
+    if type(nativeDPS)=="number" and nativeDPS>0 then facts.dps=nativeDPS end
+    if not facts.dps and facts.minimum and facts.maximum and facts.speed and facts.speed>0 then
+        facts.dps=(facts.minimum+facts.maximum)/(2*facts.speed)
+    end
     facts.useName,facts.useSpell=ns.API.Call("C_Item","GetItemSpell",link)
     facts.useName,facts.useSpell=ns.Safe(facts.useName),ns.Safe(facts.useSpell)
     if facts.useSpell then facts.useDescription=ns.Safe(ns.API.Call("C_Spell","GetSpellDescription",facts.useSpell)) end
     if facts.setID then facts.setName=ns.Safe(ns.API.Call("C_Item","GetItemSetInfo",facts.setID)) end
-    facts.sockets=ns.Safe(ns.API.Call("C_Item","GetItemNumSockets",link),0)
+    local sockets=ns.Safe(ns.API.Call("C_Item","GetItemNumSockets",link))
+    facts.sockets=type(sockets)=="number" and sockets>0 and sockets<math.huge and math.floor(sockets) or 0
     for i=1,math.min(8,facts.sockets) do
         local name,gem=ns.API.Call("C_Item","GetItemGem",link,i)
         facts.gems[#facts.gems+1]=ns.Safe(gem) or ns.Safe(name) or "Empty socket"
     end
-    if not data then facts.pending=true end
-    if not facts.pending then G.factCache[key]=facts end;return facts
+    if type(lines)~="table" or #lines==0 then facts.pending=true end
+    if not facts.pending then G.factCache[key]=facts;G.factCount=G.factCount+1 end
+    return facts
 end
 function G.SetCounts(candidate,slot)
     local set=candidate.info and candidate.info.setID
@@ -104,30 +144,41 @@ function G.EquipCheck(candidate,slot)
     end
     local category,maximum=ns.API.Call("C_Item","GetItemUniqueness",candidate.link or candidate.id)
     category,maximum=ns.Safe(category),ns.Safe(maximum)
-    maximum=maximum and maximum>0 and maximum or 1
-    local unique=ns.Safe(ns.API.Call("C_Item","GetItemUniquenessByID",candidate.id),false)
+    category=type(category)=="number" and category>0 and category or nil
+    maximum=type(maximum)=="number" and maximum>0 and maximum or 1
+    local unique=ns.Safe(ns.API.Call("C_Item","GetItemUniquenessByID",candidate.id))==true
+    if not unique and not category then return true end
     local count=0
     for equippedSlot,item in pairs(ns.State.equipment) do
         if item.id and equippedSlot~=slot and not (candidate.info.equip=="INVTYPE_2HWEAPON" and equippedSlot==17) then
-            local same=unique and item.id==candidate.id
-            if category and category~=0 then local other=ns.Safe(ns.API.Call("C_Item","GetItemUniqueness",item.link or item.id));same=other==category end
-            if same then count=count+1 end
+            if unique and item.id==candidate.id then return false,"A unique copy is already equipped in another slot" end
+            if category and ns.Safe(ns.API.Call("C_Item","GetItemUniqueness",item.link or item.id))==category then count=count+1 end
         end
     end
-    if (category and category~=0 or unique) and count>=(maximum or 1) then return false,"Unique-equipped conflict with another equipped slot" end
+    if category and count>=maximum then return false,"Unique-equipped category limit reached" end
     return true
 end
 function G.StatDeltas(candidate,slot)
-    local current=ns.State.equipment[slot];local before=current and current.link and ns.API.Call("C_Item","GetItemStats",current.link) or {}
-    local after=ns.API.Call("C_Item","GetItemStats",candidate.link);if type(after)~="table" then return {} end
-    local keys={};for key in pairs(before or {}) do keys[key]=true end;for key in pairs(after) do keys[key]=true end
+    local function stats(item)
+        if not item or not (item.id or item.link) then return {} end
+        local link=item.link or item.info and item.info.link
+        return link and ns.Safe(ns.API.Call("C_Item","GetItemStats",link))
+    end
+    local before,after=stats(ns.State.equipment[slot]),stats(candidate)
     local off=candidate.info.equip=="INVTYPE_2HWEAPON" and ns.State.equipment[17]
-    local lost=off and off.link and ns.API.Call("C_Item","GetItemStats",off.link) or {}
+    local lost=stats(off)
+    if type(before)~="table" or type(after)~="table" or type(lost)~="table" then
+        return {},"Waiting for readable item stats"
+    end
+    local keys={};for key in pairs(before) do keys[key]=true end;for key in pairs(after) do keys[key]=true end
     for key in pairs(lost or {}) do keys[key]=true end
     local rows={}
-    for key in pairs(keys) do
-        local old=ns.Safe(before and before[key],0)+ns.Safe(lost and lost[key],0);local new=ns.Safe(after[key],0)
-        if old~=new then rows[#rows+1]={key=key,name=_G[key] or key:gsub("ITEM_MOD_",""):gsub("_SHORT",""):gsub("_"," "),before=old,after=new,delta=new-old} end
-    end
+    for key in pairs(keys) do if type(key)=="string" then
+        local baseline,displaced,new=ns.Safe(before[key],0),ns.Safe(lost[key],0),ns.Safe(after[key],0)
+        if type(baseline)=="number" and type(displaced)=="number" and type(new)=="number" then
+            local old=baseline+displaced
+            if old~=new then rows[#rows+1]={key=key,name=_G[key] or key:gsub("ITEM_MOD_",""):gsub("_SHORT",""):gsub("_"," "),before=old,after=new,delta=new-old} end
+        end
+    end end
     table.sort(rows,function(a,b) return a.name<b.name end);return rows
 end

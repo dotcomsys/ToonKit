@@ -1,47 +1,91 @@
 local addonName, ns = ...
 local A={};ns.SpecItemAdvice=A
-local decisionRank={upgrade=3,compare=2,noUpgrade=1}
 local schoolBits={2,4,8,16,32,64}
-local schoolSpecs={WARLOCK={Affliction={32},Demonology={4,32},Destruction={4}},PRIEST={Shadow={32},Holy={2},Discipline={2}},DRUID={Balance={8,64}},SHAMAN={Elemental={4,8,16}}}
+local schoolSpecs={MAGE={Arcane={64},Fire={4},Frost={16}},WARLOCK={Affliction={32},Demonology={4,32},Destruction={4}},PRIEST={Shadow={32},Holy={2},Discipline={2}},DRUID={Balance={8,64}},SHAMAN={Elemental={4,8,16}}}
 local function has(mask,bit) return type(mask)=="number" and math.floor(mask/bit)%2==1 end
 local function clean(text) return type(text)=="string" and text:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","") or "" end
-local function profile()
+local function profile(stormstrikeKnown)
     local T=ns.Talents;local top,total,second=1,0,0
     for index,value in ipairs(T.totals or {}) do total=total+value;if value>(T.totals[top] or 0) then top=index end end
     for index,value in ipairs(T.totals or {}) do if index~=top then second=math.max(second,value) end end
-    local tree=T.Definitions()[top];local role=(ns.Data.treeRoles[ns.State.class] or {})[top]
-    local valid=T.available and T.nativeDefinitions and T.mismatches==0 and total>0 and tree~=nil
+    local tree=T.Definitions()[top];local identity=T.GearTree(top)
+    local role=identity and identity[2]
+    local valid=T.available and T.nativeDefinitions and T.mismatches==0 and total>0 and identity~=nil
+    local manual=ns.char and ns.char.playstyle
+    manual=ns.Data.priorities[manual] and manual or nil
     local schools={}
     local name=tree and tree.name
     for _,bit in ipairs(schoolBits) do
         local label=ns.Safe(ns.API.Call("C_Spell","GetSchoolString",bit))
         if type(label)=="string" and name and label:lower()==name:lower() then schools={bit};break end
     end
-    if #schools==0 then schools=(schoolSpecs[ns.State.class] or {})[name or ""] or {} end
+    if #schools==0 then schools=(schoolSpecs[ns.State.class] or {})[identity and identity[1] or ""] or {} end
     local hybrid=total>0 and second>0 and (T.totals[top] or 0)==second
     -- A clear primary tree stays primary even with utility points elsewhere.
     -- Only equal leading allocations require multi-school/tied-role handling.
     if hybrid then
         local union={};for _,bit in ipairs(schools) do union[bit]=true end
         for index,value in ipairs(T.totals) do if value==T.totals[top] and value>0 then
-            if (ns.Data.treeRoles[ns.State.class] or {})[index]~=role then valid=false end
-            local other=T.Definitions()[index];local found=(schoolSpecs[ns.State.class] or {})[other and other.name or ""]
-            if ns.State.class=="MAGE" and other then for _,bit in ipairs(schoolBits) do
-                if ns.Safe(ns.API.Call("C_Spell","GetSchoolString",bit))==other.name then found={bit};break end
-            end end
+            local other=T.GearTree(index)
+            if not other or other[2]~=role then valid=false end
+            local found=(schoolSpecs[ns.State.class] or {})[other and other[1] or ""]
             for _,bit in ipairs(found or {}) do union[bit]=true end
         end end
         schools={};for _,bit in ipairs(schoolBits) do if union[bit] then schools[#schools+1]=bit end end
     end
-    return {role=role,tree=tostring(top),name=hybrid and "Hybrid "..(name or "") or name,schools=schools,valid=valid,live=true,nativeOnly=true,withoutModels=true,level=ns.State.level}
+    local detected=valid
+    if manual then
+        if not detected or manual~=role then
+            schools={}
+            name=({melee="Melee damage",ranged="Ranged damage",caster="Spell damage",healer="Healing",tank="Tanking"})[manual]
+        end
+        valid=true;role=manual
+    elseif not detected and total==0 and (T.available or (ns.State.level or 0)<(ns.Data.firstTalentLevel or 10)) then
+        local trees=ns.Data.gearTrees[ns.State.class]
+        if trees and trees[1][2]==trees[2][2] and trees[1][2]==trees[3][2] then
+            role=trees[1][2];name=({melee="Melee damage",ranged="Ranged damage",caster="Spell damage"})[role]
+            valid=name~=nil;schools={}
+        end
+    end
+    local spellbookFallback=not valid and not manual and stormstrikeKnown==true
+    if spellbookFallback then
+        valid=true;role="melee";schools={};hybrid=false
+        name="Enhancement (Stormstrike learned)"
+    end
+    local treeKey=detected and tostring(top) or "unresolved"
+    local enhancement=ns.State.class=="SHAMAN" and role=="melee"
+        and (spellbookFallback or manual=="melee" or detected and identity[1]=="Enhancement" and not hybrid)
+    if enhancement and manual then name="Enhancement" end
+    return {role=role,tree=treeKey,name=hybrid and not manual and "Hybrid "..(name or "") or name,schools=schools,
+        valid=valid,manual=manual~=nil,enhancement=enhancement,stormstrikeKnown=stormstrikeKnown,
+        live=true,nativeOnly=true,withoutModels=true,level=ns.State.level}
 end
 function A.Profile()
-    local key=table.concat({ns.Talents.revision or 0,ns.State.level or 0,ns.State.class or ""},":")
-    if A.profileKey~=key then A.profileKey=key;A.profile=profile() end
+    local stormstrikeKnown
+    if ns.State.class=="SHAMAN" then
+        local bank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+        if bank then stormstrikeKnown=ns.Safe(ns.API.Call("C_SpellBook","IsSpellKnown",17364,bank)) end
+    end
+    local key=table.concat({ns.Talents.revision or 0,ns.State.level or 0,ns.State.class or "",ns.char and ns.char.playstyle or "",tostring(stormstrikeKnown)},":")
+    if A.profileKey~=key then A.profileKey=key;A.profile=profile(stormstrikeKnown) end
     return A.profile
 end
 local function snapshot()
     local _,build=GetBuildInfo();return (ns.Data.foreverAdviceFacts or {})[tostring(ns.Safe(build))]
+end
+-- Weapon subclasses use the SkillLine identities in the pinned Forever tables.
+local weaponSkillLines={[0]=44,[1]=172,[2]=45,[3]=46,[4]=54,[5]=160,[6]=229,[7]=43,[8]=55,
+    [10]=136,[13]=473,[15]=173,[16]=176,[18]=226,[19]=228}
+local function weaponSkill(subclass)
+    local id=weaponSkillLines[subclass]
+    local info=id and ns.Safe(ns.API.Call("C_SkillInfo","GetSkillLineInfoByID",id))
+    if type(info)~="table" then return end
+    local rank=ns.Safe(info.rank)
+    local bonus=ns.Safe(info.modifier)
+    local temporary=ns.Safe(info.tempPoints)
+    if type(rank)=="number" and rank>0 and type(bonus)=="number" and type(temporary)=="number" then
+        return rank+bonus+temporary
+    end
 end
 local function schoolLine(text)
     local lower=clean(text):lower()
@@ -95,6 +139,32 @@ local function represented(text,stats)
         if amount and type(value)=="number" and value>=tonumber(amount) then return true end
     end
     return false
+end
+-- Item 280604 / spell 1309422. Prefer the current tooltip because server
+-- hotfixes can change effect values without changing the executable build.
+local function stormstrikeBonus(id,facts)
+    if id~=280604 then return end
+    for _,line in ipairs(facts.effects or {}) do
+        local text=clean(line):lower():match("^%s*(.-)%s*$")
+        local amount=text:match("^equip: increases the damage dealt by your stormstrike ability by (%d+%.?%d*)%%%.?$")
+            or text:match("^equip: increases stormstrike damage by (%d+%.?%d*)%%%.?$")
+        if amount then return tonumber(amount)/100,line end
+    end
+    local name=ns.Safe(ns.API.Call("C_Spell","GetSpellName",17364))
+    if type(name)=="string" and name~="" then
+        for _,line in ipairs(facts.effects or {}) do
+            local text=clean(line)
+            if text:find(name,1,true) then
+                local amount,rest=text:match("(%d+[.,]?%d*)%%(.*)")
+                if amount and not rest:find("%",1,true) then return tonumber((amount:gsub(",",".")))/100,line end
+            end
+        end
+    end
+    if facts.useSpell==1309422 and type(facts.useDescription)=="string" then
+        local description=clean(facts.useDescription)
+        local amount,rest=description:match("(%d+[.,]?%d*)%%(.*)")
+        if amount and not rest:find("%",1,true) then return tonumber((amount:gsub(",",".")))/100 end
+    end
 end
 local function native(fn,...)
     if type(fn)~="function" then return end
@@ -225,21 +295,35 @@ function A.SharedClear(group,slot,model,id,removeOffhand)
     A.useCache[key]=feasible;return feasible
 end
 function A.Effects(id,link,profile,slot)
-    local revision=table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.Talents.revision or 0,profile.role or ""},":")
+    local revision=table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.Talents.revision or 0,profile.role or "",tostring(profile.enhancement)},":")
     if A.effectRevision~=revision then A.effectRevision=revision;A.effectCache={};A.effectCount=0 end
     local effectKey=link..":"..tostring(slot or "")
     local cached=A.effectCache[effectKey];if cached then return cached end
-    local facts=ns.Gear.Facts(link);local values=ns.API.Call("C_Item","GetItemStats",link) or {}
-    local result={schools={},stat=0,damage=0,healing=0,mana=0,unknown={},notes={},scaling={},pending=facts.pending}
+    local facts=ns.Gear.Facts(link)
+    local values=ns.Safe(ns.API.Call("C_Item","GetItemStats",link))
+    local result={schools={},stat=0,damage=0,healing=0,mana=0,stormstrike=0,unknown={},notes={},scaling={},pending=facts.pending}
+    if type(values)~="table" then
+        result.pending=true;result.unknown[1]="Native item stats are unreadable"
+        return result
+    end
     local weights=ns.Gear.Weights(profile);local data=snapshot();local entry=data and data.items[id]
     local itemInfo=ns.API.Item(link);local removeOffhand=slot==16 and itemInfo and itemInfo.equip=="INVTYPE_2HWEAPON"
     local nativeSchool=false;local other={}
+    local stormstrike,stormstrikeLine=stormstrikeBonus(id,facts)
+    local stormstrikeEvidence=stormstrike and "native tooltip" or nil
+    if not stormstrike and id==280604 and data and data.rageOfTheStormBonus and not facts.pending then
+        stormstrike=data.rageOfTheStormBonus
+        stormstrikeEvidence="Forever build "..data.build
+    end
+    result.stormstrike=profile.enhancement and stormstrike or 0
+    result.stormstrikeEvidence=profile.enhancement and stormstrikeEvidence or nil
     for _,text in ipairs(facts.effects or {}) do
         local mask,amount=schoolLine(text)
         if mask then
             nativeSchool=true
             for _,bit in ipairs(schoolBits) do if has(mask,bit) then result.schools[bit]=(result.schools[bit] or 0)+amount end end
-        elseif not clean(text):lower():match("^%s*%(%d+%)%s*set:") and not clean(text):lower():match("^set:") and not represented(text,values) then other[#other+1]=text end
+        elseif text~=stormstrikeLine
+            and not clean(text):lower():match("^%s*%(%d+%)%s*set:") and not clean(text):lower():match("^set:") and not represented(text,values) then other[#other+1]=text end
     end
     if facts.pending then result.unknown[#result.unknown+1]="Native effect details are loading" end
     -- Set membership and threshold changes are compared across equipped slots below.
@@ -252,11 +336,23 @@ function A.Effects(id,link,profile,slot)
             -- Numeric import omissions for ordinary passive stats are covered only
             -- by a full native description and matching native stat units.
             local covered=type(description)=="string" and represented("Equip: "..description,values)
-            if not covered then result.unknown[#result.unknown+1]=why end
+            if not covered and not (stormstrike and spell=="1309422") then result.unknown[#result.unknown+1]=why end
         end
-    end
-    if #models==0 and #result.unknown==0 and (#other>0 or facts.useSpell) then
+        if #result.unknown==0 and #other>0 and #models==0 then
+            result.unknown[#result.unknown+1]="Live tooltip has an effect beyond the modeled stats"
+        end
+        if facts.useSpell and not (stormstrike and facts.useSpell==1309422) and #models>0 then
+            local matched=false
+            for _,model in ipairs(models) do
+                if model.activation==facts.useSpell or model.spell==facts.useSpell then matched=true;break end
+            end
+            if not matched then result.unknown[#result.unknown+1]="Live item spell differs from the snapshot effects" end
+        end
+    elseif #other>0 or facts.useSpell and not (stormstrike and facts.useSpell==1309422) then
         result.unknown[#result.unknown+1]="No complete numeric effect model for this item on your Forever build"
+    end
+    if id==280604 and profile.enhancement and not stormstrike then
+        result.unknown[#result.unknown+1]="The Stormstrike modifier could not be verified on this client"
     end
     local hasTemporaryStats,hasScaling=false,false
     for _,model in ipairs(models) do
@@ -370,20 +466,30 @@ function A.SetDelta(info,slot,profile,offhand)
 end
 function A.Compare(id,link,wantedSlot,profile)
     profile=profile or A.Profile()
-    if not profile.valid or not ns.Gear.RoleKnown(profile) then return {kind="manual",text="Keep until your live talent allocation is readable",reason="ToonKit detects native Forever talents automatically; no Classic build fallback is used."} end
+    if not profile.valid or not ns.Gear.RoleKnown(profile) then
+        return {kind="manual",text="Choose a playstyle or allocate talents",reason="A readable Forever tree or a manual playstyle is required for a gear estimate."}
+    end
     local info=ns.API.Item(link or id);if not info then return {kind="pending",text="Loading item data"} end
     link=link or info.link
     if not link then return {kind="pending",text="Loading exact item variant"} end
     local removedOffhand=info.equip=="INVTYPE_2HWEAPON" and ns.State.equipment[17]
     if removedOffhand and removedOffhand.id and (not removedOffhand.link or not removedOffhand.info or type(ns.API.Call("C_Item","GetItemStats",removedOffhand.link))~="table") then return {kind="pending",text="Loading off-hand comparison data"} end
-    local best
+    local best,comparisonPending,slotRestriction
+    local fitting=ns.Data.equipSlots[info.equip]
+    local selectedSlot=wantedSlot or fitting and #fitting==1 and fitting[1]
+    local equipped=selectedSlot and ns.State.equipment[selectedSlot]
+    if equipped and equipped.id==id and equipped.link==link then
+        return {kind="noUpgrade",text="This exact item variant is already equipped",delta=0,slot=selectedSlot,info=info}
+    end
     for _,slot in ipairs(ns.Data.equipSlots[info.equip] or {}) do if not wantedSlot or wantedSlot==slot then
         local record={id=id,info=info,link=link}
-        if ns.Gear.EquipCheck(record,slot)==true then
+        local canEquip,restriction=ns.Gear.EquipCheck(record,slot)
+        if canEquip==true then
             local proposed=A.Effects(id,link,profile,slot)
             local current=ns.State.equipment[slot]
             local currentLink=current and (current.link or current.info and current.info.link)
             local base=ns.Gear.Compare(record,slot,profile)
+            if not base then comparisonPending=true end
             if base then
                 local prior=current and current.id and currentLink and A.Effects(current.id,currentLink,profile,slot) or {schools={},stat=0,damage=0,healing=0,mana=0,unknown={},notes={},scaling={}}
                 if removedOffhand and removedOffhand.id then
@@ -397,16 +503,6 @@ function A.Compare(id,link,wantedSlot,profile)
                 end
                 local setChange=A.SetDelta(info,slot,profile,removedOffhand)
                 local delta=base.delta+proposed.stat-prior.stat+setChange.points
-                if profile.role=="healer" then
-                    local new=ns.API.Call("C_Item","GetItemStats",link) or {};local old=currentLink and ns.API.Call("C_Item","GetItemStats",currentLink) or {}
-                    if removedOffhand and removedOffhand.link then
-                        old=ns.Copy(old or {});for key,value in pairs(ns.API.Call("C_Item","GetItemStats",removedOffhand.link) or {}) do
-                            value=ns.Safe(value);if type(value)=="number" then old[key]=ns.Safe(old[key],0)+value end
-                        end
-                    end
-                    local extra=math.max(0,ns.Safe(new.ITEM_MOD_SPELL_HEALING_DONE_SHORT,0)-ns.Safe(new.ITEM_MOD_SPELL_POWER_SHORT,0))-math.max(0,ns.Safe(old.ITEM_MOD_SPELL_HEALING_DONE_SHORT,0)-ns.Safe(old.ITEM_MOD_SPELL_POWER_SHORT,0))
-                    delta=delta+extra*(ns.Gear.Weights(profile).ITEM_MOD_SPELL_POWER_SHORT or 0)
-                end
                 local low,high=delta,delta;local schoolNotes={}
                 local schoolUnknown=false
                 if profile.role=="caster" and #profile.schools>0 then
@@ -440,12 +536,16 @@ function A.Compare(id,link,wantedSlot,profile)
                 local scaled={damage=0,healing=0,mana=0}
                 local newStats=ns.API.Call("C_Item","GetItemStats",link) or {}
                 local oldStats=currentLink and ns.API.Call("C_Item","GetItemStats",currentLink) or {}
+                local spellDelta=ns.Gear.PowerValue(newStats,"caster")-ns.Gear.PowerValue(oldStats,"caster")
+                local healDelta=ns.Gear.PowerValue(newStats,"healer")-ns.Gear.PowerValue(oldStats,"healer")
                 if removedOffhand and removedOffhand.link then
-                    oldStats=ns.Copy(oldStats or {});for key,value in pairs(ns.API.Call("C_Item","GetItemStats",removedOffhand.link) or {}) do
+                    local offStats=ns.API.Call("C_Item","GetItemStats",removedOffhand.link) or {}
+                    spellDelta=spellDelta-ns.Gear.PowerValue(offStats,"caster")
+                    healDelta=healDelta-ns.Gear.PowerValue(offStats,"healer")
+                    oldStats=ns.Copy(oldStats);for key,value in pairs(offStats) do
                         value=ns.Safe(value);if type(value)=="number" then oldStats[key]=ns.Safe(oldStats[key],0)+value end
                     end
                 end
-                local spellDelta=ns.Safe(newStats.ITEM_MOD_SPELL_POWER_SHORT,0)-ns.Safe(oldStats.ITEM_MOD_SPELL_POWER_SHORT,0)
                 local apDelta=ns.Safe(newStats.ITEM_MOD_ATTACK_POWER_SHORT,0)-ns.Safe(oldStats.ITEM_MOD_ATTACK_POWER_SHORT,0)
                 for index,key in ipairs({"ITEM_MOD_STRENGTH_SHORT","ITEM_MOD_AGILITY_SHORT"}) do
                     local after=native(GetAttackPowerForStat,index,ns.Safe(newStats[key],0))
@@ -454,35 +554,113 @@ function A.Compare(id,link,wantedSlot,profile)
                 end
                 for _,term in ipairs(proposed.scaling or {}) do
                     local power=spellDelta+(proposed.schools[term.school] or 0)-(prior.schools[term.school] or 0)
-                    if term.kind=="healing" then power=math.max(ns.Safe(newStats.ITEM_MOD_SPELL_HEALING_DONE_SHORT,0),ns.Safe(newStats.ITEM_MOD_SPELL_POWER_SHORT,0))-math.max(ns.Safe(oldStats.ITEM_MOD_SPELL_HEALING_DONE_SHORT,0),ns.Safe(oldStats.ITEM_MOD_SPELL_POWER_SHORT,0)) end
+                    if term.kind=="healing" then power=healDelta end
                     scaled[term.kind]=scaled[term.kind]+power*term.spell+apDelta*term.attack
                 end
                 local dps=profile.role~="healer" and proposed.damage-prior.damage+scaled.damage or 0
                 local healing=profile.role=="healer" and proposed.healing-prior.healing+scaled.healing or 0
                 local mana=(profile.role=="caster" or profile.role=="healer") and proposed.mana-prior.mana+scaled.mana or 0
-                local positive=low>=0 and dps>=0 and healing>=0 and mana>=0 and (low>0 or dps>0 or healing>0 or mana>0)
-                local negative=high<=0 and dps<=0 and healing<=0 and mana<=0
-                local weaponUnknown=false;local weaponDelta=0
-                if info.classID==2 and (profile.role=="melee" or profile.role=="ranged" or profile.role=="tank" or slot==18) then
+                local weaponUnknown=false;local weaponDelta,stormstrikeDelta=0,0
+                local enhancementWeaponDelta,offhandWeaponDPS
+                local removesOffhandWeapon=removedOffhand and removedOffhand.info and removedOffhand.info.classID==2
+                local weaponNote,skillNote,weaponReview
+                local equalWeaponSkill=false
+                local feralWeapon=ns.State.class=="DRUID" and slot==16 and (profile.role=="melee" or profile.role=="tank")
+                if info.classID==2 and (profile.role=="melee" or profile.role=="tank" or slot==18 and profile.role~="healer") then
                     local new=ns.Gear.Facts(link);local old=currentLink and ns.Gear.Facts(currentLink)
-                    if removedOffhand and removedOffhand.id and removedOffhand.info.classID==2 then
-                        weaponUnknown=true
-                    elseif not old then
+                    local enhancementMain=profile.enhancement and slot==16
+                    local known=profile.stormstrikeKnown
+                    if not old then
                         if current and current.id then weaponUnknown=true
                         elseif type(new.dps)=="number" then weaponDelta=new.dps else weaponUnknown=true end
-                    elseif current.info and info.subID==current.info.subID and type(new.dps)=="number" and type(old.dps)=="number" and new.speed==old.speed and type(new.speed)=="number" then weaponDelta=new.dps-old.dps
-                    else weaponUnknown=true end
+                        if enhancementMain and not weaponUnknown then
+                            if known==true and new.minimum and new.maximum then
+                                stormstrikeDelta=(new.minimum+new.maximum)/2*(1+proposed.stormstrike)
+                                enhancementWeaponDelta=weaponDelta+stormstrikeDelta/8
+                            elseif known~=false then weaponUnknown=true end
+                        end
+                    elseif feralWeapon and type(new.dps)=="number" and type(old.dps)=="number" then
+                        weaponDelta=new.dps-old.dps
+                    elseif enhancementMain and current.info and current.info.classID==2
+                        and type(new.dps)=="number" and type(old.dps)=="number"
+                        and new.minimum and new.maximum and old.minimum and old.maximum then
+                        weaponDelta=new.dps-old.dps
+                        if info.subID~=current.info.subID then
+                            local nextSkill,currentSkill=weaponSkill(info.subID),weaponSkill(current.info.subID)
+                            if nextSkill and currentSkill then
+                                skillNote="Weapon skill "..nextSkill.." vs "..currentSkill.." equipped."
+                                if nextSkill~=currentSkill then
+                                    weaponUnknown=true;weaponReview="Compare unequal weapon skills"
+                                end
+                            else
+                                equalWeaponSkill=true;weaponUnknown=true;weaponReview="Compare after confirming weapon skill"
+                            end
+                        end
+                        if known==true then
+                            local after=(new.minimum+new.maximum)/2*(1+proposed.stormstrike)
+                            local before=(old.minimum+old.maximum)/2*(1+(prior.stormstrike or 0))
+                            stormstrikeDelta=after-before
+                            -- Blizzard's November 10 Forever tuning. One base-damage
+                            -- Stormstrike every eight seconds is a comparison scenario.
+                            enhancementWeaponDelta=weaponDelta+stormstrikeDelta/8
+                        elseif known==nil then weaponUnknown=true end
+                    elseif current.info and info.subID==current.info.subID and type(new.dps)=="number" and type(old.dps)=="number" and new.speed==old.speed and type(new.speed)=="number"
+                        and proposed.stormstrike==(prior.stormstrike or 0) then weaponDelta=new.dps-old.dps
+                    else
+                        weaponUnknown=true
+                        if type(new.dps)=="number" and type(old.dps)=="number" then
+                            weaponDelta=new.dps-old.dps
+                        end
+                        if new.minimum and new.maximum and old.minimum and old.maximum and new.speed and old.speed then
+                            weaponNote=string.format("Average base hit %.1f vs %.1f equipped. Speed %.2f vs %.2f.",
+                                (new.minimum+new.maximum)/2,(old.minimum+old.maximum)/2,new.speed,old.speed)
+                            weaponReview="Compare weapon damage and speed"
+                        end
+                    end
+                    if removesOffhandWeapon then
+                        weaponUnknown=true;weaponReview="Compare both weapon slots"
+                        offhandWeaponDPS=ns.Gear.Facts(removedOffhand.link).dps
+                    end
                 end
                 if weaponUnknown then unknown=unknown+1 end
-                positive=positive and weaponDelta>=0 or low>=0 and dps>=0 and healing>=0 and mana>=0 and weaponDelta>0
-                negative=negative and weaponDelta<=0
+                local positive=low>=0 and dps>=0 and healing>=0 and mana>=0 and weaponDelta>=0 and stormstrikeDelta>=0
+                    and (low>0 or dps>0 or healing>0 or mana>0 or weaponDelta>0 or stormstrikeDelta>0)
+                local negative=high<=0 and dps<=0 and healing<=0 and mana<=0 and weaponDelta<=0 and stormstrikeDelta<=0
                 local kind=unknown>0 and "compare" or positive and "upgrade" or negative and "noUpgrade" or "compare"
-                local text=kind=="upgrade" and "Upgrade for "..profile.name
-                    or kind=="noUpgrade" and "Keep equipped for "..profile.name
-                    or "Keep for review"
-                local reason=string.format("Auto: %s (%s). %+.1f to %+.1f build-weighted points. %s",profile.name,profile.role,low,high,table.concat(schoolNotes,", "))
-                if weaponDelta~=0 then reason=reason..string.format(" Weapon DPS %+.2f (same skill/speed).",weaponDelta) end
-                if removedOffhand and removedOffhand.id then reason=reason.." Includes off-hand stat, effect and set loss." end
+                local scenarioUpgrade=kind=="compare" and unknown==0 and (enhancementWeaponDelta or 0)>0
+                    and low>=0 and dps>=0 and healing>=0 and mana>=0
+                local text=kind=="upgrade" and "Upgrade for "..profile.name or kind=="noUpgrade" and "No upgrade for "..profile.name or "Review effect and stat trade-offs"
+                local reason=string.format("%s (%s). %+.1f to %+.1f build-weighted points. %s",profile.name,profile.role,low,high,table.concat(schoolNotes,", "))
+                if weaponDelta~=0 then reason=reason..string.format(" Base weapon DPS %+.2f in the selected slot.",weaponDelta) end
+                if feralWeapon and weaponDelta~=0 then reason=reason.." Shapeshifted attack speed follows the form." end
+                if stormstrikeDelta~=0 then
+                    reason=reason..string.format(" Stormstrike base weapon damage %+.1f per use, including the item modifier.",stormstrikeDelta)
+                end
+                if proposed.stormstrikeEvidence then
+                    reason=reason..string.format(" Candidate's Stormstrike bonus: %g%% (%s).",100*proposed.stormstrike,proposed.stormstrikeEvidence)
+                end
+                if prior.stormstrikeEvidence then
+                    reason=reason..string.format(" Equipped weapon's Stormstrike bonus: %g%% (%s).",100*prior.stormstrike,prior.stormstrikeEvidence)
+                end
+                if profile.stormstrikeKnown==false and (proposed.stormstrikeEvidence or prior.stormstrikeEvidence) then
+                    reason=reason.." Stormstrike is not learned on this character. This verdict uses the abilities currently available."
+                end
+                if enhancementWeaponDelta and kind=="compare" then
+                    local scope=removesOffhandWeapon and " Main hand only" or " Base weapon"
+                    reason=reason..string.format("%s with one Stormstrike every 8 sec: %+.2f damage/s before other effects.",scope,enhancementWeaponDelta)
+                    if not removesOffhandWeapon and weaponDelta<0 and stormstrikeDelta>0 then
+                        reason=reason..string.format(" The base-weapon gain requires an average interval under %.1f sec between Stormstrikes.",stormstrikeDelta/-weaponDelta)
+                    end
+                end
+                if equalWeaponSkill then reason=reason.." Assumes equal weapon skill." end
+                if skillNote then reason=reason.." "..skillNote end
+                if weaponNote then reason=reason.." "..weaponNote end
+                if removedOffhand and removedOffhand.id then
+                    reason=reason.." Includes off-hand weighted stats, effects and set loss. Review any lost defensive utility."
+                end
+                if type(offhandWeaponDPS)=="number" then
+                    reason=reason..string.format(" The displaced off-hand weapon lists %.2f base DPS. Its effective attack contribution needs a loadout comparison.",offhandWeaponDPS)
+                end
                 if setChange.points~=0 then reason=reason..string.format(" Set threshold change: %+.1f points.",setChange.points) end
                 if proposed.rateConfidence or prior.rateConfidence then reason=reason.." Proc PPM: post-launch Forever log evidence ("..((proposed.rateConfidence=="observed" or prior.rateConfidence=="observed") and "observed" or "measured")..")." end
                 if proposed.stat~=prior.stat then reason=reason..string.format(" Expected proc/on-use stat contribution: %+.1f points.",proposed.stat-prior.stat) end
@@ -492,19 +670,28 @@ function A.Compare(id,link,wantedSlot,profile)
                     local shown={};for i=1,math.min(3,#warnings) do shown[#shown+1]=warnings[i] end
                     reason=reason.." "..table.concat(shown,"; ")..(#warnings>3 and "; additional effect details unresolved" or "")
                 end
-                reason=reason.." School/stat points are advisory preferences; effect rates are sourced estimates, not measured DPS."
+                reason=reason.." Weighted stats and effect rates are estimates."
+                if enhancementWeaponDelta then reason=reason.." The Stormstrike comparison uses base weapon damage." end
                 local statPercent
                 if kind=="upgrade" and not base.loadout and base.baseline>0 and base.delta>0 then
                     statPercent=100*base.delta/base.baseline
                 end
                 local result={kind=kind,text=text,reason=reason,retry=replacedBuffActive or proposed.pending or prior.pending or proposed.volatile or prior.volatile,delta=low,weaponDelta=weaponDelta,effectDamageDelta=dps,slot=slot,info=info,
                     statDelta=base.delta,effectsUnresolved=unknown>0,tradeoff=unknown==0 and kind=="compare",
-                    specName=profile.name,statPercent=statPercent}
-                if not best or decisionRank[kind]>decisionRank[best.kind] or kind==best.kind and low>best.delta then best=result end
+                    specName=profile.name,statPercent=statPercent,equalWeaponSkill=equalWeaponSkill,
+                    stormstrikeDelta=stormstrikeDelta,enhancementWeaponDelta=enhancementWeaponDelta,
+                    scenarioUpgrade=scenarioUpgrade,weaponReview=weaponReview,removesOffhandWeapon=removesOffhandWeapon}
+                if not best or kind=="upgrade" and best.kind~="upgrade"
+                    or kind=="compare" and best.kind=="noUpgrade"
+                    or kind==best.kind and (scenarioUpgrade and not best.scenarioUpgrade
+                        or scenarioUpgrade==best.scenarioUpgrade and low>best.delta) then best=result end
             end
-        end
+        else slotRestriction=slotRestriction or restriction end
     end end
-    return best or {kind="manual",text="Keep until equipped data and slot restrictions are resolved"}
+    if best then return best end
+    if comparisonPending then return {kind="pending",text="Waiting for readable item and equipped stats"} end
+    if slotRestriction then return {kind="manual",text=slotRestriction} end
+    return {kind="manual",text="Keep until equipped data and slot restrictions are resolved"}
 end
 
 ns.Listen("SETTINGS_CHANGED",function() A.effectRevision=nil;A.profileKey=nil end)

@@ -27,7 +27,7 @@ local function bitAllowed(mask,id) return mask==0 or type(id)=="number" and math
 function Q.Eligible(id,levelCeiling)
     local m=data.meta[id];if not m then return false end
     -- Unread skill/reputation requirements cannot establish a future suggestion.
-    if m.skill or m.minRep or m.maxRep then return false end
+    local requirements=ns.GearRequirements    if m.skill and (not requirements or select(2,requirements.Skill(m.skill))~=true)        or m.minRep and (not requirements or select(2,requirements.Reputation(m.minRep,true))~=true)        or m.maxRep and (not requirements or select(2,requirements.Reputation(m.maxRep,false))~=true) then return false end
     if m.parent and not ns.Journey.OnQuest(m.parent) then return false end
     if m.chain and (done(m.chain) or ns.Journey.OnQuest(m.chain)) then return false end
     if not bitAllowed(m.classes or 0,ns.State.classID) or not ns.Rules.QuestRaceAllowed(m.races) then return false end
@@ -138,5 +138,5 @@ function Q.Pin(id,value)
     if not data.meta[id] and not data.quests[id] then return false end
     ns.char.questKeep=ns.char.questKeep or {};ns.char.questKeep[id]=value and true or nil;Q.dirty=true;ns.Emit("STATE_CHANGED");return true
 end
-ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"inventory","quests","identity","journey") then Q.dirty=true end end)
+ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"inventory","quests","identity","journey","talents","reputation") then Q.dirty=true end end)
 ns.Listen("SETTINGS_CHANGED",function() Q.dirty=true end)

@@ -50,9 +50,9 @@ function S.Condition(c)
         -- Native XP unavailable at this level: leave the gate unresolved.
         if level==c.n and (c.frac or 0)>0 and not reliable then return nil end
         result=compare(level,c.op,target)
-    elseif c.k=="zone" or c.k=="bound" then
+    elseif c.k=="zone" or c.k=="bound" or c.k=="subzone" then
         local expected=ns.Safe(ns.API.Call("C_Map","GetAreaInfo",c.area))
-        local actual=read(c.k=="bound" and "GetBindLocation" or "GetRealZoneText")
+        local actual=read(c.k=="bound" and "GetBindLocation" or c.k=="subzone" and "GetSubZoneText" or "GetRealZoneText")
         if type(expected)=="string" and type(actual)=="string" then result=expected==actual end
     elseif c.k=="group" or c.k=="dungeon" then
         local key=c.k..":"..tostring(c.q or c.map)
@@ -68,6 +68,10 @@ function S.Condition(c)
         local info=c.skillLine and ns.Safe(ns.API.Call("C_SkillInfo","GetSkillLineInfoByID",c.skillLine))
         local rank=type(info)=="table" and ns.Safe(info.rank)
         if type(rank)=="number" and rank>=0 then result=rank>=c.n end
+    elseif c.k=="rep" then
+        local info=ns.Safe(ns.API.Call("C_Reputation","GetFactionDataByID",c.faction))
+        local standing=type(info)=="table" and ns.Safe(info.reaction)
+        if type(standing)=="number" and type(c.standing)=="number" then result=standing>=c.standing end
     elseif c.k=="taxi" then
         result=ns.Travel and ns.Travel.Known(c.node)
     elseif c.k=="done" then
@@ -115,11 +119,15 @@ function S.ResetChoices()
 end
 local optional=J.OptionalDeferred
 function J.OptionalDeferred(g)
-    if (g.soloSpeedrun or g.sourceRouteConditions) and S.Conditions(g.soloWhen)==false then return true end
+    if g.soloSpeedrun or g.sourceRouteConditions then
+        local applies=S.Conditions(g.soloWhen)
+        if applies~=true then return applies==false end
+    end
     return optional(g)
 end
 local stepDone=J.StepDone
 function J.StepDone(step)
+    if not ns.Rules.ForeverContent(step) then return stepDone(step) end
     if (step.soloSpeedrun or step.sourceRouteConditions) and not step.superseded then
         local applies=S.Conditions(step.soloWhen)
         if applies==false then return true,"source condition absent" end
@@ -129,6 +137,7 @@ function J.StepDone(step)
 end
 local blocked=J.Blocked
 function J.Blocked(g)
+    if not ns.Rules.ForeverContent(g) then return blocked(g) end
     if (g.soloSpeedrun or g.sourceRouteConditions) then
         if S.Conditions(g.soloWhen)==nil then
             for _,condition in ipairs(g.soloWhen or {}) do
@@ -150,21 +159,13 @@ function J.Blocked(g)
     end
     return blocked(g)
 end
--- Prefer the newer route's explicit all-prerequisites; its any-list stays any.
-local prerequisites=J.MissingPrerequisites
-function J.MissingPrerequisites(g)
-    if not (g.soloSpeedrun or g.sourceRouteConditions) then return prerequisites(g) end
-    local missing={}
-    for _,id in ipairs(g.preAll or {}) do if not J.QuestDone(id) then missing[#missing+1]=id end end
-    if #(g.pre or {})>0 then
-        local any=false
-        for _,id in ipairs(g.pre) do if J.QuestDone(id) then any=true;break end end
-        if not any then for _,id in ipairs(g.pre) do missing[#missing+1]=id end end
-    end
-    return missing
-end
 local done=J.GoalDone
 function J.GoalDone(g)
+    if not ns.Rules.ForeverContent(g) then return done(g) end
+    if (g.soloSpeedrun or g.sourceRouteConditions) and S.Conditions(g.soloWhen)==nil
+        and J.Applies(g.only) and (ns.char.goalProgress or {})[g.id]~="skipped" then
+        return false,"Waiting for native route-condition data"
+    end
     if (g.soloSpeedrun or g.sourceRouteConditions) and g.t=="level" and (g.frac or 0)>0 then
         if not J.Applies(g.only) then return true,"not applicable" end
         if (ns.char.goalProgress or {})[g.id]=="skipped" then return true,"skipped" end

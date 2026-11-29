@@ -32,13 +32,17 @@ local function commands(message)
 end
 ns.On("ADDON_LOADED",function(loaded)
     if loaded~=addonName then return end
+    if not ns.API.Client().supported then
+        ns.frame:UnregisterAllEvents()
+        ns.Message("ToonKit requires the WoW Forever client.")
+        return
+    end
     ns.LoadStore()
     for i,alias in ipairs(ns.Brand.aliases) do _G["SLASH_ADVENTURECOMPANION"..i]=alias end
     SlashCmdList.ADVENTURECOMPANION=commands
 end)
 ns.On("PLAYER_LOGIN",function()
     if not ns.db then return end
-    if not ns.API.Client().supported then ns.Message("This ToonKit build supports WoW Forever only (Interface 16001).");return end
     ns.LoadCharacterStore()
     ns.Invoke("initialCharacterRefresh",ns.State.Refresh,"all")
     ns.Invoke("initialQuestTracker",ns.QuestWorkspace.UpdateTracker)

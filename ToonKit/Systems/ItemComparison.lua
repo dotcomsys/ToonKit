@@ -10,10 +10,17 @@ function I.Badge(texture,kind)
             texture:SetTexture("Interface\\Buttons\\UI-ScrollBar-ScrollUpButton-Up")
             texture:SetVertexColor(.35,1,.4)
         end
+    elseif kind=="review" then
+        texture:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+        texture:SetVertexColor(1,.82,.35)
     else
         texture:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
     end
     texture:Show()
+end
+function I.EnhancementReview(advice)
+    return advice and advice.kind=="compare" and not advice.removesOffhandWeapon and (advice.enhancementWeaponDelta or 0)>0
+        and (advice.tradeoff or (advice.stormstrikeDelta or 0)>0)
 end
 function I.Profile()
     return ns.SpecItemAdvice.Profile()
@@ -35,7 +42,7 @@ end
 -- within the current character/build/item revisions, including manual settings.
 function I.Cached(id,link,slot)
     if not id or not ns.char then return end
-    local revision=table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.State.revision or 0,ns.Talents.revision or 0,ns.State.spec or "",ns.char.playstyle or ""},":")
+    local revision=table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.State.revision or 0,ns.State.skillRevision or 0,ns.Talents.revision or 0,ns.State.spec or "",ns.char.playstyle or ""},":")
     if I.cacheRevision~=revision then I.cache={};I.cacheRevision=revision end
     I.cache=I.cache or {};local key=tostring(link or id)..":"..tostring(slot or "")
     if I.cache[key] then return I.cache[key] end
@@ -45,14 +52,25 @@ function I.Cached(id,link,slot)
 end
 function I.StatusText(advice,upgrade)
     if not advice then return end
-    if upgrade then return advice.specName and "Upgrade for "..advice.specName or "Upgrade" end
-    if advice.kind=="noUpgrade" then return advice.text or "Keep equipped for current build" end
-    if advice.kind=="unusable" then return advice.text or "Cannot equip now" end
+    if upgrade then
+        local label=advice.specName and "Upgrade for "..advice.specName or "Upgrade"
+        return advice.equalWeaponSkill and label.." at equal weapon skill" or label
+    end
+    if advice.kind=="noUpgrade" then
+        local label=advice.text or "No upgrade for the active build"
+        return advice.equalWeaponSkill and label.." at equal weapon skill" or label
+    end
+    if advice.kind=="unusable" then return "Cannot equip now" end
     if advice.kind=="pending" then return "Comparison pending" end
-    if advice.tradeoff then return "Trade-off for "..advice.specName.." · review before replacing" end
+    if advice.weaponReview then return advice.weaponReview end
+    if advice.scenarioUpgrade then return "Upgrade in the Stormstrike scenario" end
+    if I.EnhancementReview(advice) then
+        return "Higher weapon damage in the Stormstrike scenario · review trade-offs"
+    end
+    if advice.tradeoff then return "Trade-off for "..advice.specName end
     if advice.effectsUnresolved and advice.statDelta then
         if advice.statDelta>0 then return "Better stats · compare effects" end
-        if advice.statDelta<0 then return "Effects unresolved · review before replacing or selling" end
+        if advice.statDelta<0 then return "Keep equipped for stats · compare effects" end
         return "Even stats · compare effects"
     end
     return advice.text or "Comparison unavailable"
@@ -74,6 +92,10 @@ function I.AppendStatus(tooltip,advice,upgrade)
     local text=I.StatusText(advice,upgrade)
     if not text then return end
     tooltip:AddLine(text,upgrade and .3 or .9,upgrade and 1 or .85,upgrade and .3 or .65,true)
+    if advice.enhancementWeaponDelta and advice.enhancementWeaponDelta~=0 then
+        local scope=advice.removesOffhandWeapon and "Main hand only" or "Base weapon damage"
+        tooltip:AddLine(string.format("%s with Stormstrike every 8 sec: %+.2f/s",scope,advice.enhancementWeaponDelta),.8,.8,.7,true)
+    end
 end
 function I.Append(tooltip,id,link)
     if not tooltip or not ns.char or ns.db.settings.gearItemAdvice==false or ns.db.settings.modules.gear==false then return end

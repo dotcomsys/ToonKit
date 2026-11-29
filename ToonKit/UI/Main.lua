@@ -284,26 +284,42 @@ function M.GearWeights()
     end,115)
     local profile=ns.ItemComparison.Profile()
     if not profile.valid then
-        M.Line("The client needs to report a primary talent tree before you can edit its weights.")
+        M.Line("Choose a playstyle in Settings or let ToonKit detect a primary talent tree before editing weights.")
         return
     end
     M.Heading("Stat priorities · "..profile.name)
     M.Line("Personal weights change the advisory stat estimate for this spec.","GameFontHighlightSmall")
-    local weights=ns.Gear.Weights(profile);local keys={};for key in pairs(weights) do keys[#keys+1]=key end;table.sort(keys)
+    local function weightChanged()
+        ns.Emit("EQUIPMENT_WEIGHTS_CHANGED");ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED")
+    end
+    local scoped=U.Check(M.body,"Save edits for this character only",ns.char.useCharacterGearWeights==true,function(value)
+        ns.char.useCharacterGearWeights=value
+        weightChanged()
+    end)
+    scoped:SetPoint("TOPLEFT",8,M.y);M.y=M.y-scoped:GetHeight()-8
+    local function weightStore()
+        if not ns.char.useCharacterGearWeights then return ns.db.settings.weights end
+        ns.char.gearWeights=ns.char.gearWeights or {}
+        return ns.char.gearWeights
+    end
+    local weights=ns.Gear.Weights(profile)
+    for _,stat in ipairs(ns.Gear.editableStats) do if weights[stat]==nil then weights[stat]=0 end end
+    local keys={};for key in pairs(weights) do keys[#keys+1]=key end;table.sort(keys)
     local top=M.y;local columnWidth=math.floor((M.width-24)/2)
     for index,stat in ipairs(keys) do local key=stat
         local x=12+((index-1)%2)*columnWidth;local y=top-math.floor((index-1)/2)*40
         U.Label(M.body,_G[stat] or stat,x,y-4,columnWidth-160,"GameFontHighlight")
         at(U.Edit(M.body,140,tostring(weights[stat]),function(value)
             local n=tonumber(value);if not n or n<0 or n>100 then ns.Message("Use a weight from 0 to 100.");return end
-            local keyProfile=ns.Gear.ProfileKey(profile);ns.db.settings.weights[keyProfile]=ns.db.settings.weights[keyProfile] or {};ns.db.settings.weights[keyProfile][key]=n
-            ns.Emit("EQUIPMENT_WEIGHTS_CHANGED");ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED")
+            local store,keyProfile=weightStore(),ns.Gear.ProfileKey(profile)
+            store[keyProfile]=store[keyProfile] or {};store[keyProfile][key]=n
+            weightChanged()
         end),x+columnWidth-152,y)
     end
     M.y=top-math.ceil(#keys/2)*40-8
     M.Action("Reset weights for this spec",function()
-        ns.db.settings.weights[ns.Gear.ProfileKey(profile)]=nil
-        ns.Emit("EQUIPMENT_WEIGHTS_CHANGED");ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED")
+        local store=weightStore();store[ns.Gear.ProfileKey(profile)]=nil
+        weightChanged()
     end,260)
 end
 function M.EquipmentContent()
@@ -743,8 +759,8 @@ ns.Listen("STATE_CHANGED",function(kind)
     local visible=U.main and U.main:IsShown()
     local relevant=true
     if M.tab=="Character" and M.sub=="Talents" then relevant=ns.Changed(kind,"talents","identity")
-    elseif M.tab=="Journey" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","journey")
-    elseif M.tab=="Character" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","storage")
+    elseif M.tab=="Journey" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","journey","reputation")
+    elseif M.tab=="Character" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","storage") or M.gearRequirementRecord~=nil and ns.Changed(kind,"reputation")
     elseif M.tab=="Adventure" and M.sub=="Dungeons" then
         local tab=ns.DungeonView and ns.DungeonView.tab or "map"
         if tab=="map" then relevant=ns.Changed(kind)
@@ -756,7 +772,7 @@ ns.Listen("STATE_CHANGED",function(kind)
         if not U.main or not U.main:IsShown() then return end
         if M.Editing() then M.pendingRefresh=true else M.Render() end
     end,0.25) end
-    if M.UpdateGuide and ns.Changed(kind,"inventory","quests","identity","talents","journey") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
+    if M.UpdateGuide and ns.Changed(kind,"inventory","quests","identity","talents","journey","reputation") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
 end)
 
 local function refreshLoadedItems()

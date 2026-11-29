@@ -1,5 +1,5 @@
 local addonName, ns = ...
-local S={ equipment={}, bags={}, owned={}, quests={}, talents={} }; ns.State=S
+local S={ equipment={}, bags={}, owned={}, quests={}, talents={}, sessionTurnIns={} }; ns.State=S
 function S.Identity()
     S.name=ns.Safe(UnitName("player"),"Adventurer")
     local label,class,classID=UnitClass("player"); S.class=ns.Safe(class,"UNKNOWN"); S.className=ns.Safe(label,"Unknown"); S.classID=ns.Safe(classID)
@@ -117,6 +117,7 @@ function S.Refresh(kind)
     if flags.all or flags.identity then S.Identity();changed.identity=true end
     if flags.all or flags.inventory or flags.identity then if S.Inventory() then changed.inventory=true end end
     if flags.questEvidence then S.questEvidenceRevision=(S.questEvidenceRevision or 0)+1 end
+    if flags.reputation then changed.reputation=true end
     if flags.all or flags.quests then if S.Quests() or flags.questEvidence then changed.quests=true end end
     if (flags.all or flags.talents or flags.identity) and ns.Talents then ns.Talents.Read();changed.talents=true end
     if flags.all then changed.all=true end
@@ -169,17 +170,26 @@ function S.RecordQuest(kind,id)
 end
 ns.On("QUEST_TURNED_IN",function(id)
     id=ns.Safe(id)
-    if ns.char and type(id)=="number" then S.RecordQuest("turnedIn",id);ns.char.turnedIn[id]=true; S.QueueRefresh("quests",true) end
+    if ns.char and type(id)=="number" then
+        S.RecordQuest("turnedIn",id);ns.char.turnedIn[id]=true;S.sessionTurnIns[id]=true
+        S.QueueRefresh("quests",true)
+    end
 end)
 
 -- Repeatable live quests get fresh manual objective state when accepted again.
 ns.On("QUEST_ACCEPTED",function(first,second)
     local id=ns.Safe(second) or ns.Safe(first);if not ns.char or not id then return end
+    S.sessionTurnIns[id]=nil
     S.RecordQuest("accepted",id)
     local prefix="live:"..id..":"
     for key in pairs(ns.char.goalProgress or {}) do if key:sub(1,#prefix)==prefix then ns.char.goalProgress[key]=nil end end
     if ns.char.liveHidden then ns.char.liveHidden[id]=nil end
 end)
+ns.On("SKILL_LINES_CHANGED",function()
+    S.skillRevision=(S.skillRevision or 0)+1
+    S.QueueRefresh("talents")
+end)
+ns.On("UPDATE_FACTION",function() S.QueueRefresh("reputation") end)
 
 ns.On("ITEM_LOCK_CHANGED",function(bag,slot)
     bag,slot=ns.Safe(bag),ns.Safe(slot)

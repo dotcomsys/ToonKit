@@ -1057,20 +1057,13 @@ function B.Create()
 
     B.tools=U.IconButton(B.frame,"Interface\\Buttons\\UI-OptionsButton","Inventory options",function(self)
         ns.QuestWorkspace.Menu(self,{
-            {"Item size: "..ns.db.settings.bagIconSize.." px",function()
-                local sizes={}
-                for _,size in ipairs({32,40,48,56}) do
-                    local pixels=size
-                    sizes[#sizes+1]={pixels.." px",function() ns.Preferences.Set("bagIconSize",pixels) end}
-                end
-                ns.QuestWorkspace.Menu(B.tools,sizes)
-            end},
             {"Display sort",function() B.SortMenu(B.tools) end},
             {"Filter categories",function() B.CategoryMenu(B.tools) end},
             {"Assign categories",function() if not B.offlineKey then B.assignMode=not B.assignMode;B.inlineAssignment=nil;B.Render() end end},
             {"Clear search and filters",function() B.query="";B.filter="All";B.bagFilter=nil;B.search:SetText("");B.Render() end},
             {"Categories and rules",function() ns.InventoryOrganizer.Show("Groups") end},
             {"Quest supplies",function() ns.InventoryOrganizer.Show("Supplies") end},
+            {"Reagent uses",function() ns.Main.OpenReagentUses(B.query) end},
             {"Show free slots",function() ns.SetSetting("showEmpty",not ns.db.settings.showEmpty) end},
             {"More tools",function() B.MoreTools() end},
             {"Search help",function() ns.InventoryOrganizer.Show("Search") end},

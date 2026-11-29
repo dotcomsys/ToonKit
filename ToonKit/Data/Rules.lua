@@ -3,8 +3,7 @@ ns.Rules = {}
 function ns.Rules.Cap() return 60 end
 function ns.Rules.CampaignCap() return 60 end
 function ns.Rules.MaskAllows(mask,id)
-    return mask==nil or mask==0 or mask==-1
-        or type(mask)=="number" and type(id)=="number" and id>0 and math.floor(mask/2^(id-1))%2==1
+    return not mask or mask==0 or type(id)=="number" and id>0 and math.floor(mask/2^(id-1))%2==1
 end
 function ns.Rules.QuestFaction(mask)
     return mask==77 and "alliance" or mask==178 and "horde" or nil
@@ -17,9 +16,15 @@ function ns.Rules.QuestRaceAllowed(mask)
     if faction and (state.raceToken or ""):lower()=="skyborne" then return (state.faction or ""):lower()==faction end
     return ns.Rules.MaskAllows(mask,state.raceID)
 end
-function ns.Rules.CharacterAllows(record)
+function ns.Rules.ForeverContent(record)
+    if not record or record.classic then return false end
+    local ruleset=record.ruleset
+    return ruleset==nil or type(ruleset)=="string" and ruleset:lower()=="forever"
+end
+function ns.Rules.Available(record, actionable, contentCap)
     if not record then return false,"Missing data" end
-    if record.class and record.class~=ns.State.classID and tostring(record.class):upper()~=ns.State.class then return false,"Other class" end
+    if not ns.Rules.ForeverContent(record) then return false,"Outside the Forever catalog" end
+    if record.class and ns.State and record.class~=ns.State.class then return false,"Other class" end
     if record.only and ns.State and record.only:upper()~=ns.State.class then return false,"Other class" end
     if type(record.classes)=="table" and #record.classes>0 then
         local allowed=false
@@ -27,33 +32,10 @@ function ns.Rules.CharacterAllows(record)
         if not allowed then return false,"Other class" end
     end
     local side=record.faction or record.side
-    if type(side)=="string" then side=side:lower() end
-    if side and side~="both" and side~="neutral" and side~=(ns.State.faction or ""):lower() then return false,"Other faction" end
-    local races=record.races
-    if type(races)=="table" and #races>0 then
-        local token=(ns.State.raceToken or ""):lower():gsub("[^%w]","")
-        local allowed=false
-        for _,race in ipairs(races) do
-            if race==ns.State.raceID or tostring(race):lower():gsub("[^%w]","")==token then allowed=true;break end
-        end
-        if not allowed then return false,"Other race" end
+    if type(side)=="string" and ns.State then
+        side=side:lower()
+        if side~="both" and side~=(ns.State.faction or ""):lower() then return false,"Other faction" end
     end
-    return true
-end
-function ns.Rules.QuestCharacterAllows(questID)
-    local support=ns.Data.questSupport
-    local meta=support and support.meta and support.meta[questID]
-    if not meta then return true end
-    if not ns.Rules.MaskAllows(meta.classes,ns.State.classID) then return false,"Other class" end
-    local faction=ns.Rules.QuestFaction(meta.races)
-    if faction and faction~=(ns.State.faction or ""):lower() then return false,"Other faction" end
-    if not ns.Rules.QuestRaceAllowed(meta.races) then return false,"Other race" end
-    return true
-end
-function ns.Rules.Available(record, actionable, contentCap)
-    local allowed,reason=ns.Rules.CharacterAllows(record)
-    if not allowed then return false,reason end
-    if record.classic then return false,"Classic fallback, unverified in Forever" end
     if (record.min or record.required or record.req or 1)>(contentCap or ns.Rules.Cap()) then return false,"Above active content cap" end
     if actionable and record.availability~="confirmed" and not record.live then return false,"Availability unverified" end
     if actionable and ns.State and (record.required or record.req or record.min or 1)>ns.State.level then return false,"Requires a higher level" end
@@ -70,13 +52,22 @@ ns.Data.priorities = {
     healer={ ITEM_MOD_INTELLECT_SHORT=1.8,ITEM_MOD_SPIRIT_SHORT=1.6,ITEM_MOD_SPELL_POWER_SHORT=1.7,ITEM_MOD_MANA_REGENERATION_SHORT=3,ITEM_MOD_STAMINA_SHORT=.3 },
     tank={ ITEM_MOD_STAMINA_SHORT=2,ITEM_MOD_STRENGTH_SHORT=.8,ITEM_MOD_AGILITY_SHORT=1,RESISTANCE0_NAME=.08,ITEM_MOD_DEFENSE_SKILL_RATING_SHORT=2,ITEM_MOD_DODGE_RATING_SHORT=1.5,ITEM_MOD_PARRY_RATING_SHORT=1.5 },
 }
-ns.Data.treeRoles = {
-    WARRIOR={"melee","melee","tank"}, PALADIN={"healer","tank","melee"}, HUNTER={"ranged","ranged","ranged"},
-    ROGUE={"melee","melee","melee"}, PRIEST={"healer","healer","caster"}, SHAMAN={"caster","melee","healer"},
-    MAGE={"caster","caster","caster"}, WARLOCK={"caster","caster","caster"}, DRUID={"caster","melee","healer"},
+-- Forever tree names and spell identities from the Talents Forever snapshot.
+-- Native group order is for display. It is not the identity of a playstyle.
+ns.Data.gearTrees = {
+    WARRIOR={{"Arms","melee",12294,21551,21552,21553},{"Fury","melee",23881,23892,23893,23894},{"Protection","tank",23922,23923,23924,23925}},
+    PALADIN={{"Holy","healer",20473,20929,20930,1311606},{"Protection","tank",20925,20927,20928},{"Retribution","melee",20066}},
+    HUNTER={{"Beast Mastery","ranged",19574},{"Marksmanship","ranged",1310687,1310785,1310786},{"Survival","melee",1317257}},
+    ROGUE={{"Assassination","melee",399956,1241582,1241584,1310707},{"Combat","melee",13750},{"Subtlety","melee",16511}},
+    PRIEST={{"Discipline","healer",10060,402174,1240720,1240721,1316995},{"Holy","healer",401859,1240826,1240827},{"Shadow","caster",15473}},
+    SHAMAN={{"Elemental","caster",16166,408490,1238299,1238300,1326047},{"Enhancement","melee",425336},{"Restoration","healer",408521,1239242,1239243}},
+    MAGE={{"Arcane","caster",12042},{"Fire","caster",11129},{"Frost","caster",11426,13031,13032,13033}},
+    WARLOCK={{"Affliction","caster",1316697},{"Demonology","caster",19028},{"Destruction","caster",412758,1293812,1293813}},
+    DRUID={{"Balance","caster",24858},{"Feral Combat","melee",417141},{"Restoration","healer",408120,1238214,1238215}},
 }
 ns.Data.slots = { {1,"Head"},{2,"Neck"},{3,"Shoulder"},{5,"Chest"},{6,"Waist"},{7,"Legs"},{8,"Feet"},{9,"Wrist"},{10,"Hands"},{11,"Finger"},{12,"Finger"},{13,"Trinket"},{14,"Trinket"},{15,"Back"},{16,"Main hand"},{17,"Off hand"},{18,"Ranged"} }
 ns.Data.equipSlots = { INVTYPE_HEAD={1},INVTYPE_NECK={2},INVTYPE_SHOULDER={3},INVTYPE_CHEST={5},INVTYPE_ROBE={5},INVTYPE_WAIST={6},INVTYPE_LEGS={7},INVTYPE_FEET={8},INVTYPE_WRIST={9},INVTYPE_HAND={10},INVTYPE_FINGER={11,12},INVTYPE_TRINKET={13,14},INVTYPE_CLOAK={15},INVTYPE_WEAPON={16,17},INVTYPE_2HWEAPON={16},INVTYPE_WEAPONMAINHAND={16},INVTYPE_WEAPONOFFHAND={17},INVTYPE_SHIELD={17},INVTYPE_HOLDABLE={17},INVTYPE_RANGED={18},INVTYPE_RANGEDRIGHT={18},INVTYPE_THROWN={18} }
+ns.Data.equipSlots.INVTYPE_RELIC={18}
 
 -- Original source fact: Wowhead Forever quest 78093 / item 277205, checked
 -- 2026-10-19. Stats and usability are always read from the native client.

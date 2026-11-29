@@ -6,13 +6,7 @@ local journey=M.Journey
 
 local function campaign(J)
     M.Action("Current action",function() M.OpenJourneyPage("Now") end,200)
-    local sources=U.Options(M.body,{
-        {value="toonkit",label="ToonKit guides"},
-        {value="polestar",label="Polestar guides"},
-    },ns.char.journeyGuideSource or "toonkit",M.width-16,function(value)
-        J.SetGuideSource(value);M.Render()
-    end)
-    sources:SetPoint("TOPLEFT",8,M.y);M.y=M.y-sources:GetHeight()-10
+    M.Line("Polestar Forever leveling guides","GameFontHighlightSmall")
     local path=J.Campaign()
     if #path==0 then
         M.Line("No starting guide matches this character. You can still choose a zone guide.")
@@ -87,6 +81,12 @@ function M.Journey()
     local guide=C.Pane(M.body,M.width-leftWidth-24,height,leftWidth+16,top,"journeyGuide",true)
     C.Read(task,function()
         M.Line(view.route.name or "Journey","GameFontNormal")
+        local leveling=view.route.category=="Leveling"
+        local source=leveling and view.route.source and view.route.source:find("Polestar",1,true) and "Polestar"
+            or leveling and "ToonKit"
+        local levels=leveling and view.route.min and view.route.max and " · Levels "..view.route.min.."–"..view.route.max or ""
+        M.Line(source and source.." leveling guide"..levels
+            or "Leveling source: Polestar","GameFontHighlightSmall")
         if view.step then M.Line(view.progress,"GameFontHighlightSmall") end
         M.y=M.y-14
         local row=U.New("Button",M.body,nil,"journeyCurrentAction");row:SetPoint("TOPLEFT",8,M.y);row:SetWidth(M.width-16)
@@ -103,7 +103,6 @@ function M.Journey()
         local point=view.pickup or view.point
         local mapInfo=point and point.map and ns.API.Call("C_Map","GetMapInfo",point.map)
         local destination=type(mapInfo)=="table" and ns.Safe(mapInfo.name)
-        if view.travelStop then M.Line(view.travelStop,"GameFontNormal") end
         if view.approachCaption then M.Line(view.approachCaption,"GameFontHighlightSmall")
         elseif type(destination)=="string" and destination~="" then M.Line(destination,"GameFontHighlightSmall") end
         if view.pickup then M.Line("First: "..J.GoalText(view.pickup),"GameFontNormal")
@@ -149,12 +148,6 @@ function M.Journey()
         if view.stopPreview and #view.stopPreview>0 then
             M.Line("At this stop","GameFontNormal")
             for _,text in ipairs(view.stopPreview) do M.Line(text,"GameFontHighlightSmall") end
-        end
-        local action=view.pickup or view.goal
-        local destination=not view.paused and action and ns.Navigation.FinalLocation(action)
-        if destination and view.approach and not view.blocked then
-            local label=action.t=="accept" and "Show quest pickup" or action.t=="turnin" and "Show quest turn-in" or "Show final destination"
-            M.Action(label,function() ns.Navigation.ShowDestination(destination) end,200)
         end
         if view.tripChecklist then M.Line(view.tripChecklist,"GameFontHighlightSmall") end
         if view.route.live then

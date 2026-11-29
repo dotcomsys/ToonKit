@@ -9,9 +9,19 @@ function G.DataEvidence(item)
     return "Reference | Acquisition unverified"
 end
 function G.SourceConditions(r)
-    local allowed,reason=ns.Rules.CharacterAllows(r)
-    if not allowed then return false,reason end
-    if r.quest then return ns.Rules.QuestCharacterAllows(r.quest) end
+    if not ns.Rules.ForeverContent(r) then return false end
+    if r.class and r.class~=ns.State.class then return false end
+    local faction=r.faction or r.side
+    if type(faction)=="string" then
+        faction=faction:lower()
+        if faction~="both" and faction~=(ns.State.faction or ""):lower() then return false end
+    end
+    for _,entry in ipairs({{r.classes,ns.State.classID,ns.State.class},{r.races,ns.State.raceID,ns.State.raceToken}}) do
+        if type(entry[1])=="table" and #entry[1]>0 then
+            local matches=false;for _,value in ipairs(entry[1]) do if value==entry[2] or tostring(value):lower():gsub("[^%w]","")==tostring(entry[3]):lower():gsub("[^%w]","") then matches=true end end
+            if not matches then return false end
+        end
+    end
     return true
 end
 function G.HuntProfile(tree,role,level)
@@ -34,7 +44,8 @@ function G.HuntProfile(tree,role,level)
     end
     local definition=ns.Talents.Definitions()[tonumber(resolved)]
     role=role or ns.char.gearRole or "auto"
-    local selected=role~="auto" and role or definition and (ns.Data.treeRoles[ns.State.class] or {})[tonumber(resolved)] or ns.State.role
+    local treeIdentity=ns.Talents.GearTree(tonumber(resolved))
+    local selected=role~="auto" and role or treeIdentity and treeIdentity[2] or ns.State.role
     if role=="auto" and tree=="auto" and ns.char.playstyle~="auto" and ns.Data.priorities[ns.char.playstyle] then selected=ns.char.playstyle end
     local signature={}
     for key,rank in pairs(ranks or {}) do signature[#signature+1]=key.."="..rank end;table.sort(signature)
@@ -43,11 +54,24 @@ function G.HuntProfile(tree,role,level)
         live=not planName and resolved==ns.Talents.specKey and selected==ns.State.role and ns.Talents.available and ns.Talents.mismatches==0}
 end
 function G.IsCurrentUpgrade(item,slot)
-    if not item or not item.info or item.classic or item.referenceOnly or item.capEquipped
-        or item.capSourceKnown~=true or item.capFuture or not G.SourceConditions(item)
-        or math.max(item.required or 1,item.info.required or 1)>ns.State.level then return false end
-    local decision=ns.ItemComparison.Cached(item.id,item.link or item.info.link,slot)
-    return decision and decision.kind=="upgrade" or false
+    local comparison=item and item.capComparison
+    local delta=comparison and ns.Safe(comparison.delta)
+    if item and item.info and item.info.classID==2 and (ns.State.role=="melee" or ns.State.role=="ranged") then
+        local equipped=slot and ns.State.equipment[slot]
+        if equipped and equipped.id then
+            local current=equipped.link and G.Facts(equipped.link)
+            if not current or type(current.dps)~="number" or type(item.capDPS)~="number" or item.capDPS<current.dps then return false end
+            local off=ns.State.equipment[17]
+            if item.info.equip=="INVTYPE_2HWEAPON" and off and off.id then
+                if not off.info or off.info.classID==2 then return false end
+            end
+        end
+    end
+    return item and not item.classic and not item.capEquipped and item.capUsable==true and item.capEquipAllowed==true
+        and item.capSourceKnown==true and not item.capIncomplete and not item.capFuture
+        and math.max(item.required or 1,item.info and item.info.required or 1)<=ns.State.level
+        and type(delta)=="number" and delta==delta and delta<math.huge and delta>0
+        and not (comparison.loadout and comparison.loadout.partial) or false
 end
 function G.HuntSummary(data,profile)
     local sum,count,recommendations=0,0,{}
@@ -84,6 +108,8 @@ function G.PlanReference(r)
     ns.char.farming[r.id]={id=r.id,source=r.source,quest=r.quest,dungeon=r.dungeon,boss=r.boss,
         bossKey=r.bossKey or r.encounter and r.encounter.id,reference=not (r.capSourceKnown or r.sourceKnown or r.foreverLive),sourceKind=r.sourceKind,
         map=r.map,x=r.x,y=r.y,locations=ns.Copy(r.locations),requirements=r.requirements,provenance=r.provenance,
+        required=r.required or r.info.required,ruleset=r.ruleset,faction=r.faction,class=r.class,
+        classes=ns.Copy(r.classes),races=ns.Copy(r.races),
         obtained=(ns.State.owned[r.id] or 0)>0,planned=true,
         sourceKnown=r.sourceKnown,capSourceKnown=r.capSourceKnown,foreverLive=r.foreverLive}
     if ns.char.gearRemovedTargets then ns.char.gearRemovedTargets[r.id]=nil end
@@ -102,14 +128,22 @@ function G.HuntSourceGoal(quest,wanted)
             end
         end end end
     end
+    local fallback
     for _,entry in ipairs(G.sourceGoals[quest] or {}) do
         local route,step,g=entry.route,entry.step,entry.goal
-        if J.Applies({classes=route.classes,races=route.races,factions=route.faction and {route.faction}}) and J.Applies(step.only) and J.Applies(g.only)
-            and (g.t==wanted or wanted=="objective" and (g.t=="kill" or g.t=="collect" or g.t=="complete" or g.t=="interact") and not J.GoalDone(g)) then return g end
+        if ns.Rules.RouteAvailable(route) and ns.Rules.ForeverContent(step) and ns.Rules.ForeverContent(g)
+            and J.Applies({classes=route.classes,races=route.races,factions=route.faction and {route.faction}})
+            and J.Applies(step.only) and J.Applies(g.only)
+            and (g.t==wanted or wanted=="objective" and (g.t=="kill" or g.t=="collect" or g.t=="complete" or g.t=="interact"))
+            and not J.GoalDone(g) and not J.OptionalDeferred(g) then
+            if not J.Blocked(g) then return g end
+            fallback=fallback or g
+        end
     end
+    return fallback
 end
 function G.HuntGoal(id,record)
-    local target=record or ns.char.farming[id];if not target then return end
+    local target=record or ns.char.farming[id];if not G.SourceConditions(target) then return end
     local info=ns.API.Item(id);local source
     local stored=ns.Storage and ns.Storage.PersonalLocation(id)
     if stored and (ns.State.owned[id] or 0)==0 then
@@ -121,32 +155,47 @@ function G.HuntGoal(id,record)
     if target.requirements then notes[#notes+1]=target.requirements end
     if target.required and target.required>ns.State.level then notes[#notes+1]="Planned for level "..target.required.."; not an equip-now recommendation." end
     if target.reference then notes[#notes+1]="Source-listed reference; availability is unconfirmed." end
+    local blocked
     if target.quest then
-        local quest=target.quest;local phase=J.QuestDone(quest) and "turnin" or J.OnQuest(quest) and (ns.Safe(ns.API.Call("C_QuestLog","IsComplete",quest)) and "turnin" or "objective") or "accept"
-        local find=G.HuntSourceGoal
-        source=find(quest,phase)
-        local seen={}
-        while source and phase=="accept" and not seen[quest] do
-            seen[quest]=true;local missing=J.MissingPrerequisites(source)
-            if #missing==0 then break end
-            local prior=type(missing[1])=="table" and (missing[1].id or missing[1].quest) or missing[1]
-            if type(prior)~="number" then break end
-            quest=prior;phase=J.OnQuest(quest) and (ns.Safe(ns.API.Call("C_QuestLog","IsComplete",quest)) and "turnin" or "objective") or "accept";source=find(quest,phase)
+        if J.QuestDone(target.quest) then
+            blocked="This reward quest is already complete on this character. Check whether the item can still be obtained."
+        else
+            local seen,budget={},32
+            local function nextQuestAction(quest,depth)
+                if seen[quest] or budget==0 or depth>8 or J.QuestDone(quest) then return end
+                seen[quest]=true;budget=budget-1
+                local active=J.OnQuest(quest)
+                local phase=active and (J.ReadyToTurnIn(quest) and "turnin" or "objective") or "accept"
+                local goal=G.HuntSourceGoal(quest,phase)
+                if goal and not J.Blocked(goal) then return goal end
+                if active and not goal then
+                    local title=ns.Safe(ns.API.Call("C_QuestLog","GetTitleForQuestID",quest))
+                    return J.QuestAction({quest=quest,text=type(title)=="string" and title or "Quest #"..quest})
+                end
+                if phase=="accept" then
+                    local missing,limit=J.PickupPrerequisites(goal or {quest=quest})
+                    for index=1,limit do
+                        local action=nextQuestAction(missing[index],depth+1)
+                        if action and not J.Blocked(action) then return action end
+                    end
+                end
+                return goal
+            end
+            source=nextQuestAction(target.quest,0)
+            blocked=source and J.Blocked(source)
         end
-        notes[#notes+1]=source and J.GoalText(source) or "Open the quest details for its native objectives and prerequisite information."
+        notes[#notes+1]=blocked or source and J.GoalText(source) or "Open the quest details for its native objectives and prerequisite information."
     end
-    local point=source and ns.Navigation.FinalLocation(source)
-    if not point and (target.map and target.x and target.y or target.locations) then
+    local point=source and not blocked and ns.Navigation.FinalLocation(source)
+    if not target.quest and not point and (target.map and target.x and target.y or target.locations) then
         point=ns.Navigation.FinalLocation({id="hunt-source:"..id,map=target.map,x=target.x,y=target.y,locations=target.locations})
         notes[#notes+1]=target.sourceKind=="world" and "Source-listed drop area; no spawn or drop is guaranteed." or "Source-listed NPC area; current presence and stock are unconfirmed."
     end
-    if target.requirements then notes[#notes+1]=target.requirements end
-    if not point and target.dungeon then
+    if not target.quest and not point and target.dungeon then
         local dungeon=ns.Journal.Get(target.dungeon)
         if dungeon and dungeon.entrance then point=dungeon.entrance;notes[#notes+1]="Waypoint: dungeon entrance. Follow the boss source inside." end
     end
     if not point then notes[#notes+1]="No exact sourced waypoint is available for this phase." end
-    local blocked=source and J.Blocked(source)
     local goal={id="hunt:"..id..":obtain",t="hunt",item=id,title=info and info.name or "Item #"..id,
         text="Obtain "..(info and info.name or "Item #"..id),note=table.concat(notes,"\n"),hunt=id,huntBlock=blocked}
     if point then goal.map=point.map;goal.x=point.x;goal.y=point.y end
@@ -172,7 +221,7 @@ end
 local routes=J.Routes
 function J.Routes()
     local list=routes()
-    if G.buildingRoute or not ns.char or not ns.char.activeHunt or not ns.char.farming[ns.char.activeHunt] then return list end
+    if G.buildingRoute or not ns.char or not ns.char.activeHunt or not G.SourceConditions(ns.char.farming[ns.char.activeHunt]) then return list end
     local id=ns.char.activeHunt
     local key=tostring(ns.State.revision)..":"..id
     if G.routeKey~=key then
@@ -194,12 +243,14 @@ function J.GoalText(goal) if goal and goal.t=="hunt" then return goal.text end;r
 function J.AutomaticGoal(goal) if goal and goal.t=="hunt" then return true end;return automatic(goal) end
 function J.Progress(goal) if goal and goal.t=="hunt" then return (ns.State.owned[goal.item] or 0).." / 1 obtained" end;return progress(goal) end
 function G.FollowHunt(id)
-    local target=ns.char.farming[id];if not target or target.obtained or (ns.State.owned[id] or 0)>0 then return false end
+    local target=ns.char.farming[id];if not G.SourceConditions(target) or target.obtained or (ns.State.owned[id] or 0)>0 then return false end
     local previous=J.Selected()
     if previous.id=="gear-hunt:"..id then return true end
     local saved=previous.category=="Gear" and ns.Copy(ns.char.routeReturn) or {id=previous.id,mode=ns.char.routeMode,parent=ns.Copy(ns.char.routeReturn)}
+    local priorHunt=ns.char.activeHunt
     ns.char.activeHunt=id;G.routeKey=nil
     if J.Select("gear-hunt:"..id,"manual") then ns.char.routeReturn=saved;ns.Emit("STATE_CHANGED");return true end
+    ns.char.activeHunt=priorHunt;G.routeKey=nil
     return false
 end
 function G.StopFollowing()

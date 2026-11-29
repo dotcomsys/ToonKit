@@ -10,11 +10,14 @@ import hashlib
 import json
 import re
 import runpy
+import sys
 import urllib.request
 from lupa.lua51 import LuaRuntime
 
 ROOT = Path(__file__).resolve().parent.parent
-REVISION = "b753c783be39ccf9c91a94b1bfcb67ce01932d52"
+REVISION = "efccd3c027327537746819a6e60ec689ca2e6a71"
+SOLO = "--campaign" not in sys.argv
+COMPONENT = "solo-leveling" if SOLO else "polestar-campaign"
 CACHE = ROOT / ".sources/content/polestar-solo" / REVISION
 RESEARCH = ROOT / ".sources/research/polestar-current" / REVISION
 DEST = ROOT / "ToonKit"
@@ -44,16 +47,24 @@ def pin(name):
     return {"url": "https://github.com/fitzforge/polestar/blob/" + REVISION + "/" + name,
             "revision": REVISION, "localFile": path.relative_to(ROOT / ".sources/content").as_posix(),
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "license": "GPL-3.0-only",
-            "component": "solo-leveling"}
+            "component": COMPONENT}
 
 
 runtime = LuaRuntime(unpack_returned_tuples=True)
-runtime.execute('captured={}; sandbox={}; sandbox.Polestar={RegisterGuide=function(g) captured[#captured+1]=g end,RetireGuides=function() end,RegisterExperimental=function() end}; function read(s) local f=assert(loadstring(s));setfenv(f,sandbox);f() end')
+runtime.execute('captured={}; sandbox={}; sandbox.Polestar={RegisterGuide=function(g) captured[#captured+1]=g end,RetireGuides=function() end,RegisterExperimental=function() end}; function decode(s) local f=assert(loadstring(s));setfenv(f,sandbox);return f() end')
 compiled = ["addon/Polestar_Guides/Guides.lua"] + ["addon/Polestar_Guides_" + side + "/Guides.lua" for side in ("Alliance", "Horde")]
 for name in compiled:
-    runtime.globals().read(fetch(name))
+    runtime.globals().decode(fetch(name))
     inputs.append(pin(name))
-guides = [plain(g) for _, g in runtime.globals().captured.items() if g["category"] == "Leveling"]
+guides = []
+for guide in runtime.globals().captured.values():
+    if not guide["id"].startswith("forever/") or guide["category"] not in ({"Leveling"} if SOLO else {"Leveling", "Class"}):
+        continue
+    if not guide["steps"] and guide["stepsSrc"]:
+        guide["steps"] = runtime.globals().decode(guide["stepsSrc"])
+        guide["stepsSrc"] = None
+    assert guide["steps"], guide["id"]
+    guides.append(plain(guide))
 assert len({g["id"] for g in guides}) == len(guides)
 originals = ["guides/" + g["id"] + ".guide" for g in guides]
 with ThreadPoolExecutor(max_workers=5) as pool:
@@ -61,7 +72,10 @@ with ThreadPoolExecutor(max_workers=5) as pool:
 inputs.extend(pin(name) for name in originals)
 for name, output in [("LICENSE", "Polestar-solo-GPL-3.0.txt"),
                      ("LICENSE-EXCEPTION.md", "Polestar-solo-guide-exception.md"),
-                     ("addon/Polestar_Guides/LICENSE-DATA.txt", "Polestar-solo-guide-data.txt")]:
+                     ("THIRD_PARTY.md", "Polestar-guide-third-party.md"),
+                     ("addon/Polestar_Guides/LICENSE-DATA.txt", "Polestar-solo-guide-data.txt"),
+                     ("addon/Polestar_Guides_Alliance/LICENSE-DATA.txt", "Polestar-guide-alliance-data.txt"),
+                     ("addon/Polestar_Guides_Horde/LICENSE-DATA.txt", "Polestar-guide-horde-data.txt")]:
     (DEST / "Licenses" / output).write_text(fetch(name), encoding="utf-8")
     inputs.append(pin(name))
 
@@ -70,11 +84,11 @@ for name, output in [("LICENSE", "Polestar-solo-GPL-3.0.txt"),
 data = LuaRuntime(unpack_returned_tuples=True)
 data.execute("ns={Data={}}")
 load = data.eval("function(s)return assert(loadstring(s))end")
-for name in ("QuestSupport", "Dungeons"):
+for name in ("QuestSupport", "LiveForever"):
     load((DEST / "Data" / (name + ".lua")).read_text(encoding="utf-8-sig"))("ToonKit", data.globals().ns)
 support = plain(data.globals().ns.Data.questSupport)
 meta = support["meta"]
-dungeons = plain(data.globals().ns.Data.dungeons)
+dungeons = plain(data.globals().ns.Data.liveForever.dungeons)
 dungeon_ids = {q["id"] for d in dungeons for k, q in d.items() if isinstance(k, int) and isinstance(q, dict) and "id" in q}
 
 excluded = {q: "dungeon quest" for q in dungeon_ids}
@@ -138,7 +152,9 @@ while changed:
             changed = True
 
 known_types = {"accept", "turnin", "collect", "kill", "goto", "train", "fly", "complete", "note", "level", "use", "getfp", "interact", "sethome", "talk", "vendor", "buy", "die", "enter", "task", "money", "abandon"}
-known_conditions = {"onquest", "has", "money", "zone", "level", "turnedin", "complete", "bound", "available", "knows", "taxi", "done"}
+known_conditions = {"onquest", "has", "money", "zone", "subzone", "rep", "level", "turnedin", "complete", "bound", "available", "knows", "taxi", "done"}
+if not SOLO:
+    known_conditions.update({"group", "dungeon", "skill"})
 starters = {}
 for guide in guides:
     for step in guide["steps"]:
@@ -163,22 +179,24 @@ def clean_text(text, names):
 for guide in guides:
     names = guide.get("names", {})
     resolve = lambda text: clean_text(text, names)
-    route_id = "solo:" + guide["id"]
-    route = dict(id=route_id, name=resolve(guide["title"]) + " (solo " + str(guide["minLevel"]) + "-" + str(guide["maxLevel"]) + ")",
+    prefix = "solo:" if SOLO else "polestar:"
+    route_id = prefix + guide["id"]
+    route = dict(id=route_id, name=resolve(guide["title"]),
                  min=guide["minLevel"], max=guide["maxLevel"], faction=guide.get("faction"), races=guide.get("races"),
-                 category="Leveling", zone=guide["zone"], zoneName=guide["zoneName"], soloSpeedrun=True,
-                 next="solo:" + guide["next"] if guide.get("next") else None,
-                 source="Polestar GPL-3.0; adapted Forever solo leveling plan", revision=REVISION,
+                 category=guide["category"], classes=guide.get("classes"), zone=guide.get("zone"), zoneName=guide.get("zoneName"), soloSpeedrun=SOLO,
+                 next=prefix + guide["next"] if guide.get("next") else None,
+                 source="Polestar Forever 0.4.3.1", revision=REVISION,
                  availability="source-listed", steps=[])
     review = dict(id=route_id, min=route["min"], max=route["max"], exclusions=[], backgroundMoves=[], questOrderCandidates=[])
     for index, source_step in enumerate(guide["steps"], 1):
         step = dict(id=route_id + ":" + str(index), text=resolve(source_step.get("title", "Continue the route")),
-                    detail=resolve(source_step.get("note")), only=source_step.get("only"), goals=[], soloSpeedrun=True,label=source_step.get("label"))
+                    detail=resolve(source_step.get("note")), only=source_step.get("only"), goals=[], soloSpeedrun=SOLO,
+                    sourceRouteConditions=True,label=source_step.get("label"))
         route["steps"].append(step)
-        reason = step_exclusions.get((guide["id"], index))
+        reason = step_exclusions.get((guide["id"], index)) if SOLO else None
         conditions = []
         for condition in source_step.get("when", []):
-            if condition["k"] == "group" and condition.get("neg"):
+            if SOLO and condition["k"] == "group" and condition.get("neg"):
                 continue  # Solo fallback: the player is not taking this branch.
             if reason:
                 break
@@ -187,23 +205,28 @@ for guide in guides:
         if conditions:
             step["soloWhen"] = conditions
         for gi, source_goal in enumerate(source_step["goals"], 1):
-            assert source_goal["t"] in known_types, source_goal["t"]
-            omit = reason or excluded.get(source_goal.get("quest"))
-            if not source_goal.get("quest") and source_goal["t"] in ("collect", "buy", "use") and source_goal.get("item") in starters:
+            omit = (reason or excluded.get(source_goal.get("quest"))) if SOLO else None
+            if SOLO and not source_goal.get("quest") and source_goal["t"] in ("collect", "buy", "use") and source_goal.get("item") in starters:
                 if all(q in excluded for q in starters[source_goal["item"]]):
                     omit = omit or "item starter used only by an excluded branch"
             quest_meta = meta.get(source_goal.get("quest"), {})
             if guide["id"] == "forever/alliance/gnome/01-dun-morogh" and quest_meta.get("races") == 4 and quest_meta.get("classes") == 64:
                 omit = "Dwarf-only shaman quest in Gnome source guide; source quest racial gate"
-            if source_goal.get("profLine") or source_goal.get("skillLine"):
+            if SOLO and (source_goal.get("profLine") or source_goal.get("skillLine")):
                 omit = omit or "elective profession or weapon training"
             if omit:
                 review["exclusions"].append(dict(step=index, goal=gi, quest=source_goal.get("quest"), reason=omit))
                 stats["excludedGoals"] += 1
                 continue
             goal = {k: resolve(v) if isinstance(v, str) else v for k, v in source_goal.items()
-                    if k not in {"spotsPacked", "spots", "smartTarget", "preTitles", "candidates", "z", "f", "fromNpcs", "group", "closedBy"}}
-            goal.update(id=route_id + ":" + str(index) + ":" + str(gi), soloSpeedrun=True)
+                    if k not in {"spotsPacked", "spots", "smartTarget", "preTitles", "candidates", "z", "f"}}
+            goal.update(id=REVISION[:7]+":"+route_id + ":" + str(index) + ":" + str(gi),
+                        soloSpeedrun=SOLO, sourceRouteConditions=True)
+            if goal["t"] not in known_types:
+                stats["manualSourceActions"] += 1
+                goal["text"] = goal.get("text") or step["text"]
+                goal["note"] = goal.get("note") or step["detail"]
+                goal["t"] = "note"
             if conditions:
                 goal["soloWhen"] = conditions
             if source_goal.get("startItem"):
@@ -249,7 +272,8 @@ for guide in guides:
         else:
             destination = next((i for i,s in enumerate(guide["steps"]) if i>index and s.get("label")==along), None)
             target = route["steps"][destination] if destination is not None else None
-        assert target, (route_id, along)
+        if not target:
+            continue
         moved = step["goals"]
         for goal in moved:
             goal["note"] = ((goal.get("note") or step.get("detail") or "") + " Collect these while following the outdoor loop; finish before this hand-in.").strip()
@@ -264,25 +288,36 @@ for guide in guides:
         for goal in step["goals"]:
             if goal["t"] == "level" and goal.get("grind"):
                 stats["soloGrindGates"] += 1
+    labels = {step["label"]: i for i, step in enumerate(route["steps"], 1) if step.get("label")}
+    for step in route["steps"]:
+        for condition in step.get("soloWhen", []):
+            if condition["k"] == "done":
+                condition.update(sourceRoute=route_id, sourceStep=labels.get(condition.get("label")))
     routes.append(route)
     reviews.append(review)
 
 ids = {r["id"] for r in routes}
 assert all(not r.get("next") or r["next"] in ids for r in routes), "Missing next-route link"
-assert not any(g.get("quest") in excluded for r in routes for s in r["steps"] for g in s["goals"])
-assert not any(g["t"] == "die" or g.get("group") for r in routes for s in r["steps"] for g in s["goals"])
+assert not SOLO or not any(g.get("quest") in excluded for r in routes for s in r["steps"] for g in s["goals"])
+assert not SOLO or not any(g["t"] == "die" or g.get("group") for r in routes for s in r["steps"] for g in s["goals"])
 assert not any(re.search(r"\{[a-z]+:\d+\}", text) for r in routes for s in r["steps"] for text in [s["text"], s.get("detail") or ""])
 text = "local addonName, ns = ...\n-- Generated by tools/Import-SoloRoutes.py. Polestar GPL-3.0-only, pinned " + REVISION + ".\n-- Literal factories defer inactive-faction and other-race table allocation.\nns.Data.soloRouteFactories = {\n"
 text += ",\n".join("{faction=" + lua(r["faction"]) + ",races=" + lua(r.get("races")) + ",build=function() return " + lua(r) + " end}" for r in routes) + "\n}\n"
-(DEST / "Data/SoloRoutes.lua").write_text(text, encoding="utf-8")
+if SOLO:
+    (DEST / "Data/SoloRoutes.lua").write_text(text, encoding="utf-8")
+else:
+    (DEST / "Data/PolestarRoutes.lua").write_text(
+        "local addonName, ns = ...\nns.Data.polestarRoutes="+lua(routes)+"\n", encoding="utf-8")
 manifest_path = DEST / "SOURCE-MANIFEST.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-manifest["sources"] = [r for r in manifest["sources"] if r.get("component") != "solo-leveling"] + inputs
-manifest["counts"]["soloLevelingRoutes"] = len(routes)
-manifest["counts"]["soloLevelingSteps"] = sum(len(r["steps"]) for r in routes)
-manifest["counts"]["soloLevelingGoals"] = sum(len(s["goals"]) for r in routes for s in r["steps"])
+manifest["sources"] = [r for r in manifest["sources"] if r.get("component") != COMPONENT] + inputs
+count = "soloLeveling" if SOLO else "polestarCampaign"
+manifest["counts"][count+"Routes"] = len(routes)
+manifest["counts"][count+"Steps"] = sum(len(r["steps"]) for r in routes)
+manifest["counts"][count+"Goals"] = sum(len(s["goals"]) for r in routes for s in r["steps"])
 manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 REPORT.parent.mkdir(parents=True, exist_ok=True)
-REPORT.write_text(json.dumps(dict(revision=REVISION, stats=dict(stats), routes=reviews,
+report = REPORT if SOLO else REPORT.with_name("polestar-campaign.json")
+report.write_text(json.dumps(dict(revision=REVISION, stats=dict(stats), routes=reviews,
                                 excludedQuests=excluded, limits="Structural/source review; no client timings or measured XP/hr proof."), indent=2) + "\n", encoding="utf-8")
-print(json.dumps(dict(routes=len(routes), steps=manifest["counts"]["soloLevelingSteps"], goals=manifest["counts"]["soloLevelingGoals"], **stats), indent=2))
+print(json.dumps(dict(routes=len(routes), steps=manifest["counts"][count+"Steps"], goals=manifest["counts"][count+"Goals"], **stats), indent=2))

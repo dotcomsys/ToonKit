@@ -1,0 +1,90 @@
+"""Import recorded Forever profession trainer requirements by recipe spell ID."""
+
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent.parent
+CONTENT = ROOT / ".sources/content"
+REVISION = "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33"
+RELATIVE = Path("efficient-games-trainers") / REVISION
+BASE = f"https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/{REVISION}"
+BUILDS = ("70790", "70840", "70862", "70888", "70938", "70959", "71037", "71091", "71139")
+PROFESSION_IDS = (129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393, 3012)
+
+
+def quote(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def manifest_entry(path, url):
+    return {
+        "revision": REVISION,
+        "sha256": hashlib.sha256((CONTENT / path).read_bytes()).hexdigest(),
+        "localFile": path.as_posix(),
+        "license": "CC BY 4.0",
+        "url": url,
+    }
+
+
+def main():
+    skill_path = CONTENT / "reagent-uses/1.60.1.70959/SkillLine.csv"
+    with skill_path.open(encoding="utf-8-sig", newline="") as file:
+        skills = {
+            row["DisplayName_lang"]: int(row["ID"])
+            for row in csv.DictReader(file)
+            if int(row["ID"]) in PROFESSION_IDS
+        }
+
+    observations = {}
+    trainer_names = {}
+    sources = [manifest_entry(RELATIVE / "LICENSE", f"{BASE}/LICENSE")]
+    for build in BUILDS:
+        path = RELATIVE / f"{build}.json"
+        sources.append(manifest_entry(path, f"{BASE}/data/wowf/1.60.1.{build}/trainers.json"))
+        payload = json.loads((CONTENT / path).read_text(encoding="utf-8"))
+        meta = payload["meta"]
+        if (meta["product"], meta["schemaVersion"], meta["clientBuild"]) != ("wowf", 1, f"1.60.1.{build}"):
+            raise ValueError(f"Unexpected trainer data: {path}")
+        for trainer_id, trainer in payload["trainers"].items():
+            for service in trainer.get("services", {}).values():
+                spell, skill, rank = service.get("spellId"), skills.get(service.get("skill")), service.get("skillRank")
+                if not (type(spell) is int and spell > 0 and skill and type(rank) is int and 0 < rank <= 300):
+                    continue
+                npc = int(trainer_id)
+                trainer_names[npc] = trainer.get("name") or f"NPC #{npc}"
+                level = service.get("level")
+                level = level if type(level) is int and level > 0 else 0
+                observations.setdefault(spell, {})[npc] = (skill, rank, level, build)
+
+    lines = [
+        "local addonName, ns = ...",
+        "-- Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0.",
+        "-- Adapted to the latest observed positive rank per recipe and trainer. See SOURCES.md.",
+        "ns.Data.trainerRanks = {names={",
+    ]
+    lines.extend(f"    [{npc}]={quote(name)}," for npc, name in sorted(trainer_names.items()))
+    lines.append("}, spells={")
+    for spell, trainers in sorted(observations.items()):
+        rows = [
+            f"{{{npc},{skill},{rank},{level},{quote(build)}}}"
+            for npc, (skill, rank, level, build) in sorted(trainers.items())
+        ]
+        lines.append(f"    [{spell}]={{{','.join(rows)}}},")
+    lines.append("}}")
+    (ROOT / "ToonKit/Data/TrainerRanks.lua").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    manifest_path = ROOT / "ToonKit/SOURCE-MANIFEST.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    manifest["sources"] = [
+        row for row in manifest["sources"]
+        if not row.get("localFile", "").startswith("efficient-games-trainers/")
+    ] + sources
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Imported {len(observations)} spells from {len(trainer_names)} trainers.")
+
+
+if __name__ == "__main__":
+    main()

@@ -113,8 +113,8 @@ function J.ScheduledLater(route,index,current)
     if not route or route.live or not index then return {} end
     local pickups={}
     for i=1,index do local step=route.steps[i]
-        if step and J.Applies(step.only) then for order,g in ipairs(step.goals or {}) do
-            if g.t=="accept" and g.quest and J.Applies(g.only) and J.OnQuest(g.quest)
+        if ns.Rules.ForeverContent(step) and J.Applies(step.only) then for order,g in ipairs(step.goals or {}) do
+            if ns.Rules.ForeverContent(g) and g.t=="accept" and g.quest and J.Applies(g.only) and J.OnQuest(g.quest)
                 and not J.QuestDone(g.quest) and (not current or current.quest~=g.quest) then
                 pickups[g.quest]={pickup=i,order=order,title=g.title}
             end
@@ -122,7 +122,7 @@ function J.ScheduledLater(route,index,current)
     end
     local rows={}
     for i=index+1,#(route.steps or {}) do local step=route.steps[i]
-        if J.Applies(step.only) then for _,g in ipairs(step.goals or {}) do
+        if ns.Rules.ForeverContent(step) and J.Applies(step.only) then for _,g in ipairs(step.goals or {}) do
             local pickup=pickups[g.quest]
             if pickup and not pickup.found and g.t~="accept" and J.Applies(g.only)
                 and not J.OptionalDeferred(g) and not J.GoalDone(g) then
@@ -152,7 +152,7 @@ function J.TaskBundle(step,current)
     if not objective(current) then return end
     local run={};local contains=false
     for _,g in ipairs(step.goals or {}) do
-        if J.Applies(g.only) and not J.OptionalDeferred(g) then
+        if ns.Rules.ForeverContent(g) and J.Applies(g.only) and not J.OptionalDeferred(g) then
             if objective(g) then
                 run[#run+1]=g;if g.id==current.id then contains=true end
             else
@@ -281,11 +281,6 @@ function J.View()
         end
         if not view.blocked then
             view.point,view.connectionHint=ns.Navigation.Location(goal)
-            local destination=view.point and ns.Navigation.FinalLocation(goal)
-            if destination and view.point.map~=destination.map and view.point.map==ns.API.Position() then
-                local name=view.point.label or view.point.npcName or view.point.name
-                view.travelStop=name and ("First: "..name) or "First: follow the travel waypoint"
-            end
         end
         if goal.t=="vendor" and not view.contact and view.point and view.point.npcName then view.contact="Speak with "..view.point.npcName end
         if view.blocked then view.status="Needs attention";view.hint=view.blocked
@@ -405,7 +400,7 @@ function J.View()
     local firstObjective=1
     for i,g in ipairs(step and step.goals or {}) do if goal and goal.id==g.id then firstObjective=math.max(1,i-2);break end end
     for i,g in ipairs(step and step.goals or {}) do
-        if not view.approach and i>=firstObjective and #view.stepObjectives<20 and J.Applies(g.only) and not J.OptionalDeferred(g) then
+        if not view.approach and i>=firstObjective and #view.stepObjectives<20 and ns.Rules.ForeverContent(g) and J.Applies(g.only) and not J.OptionalDeferred(g) then
             local done,evidence=J.GoalDone(g)
             local caption=J.GoalText(g)
             if done and evidence~="skipped" and g.t=="accept" and J.OnQuest(g.quest) then caption="Accepted: "..(g.title or "Quest");evidence="native-accepted" end

@@ -11,7 +11,10 @@ local journalFields={"tab","sub","journeyPage","routePicker","routeQuery","route
     "questHistorySelection","questHistorySelectionIdentity","wetlandsReviewChoice","wetlandsReviewChoiceIdentity",
     "bookQuery","zoneOnly","hideDone","bookZone","bookSelection","bookRewards","bookEvidence","recordDiscovery",
     "showWeights","gearRequirementRecord","requirementQuest","requirementQuestIdentity","requirementRecipe","requirementRecipeIdentity",
-    "requirementGuideQuest","requirementGuideQuestIdentity","requirementMaterial","requirementMaterialIdentity"}
+    "requirementGuideQuest","requirementGuideQuestIdentity","requirementMaterial","requirementMaterialIdentity",
+    "requirementReagent","requirementReagentIdentity","requirementReagentProfession","requirementReagentProfessionIdentity",
+    "requirementReagentRecipe","requirementReagentRecipeIdentity","requirementTrainer","requirementTrainerIdentity",
+    "requirementTeachingItem","requirementTeachingItemIdentity"}
 local dungeonFields={"dungeon","boss","quest","tab","mapID","mapChosen","artChecked","zoom","panX","panY","item","requestedItem","query","searchResult","reveal"}
 local equipmentFields={"slot","selected","wanted","scope","query","sourceChoice","sourceFocus","waitingSlot","inspection","browse"}
 local organizerFields={"page","index","character","query","group","ruleGroup","preview","previewGroup","previewPage"}

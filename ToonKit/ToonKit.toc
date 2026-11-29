@@ -2,7 +2,7 @@
 ## Title: ToonKit
 ## Notes: An all-in-one character and adventure companion for WoW Forever.
 ## Author: ToonKit contributors
-## Version: 0.11-alpha
+## Version: 0.12-alpha
 ## OptionalDeps: OpenMap
 ## IconTexture: Interface\AddOns\ToonKit\Media\ToonKit
 ## SavedVariables: AdventureCompanionDB, ToonKitDB
@@ -31,6 +31,9 @@ Data/LiveForever.lua
 Data/ForeverPolicy.lua
 Data/ForeverAdviceFacts.lua
 Data/ReagentUses.lua
+Data/TrainerRanks.lua
+Data/RecipeTeachingItems.lua
+Data/RecipeReferences.lua
 Core/Store.lua
 Core/Preferences.lua
 Systems/Character.lua

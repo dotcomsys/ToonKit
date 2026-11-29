@@ -15,8 +15,7 @@ local function appendStatus(button, itemID)
         or ns.Safe(button.questID)~=overlay.quest or itemID and itemID~=entry.id or GameTooltip.tkRewardStatus==entry then return end
     GameTooltip.tkRewardStatus=entry
     if entry.advice then
-        if entry.takeUpgrade then GameTooltip:AddLine("Take for upgrade",.3,.9,.35,true)
-        else ns.ItemComparison.AppendStatus(GameTooltip,entry.advice,entry.upgrade) end
+        ns.ItemComparison.AppendStatus(GameTooltip,entry.advice,entry.upgrade)
         if entry.advice.reason and type(IsShiftKeyDown)=="function" and IsShiftKeyDown() then
             GameTooltip:AddLine(entry.advice.reason,.8,.8,.7,true)
         end
@@ -62,10 +61,11 @@ local function annotate(button,entry,quest)
     overlay.upgrade:ClearAllPoints()
     overlay.upgrade:SetPoint("TOPLEFT",anchor,"TOPLEFT",1,-1)
     if entry.upgrade then ns.ItemComparison.Badge(overlay.upgrade,"upgrade")
-    elseif entry.bestVendor then ns.ItemComparison.Badge(overlay.upgrade,"vendor") end
+    elseif entry.enhancementReview then ns.ItemComparison.Badge(overlay.upgrade,"review")
+    elseif entry.sellChoice and not entry.vendorTie then ns.ItemComparison.Badge(overlay.upgrade,"vendor") end
 end
 local function context()
-    return table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.State.questRevision or 0,ns.Talents.revision or 0,ns.State.level or 0,R.settingsRevision or 0,R.auraRevision or 0},":")
+    return table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.State.questRevision or 0,ns.State.skillRevision or 0,ns.Talents.revision or 0,ns.State.level or 0,R.settingsRevision or 0,R.auraRevision or 0},":")
 end
 local function shownQuest(log)
     local frame=QuestInfoFrame and QuestInfoFrame.rewardsFrame
