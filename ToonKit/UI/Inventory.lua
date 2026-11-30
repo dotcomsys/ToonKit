@@ -213,6 +213,7 @@ function B.Button(item)
             end
 
             if ns.ItemComparison then ns.ItemComparison.Append(GameTooltip,item.id,item.link) end
+            if self.tkAdviceText then GameTooltip:AddLine(self.tkAdviceText,.9,.85,.65,true) end
             if ns.GearRequirements then ns.GearRequirements.AppendReagentUses(GameTooltip,item) end
             I.AppendOwnershipTooltip(GameTooltip,item.id)
 
@@ -300,16 +301,12 @@ function B.Decorate(b,item,size,texture)
     b.tkNew:SetText("New");b.tkNew:SetShown(item.id~=nil and ns.db.settings.bagNewMarkers and I.IsNew(item) and true or false)
     b.tkAdvice=b.tkAdvice or b:CreateTexture(nil,"OVERLAY",nil,7)
     b.tkAdvice:SetSize(18,18);b.tkAdvice:ClearAllPoints();b.tkAdvice:SetPoint("TOPRIGHT",-1,-1)
-    local advice=item.id and ns.db.settings.gearItemAdvice~=false and ns.Gear.ItemAdvice(item.id,item.link,item)
-    b.tkAdviceKind=advice and advice.kind
-    b.tkAdvice:SetVertexColor(1,1,1);b.tkAdvice:SetTexCoord(0,1,0,1)
-    b.tkAdvice:SetShown(type(advice)=="table")
-    if advice then b.tkAdvice:SetTexture(advice.icon) end
+    b.tkAdviceText=nil
+    b.tkAdvice:Hide()
     B.AnnotateCell(b,item,size)
     if ns.BagIntegrations then ns.BagIntegrations.Paint(b,item,size) end
-    if B.adviceQueue and item.link and item.info and ns.Data.equipSlots[item.info.equip] and not b.tkAdviceKind
-        and not (b.tkExternalUpgrade and b.tkExternalUpgrade:IsShown()) then
-        B.adviceQueue[#B.adviceQueue+1]={button=b,item=item}
+    if B.adviceQueue and item.id then
+        B.adviceQueue[#B.adviceQueue+1]={button=b,item=item,size=size}
     end
 
 end
@@ -750,7 +747,8 @@ end
 local function paintGearBadges(queue)
     local index=1
     local function step()
-        if B.adviceQueue~=queue or not B.frame:IsShown() or InCombatLockdown() then return end
+        if B.adviceQueue~=queue or not B.frame:IsShown() then return end
+        if InCombatLockdown() then ns.deferred.bagRender=B.Render;return end
         local started=debugprofilestop and debugprofilestop()
         for _=1,4 do
             local row=queue[index]
@@ -758,9 +756,28 @@ local function paintGearBadges(queue)
             index=index+1
             local button,item=row.button,row.item
             if button.item==item and button:IsShown() then
-                local advice=ns.ItemComparison.Cached(item.id,item.link)
-                if advice and advice.kind=="upgrade" then
-                    ns.ItemComparison.Badge(button.tkAdvice,"upgrade")
+                local comparison=ns.ItemComparison
+                local advice=ns.Gear.ItemAdvice(item.id,item.link,item)
+                local pawn=button.tkExternalUpgrade and button.tkExternalUpgrade:IsShown()
+                if advice and (advice.kind=="keep" or not pawn) then
+                    button.tkAdvice:SetVertexColor(1,1,1);button.tkAdvice:SetTexCoord(0,1,0,1)
+                    button.tkAdvice:SetTexture(advice.icon);button.tkAdvice:Show()
+                    button.tkAdviceText=advice.text
+                elseif not pawn and item.link and item.info and ns.Data.equipSlots[item.info.equip] then
+                    local result=comparison.Cached(item.id,item.link)
+                    if result and result.kind=="upgrade" then
+                        comparison.Badge(button.tkAdvice,"upgrade")
+                    elseif result and result.kind=="noUpgrade" and not result.retry and (result.delta or 0)<0
+                        and item.boundKnown and item.bound and (comparison.VendorValue(item.info,1) or 0)>0 then
+                        comparison.Badge(button.tkAdvice,"sell")
+                        button.tkAdviceText="Vendor candidate for your current build. Check other specs and sets before selling."
+                    elseif result and (result.kind=="compare" or result.kind=="manual") then
+                        comparison.Badge(button.tkAdvice,"review")
+                    end
+                end
+                if button.tkAdvice:IsShown() then
+                    if pawn then button.tkExternalUpgrade:Hide() end
+                    if row.size<40 and button.tkBinding then button.tkBinding:Hide() end
                 end
             end
             if started and debugprofilestop()-started>=1 then break end
