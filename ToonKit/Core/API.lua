@@ -19,8 +19,9 @@ function A.CatalogVisible()
     if m.tab=="Character" and m.sub=="Equipment" then
         local equipment=ns.EquipmentView
         local job=equipment and equipment.job
-        return m.gearRequirementRecord~=nil or equipment and equipment.scope and equipment.scope~="available"
-            or job and job.full and (job.running or next(job.pending)~=nil)
+        return m.gearRequirementRecord~=nil
+            or equipment and (not equipment.scope or equipment.scope=="available")
+                and not m.showWeights and job and (job.running or next(job.pending)~=nil)
     end
     return false
 end

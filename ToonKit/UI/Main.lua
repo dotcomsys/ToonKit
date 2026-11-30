@@ -649,7 +649,7 @@ function M.Render()
     local context
     if M.tab=="Character" and M.sub=="Equipment" then
         local equipment=ns.EquipmentView
-        context=table.concat({equipment.slot or 16,equipment.scope or "available",M.gearRequirementRecord and M.gearRequirementRecord.id or "",tostring(M.showWeights)},":")
+        context=table.concat({equipment.slot or 0,equipment.scope or "available",M.gearRequirementRecord and M.gearRequirementRecord.id or "",tostring(M.showWeights)},":")
     elseif M.tab=="Character" then
         context=M.sub=="Talents" and (M.talentPage or "Guide") or tostring(M.farmingPage)
     elseif M.tab=="Adventure" and M.sub=="Dungeons" then

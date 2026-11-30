@@ -14,7 +14,7 @@ ToonKit supports the WoW Forever client. The version beside the journal title id
 
 - Use **Open bags** or `/tk bags` to see carried items. Use the character button to browse recorded bags. Those snapshots are read-only.
 - Search `ilvl:>=40` for equipment item level or `level:<=48` for required character level. Hover materials for confirmed learned recipes and general uses. Recipe rows distinguish the sourced minimum skill, the character's current skill and whether learning is confirmed. Shift-hover for a longer recipe list.
-- **Equipment** opens GearQuest Forever when enabled. Use `/tk gear toonkit` for ToonKit's own gear list, hunts and set progress.
+- **Equipment** opens the grouped gear list. Filter by slot or source, select a piece for its comparison, then track the hunt or add a pre-BiS target. **Sets** shows ownership progress.
 - The bank uses Blizzard’s frame. In a bulk review, check the exact stacks and exclusions before confirming. Ordinary item click and drag controls still use the native item templates.
 
 ## Find a dungeon quest or a book

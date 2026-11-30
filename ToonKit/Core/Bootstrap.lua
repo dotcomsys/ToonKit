@@ -3,10 +3,7 @@ local function commands(message)
     local cmd,arg=(message or ""):match("^(%S*)%s*(.-)%s*$"); cmd=cmd:lower()
     if cmd=="bags" then ns.Inventory.Toggle()
     elseif cmd=="talents" or cmd=="builds" then ns.Main.OpenPage("Talents",function() ns.Main.talentPage=cmd=="builds" and "Builds" or "Guide" end)
-    elseif cmd=="gear" or cmd=="equipment" then
-        if arg:lower()=="toonkit" then
-            ns.Main.OpenPage("Equipment",function() ns.EquipmentView.scope="available" end)
-        else ns.Main.OpenGearCandidate() end
+    elseif cmd=="gear" or cmd=="equipment" then ns.Main.OpenGearCandidate()
     elseif cmd=="upgrades" then
         local slot=tonumber(arg)
         for _,record in ipairs(ns.Data.slots) do if record[2]:lower()==arg:lower() then slot=record[1];break end end

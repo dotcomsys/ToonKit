@@ -16,7 +16,7 @@ local journalFields={"tab","sub","journeyPage","routePicker","routeQuery","route
     "requirementReagentRecipe","requirementReagentRecipeIdentity","requirementTrainer","requirementTrainerIdentity",
     "requirementTeachingItem","requirementTeachingItemIdentity"}
 local dungeonFields={"dungeon","boss","quest","tab","mapID","mapChosen","artChecked","zoom","panX","panY","item","requestedItem","query","searchResult","reveal"}
-local equipmentFields={"slot","selected","wanted","scope","query","sourceChoice","sourceFocus","waitingSlot","inspection","browse"}
+local equipmentFields={"slot","selected","wanted","scope","query","sourceChoice","sourceFocus","waitingSlot","inspection","gearFilter","sourceFilter"}
 local organizerFields={"page","index","character","query","group","ruleGroup","preview","previewGroup","previewPage"}
 local function fields(object,keys)
     local result={}
@@ -36,19 +36,8 @@ local function pushHistory()
     if #M.history>20 then table.remove(M.history,1) end
     return true
 end
-local function openGearQuest()
-    if not C_AddOns or type(C_AddOns.IsAddOnLoaded)~="function"
-        or ns.Safe(C_AddOns.IsAddOnLoaded("GearQuestForever"))~=true then return false end
-    local command=SlashCmdList and SlashCmdList.GEARQUEST
-    if type(command)~="function" or _G.SLASH_GEARQUEST2~="/gq" then return false end
-    if not ns.Invoke("gearQuestOpen",command,"log") then return false end
-    U.CloseSubpage()
-    if U.main:IsShown() then U.main:Hide() end
-    return true
-end
 function M.OpenPage(page,prepare)
     if not U.main then return false end
-    if page=="Equipment" and not prepare and openGearQuest() then return true end
     local current=M.tab=="Character" and M.sub or M.tab=="Adventure" and "Dungeons" or M.tab
     if page~=current or prepare or page=="Settings" and (M.helpOpen or M.bagSettingsPage)
         or page=="Equipment" and (M.gearRequirementRecord or M.showWeights) then pushHistory() end
