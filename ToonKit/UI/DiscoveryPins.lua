@@ -88,7 +88,9 @@ function P.Rebuild()
         button.icon:SetTexture(entry.icon or "Interface\\Icons\\INV_Misc_Book_09")
     end
     P.Pulse()
-    if #P.points>0 and C_Timer.NewTicker then P.ticker=C_Timer.NewTicker(.2,P.Pulse) end
+    if #P.points>0 and C_Timer.NewTicker then
+        P.ticker=C_Timer.NewTicker(.2,function() ns.Invoke("discoveryPinsPulse",P.Pulse) end)
+    end
 end
 function P.Refresh()
     ns.After("discoveryPinsRefresh",P.Rebuild,0.25)

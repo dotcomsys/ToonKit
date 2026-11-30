@@ -1,7 +1,33 @@
 local addonName, ns = ...
 ns.events, ns.signals, ns.pending = {}, {}, {}
 ns.errors={}
+local performance
 ns.frame = CreateFrame("Frame")
+function ns.StartPerformance()
+    if type(debugprofilestop)~="function" then return false end
+    performance={active=true,callbacks={}}
+    return true
+end
+function ns.StopPerformance()
+    if not performance then return false end
+    performance.active=false
+    return true
+end
+function ns.PerformanceReport()
+    if not performance then return {} end
+    local rows={}
+    for key,record in pairs(performance.callbacks) do
+        rows[#rows+1]={key=key,record=record}
+    end
+    table.sort(rows,function(a,b) return a.record.peak>b.record.peak end)
+    local lines={performance.active and "Performance capture running" or "Performance capture stopped"}
+    for i=1,math.min(12,#rows) do
+        local row=rows[i];local r=row.record
+        lines[#lines+1]=string.format("%s  peak %.2f ms, mean %.2f ms, calls %d, calls over 8 ms %d",
+            row.key,r.peak,r.total/r.count,r.count,r.slow)
+    end
+    return lines
+end
 function ns.Safe(value, fallback)
     if type(issecretvalue) == "function" and issecretvalue(value) then return fallback end
     if value == nil then return fallback end
@@ -28,7 +54,18 @@ function ns.Emit(signal, ...)
 end
 function ns.Invoke(key,callback,...)
     -- Fault isolation only; protected actions still obey their normal restrictions.
+    local capture=performance
+    local start=capture and capture.active and debugprofilestop()
     local ok,error=pcall(callback,...)
+    if start then
+        local elapsed=debugprofilestop()-start
+        local record=capture.callbacks[key]
+        if not record then record={peak=0,total=0,count=0,slow=0};capture.callbacks[key]=record end
+        record.count=record.count+1
+        record.total=record.total+elapsed
+        record.peak=math.max(record.peak,elapsed)
+        if elapsed>8 then record.slow=record.slow+1 end
+    end
     if not ok then
         local first=not ns.errors[key]; ns.errors[key]=tostring(error)
         if first then

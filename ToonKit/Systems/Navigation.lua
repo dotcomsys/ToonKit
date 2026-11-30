@@ -169,7 +169,9 @@ function N.Stop()
 end
 function N.UpdateTicker()
     if not activePoint() then N.Stop();return end
-    if not N.ticker and C_Timer.NewTicker then N.ticker=C_Timer.NewTicker(.1,N.Pulse) end
+    if not N.ticker and C_Timer.NewTicker then
+        N.ticker=C_Timer.NewTicker(.1,function() ns.Invoke("navigationPulse",N.Pulse) end)
+    end
 end
 local function matchesWaypoint(pin,point)
     if type(pin)~="table" or not point or ns.Safe(pin.uiMapID)~=point.map then return false end

@@ -9,7 +9,7 @@ local function repaint()
 end
 function Q.ScheduleWork()
     if Q.workScheduled then return end
-    Q.workScheduled=true;C_Timer.After(.04,Q.Work)
+    Q.workScheduled=true;C_Timer.After(.04,function() ns.Invoke("questMarkerWork",Q.Work) end)
 end
 local function routeMatches(route)
     return ns.Rules.RouteAvailable(route) and ns.Journey.Applies({classes=route.classes,races=route.races,factions=route.faction and {route.faction}})

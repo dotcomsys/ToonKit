@@ -3,7 +3,9 @@ local U=ns.UI
 local function count(tableValue) local n=0;for _ in pairs(tableValue or {}) do n=n+1 end;return n end
 function ns.DiagnosticText()
     local version,build,_,interface=GetBuildInfo()
-    local lines={ns.Brand.displayName.." "..ns.Brand.version,"Client: "..tostring(ns.Safe(version)).." / "..tostring(ns.Safe(build)).." / interface "..tostring(ns.Safe(interface)),
+    local lines={ns.Brand.displayName.." "..ns.Brand.version}
+    for _,line in ipairs(ns.PerformanceReport()) do lines[#lines+1]=line end
+    local details={"Client: "..tostring(ns.Safe(version)).." / "..tostring(ns.Safe(build)).." / interface "..tostring(ns.Safe(interface)),
         "Class / level: "..tostring(ns.State.class).." / "..tostring(ns.State.level),"Rules: "..ns.db.settings.mode.."; cap "..ns.Rules.Cap(),
         "Talents: matched="..count(ns.Talents.nodes)..", unmatched="..#(ns.Talents.unmatched or {})..", mismatches="..tostring(ns.Talents.mismatches or 0),
         "Native spec: "..tostring(ns.State.spec).."; allocation="..table.concat(ns.Talents.totals or {0,0,0},"/").."; read="..tostring(ns.Talents.readReason or "ready"),
@@ -28,6 +30,7 @@ function ns.DiagnosticText()
         "Bag assignment mode: "..tostring(ns.Inventory.assignMode==true).."; native destination API="..tostring(C_Container and type(C_Container.SetBagSlotFlag)=="function" or false),
         "Encounter history: "..count(ns.char.encounters).."; custom bag groups="..#ns.db.settings.bagGroups.."; rules="..#ns.db.settings.bagRules,
         "Recorded diagnostics follow; no client validation is implied."}
+    for _,line in ipairs(details) do lines[#lines+1]=line end
     local function errors(title,records)
         lines[#lines+1]=title..": "..count(records)
         local keys={};for key in pairs(records) do keys[#keys+1]=key end;table.sort(keys)

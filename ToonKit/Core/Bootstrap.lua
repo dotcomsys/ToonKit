@@ -27,6 +27,16 @@ local function commands(message)
     elseif cmd=="record" then ns.World.Register(arg)
     elseif cmd=="refresh" then ns.errors={}; ns.API.errors={}; ns.API.failed={}; ns.State.Refresh("all")
     elseif cmd=="diagnostics" then ns.ShowDiagnostics()
+    elseif cmd=="perf" then
+        if arg=="start" then
+            if ns.StartPerformance() then
+                ns.Message("Performance capture started. Play until you see a dip, then use /tk perf stop.")
+            else ns.Message("This client does not provide a profiling clock.") end
+        elseif arg=="stop" and ns.StopPerformance() then
+            ns.ShowDiagnostics()
+        else
+            ns.Message("Use /tk perf start to capture or /tk perf stop to open the local report.")
+        end
     elseif cmd=="help" then ns.Message("Commands: auto, bags, bank, bar, xp reset, guide, talents, builds, gear, upgrades <slot>, hunts, minimap, route <search>, retrack, next, settings, world, dungeons, record <title>, refresh, diagnostics.")
     else ns.Main.Toggle() end
 end
