@@ -57,8 +57,8 @@ function P.Rebuild()
         end
     end
     if ns.db.settings.journeyMinimap and map then
-        for _,marker in ipairs(ns.QuestMarkers.Markers(map)) do
-            if marker.point.map==map and not ns.QuestMarkers.Contact(marker.goal) then
+        for _,marker in ipairs(ns.QuestMarkers.Markers(map,false,true)) do
+            if marker.point.map==map then
                 P.points[#P.points+1]={record={name=marker.name,detail=marker.source},point=marker.point,icon=marker.icon,journey=true}
             end
         end

@@ -56,8 +56,8 @@ function Q.Work()
     local miniMap=mini and ns.DiscoveryPins and ns.DiscoveryPins.map
     for i=#(Q.projectionQueue or {}),1,-1 do
         local pending=Q.projectionQueue[i]
-        if not (world and pending.map==worldMap and pending.stitched==worldStitched)
-            and not (mini and pending.map==miniMap and not pending.stitched) then
+        if not (world and not pending.minimap and pending.map==worldMap and pending.stitched==worldStitched)
+            and not (mini and pending.minimap and pending.map==miniMap) then
             table.remove(Q.projectionQueue,i);pending.queued=false
         end
     end
@@ -80,11 +80,14 @@ function Q.Work()
     end
     if Q.indexJob or Q.projectionQueue and #Q.projectionQueue>0 then Q.ScheduleWork() end
 end
-function Q.Projected(map,stitched)
+local function markerScope(map,stitched,minimap)
+    return tostring(map)..":"..(minimap and "minimap" or tostring(stitched))
+end
+function Q.Projected(map,stitched,minimap)
     if type(map)~="number" or map<=0 then return end
     stitched=stitched==true
     if not Q.indexReady then if Q.indexJob then Q.ScheduleWork() end;return end
-    local scope=tostring(map)..":"..tostring(stitched)
+    local scope=markerScope(map,stitched,minimap)
     local cached=Q.projections[scope]
     if cached then
         if not cached.ready then
@@ -98,7 +101,7 @@ function Q.Projected(map,stitched)
         local old=table.remove(Q.projectionOrder,1);local removed=Q.projections[old];Q.projections[old]=nil
         for i=#Q.projectionQueue,1,-1 do if Q.projectionQueue[i]==removed then table.remove(Q.projectionQueue,i) end end
     end
-    local job={pickups={},flights={},map=map,stitched=stitched,queued=true};Q.projections[scope]=job;Q.projectionOrder[#Q.projectionOrder+1]=scope
+    local job={pickups={},flights={},map=map,stitched=stitched,minimap=minimap,queued=true};Q.projections[scope]=job;Q.projectionOrder[#Q.projectionOrder+1]=scope
     job.iterator=coroutine.create(function()
         local known={}
         local function project(point)
@@ -108,7 +111,8 @@ function Q.Projected(map,stitched)
             local p=stitched and point or ns.Travel.Project(point,map)
             known[key]=p or false;return p
         end
-        for _,list in ipairs({Q.pickups,Q.flights}) do for _,entry in ipairs(list) do
+        local lists=minimap and {Q.flights} or {Q.pickups,Q.flights}
+        for _,list in ipairs(lists) do for _,entry in ipairs(list) do
             local goal=entry.goal;local points={}
             if not goal.enrouteDestination then
                 if goal.map and goal.x and goal.y then local point=project(goal);if point then points[#points+1]=point end;coroutine.yield() end
@@ -151,12 +155,14 @@ end
 function Q.NearContact(a,b)
     return a.map==b.map and (a.x-b.x)^2+(a.y-b.y)^2<=.0025^2
 end
-function Q.Markers(map,stitched)
+function Q.Markers(map,stitched,minimap)
     stitched=stitched==true
     if not ns.char or not ns.db.settings.modules.journey then return {} end
     Q.Index()
-    local projected=Q.Projected(map,stitched)
-    local scope=tostring(map)..":"..tostring(stitched)
+    local showPickups=not minimap and ns.db.settings.questPickupPins~=false
+    local showFlights=ns.db.settings.flightMapPins~=false
+    local projected=(showPickups or showFlights) and Q.Projected(map,stitched,minimap)
+    local scope=markerScope(map,stitched,minimap)
     local key=table.concat({Q.revision or 0,Q.rulesRevision or 0,ns.State.questRevision or 0,ns.State.questEvidenceRevision or 0,ns.State.inventoryRevision or 0,ns.Talents.revision or 0,
         ns.State.class or "",ns.State.raceToken or "",ns.State.faction or "",ns.State.level or 0,ns.Rules.Cap(),ns.Travel.nodeRevision or 0,map or 0,
         tostring(ns.db.settings.questMapPins),tostring(ns.db.settings.questPickupPins),tostring(ns.db.settings.flightMapPins),tostring(stitched)},":")
@@ -187,28 +193,32 @@ function Q.Markers(map,stitched)
             if ns.Journey.Applies(p.only) then add(goal,p,title,source) end
         end end
     end
-    if ns.db.settings.questMapPins~=false or ns.db.settings.questPickupPins~=false then
-        if ns.db.settings.questMapPins~=false then
+    if ns.db.settings.questMapPins~=false then
+        local lookup={}
         for _,quest in ipairs(ns.State.quests or {}) do
             local ready=ns.Journey.ReadyToTurnIn(quest.id)
-            local phase=ready and "turnin" or "complete"
-            local native={t=phase,quest=quest.id,nativeQuestNavigation=true}
-            local point=ns.Navigation.FinalLocation(native)
-            if point then add(native,point,quest.title,ready and "Native quest return destination." or "Native quest destination; may cover several objectives.") end
-            -- A native return marker supersedes source-listed contacts.
-            if not ready or not point then for _,entry in ipairs(Q.quests[quest.id] or {}) do
-                local g=entry.goal
-                if applies(entry) and (ready and g.t=="turnin" or not ready and objectives[g.t]) then
-                    local objective=g.oi and quest.objectives and quest.objectives[g.oi]
-                    if g.t=="collect" and g.item then objective=ns.Journey.ItemObjective(g) end
-                    if not (objective and ns.Safe(objective.finished)==true) and not ns.Journey.Blocked(g) then
-                        sourced(entry,quest.title..": "..ns.Journey.GoalText(g))
+            if not minimap or not ready then
+                local phase=ready and "turnin" or "complete"
+                local native={t=phase,quest=quest.id,nativeQuestNavigation=true}
+                local point=ns.Navigation.FinalLocation(native,lookup)
+                if point then add(native,point,quest.title,ready and "Native quest return destination." or "Native quest destination; may cover several objectives.") end
+                -- A native return marker supersedes source-listed contacts.
+                if not ready or not point then
+                    for _,entry in ipairs(Q.quests[quest.id] or {}) do
+                        local g=entry.goal
+                        if applies(entry) and (ready and g.t=="turnin" or not ready and objectives[g.t]) then
+                            local objective=g.oi and quest.objectives and quest.objectives[g.oi]
+                            if g.t=="collect" and g.item then objective=ns.Journey.ItemObjective(g) end
+                            if not (objective and ns.Safe(objective.finished)==true) and not ns.Journey.Blocked(g) then
+                                sourced(entry,quest.title..": "..ns.Journey.GoalText(g))
+                            end
+                        end
                     end
                 end
-            end end
+            end
         end
-        end
-        if ns.db.settings.questPickupPins~=false then
+    end
+    if showPickups then
             local nativeStarts={}
             local starts=map and ns.Safe(ns.API.Call("C_QuestLine","GetAvailableQuestLines",map))
             if type(starts)=="table" then
@@ -231,9 +241,8 @@ function Q.Markers(map,stitched)
                     sourced(entry,"Pick up: "..(g.title or "Quest #"..g.quest),record.points)
                 end
             end
-        end
     end
-    if ns.db.settings.flightMapPins~=false then
+    if showFlights then
         for _,node in pairs(ns.char.travelNodes or {}) do
             local p=not stitched and ns.Travel.NodePoint(node,map)
             if p then add({t="getfp"},p,node.name or "Flight master",node.known and "Native recorded flight node: known." or "Native recorded flight node: undiscovered.") end

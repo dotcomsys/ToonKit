@@ -5,27 +5,34 @@ local function validPoint(p)
     return type(p)=="table" and type(ns.Safe(p.map))=="number" and p.map>0 and type(ns.Safe(p.x))=="number" and type(ns.Safe(p.y))=="number"
         and p.x>=0 and p.x<=1 and p.y>=0 and p.y<=1
 end
-function N.QuestLocation(id)
+function N.QuestLocation(id,lookup)
     local map,x,y=ns.API.Call("C_QuestLog","GetNextWaypoint",id)
     local point={map=ns.Safe(map),x=ns.Safe(x),y=ns.Safe(y),native=true}
     if validPoint(point) then return point end
-    map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
+    lookup=lookup or {}
+    if lookup.map==nil then lookup.map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"),false) end
+    map=lookup.map
     if type(map)=="number" and map>0 then
         x,y=ns.API.Call("C_QuestLog","GetNextWaypointForMap",id,map)
         point={map=map,x=ns.Safe(x),y=ns.Safe(y),native=true}
         if validPoint(point) then return point end
-        local pois=ns.Safe(ns.API.Call("C_QuestLog","GetQuestsOnMap",map))
-        if type(pois)=="table" then
-            for _,poi in ipairs(pois) do
-                if ns.Safe(poi.questID)==id then
-                    point={map=map,x=ns.Safe(poi.x),y=ns.Safe(poi.y),native=true}
-                    if validPoint(point) then return point end
+        if not lookup.points then
+            lookup.points={}
+            local pois=ns.Safe(ns.API.Call("C_QuestLog","GetQuestsOnMap",map))
+            if type(pois)=="table" then
+                for _,poi in ipairs(pois) do
+                    local quest=ns.Safe(poi.questID)
+                    if type(quest)=="number" and not lookup.points[quest] then
+                        point={map=map,x=ns.Safe(poi.x),y=ns.Safe(poi.y),native=true}
+                        if validPoint(point) then lookup.points[quest]=point end
+                    end
                 end
             end
         end
+        return lookup.points[id]
     end
 end
-function N.FinalLocation(goal)
+function N.FinalLocation(goal,lookup)
     if not ns.Rules.ForeverContent(goal) or goal.t=="hearth" then return end
     -- An en-route collection may point at its next handoff, explicitly labeled
     -- in the task. This is a travel destination, never a claimed mob position.
@@ -36,7 +43,7 @@ function N.FinalLocation(goal)
     -- A ready quest's native return marker takes precedence over old source
     -- contacts. Collection objectives still need their own identity/location.
     if goal.t=="turnin" and goal.quest and ns.Journey.ReadyToTurnIn(goal.quest) then
-        local point=N.QuestLocation(goal.quest)
+        local point=N.QuestLocation(goal.quest,lookup)
         if point then return point end
     end
     local map,x,y=ns.API.Position();local points={};local signatures={tostring(goal.id),tostring(map),tostring(ns.State.class),tostring(ns.State.raceToken),tostring(ns.State.faction)}
@@ -59,7 +66,7 @@ function N.FinalLocation(goal)
     if ns.Travel and (goal.t=="fly" or goal.t=="getfp") then local p=ns.Travel.Point(goal);if p then return p end end
     -- Quest-wide POIs can refer to another objective.
     if goal.nativeQuestNavigation and goal.t~="turnin" and goal.quest and ns.Journey.OnQuest(goal.quest) then
-        return N.QuestLocation(goal.quest)
+        return N.QuestLocation(goal.quest,lookup)
     end
 end
 function N.Destination(goal)
