@@ -208,6 +208,7 @@ function B.Button(item)
     b:HookScript("OnEnter",function(self)
 
         local item=self.item
+        if item and item.link and not B.offlineKey then B.lastHoveredItem=item end
 
         if item and item.id and ns.QuestSupplies and GameTooltip:IsShown() then
 
@@ -1303,6 +1304,7 @@ function B.MoreTools()
         {"Blizzard bags",B.OpenNative},
         {"Bag destinations",function() ns.InventoryOrganizer.BagPreferences(B.bagFilter or 0) end},
         {"Mark items seen",function() I.MarkSeen() end},
+        {"Check AH price of hovered item",function() ns.Auction.LookupBagItem(not B.offlineKey and B.lastHoveredItem or nil) end},
         {"Review matching sales",function() ns.InventoryActionView.Show("sell",{query=B.query,bag=B.bagFilter,group=B.filter,recorded=B.offlineKey~=nil}) end},
         {"Deposit matching items",function()
             local kind=BankFrame and BankFrame.GetActiveBankType and ns.Safe(BankFrame:GetActiveBankType())

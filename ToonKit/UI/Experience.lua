@@ -222,10 +222,41 @@ function E.Update(reason)
     end
     if relayout or E.height~=height then E.height=height;layout(width,height,s.barAlignment) end
 end
-ns.Listen("EXPERIENCE_CHANGED",function() E.Update("xp") end)
+function E.UpdateProgress()
+    local s=ns.db and ns.db.settings
+    local x=ns.Experience
+    local bar=E.progress
+    if not s or not s.xpProgress or not x.xp or not x.maximum or x.maximum<=0 or x.level>=ns.Rules.Cap() then
+        if bar then bar:Hide() end
+        return
+    end
+    if not bar then
+        bar=CreateFrame("StatusBar",nil,UIParent)
+        bar:SetHeight(16)
+        bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+        bar:SetStatusBarColor(.48,.28,.79)
+        local background=bar:CreateTexture(nil,"BACKGROUND")
+        background:SetPoint("TOPLEFT",-1,1);background:SetPoint("BOTTOMRIGHT",1,-1)
+        background:SetColorTexture(.1,.07,.05,.95)
+        bar.label=bar:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        bar.label:SetPoint("CENTER")
+        E.progress=bar
+    end
+    if bar.width~=s.xpProgressWidth or bar.offset~=s.xpProgressOffset then
+        bar.width,bar.offset=s.xpProgressWidth,s.xpProgressOffset
+        bar:SetWidth(bar.width)
+        bar:ClearAllPoints();bar:SetPoint("BOTTOM",UIParent,"BOTTOM",0,bar.offset)
+    end
+    bar:SetMinMaxValues(0,x.maximum);bar:SetValue(x.xp)
+    local label="XP"
+    if s.xpProgressValues then label=label..("  %d / %d"):format(x.xp,x.maximum) end
+    if s.xpProgressPercent then label=label..("  %.1f%%"):format(x.xp/x.maximum*100) end
+    bar.label:SetText(label);bar:Show()
+end
+ns.Listen("EXPERIENCE_CHANGED",function() E.Update("xp");E.UpdateProgress() end)
 ns.Listen("GOLD_CHANGED",function() if E.frame and E.frame:IsShown() then ns.After("statusGold",function() E.Update("gold") end) end end)
 ns.Listen("SERVICES_CHANGED",function() if E.frame and E.frame:IsShown() then E.Update("services") end end)
-ns.Listen("SETTINGS_CHANGED",function() E.Update() end)
+ns.Listen("SETTINGS_CHANGED",function() E.Update();E.UpdateProgress() end)
 ns.Listen("STATE_CHANGED",function(kind)
     if ns.Changed(kind,"identity","inventory") then ns.After("statusInventory",function() E.Update("inventory") end) end
 end)

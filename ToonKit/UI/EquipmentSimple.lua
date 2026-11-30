@@ -633,7 +633,7 @@ function M.Equipment()
             local changes,waiting=G.StatDeltas(item,itemSlot)
             if waiting then M.Line(waiting,"GameFontHighlightSmall") end
             for _,stat in ipairs(changes) do
-                M.Line(string.format("%s  %g → %g (%+g)",stat.name,stat.before,stat.after,stat.delta),"GameFontHighlightSmall")
+                M.Line(string.format("%s  %g to %g (%+g)",stat.name,stat.before,stat.after,stat.delta),"GameFontHighlightSmall")
             end
         end
     end,"gear:"..tostring(E.selected)..":"..scope..":"..tostring(E.sourceChoice and E.sourceChoice.source))

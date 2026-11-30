@@ -5,6 +5,14 @@ function ns.DiagnosticText()
     local version,build,_,interface=GetBuildInfo()
     local lines={ns.Brand.displayName.." "..ns.Brand.version}
     for _,line in ipairs(ns.PerformanceReport()) do lines[#lines+1]=line end
+    local metrics=Enum and Enum.AddOnProfilerMetric
+    if metrics and ns.Safe(ns.API.Call("C_AddOnProfiler","IsEnabled"))==true then
+        for _,entry in ipairs({{"RecentAverageTime","recent average"},{"PeakTime","session peak"}}) do
+            local metric=metrics[entry[1]]
+            local value=metric and ns.Safe(ns.API.Call("C_AddOnProfiler","GetAddOnMetric",addonName,metric))
+            if type(value)=="number" then lines[#lines+1]=("Native ToonKit CPU %s: %.2f ms"):format(entry[2],value) end
+        end
+    end
     local details={"Client: "..tostring(ns.Safe(version)).." / "..tostring(ns.Safe(build)).." / interface "..tostring(ns.Safe(interface)),
         "Class / level: "..tostring(ns.State.class).." / "..tostring(ns.State.level),"Rules: "..ns.db.settings.mode.."; cap "..ns.Rules.Cap(),
         "Talents: matched="..count(ns.Talents.nodes)..", unmatched="..#(ns.Talents.unmatched or {})..", mismatches="..tostring(ns.Talents.mismatches or 0),

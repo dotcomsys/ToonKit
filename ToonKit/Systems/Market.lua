@@ -74,6 +74,7 @@ end
 function M.AppendBagPrice(tooltip,item)
     if tooltip.tkMarketPrice==item.id then return end
     tooltip.tkMarketPrice=item.id
+    if item.boundKnown and item.bound then return end
     local sample=M.BagPrice(item)
     local provider
     if not sample or not sample.lowest then
@@ -90,7 +91,7 @@ function M.AppendBagPrice(tooltip,item)
         end
     end
     if not sample then
-        tooltip:AddLine("AH price unknown · search this item at the auction house",.7,.7,.7,true)
+        tooltip:AddLine(ns.Auction and ns.Auction.open and "AH price unknown. Use Bags > Options > More tools to look it up." or "AH price unknown. Open the auction house to look it up.",.7,.7,.7,true)
         return
     end
     local context=provider

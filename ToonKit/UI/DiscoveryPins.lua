@@ -11,7 +11,9 @@ function P.Pulse()
     local radius=ns.Safe(ns.API.Call("C_Minimap","GetViewRadius"))
     local w,h
     if map then
-        if P.worldMap~=map or not P.worldWidth or not P.worldHeight then
+        local now=GetTime()
+        if P.worldMap~=map or ((not P.worldWidth or not P.worldHeight) and now>=(P.worldRetry or 0)) then
+            P.worldRetry=now+1
             P.worldMap=map;P.worldWidth,P.worldHeight=ns.API.Call("C_Map","GetMapWorldSize",map)
             P.worldWidth,P.worldHeight=ns.Safe(P.worldWidth),ns.Safe(P.worldHeight)
         end
@@ -47,8 +49,9 @@ function P.Pulse()
     end
 end
 function P.Rebuild()
-    P.Stop();P.points={};P.lastX=nil
-    if not ns.char or not (ns.db.settings.discoveryMinimap or ns.db.settings.journeyMinimap) or not Minimap or not Minimap:IsShown() or not C_Minimap or type(C_Minimap.GetViewRadius)~="function" then return end
+    if not ns.char or not (ns.db.settings.discoveryMinimap or ns.db.settings.journeyMinimap) or not Minimap or not Minimap:IsShown() or not C_Minimap or type(C_Minimap.GetViewRadius)~="function" then P.Stop();return end
+    local previous=P.points
+    P.points={}
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"));P.map=map
     if map and ns.db.settings.discoveryMinimap and ns.db.settings.modules.world then
         local world=ns.World
@@ -63,6 +66,8 @@ function P.Rebuild()
             end
         end
     end
+    if #P.points==0 then P.Stop();return end
+    for i=#P.points+1,#previous do P.buttons[i]:Hide() end
     for i,entry in ipairs(P.points) do
         local button=P.buttons[i]
         if not button then
@@ -85,11 +90,15 @@ function P.Rebuild()
             P.buttons[i]=button
         end
         button.entry=entry
-        button.icon:SetTexture(entry.icon or "Interface\\Icons\\INV_Misc_Book_09")
+        local icon=entry.icon or "Interface\\Icons\\INV_Misc_Book_09"
+        if button.iconKey~=icon then button.icon:SetTexture(icon);button.iconKey=icon end
+        local old=previous[i] and previous[i].point
+        local point=entry.point
+        if not old or old.map~=point.map or old.x~=point.x or old.y~=point.y then P.lastX=nil end
     end
     P.Pulse()
-    if #P.points>0 and C_Timer.NewTicker then
-        P.ticker=C_Timer.NewTicker(.2,function() ns.Invoke("discoveryPinsPulse",P.Pulse) end)
+    if not P.ticker and C_Timer.NewTicker then
+        P.ticker=C_Timer.NewTicker(.25,function() ns.Invoke("discoveryPinsPulse",P.Pulse) end)
     end
 end
 function P.Refresh()

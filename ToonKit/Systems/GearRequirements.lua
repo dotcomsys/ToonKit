@@ -512,7 +512,7 @@ function R.AppendReagentUses(tooltip,item)
             end
             tooltip:AddLine(example or "Listed recipe outputs are unconfirmed.",.82,.9,.95,true)
         end
-        tooltip:AddLine("All listed recipes: Bags → Options → Reagent uses.",.68,.76,.82,true)
+        tooltip:AddLine("All listed recipes: Bags > Options > Reagent uses.",.68,.76,.82,true)
         return
     end
     tooltip:AddLine(source,.62,.86,1,true)
@@ -528,7 +528,7 @@ function R.AppendReagentUses(tooltip,item)
         remaining=remaining-count
         if #spells>count then tooltip:AddLine((#spells-count).." more recipes",.68,.76,.82,true) end
     end
-    tooltip:AddLine("Trainer requirements are separate. Browse all listed recipes in Bags → Options → Reagent uses.",.68,.76,.82,true)
+    tooltip:AddLine("Trainer requirements are separate. Browse all listed recipes in Bags > Options > Reagent uses.",.68,.76,.82,true)
 end
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then

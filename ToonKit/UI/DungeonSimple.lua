@@ -177,15 +177,14 @@ local function bossMapPins(d,page)
     local floor=page.floor or page.id
     for _,pin in ipairs((ns.Data.dungeonBossPins or {})[floor] or {}) do
         local name=nameKey(pin.name)
-        if not available[name] then
-            available[name]={x=pin.x,y=pin.y,approximate=true}
-        end
+        local position={x=pin.x,y=pin.y,approximate=true}
+        available[name]=available[name] or position
+        for _,id in ipairs(pin.ids or {}) do byID[id]=byID[id] or position end
     end
     local rows={}
     for index,boss in ipairs(d.encounters or {}) do
         local key=nameKey(boss.name)
         local pin=byID[boss.id] or available[key]
-        if not pin and floor==1030651 and boss.id==3495 then pin=available.infurnus end
         if pin then rows[#rows+1]={index=index,name=boss.name,x=pin.x,y=pin.y,approximate=pin.approximate} end
     end
     return rows
@@ -238,24 +237,12 @@ local function mapView(d,top,height)
         if area then
             for _,boss in ipairs(pins) do
                 local pin=U.IconButton(art,"Interface\\TargetingFrame\\UI-TargetingFrame-Skull",boss.name,function()
-                    V.boss=boss.index;V.item=nil;V.tab="loot";M.Render()
+                    V.boss=boss.index;V.item=nil;V.requestedItem=nil;V.reveal=true;V.tab="loot";M.Render()
                 end,26)
                 pin:SetFrameLevel(art:GetFrameLevel()+5)
                 U.Tooltip(pin,boss.name,{boss.approximate and "Approximate location from Forever Dungeon Routes" or "Native encounter location","Click to see loot."})
                 pin:SetPoint("CENTER",art,"TOPLEFT",area.x+boss.x*area.width,-area.y-boss.y*area.height)
             end
-        end
-        if #pins<#(d.encounters or {}) then
-            local bosses=U.Button(panel,"Boss loot",105,function(self)
-                local choices={}
-                for index,boss in ipairs(d.encounters or {}) do
-                    local bossIndex=index
-                    choices[#choices+1]={boss.name,function() V.boss=bossIndex;V.item=nil;V.tab="loot";M.Render() end}
-                end
-                if #choices>0 then ns.QuestWorkspace.Menu(self,choices,285) end
-            end)
-            bosses:SetPoint("BOTTOMRIGHT",d.entrance and -178 or -14,12)
-            bosses:SetEnabled(#(d.encounters or {})>0)
         end
         viewport:SetHorizontalScroll(math.max(0,math.min(V.panX or 0,vw*(factor-1))))
         viewport:SetVerticalScroll(math.max(0,math.min(V.panY or 0,vh*(factor-1))))
@@ -298,6 +285,19 @@ local function mapView(d,top,height)
             end)
             open:SetPoint("BOTTOMLEFT",14,12)
         end
+    end
+    if #(d.encounters or {})>0 then
+        local bosses=U.Button(panel,"Boss loot",105,function(self)
+            local choices={}
+            for index,boss in ipairs(d.encounters) do
+                local bossIndex=index
+                choices[#choices+1]={boss.name,function()
+                    V.boss=bossIndex;V.item=nil;V.requestedItem=nil;V.reveal=true;V.tab="loot";M.Render()
+                end}
+            end
+            ns.QuestWorkspace.Menu(self,choices,285)
+        end)
+        bosses:SetPoint("BOTTOMRIGHT",d.entrance and -178 or -14,12)
     end
     if d.entrance then local entrance=U.Button(panel,"Entrance area",155,function() C.Map(d.entrance) end);entrance:SetPoint("BOTTOMRIGHT",-14,12) end
     M.y=top-height-8

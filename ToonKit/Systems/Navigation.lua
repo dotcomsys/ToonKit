@@ -117,9 +117,9 @@ function N.Display()
     ns.UI.Tooltip(f,"Journey navigation",{"Drag to move independently of the field guide. Position locks follow Appearance settings.","Arrow points toward the map destination; it does not establish a walkable path."})
     return f
 end
-function N.Pulse()
-    if ns.Travel and ns.Travel.ObserveCrossing and N.moving~=false then
-        local now=GetTime()
+function N.Pulse(arrowOnly)
+    local now=GetTime()
+    if not arrowOnly and ns.Travel and ns.Travel.ObserveCrossing and N.moving~=false then
         if not N.crossingAt or now-N.crossingAt>=.25 then N.crossingAt=now;ns.Travel.ObserveCrossing() end
     end
     local p=activePoint()
@@ -127,25 +127,33 @@ function N.Pulse()
     if not f then return end
     f:SetShown(p~=nil)
     if not p then return end
-    if N.displayMap~=p.map or not N.displayMapInfo or not N.displayMapWidth or not N.displayMapHeight then
+    if N.displayMap~=p.map or now>=(N.nextMapInfoAt or 0)
+        and (not N.displayMapInfo or not N.displayMapWidth or not N.displayMapHeight) then
         N.displayMap=p.map;N.displayMapInfo=ns.API.Call("C_Map","GetMapInfo",p.map)
         N.displayMapWidth,N.displayMapHeight=ns.API.Call("C_Map","GetMapWorldSize",p.map)
         N.displayMapWidth,N.displayMapHeight=ns.Safe(N.displayMapWidth),ns.Safe(N.displayMapHeight)
+        N.nextMapInfoAt=now+1
     end
     local info=N.displayMapInfo
-    local text=(p==ns.char.customWaypoint and "Waypoint: " or p.handoff and "Travel handoff: " or p.native and "Quest area: " or "")..(info and ns.Safe(info.name) or "Map #"..p.map)..string.format("  %.1f, %.1f",p.x*100,p.y*100)
+    local prefix=p==ns.char.customWaypoint and "Waypoint: " or p.handoff and "Travel handoff: " or p.native and "Quest area: " or ""
+    local name=info and ns.Safe(info.name) or "Map #"..p.map
     local pos=ns.Safe(ns.API.Call("C_Map","GetPlayerMapPosition",p.map,"player"))
     local x,y
     if pos then x,y=pos:GetXY();x,y=ns.Safe(x),ns.Safe(y) end
+    local facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing())
+    local w,h=N.displayMapWidth,N.displayMapHeight
+    if f.map==p.map and f.targetX==p.x and f.targetY==p.y and f.x==x and f.y==y
+        and f.facing==facing and f.w==w and f.h==h and f.prefix==prefix and f.mapName==name then return end
+    f.map,f.targetX,f.targetY,f.x,f.y=p.map,p.x,p.y,x,y
+    f.facing,f.w,f.h,f.prefix,f.mapName=facing,w,h,prefix,name
+    local text=prefix..name..string.format("  %.1f, %.1f",p.x*100,p.y*100)
     local rotation,close,caption
     if x and y and x>=0 and x<=1 and y>=0 and y<=1 then
         local dx,dy=p.x-x,p.y-y
-        local w,h=N.displayMapWidth,N.displayMapHeight
         if w and h and w>0 and h>0 then
             local yards=math.sqrt((dx*w)^2+(dy*h)^2)
             local direction=directions[(math.floor(math.atan2(dx*w,-dy*h)*4/math.pi+.5)%8)+1]
             text=math.floor(yards+.5).." yd  "..direction.." on map  |  "..text
-            local facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing())
             rotation=math.atan2(-dx*w,-dy*h)-(facing or 0)
             close=yards<12
             caption=facing and "Facing" or "Map north"
@@ -213,25 +221,9 @@ local function waypointCommand(message)
     if not ns.char then return end
     message=message:match("^%s*(.-)%s*$")
     if message:lower()=="clear" or message:lower()=="reset" then
-        ns.char.customWaypoint=nil;ns.char.questFocus=nil
-        if not ns.db.settings.guideArrow then ns.SetSetting("guideArrow",true) end
-        if not ns.db.settings.guide then ns.SetSetting("guide",true) end
-        N.Refresh()
-        ns.Emit("STATE_CHANGED","journey")
-        local view=ns.Journey.View()
-        local point=view.point
-        if view.paused then
-            ns.Message("Journey is paused. Resume Journey to follow "..view.title..".")
-        elseif point then
-            local info=ns.API.Call("C_Map","GetMapInfo",point.map)
-            local zone=info and ns.Safe(info.name) or "Map #"..point.map
-            ns.Message(string.format("%s. Go to %s (%.1f, %.1f).",view.title,zone,point.x*100,point.y*100))
-        elseif view.goal then
-            ns.Message(view.title..". "..(view.blocked or view.travelInstructions or view.note
-                or (view.goal.quest and "Use Map in Journey to see the Blizzard quest area." or view.hint)))
-        else
-            ns.Message(view.title..".")
-        end
+        ns.char.customWaypoint=nil
+        N.Pulse(true);N.UpdateTicker()
+        ns.Message("Waypoint cleared.")
         return
     end
     local coords="(%d+%.?%d*)%s*[, ]%s*(%d+%.?%d*)$"
@@ -258,8 +250,7 @@ local function waypointCommand(message)
         return
     end
     ns.char.questFocus=nil;ns.char.customWaypoint=point
-    N.Refresh()
-    ns.Emit("STATE_CHANGED","journey")
+    N.Pulse(true);N.UpdateTicker()
     ns.Message(string.format("Waypoint set in %s at %.1f, %.1f.",ns.Safe(info.name,"Map #"..map),point.x*100,point.y*100))
 end
 local function registerWaypointCommand()

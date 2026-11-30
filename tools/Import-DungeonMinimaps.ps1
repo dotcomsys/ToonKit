@@ -49,11 +49,13 @@ $mapping = foreach ($instance in $instances.Keys) {
     if ($instances[$instance].Count) { "    [$instance] = {" + ($instances[$instance] -join ', ') + "}," }
 }
 $bosses = [ordered]@{}
-foreach ($match in [regex]::Matches($routes, '(?m)^\s*\{kind="(boss|optional|rare)", floor=(\d+), x=(0(?:\.\d+)?|1), y=(0(?:\.\d+)?|1), name=("[^"\r\n]+")')) {
+foreach ($match in [regex]::Matches($routes, '(?m)^\s*\{kind="(boss|optional|rare)", floor=(\d+), x=(0(?:\.\d+)?|1), y=(0(?:\.\d+)?|1), name=("[^"\r\n]+")([^\r\n]*)')) {
     $floor = $match.Groups[2].Value
     if (-not $floorIDs.Contains([int]$floor)) { continue }
     if (-not $bosses.Contains($floor)) { $bosses[$floor] = [Collections.Generic.List[string]]::new() }
-    $bosses[$floor].Add("{name=$($match.Groups[5].Value),x=$($match.Groups[3].Value),y=$($match.Groups[4].Value)}")
+    $encounters = [regex]::Match($match.Groups[6].Value, ', encounters=\{([\d, ]+)\}')
+    $ids = if ($encounters.Success) { ',ids={' + ($encounters.Groups[1].Value -replace ' ', '') + '}' } else { '' }
+    $bosses[$floor].Add("{name=$($match.Groups[5].Value),x=$($match.Groups[3].Value),y=$($match.Groups[4].Value)$ids}")
 }
 $pins = foreach ($floor in $bosses.Keys) { "    [$floor] = {" + ($bosses[$floor] -join ',') + "}," }
 $tiles = $minimaps.Substring($minimaps.IndexOf('DR.MinimapArt = {')).Replace('DR.MinimapArt', 'ns.Data.dungeonMinimapTiles').TrimEnd()

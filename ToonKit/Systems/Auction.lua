@@ -24,6 +24,30 @@ local function install()
         A.hooks.SendBrowseQuery=pcall(hooksecurefunc,C_AuctionHouse,"SendBrowseQuery",function() A.search=nil end)
     end
 end
+function A.LookupBagItem(item)
+    if not A.open then ns.Message("Open the auction house to check a bag item's price.");return end
+    if InCombatLockdown() then ns.Message("Check auction prices after combat.");return end
+    if not item or not item.link then ns.Message("Hover a live bag item first.");return end
+    local live=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",item.bag,item.slot))
+    if type(live)~="table" or ns.Safe(live.hyperlink)~=item.link then
+        ns.Message("That bag slot has changed. Hover the item again.");return
+    end
+    if ns.Safe(live.isBound)==true then ns.Message("That item is bound and cannot be auctioned.");return end
+    local sort=Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price
+    if sort==nil or not ItemLocation or not ItemLocation.CreateFromBagAndSlot or not C_AuctionHouse or type(C_AuctionHouse.SendSearchQuery)~="function" then
+        ns.Message("Auction item search is unavailable.");return
+    end
+    if ns.Safe(ns.API.Call("C_AuctionHouse","IsThrottledMessageSystemReady"))~=true then
+        ns.Message("The auction house is busy. Try again in a moment.");return
+    end
+    local location=ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)
+    local key=ns.Safe(ns.API.Call("C_AuctionHouse","GetItemKeyFromItem",location))
+    if type(key)~="table" or ns.Safe(key.itemID)~=item.id then ns.Message("No auction search key is available for that item.");return end
+    local ok=pcall(C_AuctionHouse.SendSearchQuery,key,{{sortOrder=sort,reverseSort=false}},false)
+    if not ok then ns.Message("The auction house rejected the price lookup.");return end
+    if not A.hooks or not A.hooks.SendSearchQuery then track(key,false) end
+    if A.search then A.search.requestedLink=item.link end
+end
 local function record(search)
     if not search or not A.open or A.search~=search or GetTime()-search.time>30 then return end
     local commodity=search.commodity
@@ -46,6 +70,12 @@ local function record(search)
     if #rows==0 and (count>0 or not full) then return end
     local key=commodity and {itemID=search.id} or search.key
     ns.Market.Record(key,rows,full and count<=limit,commodity)
+    if search.requestedLink then
+        local sample=ns.Market.Latest(key)
+        local result=sample and sample.lowest and ns.Gold.Format(math.ceil(sample.lowest)).." each" or "no buyout listings found"
+        ns.Message(search.requestedLink.." - AH: "..result)
+        search.requestedLink=nil
+    end
 end
 local function updated(commodity,key)
     local search=A.search

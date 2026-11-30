@@ -20,9 +20,10 @@ local function choice(key,label,description,values)
 end
 local function subtabs(section,names)
     M.settingsSections=M.settingsSections or {};local selected=M.settingsSections[section] or names[1]
+    local width=math.min(155,math.floor((M.width-16)/#names)-10)
     for i,name in ipairs(names) do local choice=name
-        local b=U.Button(M.body,(selected==name and "|cffffd16a" or "")..name,155,function() M.settingsSections[section]=choice;M.lastPageKey=nil;M.Render() end)
-        b:SetPoint("TOPLEFT",8+(i-1)*165,M.y)
+        local b=U.Button(M.body,(selected==name and "|cffffd16a" or "")..name,width,function() M.settingsSections[section]=choice;M.lastPageKey=nil;M.Render() end)
+        b:SetPoint("TOPLEFT",8+(i-1)*(width+10),M.y)
     end
     M.y=M.y-34;return selected
 end
@@ -56,7 +57,7 @@ function M.SettingsContent()
         M.Action("Use overall scale for all windows",function() ns.db.settings.windowScales={};ns.Emit("SETTINGS_CHANGED");M.Render() end,290)
         M.Action("Center all windows",function() ns.db.settings.positions={};P.ApplyPositions();ns.db.settings.minimapAngle=225;ns.MinimapButton.Position() end,220)
     elseif section=="Status bar" then
-        local page=subtabs(section,{"Layout","Metrics","Session","Gold"})
+        local page=subtabs(section,{"Layout","XP bar","Metrics","Session","Gold"})
         check("xpDisplay","Show status bar","Use /tk bar to toggle the status bar.")
         if page=="Layout" then
             choice("barPosition","Dock position","Top, bottom, or a draggable floating strip.",{{value="top",label="Top"},{value="bottom",label="Bottom"},{value="floating",label="Floating"}})
@@ -69,6 +70,12 @@ function M.SettingsContent()
             check("barIcons","Metric icons","Small native icons beside metric values.")
             check("barHideCombat","Hide during combat","Restore the bar after combat ends.")
             check("barHideAtCap","Hide at active cap","Hide the entire strip at the active content cap.")
+        elseif page=="XP bar" then
+            check("xpProgress","Show XP progress bar","Display a compact XP bar above the bottom of the screen.")
+            check("xpProgressValues","Show XP values","Display current XP and the amount required for the next level.")
+            check("xpProgressPercent","Show percent","Display the percentage earned toward the next level.")
+            number("xpProgressWidth","Bar width","150 to 600 pixels.")
+            number("xpProgressOffset","Height above bottom","0 to 400 pixels.")
         elseif page=="Metrics" then
             for _,id in ipairs(ns.ExperienceDisplay.ids) do check("bar_"..id,ns.ExperienceDisplay.names[id],"Show this metric on the status bar.") end
             control("Metric order","Comma-separated metric IDs. Use | between left and right sections. Missing IDs are appended; visibility is controlled above.",function(row)

@@ -12,6 +12,8 @@ extra.mapGuidePins=true;extra.mapTransportPins=true
 extra.questTrackerEnabled=true;extra.questTrackerCollapsed=false;extra.questTrackerZone=false;extra.trackerTransparent=true
 extra.barPosition="top";extra.barScale=1;extra.barWidth=1100;extra.barFontSize=13;extra.barOpacity=.9
 extra.barAlignment="split"
+extra.xpProgress=false;extra.xpProgressValues=true;extra.xpProgressPercent=true
+extra.xpProgressWidth=230;extra.xpProgressOffset=110
 extra.barIcons=true;extra.barHideCombat=false;extra.barHideAtCap=false;extra.barCoordinates=true;extra.barServerClock=false;extra.barClock24=true
 extra.xpRateWindow="900";extra.barOrder="xp,rate,eta,rested,quests,mobs,session,money,bags,durability,location,|,performance,clock"
 for _,id in ipairs({"xp","rate","eta","rested","quests","mobs","session","money","bags","durability","location","performance","clock"}) do extra["bar_"..id]=id~="quests" and id~="mobs" and id~="session" end
@@ -23,6 +25,8 @@ P.bounds.barScale={.65,1.5};P.bounds.barWidth={400,2200};P.bounds.barFontSize={1
 P.integers.barFontSize=true;P.integers.barWidth=true
 P.choices.barPosition={top=true,bottom=true,floating=true};P.choices.xpRateWindow={["0"]=true,["300"]=true,["900"]=true}
 P.choices.barAlignment={split=true,center=true}
+P.bounds.xpProgressWidth={150,600};P.bounds.xpProgressOffset={0,400}
+P.integers.xpProgressWidth=true;P.integers.xpProgressOffset=true
 function P.Set(key,value)
     if P.bounds[key] then
         value=tonumber(value);local b=P.bounds[key]
