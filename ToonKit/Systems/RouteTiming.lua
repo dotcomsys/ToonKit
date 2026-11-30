@@ -47,7 +47,7 @@ function R.Summary()
     table.sort(rows,function(a,b) if a.level~=b.level then return a.level<b.level end;return a.key<b.key end)
     return rows
 end
-ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"inventory","quests","identity","talents","journey") then ns.After("routeTiming",R.Observe) end end)
+ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"quests","identity","talents","journey","location") then ns.After("routeTiming",R.Observe) end end)
 ns.Listen("SETTINGS_CHANGED",function() ns.After("routeTiming",R.Observe) end)
 ns.On("PLAYER_LOGIN",function() R.active=nil;R.suspended=false;ns.After("routeTiming",R.Observe) end)
 ns.On("PLAYER_LOGOUT",function() R.Finish("logout") end)

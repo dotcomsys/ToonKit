@@ -25,7 +25,10 @@ local function matchingSource(item,filter)
     return best
 end
 local function visible() return U.main and U.main:IsShown() and M.tab=="Character" and M.sub=="Equipment" end
-local function available() return visible() and not M.gearRequirementRecord and not M.showWeights and (not E.scope or E.scope=="available") end
+function E.CatalogScope()
+    return not E.scope or E.scope=="prebis" or E.scope=="classSets" or E.scope=="raidTiers" or E.scope=="available"
+end
+local function available() return visible() and not M.gearRequirementRecord and not M.showWeights and E.CatalogScope() end
 local function refresh(immediate)
     if not visible() then return end
     ns.After("equipmentResults",function()
@@ -96,9 +99,10 @@ local function sources()
     end
     for _,d in ipairs(ns.Data.journals or {}) do if ns.Rules.ForeverContent(d) then
         coroutine.yield(false)
+        local raid=d.kind=="raid" or d.isRaid==true or d.raid==true
         for _,boss in ipairs(d.encounters or {}) do if ns.Rules.ForeverContent(boss) then
             for _,item in ipairs(boss.loot or {}) do if ns.Rules.ForeverContent(item) then
-                coroutine.yield({id=item.id,source=d.name..": "..boss.name,dungeon=d.key,classes=item.classes,
+                coroutine.yield({id=item.id,source=d.name..": "..boss.name,dungeon=d.key,classes=item.classes,sourceKind=raid and "raid" or "dungeon",
                     boss=boss.name,bossKey=boss.id,referenceOnly=item.referenceOnly,
                     foreverLive=d.foreverLive==true,sourceKnown=d.foreverLive==true and not item.referenceOnly})
             end end
@@ -122,6 +126,7 @@ local function better(a,b)
     return a.id<b.id
 end
 local function grouped(a,b)
+    if a.setName and b.setName and a.setName~=b.setName then return a.setName<b.setName end
     if a.slot~=b.slot then return a.slot<b.slot end
     return better(a,b)
 end
@@ -257,7 +262,7 @@ local function itemReady()
         if not M.gearRequirementRecord.reagentLookup then refresh() end
         return
     end
-    if visible() and E.scope and E.scope~="available" then refresh() end
+    if visible() and not E.CatalogScope() and E.scope~="raidTiers" then refresh() end
     if resolveWaitingSlot() then refresh(true) end
     local job=E.job;if not available() or not fresh(job) or job.error or not next(job.pending) then return end
     local count=0;local started=type(debugprofilestop)=="function" and debugprofilestop()
@@ -301,6 +306,7 @@ local function targetRows(completed,removed)
 end
 local function sourceRecord(selected)
     local alternate=E.sourceChoice and E.sourceChoice.id==selected.id and E.sourceChoice
+        or selected.progressionSource
         or (E.scope==nil or E.scope=="available") and matchingSource(selected,E.sourceFilter)
     if not alternate or alternate==selected then return selected end
     local item=ns.Copy(alternate)
@@ -327,17 +333,79 @@ local function ownedPieces(items)
     end
     return owned,total
 end
+local function automaticPreBis(rows)
+    local targets,bySlot={},{}
+    for _,row in ipairs(rows) do
+        if row.usable and row.delta and not row.referenceOnly and not bySlot[row.slot] then
+            local origin=row
+            if origin.owned then
+                origin=nil
+                for _,source in pairs(row.alternatives or {}) do
+                    if sourcePriority(source)>=2 and source.sourceKind~="raid"
+                        and (not origin or source.source<origin.source) then origin=source end
+                end
+            end
+            if origin and origin.sourceKind~="raid" and (origin.dungeon or origin.quest or origin.sourceKind) then
+                local candidate={}
+                for key,value in pairs(row) do candidate[key]=value end
+                candidate.source=origin.source
+                if origin~=row then candidate.progressionSource=origin end
+                bySlot[row.slot]=candidate
+            end
+        end
+    end
+    local main=bySlot[16]
+    if main and main.info.equip=="INVTYPE_2HWEAPON" then bySlot[17]=nil end
+    for _,slot in ipairs(ns.Data.slots) do
+        local target=bySlot[slot[1]]
+        if target then targets[#targets+1]=target end
+    end
+    return targets
+end
+local function classSetRows(rows,raidOnly)
+    local sets,items={},{}
+    for _,row in ipairs(rows) do
+        local id=row.info.setID
+        if row.usable and not row.referenceOnly and type(id)=="number" and id>0 then
+            local raid=row.sourceKind=="raid"
+            if not raid then
+                for _,source in pairs(row.alternatives or {}) do
+                    if source.sourceKind=="raid" and sourcePriority(source)>=2 then raid=true;break end
+                end
+            end
+            if raid==raidOnly then
+                local set=sets[id]
+                if not set then
+                    local name=ns.Safe(ns.API.Call("C_Item","GetItemSetInfo",id))
+                    set={name=type(name)=="string" and name or "Equipment set #"..id,total=0,owned=0}
+                    sets[id]=set
+                end
+                local item={}
+                for key,value in pairs(row) do item[key]=value end
+                set.total=set.total+1
+                if (ns.State.owned[row.id] or 0)>0 then set.owned=set.owned+1 end
+                items[#items+1]=item
+            end
+        end
+    end
+    for _,item in ipairs(items) do
+        local set=sets[item.info.setID]
+        item.setName=("%s · %d/%d listed pieces owned"):format(set.name,set.owned,set.total)
+    end
+    table.sort(items,grouped)
+    return items
+end
 local function planProgress()
     local plan=G.SelectedTargets(ns.Rules.Cap(),G.HuntProfile())
     local items={}
     for _,target in ipairs(plan) do items[#items+1]=target.id end
     local owned,total=ownedPieces(items)
-    progress("Pre-BiS targets",owned,total)
+    progress("Custom gear targets",owned,total)
     return plan,total
 end
 function E.RenderSets()
     local plan,total=planProgress()
-    if total==0 then M.Line("Use Set pre-BiS target on a gear list item to start your plan.") end
+    if total==0 then M.Line("Save an item as a custom target from its details.") end
     for _,target in ipairs(plan) do
         local info=not target.name and ns.API.Item(target.id)
         local name=target.name or info and info.name or ("Item #"..target.id)
@@ -366,6 +434,7 @@ function M.Equipment()
     if M.gearRequirementRecord then return M.GearRequirementsView() end
     resolveWaitingSlot()
     local C=ns.Connected
+    local scope=E.scope or "prebis"
     ns.char.gearRemovedTargets=ns.char.gearRemovedTargets or {}
     local slotName=slotNames[E.slot] or "All slots"
     local profile=ns.ItemComparison.Profile()
@@ -373,18 +442,21 @@ function M.Equipment()
     M.Line((profile.manual and "Playstyle: " or "Auto: ")..(profile.valid and (profile.name.." ("..allocation..")") or (ns.Talents.readReason or ns.Talents.detected or "Waiting for native talents")),"GameFontNormal")
     local find=U.Button(M.body,E.job and E.job.running and "Searching…" or "Refresh results",145,function()
         for id in pairs(E.job and E.job.unavailable or {}) do ns.API.failed[id]=nil end
-        E.scope="available";E.Start();M.Render()
+        if not E.CatalogScope() then E.scope="prebis" end
+        E.Start();M.Render()
     end)
     find:SetPoint("TOPLEFT",8,M.y);find:SetEnabled(not E.job or not E.job.running)
     local search=U.Edit(M.body,math.max(140,math.min(260,M.width-180)),E.query or "",function(value) E.query=value:lower();M.Render() end)
     search:SetPoint("LEFT",find,"RIGHT",10,0);U.Placeholder(search,"Filter gear by name or source")
     search:SetScript("OnEscapePressed",function(self) self:ClearFocus();E.query="";M.Render() end)
     M.y=M.y-math.max(find:GetHeight(),search:GetHeight())-10
-    local tabs=U.Options(M.body,{{value="available",label="Gear list"},{value="active",label="Tracked"},{value="completed",label="Completed"},{value="removed",label="Removed"},{value="sets",label="Sets"}},E.scope or "available",M.width-16,function(value) E.scope=value;E.selected=nil;E.sourceChoice=nil;M.Render() end,5)
+    local tabs=U.Options(M.body,{{value="prebis",label="Pre-BiS"},{value="classSets",label="Class sets"},
+        {value="raidTiers",label="Raid tiers"},{value="available",label="All gear"},{value="active",label="Tracked"},
+        {value="completed",label="Completed"},{value="removed",label="Removed"},{value="sets",label="Saved sets"}},
+        scope,M.width-16,function(value) E.scope=value;E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render() end,4)
     tabs:SetPoint("TOPLEFT",8,M.y);M.y=M.y-tabs:GetHeight()-8
-    if E.scope=="sets" then return E.RenderSets() end
-    if (E.scope or "available")=="available" then
-        planProgress()
+    if scope=="sets" then return E.RenderSets() end
+    if scope=="available" then
         local function setSlot(slot)
             E.slot=slot;E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render()
         end
@@ -413,11 +485,7 @@ function M.Equipment()
         display:SetPoint("LEFT",sourcesButton,"RIGHT",12,0)
         M.y=M.y-math.max(slots:GetHeight(),sourcesButton:GetHeight(),display:GetHeight())-9
     end
-    local top=M.y;local height=math.max(240,M.scroll:GetHeight()+top-32)
-    local leftWidth=math.floor((M.width-24)*.58)
-    local candidates=C.Pane(M.body,leftWidth,height,8,top,"gearCandidates")
-    local details=C.Pane(M.body,M.width-leftWidth-24,height,leftWidth+16,top,"gearDetails",true)
-    if (E.scope or "available")=="available" and not E.waitingSlot then
+    if E.CatalogScope() and not E.waitingSlot then
         ns.After("equipmentAutoHunts",function()
             if not available() or E.waitingSlot then return end
             local job=E.job
@@ -430,15 +498,14 @@ function M.Equipment()
             end
         end)
     end
-    local job=E.job;local scope=E.scope or "available";local rows={}
+    local job=E.job;local rows={}
     local pending,unavailable=0,0
     if job then
         for _ in pairs(job.pending) do pending=pending+1 end
         for _ in pairs(job.unavailable) do unavailable=unavailable+1 end
     end
     local listKey=table.concat({scope,E.slot or 0,E.query or "",E.sourceFilter or "all",E.gearFilter or "all"},":")
-    if candidates.context~=listKey then candidates.scroll:SetVerticalScroll(0);candidates.context=listKey end
-    if scope=="available" and job then
+    if E.CatalogScope() and job then
         if job.previousRows then
             if not job.previousSorted then
                 job.previousSorted={}
@@ -453,7 +520,24 @@ function M.Equipment()
             end
             rows=job.sortedRows
         end
-    elseif scope~="available" then rows=targetRows(scope=="completed",scope=="removed") end
+    elseif not E.CatalogScope() then rows=targetRows(scope=="completed",scope=="removed") end
+    if scope=="prebis" then
+        rows=automaticPreBis(rows)
+        local ids={}
+        for _,row in ipairs(rows) do ids[#ids+1]=row.id end
+        local owned,total=ownedPieces(ids)
+        progress("Pre-BiS · eligible targets at level "..ns.State.level,owned,total)
+    elseif scope=="classSets" or scope=="raidTiers" then
+        rows=classSetRows(rows,scope=="raidTiers")
+        if scope=="raidTiers" then
+            M.Line("Barrow Deeps, Hyjal Summit, and Onyxia’s Lair · announced for December 9, 2026","GameFontHighlightSmall")
+        else M.Line("Set pieces with a known Forever source","GameFontHighlightSmall") end
+    end
+    local top=M.y;local height=math.max(240,M.scroll:GetHeight()+top-32)
+    local leftWidth=math.floor((M.width-24)*.58)
+    local candidates=C.Pane(M.body,leftWidth,height,8,top,"gearCandidates")
+    local details=C.Pane(M.body,M.width-leftWidth-24,height,leftWidth+16,top,"gearDetails",true)
+    if candidates.context~=listKey then candidates.scroll:SetVerticalScroll(0);candidates.context=listKey end
     local total=#rows
     if scope=="available" or E.query and E.query~="" then
         local filtered={}
@@ -478,7 +562,7 @@ function M.Equipment()
             or item.usable==false and "Check requirements" or item.referenceOnly and "Source reference"
             or (not E.slot or E.slot==item.slot) and item.decision or ("Best fit: "..(slotNames[item.slot] or "Gear"))
         if ownership then state=state and (state.." · "..ownership) or ownership end
-        local section=(scope=="available" and E.slot and slotNames[E.slot]) or slotNames[item.slot] or "Gear"
+        local section=item.setName or (scope=="available" and E.slot and slotNames[E.slot]) or slotNames[item.slot] or "Gear"
         local origin=scope=="available" and matchingSource(item,E.sourceFilter) or item
         local source=origin and origin.source or "Source unavailable"
         list[#list+1]={value=item.id,label=item.info.name,icon=item.info.icon,iconSize=32,link=item.link,section=section,subtitle=state and (state.." · "..source) or source,subtitleLines=2}
@@ -491,15 +575,18 @@ function M.Equipment()
     else C.Read(candidates,function()
         M.Line(slotName,"GameFontNormal")
         if scope=="available" and E.waitingSlot then M.Line("Waiting for the requested item’s details.")
-        elseif scope=="available" and job and job.error then M.Line("Search stopped. Use Refresh results to retry.")
-        elseif scope=="available" and (not fresh(job) or job.running) then
+        elseif E.CatalogScope() and job and job.error then M.Line("Search stopped. Use Refresh results to retry.")
+        elseif E.CatalogScope() and (not fresh(job) or job.running) then
             M.Line("Loading available gear…")
-        elseif scope=="available" and pending>0 then M.Line("Waiting for "..pending.." item details from the client.")
+        elseif E.CatalogScope() and pending>0 then M.Line("Waiting for "..pending.." item details from the client.")
         elseif total>0 then
             M.Line("No items match this filter.")
             M.Action("Clear filters",function() E.query="";E.slot=nil;E.gearFilter=nil;E.sourceFilter=nil;E.selected=nil;M.Render() end,140)
         elseif scope=="available" and unavailable>0 then M.Line("No eligible results among the loaded items. Use Refresh results to retry missing item details.")
         elseif scope=="available" then M.Line("No eligible items found for this slot.")
+        elseif scope=="prebis" then M.Line("No sourced pre-raid targets found for your current build and level.")
+        elseif scope=="classSets" then M.Line("No sourced set pieces are equippable at your current level.")
+        elseif scope=="raidTiers" then M.Line("The installed Forever catalog has no confirmed equippable raid-tier pieces for this character.")
         else M.Line("No items in this list.") end
     end,listKey) end
     C.Read(details,function()
@@ -555,7 +642,7 @@ function M.Equipment()
         local target=ns.char.farming[item.id]
         local actions={{label="Compare",run=function() ns.ItemCompare.Show(item) end}}
         if selected.usable and not item.referenceOnly and not item.reference and (selected.priority or 0)>=2 then
-            actions[#actions+1]={label="Set pre-BiS target",run=function()
+            actions[#actions+1]={label="Save custom target",run=function()
                 local candidate=ns.Copy(item);candidate.capSourceKnown=true
                 local slot=scope=="available" and E.slot or selected.slot or 16
                 if G.EquipCheck(candidate,slot)==true and G.SetPersonalTarget(slot,candidate,ns.Rules.Cap(),G.HuntProfile()) then

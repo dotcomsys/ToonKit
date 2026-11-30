@@ -5,6 +5,20 @@ local U,M,J=ns.UI,ns.Main,ns.Journey
 local actionIcons
 
 local function at(widget,x,y) widget:SetPoint("TOPLEFT",x,y);return widget end
+function M.JourneyObjectiveAmount(title,amount)
+    if type(title)~="string" or type(amount)~="string" then return amount end
+    local count,objective=amount:match("^%s*(%d+%s*/%s*%d+)%s+(.+)$")
+    if not count then return amount end
+    local key=title:lower():gsub("[^%w]","")
+    local target=objective:lower():gsub("[^%w]","")
+    for _,verb in ipairs({"complete","defeat","kill","collect","obtain"}) do
+        if key:sub(1,#verb)==verb then key=key:sub(#verb+1);break end
+    end
+    for _,suffix in ipairs({"slain","killed","defeated","collected","obtained"}) do
+        if target:sub(-#suffix)==suffix then target=target:sub(1,-#suffix-1);break end
+    end
+    return key~="" and key==target and count or amount
+end
 
 function M.OpenJourneyPage(page,query,section)
     return M.OpenPage("Journey",function()
@@ -515,7 +529,9 @@ local function layoutGuide()
     local titleWidth=collapsed and width-75 or math.max(80,cw-112)
     f:SetWidth(width);f.title:ClearAllPoints();f.title:SetPoint("TOPLEFT",14,-10)
     f.title:SetWidth(titleWidth);f.title:SetHeight(0);f.title:SetWordWrap(true)
-    f.title:SetText(collapsed and heading or view.route.name or "Journey")
+    local routeTitle=view.route.name or "Journey"
+    if view.route.planSlug then routeTitle=routeTitle:match("^[^:]+") or routeTitle end
+    f.title:SetText(collapsed and heading or routeTitle)
     f.title:Show()
     local headerHeight=math.max(29,math.ceil(f.title:GetStringHeight())+14)
     if not f.routeHit then
@@ -625,7 +641,7 @@ local function layoutGuide()
 
             local title=o and (o.taskTitle or o.text) or view.title
 
-            local amount=o and o.amount or row.current and view.amount
+            local amount=M.JourneyObjectiveAmount(title,o and o.amount or row.current and view.amount)
             local text=(o and o.evidence=="skipped" and "Skipped: " or "")..title..(amount and "  "..amount or "")
 
             row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-y);row:SetWidth(cw)

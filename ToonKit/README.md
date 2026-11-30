@@ -10,7 +10,7 @@ The watched-quest tracker uses native quest watches, difficulty colors, zone gro
 
 Journey shows the current task with Skip task, Pause and Map. The Guide tools menu includes Undo, preparation, timing and history. Gear targets are shared with dungeon loot and Equipment. Start hunt preserves the prior route. Native quest reward annotations display compact upgrade status. The player chooses, equips and sells items.
 
-The Equipment tab and `/tk gear` open ToonKit's gear list. Items are grouped by slot and ordered by ToonKit's active-build comparison. Filter by slot, acquisition source, upgrade status, or ownership. Track an item to save its hunt, or set a pre-BiS target to add it to the progress bar. The Sets view also tracks saved Blizzard equipment sets.
+Equipment and `/tk gear` open automatic Pre-BiS picks for your current build and level. The progress bar counts owned picks with a known Forever source. Class sets groups sourced set pieces. All gear lets you filter by slot, acquisition source, upgrade status, or ownership. Saved sets tracks Blizzard equipment sets and optional custom targets.
 
 Bag tooltips show auction prices per item and per stack. Browse materials or open an item's listings at an auctioneer to record native asking prices. If no buyout has been observed, ToonKit can read prices from the public Auctionator or TradeSkillMaster API when that addon is enabled and has a price for the item. Tooltips name the provider and show Auctionator's scan age when available. ToonKit works with native observations on its own.
 

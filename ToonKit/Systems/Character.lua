@@ -169,8 +169,12 @@ function S.Refresh(kind)
         local route,progress=ns.char.route,journey.advanceRevision
         journey.Advance()
         local goal=ns.Navigation and ns.Navigation.goal
-        if route~=ns.char.route or progress~=journey.advanceRevision
-            or goal and goal.item and (owned[goal.item] or 0)~=(S.owned[goal.item] or 0) then
+        local suppliesChanged=goal and goal.item and (owned[goal.item] or 0)~=(S.owned[goal.item] or 0)
+        for id in pairs(goal and goal.optionalSupplies or {}) do
+            if (owned[id] or 0)~=(S.owned[id] or 0) then suppliesChanged=true;break end
+        end
+        if route~=ns.char.route or progress~=journey.advanceRevision or suppliesChanged
+            or ownershipChanged and (not goal or goal.t=="vendor" or journey.Speedrunning()) then
             changed.journey=true
         end
     end

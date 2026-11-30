@@ -80,13 +80,13 @@ function M.Journey()
     local task=C.Pane(M.body,leftWidth,height,8,top,"journeyCurrent")
     local guide=C.Pane(M.body,M.width-leftWidth-24,height,leftWidth+16,top,"journeyGuide",true)
     C.Read(task,function()
-        M.Line(view.route.name or "Journey","GameFontNormal")
+        local routeName=view.route.name or "Journey"
+        M.Line(view.route.planSlug and routeName:match("^[^:]+") or routeName,"GameFontNormal")
         local leveling=view.route.category=="Leveling"
         local source=leveling and view.route.source and view.route.source:find("Polestar",1,true) and "Polestar"
             or leveling and "ToonKit"
         local levels=leveling and view.route.min and view.route.max and " · Levels "..view.route.min.."–"..view.route.max or ""
-        M.Line(source and source.." leveling guide"..levels
-            or "Leveling source: Polestar","GameFontHighlightSmall")
+        if source then M.Line(source.." leveling guide"..levels,"GameFontHighlightSmall") end
         if view.step then M.Line(view.progress,"GameFontHighlightSmall") end
         M.y=M.y-14
         local row=U.New("Button",M.body,nil,"journeyCurrentAction");row:SetPoint("TOPLEFT",8,M.y);row:SetWidth(M.width-16)
@@ -98,7 +98,7 @@ function M.Journey()
         row:SetHeight(math.max(34,title:GetStringHeight()+10));M.y=M.y-row:GetHeight()-6
         row:SetScript("OnClick",function() J.Destination(J.View()) end)
         U.Tooltip(row,view.title,{view.actionNote or view.travelInstructions or view.hint})
-        if view.amount then M.Line(view.amount,"GameFontNormal") end
+        if view.amount then M.Line(M.JourneyObjectiveAmount(view.title,view.amount),"GameFontNormal") end
         if view.quest then M.Line(view.quest,"GameFontHighlightSmall") end
         local point=view.pickup or view.point
         local mapInfo=point and point.map and ns.API.Call("C_Map","GetMapInfo",point.map)
@@ -139,6 +139,7 @@ function M.Journey()
         task.scroll:SetPoint("TOPLEFT",14,-48);C.UpdateScroll(task)
     end
     C.Read(guide,function()
+        M.Heading("Route plan")
         if view.nextTitle and view.nextTitle~="" then
             M.Line("Up next","GameFontNormal")
             M.Line(view.nextTitle,"GameFontHighlight")
@@ -149,16 +150,32 @@ function M.Journey()
             M.Line("At this stop","GameFontNormal")
             for _,text in ipairs(view.stopPreview) do M.Line(text,"GameFontHighlightSmall") end
         end
-        if view.tripChecklist then M.Line(view.tripChecklist,"GameFontHighlightSmall") end
+        if view.tripChecklist then
+            M.Heading("Dungeon preparation")
+            M.Line(view.tripChecklist,"GameFontHighlightSmall")
+        end
         if view.route.live then
             M.Line("Quest log mode follows accepted quests. Resume automatic leveling for a route with ordered pickups and travel.","GameFontHighlightSmall")
         end
-        M.Action(view.route.live and "Resume automatic leveling" or "Find my next route",J.Automatic,230)
-        M.Action("Quest priorities",function() M.OpenJourneyPage("Planning",nil,"Priorities") end,200)
-        M.Action("Leveling campaign",function() M.OpenJourneyPage("Campaign") end,200)
-        M.Action("Choose a guide",function() M.OpenJourneyPage("Routes") end,200)
-        M.Action("Review route",function() M.OpenJourneyPage("Review") end,200)
-        local tools=M.JourneyTools(M.body,200);tools:SetPoint("TOPLEFT",8,M.y);M.y=M.y-tools:GetHeight()-7
+        M.Heading("Manage guide")
+        local actions={
+            {label="Leveling campaign",run=function() M.OpenJourneyPage("Campaign") end},
+            {label="Review route",run=function() M.OpenJourneyPage("Review") end},
+            {label="Quest priorities",run=function() M.OpenJourneyPage("Planning",nil,"Priorities") end},
+            {label="Choose a guide",run=function() M.OpenJourneyPage("Routes") end},
+        }
+        local width=(M.width-29)/2
+        for i=1,#actions,2 do
+            local first,second=actions[i],actions[i+1]
+            local a=U.Button(M.body,first.label,width,first.run)
+            local b=U.Button(M.body,second.label,width,second.run)
+            a:SetPoint("TOPLEFT",8,M.y);b:SetPoint("TOPLEFT",width+15,M.y)
+            M.y=M.y-math.max(a:GetHeight(),b:GetHeight())-6
+        end
+        local automatic=U.Button(M.body,view.route.live and "Resume automatic leveling" or "Find my next route",width,J.Automatic)
+        local tools=M.JourneyTools(M.body,width)
+        automatic:SetPoint("TOPLEFT",8,M.y);tools:SetPoint("TOPLEFT",width+15,M.y)
+        M.y=M.y-math.max(automatic:GetHeight(),tools:GetHeight())-8
         M.y=M.y-10
         local instructions=view.travelInstructions or view.actionNote or view.hint
         if instructions and instructions~="" then

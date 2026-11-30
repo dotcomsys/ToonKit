@@ -234,6 +234,12 @@ function B.Button(item)
             GameTooltip:Show()
 
         end
+        if item and item.id and not InCombatLockdown() and I.IsNew(item) then
+            I.MarkItemSeen(item.id)
+            for _,button in pairs(B.buttons) do
+                if button.tkNew and button.item and button.item.id==item.id then button.tkNew:Hide() end
+            end
+        end
 
         -- Native item hover/Shift comparison owns equipment advice.
 
@@ -502,7 +508,9 @@ function B.Draw()
 
     local groups={};for _,category in ipairs(categories) do groups[category.id]={} end
 
-    if B.filter~="All" and not B.HasCategory(B.filter,categories) then B.filter="All" end
+    if B.filter~="All" and B.filter~="New" and not B.HasCategory(B.filter,categories) then B.filter="All" end
+    local saleFilter=B.filter=="Sellable Gear" and not view.offline
+    if saleFilter then B.PrepareSaleFilter() end
 
     local emptyAdded={};B.visibleFree=0;B.reagentFree=0;B.reagentUsed=0
     B.assignMode=not view.offline and B.assignMode or false
@@ -526,9 +534,13 @@ function B.Draw()
 
             local match=I.Search(item,B.query,category)
 
-            if (match or ns.db.settings.bagSearchMode=="dim") and (B.filter=="All" or B.filter==category) then
+            local shown=B.filter=="All" or B.filter=="New" and I.IsNew(item)
+                or saleFilter and B.saleJob and B.saleJob.items[item.bag..":"..item.slot]
+                or not saleFilter and B.filter==category
+            if (match or ns.db.settings.bagSearchMode=="dim") and shown then
 
-                local group=(ns.db.settings.bagGrouped or category=="Reagent bag") and category or "Miscellaneous"
+                local group=saleFilter and "Sellable Gear" or
+                    (ns.db.settings.bagGrouped or category=="Reagent bag") and category or "Miscellaneous"
 
                 if not groups[group] then group="Miscellaneous" end
 
@@ -748,7 +760,9 @@ function B.Draw()
 
     if B.noMatches then
 
-        B.recovery:SetText(view.capacity==0 and "Waiting for player bag data." or I.searchError or "No items match this view.");B.recovery:Show()
+        local saleStatus=B.filter=="Sellable Gear" and not view.offline and B.saleJob
+            and (B.saleJob.running and "Checking gear for safe vendor sales…" or "No gear passed the vendor safety checks.")
+        B.recovery:SetText(view.capacity==0 and "Waiting for player bag data." or I.searchError or saleStatus or "No items match this view.");B.recovery:Show()
 
     end
 
@@ -767,6 +781,42 @@ local function safeVendorCandidate(item)
         or ns.Safe(live.hyperlink)~=item.link or ns.Safe(live.stackCount)~=item.count then return false end
     local location=ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)
     return not ns.InventoryActions.SaleProtection(item,location)
+end
+local function vendorDecision(result,advice)
+    if advice and advice.kind=="keep" then return false end
+    return (advice and advice.kind=="sell" and (not result or result.kind=="unusable")
+        or result and result.kind=="noUpgrade" and not result.retry and not result.effectsUnresolved
+            and not result.profileFallback) and true or false
+end
+function B.PrepareSaleFilter()
+    local inventory=ns.State.inventoryRevision
+    local talents=ns.Talents.revision
+    local prior=B.saleJob
+    if prior and prior.inventory==inventory and prior.talents==talents then return end
+    local job={inventory=inventory,talents=talents,items={},running=true}
+    B.saleJob=job
+    local rows,index=ns.State.bags,1
+    local function step()
+        if B.saleJob~=job then return end
+        if not B.frame:IsShown() or B.filter~="Sellable Gear" or B.offlineKey or InCombatLockdown() then
+            B.saleJob=nil;return
+        end
+        local started=type(debugprofilestop)=="function" and debugprofilestop()
+        for _=1,6 do
+            local item=rows[index]
+            if not item then break end
+            index=index+1
+            if item.id and item.info and ns.Data.equipSlots[item.info.equip] and item.link then
+                local result=ns.ItemComparison.Cached(item.id,item.link)
+                local advice=ns.Gear.ItemAdvice(item.id,item.link,item)
+                if vendorDecision(result,advice) and safeVendorCandidate(item) then job.items[item.bag..":"..item.slot]=true end
+            end
+            if started and debugprofilestop()-started>=1 then break end
+        end
+        if rows[index] then C_Timer.After(.02,function() ns.Invoke("bagVendorFilter",step) end)
+        else job.running=false;B.Render() end
+    end
+    C_Timer.After(.02,function() ns.Invoke("bagVendorFilter",step) end)
 end
 local function paintGearBadges(queue)
     local index=1
@@ -790,9 +840,7 @@ local function paintGearBadges(queue)
                     button.tkAdvice:SetVertexColor(1,1,1);button.tkAdvice:SetTexCoord(0,1,0,1)
                     button.tkAdvice:SetTexture(advice.icon);button.tkAdvice:Show()
                     button.tkAdviceText=advice.text
-                elseif (advice and advice.kind=="sell" and (not result or result.kind=="unusable")
-                    or result and result.kind=="noUpgrade" and not result.retry and not result.effectsUnresolved
-                        and not result.profileFallback) and safeVendorCandidate(item) then
+                elseif vendorDecision(result,advice) and safeVendorCandidate(item) then
                     comparison.Badge(button.tkAdvice,"sell")
                     button.tkAdviceText="Vendor candidate for your current build."
                 elseif result and result.kind=="noUpgrade" then
@@ -1137,6 +1185,7 @@ end)
 ns.Listen("SETTINGS_CHANGED",function()
 
     if not B.frame then return end
+    B.saleJob=nil
 
     ns.OutOfCombat("bagPreferences",function()
         B.width=ns.db.settings.bagWidth;B.height=ns.db.settings.bagHeight
@@ -1317,11 +1366,19 @@ function B.QuickControls()
     if B.bagFilter~=nil then parts[#parts+1]=B.bagFilter==0 and "Backpack" or "Bag "..B.bagFilter end
     if B.offlineKey then parts[#parts+1]="Recorded inventory" end
     if B.assignMode then parts[#parts+1]="Assign mode" end
-    U.Label(B.quick,table.concat(parts,"  |  "),0,0,B.quick:GetWidth(),"GameFontHighlightSmall")
+    local quickHeight=0
+    if not B.offlineKey then
+        local selected=B.filter
+        local views=U.Options(B.quick,{{value="All",label="All items"},{value="Sellable Gear",label="Sellable Gear"},{value="New",label="New items"}},
+            selected,B.quick:GetWidth(),function(filter) B.filter=filter;B.Render() end,3)
+        views:SetPoint("TOPLEFT",0,0)
+        quickHeight=views:GetHeight()+5
+    end
+    U.Label(B.quick,table.concat(parts,"  |  "),0,-quickHeight,B.quick:GetWidth(),"GameFontHighlightSmall")
     if B.inlineAssignment then local item=B.inlineAssignment;B.inlineAssignment=nil
         ns.After("bagAssignmentMenu",function() if B.frame:IsShown() then B.AssignmentMenu(item) end end)
     end
-    return 0
+    return quickHeight
 end
 
 ns.Listen("BAG_LOCK_CHANGED",function(bag,slot,locked)

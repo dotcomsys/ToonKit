@@ -204,7 +204,7 @@ end
 ns.On("PLAYER_STARTED_MOVING",function() N.moving=true; N.Pulse(); N.UpdateTicker() end)
 ns.On("PLAYER_STOPPED_MOVING",function() N.moving=false; N.Pulse(); N.UpdateTicker() end)
 ns.Listen("STATE_CHANGED",function(kind)
-    if ns.Changed(kind,"inventory","quests","identity","talents","journey","location") then ns.After("navigationRefresh",N.Refresh) end
+    if ns.Changed(kind,"quests","identity","talents","journey","location") then ns.After("navigationRefresh",N.Refresh) end
 end)
 ns.Listen("SETTINGS_CHANGED",function() ns.After("navigationRefresh",N.Refresh) end)
 ns.On("PLAYER_ENTERING_WORLD",function() N.displayMap=nil;N.displayMapInfo=nil end)

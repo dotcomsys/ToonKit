@@ -552,7 +552,7 @@ function M.DungeonContent()
 end
 function M.Books()
     if not ns.db.settings.modules.world then M.Line("World collections are disabled in Settings."); return end
-    M.Heading("Library books & discoveries")
+    M.Heading("Forever Library collection")
     local search=at(U.Edit(M.body,270,M.bookQuery or "",function(v) M.bookQuery=v:match("^%s*(.-)%s*$"):lower(); M.bookSelection=nil;M.bookZone=nil;M.Render() end),8,M.y);U.Placeholder(search,"Search books or zones")
     at(U.Button(M.body,M.zoneOnly and "Current zone" or "All zones",130,function() M.zoneOnly=not M.zoneOnly; M.bookZone=nil;M.bookSelection=nil;M.Render() end),288,M.y)
     at(U.Button(M.body,M.hideDone and "Missing only" or "All progress",130,function() M.hideDone=not M.hideDone; M.Render() end),428,M.y)
@@ -560,7 +560,7 @@ function M.Books()
     at(U.Button(M.body,"Browse on map",140,M.OpenBookMap),743,M.y)
     M.y=M.y-38
     local map=ns.API.Call("C_Map","GetBestMapForUnit","player"); local total,done,donated=0,0,0; local choices,records={},{}
-    for _,r in ipairs(ns.World.Records()) do
+    for _,r in ipairs(ns.World.LibraryRecords()) do
         local status=ns.World.Status(r)
         if r.item and r.id:match("^library:") then
             total=total+1;if status=="donated" or status=="collected" then done=done+1 end
@@ -569,29 +569,19 @@ function M.Books()
         local onMap=r.map==map; for _,point in ipairs(ns.World.Locations(r)) do if point.map==map then onMap=true end end
         local text=(r.name.." "..(r.zone or "").." "..tostring(r.item or "")):lower()
         if (not M.zoneOnly or map and onMap) and (not M.hideDone or not status) and text:find(M.bookQuery or "",1,true) then
-            choices[#choices+1]={value=r.id,label=r.name.." - "..(r.zone or "Discovery")}; records[r.id]=r
+            choices[#choices+1]={value=r.id,label=r.name.." - "..(r.zone or "Donation recorded")}; records[r.id]=r
         end
     end
     M.Line(done.." / "..total.." library books collected or donated  ·  "..donated.." donated","GameFontHighlightSmall")
     if M.bookRewards then M.LibraryMilestones(donated);return end
-    M.Line(#choices.." matching books and discoveries","GameFontHighlightSmall")
+    M.Line(#choices.." matching library books","GameFontHighlightSmall")
     if M.zoneOnly and not map then M.Line("The current map is unavailable. Choose All zones to browse the full collection.") end
-    M.Action(M.recordDiscovery and "Cancel new discovery" or "Record a discovery here",function()
-        M.recordDiscovery=not M.recordDiscovery;M.Render()
-    end,220)
-    if M.recordDiscovery then
-        M.Line("Enter a title to save your current position as a player note.")
-        local title=at(U.Edit(M.body,430,"",function(v)
-            if ns.World.Register(v) then M.recordDiscovery=false;M.Render() end
-        end),8,M.y)
-        title:SetMaxLetters(140);M.y=M.y-32
-    end
     if not records[M.bookSelection] then M.bookSelection=choices[1] and choices[1].value end
     local function details()
         local r=records[M.bookSelection]
-        if not r then M.Line("No matching discoveries. Clear the search or choose All zones.");return end
+        if not r then M.Line("No matching library books. Clear the search or choose All zones.");return end
         local status=ns.World.Status(r); M.Heading(r.name)
-        M.Line("Status: "..ns.World.StatusLabel(r).."   |   "..(r.zone or "Player discovery"))
+        M.Line("Status: "..ns.World.StatusLabel(r).."   |   "..(r.zone or "Library donation"))
         if r.detail then M.Line(r.detail) end
         if r.caution then M.Line(r.caution,"GameFontNormalSmall") end
         local locations=ns.World.Locations(r)
@@ -649,7 +639,7 @@ function M.Render()
     local context
     if M.tab=="Character" and M.sub=="Equipment" then
         local equipment=ns.EquipmentView
-        context=table.concat({equipment.slot or 0,equipment.scope or "available",M.gearRequirementRecord and M.gearRequirementRecord.id or "",tostring(M.showWeights)},":")
+        context=table.concat({equipment.slot or 0,equipment.scope or "prebis",M.gearRequirementRecord and M.gearRequirementRecord.id or "",tostring(M.showWeights)},":")
     elseif M.tab=="Character" then
         context=M.sub=="Talents" and (M.talentPage or "Guide") or tostring(M.farmingPage)
     elseif M.tab=="Adventure" and M.sub=="Dungeons" then
@@ -772,7 +762,7 @@ ns.Listen("STATE_CHANGED",function(kind)
         if not U.main or not U.main:IsShown() then return end
         if M.Editing() then M.pendingRefresh=true else M.Render() end
     end,0.25) end
-    if M.UpdateGuide and ns.Changed(kind,"inventory","quests","identity","talents","journey","reputation","location") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
+    if M.UpdateGuide and ns.Changed(kind,"quests","identity","talents","journey","reputation","location") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
 end)
 
 local function refreshLoadedItems()

@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local P={};ns.Preferences=P
 local extra={simpleUI=true,theme="forever",accent="gold",textScale=1,rowDensity="comfortable",windowScales={},
-    bagWidth=460,bagHeight=360,bagIconSize=32,bagAutoHeight=false,bagPacked=true,bagCategoryColumns=2,guideWidth=320,guideObjectives=1,bagQuality=true,bagNewMarkers=false,bagGearTooltip=true,
+    bagWidth=460,bagHeight=360,bagIconSize=32,bagAutoHeight=false,bagPacked=true,bagCategoryColumns=2,guideWidth=320,guideObjectives=1,bagQuality=true,bagNewMarkers=true,bagGearTooltip=true,
     guideNotes=true,guideNext=true,guideProgress=true,guideArrow=true,guideNoteHeight=60,guideMaxHeight=420,
     startPage="Journey",rememberPage=true,xpDisplay=true,gearItemAdvice=true,
     bagItemLevel=true,bagBindingLabels=true,talentPointReminder=true,gearHuntPins=true,characterUpgradeButton=true}
@@ -41,7 +41,10 @@ function P.Normalize()
         if ns.db.settings.theme=="bronze" then ns.db.settings.theme="forever" end
         ns.db.foreverPresentation=true
     end
-    if not ns.db.quietBags then ns.db.settings.bagNewMarkers=false;ns.db.quietBags=true end
+    if not ns.db.bagSeenMarkers then
+        ns.db.settings.bagNewMarkers=true
+        ns.db.bagSeenMarkers=true
+    end
     if not ns.db.fixedBagLayout then ns.db.settings.showEmpty=false;ns.db.settings.bagColumns=12;ns.db.settings.bagPacked=true;ns.db.fixedBagLayout=true end
     if not ns.db.compactLayout then
         local s=ns.db.settings

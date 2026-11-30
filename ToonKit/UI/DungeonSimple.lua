@@ -166,13 +166,27 @@ local function clientTiles(parent,tiles,width,height)
     return panel
 end
 local function bossMapPins(d,page)
-    local available={}
+    local byID,available={},{}
+    local function nameKey(name)
+        return name:lower():gsub("[^%w]","")
+    end
     local native=page.nativeFloor or (not page.tiles and page.id)
-    for _,pin in ipairs(native and D.NativeMapEncounters(native) or {}) do available[pin.name]=pin end
+    for _,pin in ipairs(native and D.NativeMapEncounters(native) or {}) do
+        byID[pin.id]=pin;available[nameKey(pin.name)]=pin
+    end
+    local floor=page.floor or page.id
+    for _,pin in ipairs((ns.Data.dungeonBossPins or {})[floor] or {}) do
+        local name=nameKey(pin.name)
+        if not available[name] then
+            available[name]={x=pin.x,y=pin.y,approximate=true}
+        end
+    end
     local rows={}
     for index,boss in ipairs(d.encounters or {}) do
-        local pin=available[boss.name]
-        if pin then rows[#rows+1]={index=index,name=boss.name,x=pin.x,y=pin.y} end
+        local key=nameKey(boss.name)
+        local pin=byID[boss.id] or available[key]
+        if not pin and floor==1030651 and boss.id==3495 then pin=available.infurnus end
+        if pin then rows[#rows+1]={index=index,name=boss.name,x=pin.x,y=pin.y,approximate=pin.approximate} end
     end
     return rows
 end
@@ -220,14 +234,28 @@ local function mapView(d,top,height)
         local art=selected.tiles and clientTiles(viewport,selected.tiles,vw*factor,vh*factor) or U.LocationMap(viewport,selected.id,vw*factor,vh*factor)
         art:ClearAllPoints();viewport:SetScrollChild(art);art:SetPoint("TOPLEFT",0,0)
         local area=art.mapArea
+        local pins=bossMapPins(d,selected)
         if area then
-            for _,boss in ipairs(bossMapPins(d,selected)) do
+            for _,boss in ipairs(pins) do
                 local pin=U.IconButton(art,"Interface\\TargetingFrame\\UI-TargetingFrame-Skull",boss.name,function()
                     V.boss=boss.index;V.item=nil;V.tab="loot";M.Render()
                 end,26)
-                U.Tooltip(pin,boss.name,{"Native encounter location","Click to see loot."})
+                pin:SetFrameLevel(art:GetFrameLevel()+5)
+                U.Tooltip(pin,boss.name,{boss.approximate and "Approximate location from Forever Dungeon Routes" or "Native encounter location","Click to see loot."})
                 pin:SetPoint("CENTER",art,"TOPLEFT",area.x+boss.x*area.width,-area.y-boss.y*area.height)
             end
+        end
+        if #pins<#(d.encounters or {}) then
+            local bosses=U.Button(panel,"Boss loot",105,function(self)
+                local choices={}
+                for index,boss in ipairs(d.encounters or {}) do
+                    local bossIndex=index
+                    choices[#choices+1]={boss.name,function() V.boss=bossIndex;V.item=nil;V.tab="loot";M.Render() end}
+                end
+                if #choices>0 then ns.QuestWorkspace.Menu(self,choices,285) end
+            end)
+            bosses:SetPoint("BOTTOMRIGHT",d.entrance and -178 or -14,12)
+            bosses:SetEnabled(#(d.encounters or {})>0)
         end
         viewport:SetHorizontalScroll(math.max(0,math.min(V.panX or 0,vw*(factor-1))))
         viewport:SetVerticalScroll(math.max(0,math.min(V.panY or 0,vh*(factor-1))))

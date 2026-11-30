@@ -55,6 +55,15 @@ function W.Records()
     table.sort(all,function(a,b) return a.name<b.name end); return all
 
 end
+function W.LibraryRecords()
+    local rows={}
+    for _,record in ipairs(W.Records()) do
+        if record.item and record.quest and type(record.id)=="string" and record.id:match("^library:") then
+            rows[#rows+1]=record
+        end
+    end
+    return rows
+end
 
 function W.Status(record)
 

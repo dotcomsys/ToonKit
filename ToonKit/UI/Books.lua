@@ -41,7 +41,7 @@ function B.Refresh()
         end end
         B.title:SetText("Library milestone rewards")
     else
-        for _,r in ipairs(ns.World.Records()) do if r.item and type(r.id)=="string" and r.id:match("^library:") then
+        for _,r in ipairs(ns.World.LibraryRecords()) do if r.item then
             local status=ns.World.Status(r);local confirmed=status=="donated" or status=="collected"
             total=total+1;if confirmed then found=found+1 end;if status=="donated" then donated=donated+1 end
             if not ns.db.settings.bookMissingOnly or not confirmed then

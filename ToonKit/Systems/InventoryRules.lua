@@ -1,6 +1,6 @@
 local addonName, ns = ...
 local I={base={"Equipment","Consumables","Quest items","Materials","Trade goods","Miscellaneous","Sellable Gear","Junk","Reagent bag","Empty"},facts={}};ns.InventoryRules=I
-local names={["Sellable Gear"]="Gear to review",["Junk"]="Poor quality"}
+local names={["Junk"]="Poor quality"}
 function I.IsReagentBag(item)
     if item.recorded then return item.reagentBag==true or item.category=="Reagent bag" end
     local bag=Enum and Enum.BagIndex and ns.Safe(Enum.BagIndex.ReagentBag)
@@ -166,8 +166,14 @@ end
 function I.IsNew(item)
     if not item.id then return false end
     local marked=(ns.char.bagNew or {})[item.id]
-    local native=ns.Safe(ns.API.Call("C_NewItems","IsNewItem",item.bag,item.slot),false)
-    return marked~=nil or native
+    return marked~=nil or ns.Safe(ns.API.Call("C_NewItems","IsNewItem",item.bag,item.slot),false)
+end
+function I.MarkItemSeen(id)
+    if not id then return end
+    if ns.char.bagNew then ns.char.bagNew[id]=nil end
+    for _,item in ipairs(ns.State.bags) do
+        if item.id==id then ns.API.Call("C_NewItems","RemoveNewItem",item.bag,item.slot) end
+    end
 end
 function I.MarkSeen()
     ns.char.bagNew={}
