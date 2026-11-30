@@ -35,7 +35,13 @@ function P.Pulse()
             local px=(dx*cosine+dy*sine)/radius*pixels
             local py=(-dx*sine+dy*cosine)/radius*pixels
             -- Never clamp an off-map point onto the edge as though its position were exact.
-            if px*px+py*py<(pixels-10)^2 then button:ClearAllPoints();button:SetPoint("CENTER",Minimap,"CENTER",px,py);button:Show()
+            if px*px+py*py<(pixels-10)^2 then
+                px,py=math.floor(px+.5),math.floor(py+.5)
+                if button.pinX~=px or button.pinY~=py then
+                    button:ClearAllPoints();button:SetPoint("CENTER",Minimap,"CENTER",px,py)
+                    button.pinX,button.pinY=px,py
+                end
+                button:Show()
             else button:Hide() end
         else button:Hide() end
     end
@@ -44,10 +50,11 @@ function P.Rebuild()
     P.Stop();P.points={};P.lastX=nil
     if not ns.char or not (ns.db.settings.discoveryMinimap or ns.db.settings.journeyMinimap) or not Minimap or not Minimap:IsShown() or not C_Minimap or type(C_Minimap.GetViewRadius)~="function" then return end
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"));P.map=map
-    if ns.db.settings.discoveryMinimap and ns.db.settings.modules.world then
-    for _,record in ipairs(ns.World.Records()) do if not ns.World.Status(record) then
-        for _,point in ipairs(ns.World.Locations(record)) do if point.map==map then P.points[#P.points+1]={record=record,point=point} end end
-    end end
+    if map and ns.db.settings.discoveryMinimap and ns.db.settings.modules.world then
+        local world=ns.World
+        for _,entry in ipairs(world.LocationsOnMap(map)) do
+            if not world.Status(entry.record) then P.points[#P.points+1]=entry end
+        end
     end
     if ns.db.settings.journeyMinimap and map then
         for _,marker in ipairs(ns.QuestMarkers.Markers(map)) do

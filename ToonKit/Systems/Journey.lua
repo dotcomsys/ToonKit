@@ -1360,11 +1360,11 @@ function J.Waypoint(step)
     ns.Message("This action has no sourced waypoint. Follow its instructions and confirm it manually.")
 end
 ns.On("PLAYER_STOPPED_MOVING",function()
-    if not ns.char then return end
+    if not ns.char or ns.char.journeyPaused or not ns.db.settings.autoAdvance then return end
     ns.After("routeArrival",function()
         local previous=ns.Navigation and ns.Navigation.goal
         if previous and (previous.t~="goto" or not J.GoalDone(previous)) then return end
         J.Advance();local current=J.Action()
-        if not previous or not current or previous.id~=current.id then ns.Emit("STATE_CHANGED","journey") end
+        if (previous and previous.id)~=(current and current.id) then ns.Emit("STATE_CHANGED","journey") end
     end)
 end)

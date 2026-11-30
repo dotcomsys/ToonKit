@@ -117,6 +117,31 @@ function W.Locations(record)
 
 end
 
+local catalog, catalogSize, locationsByMap
+function W.LocationsOnMap(map)
+    local records=ns.Data.collections
+    if catalog~=records or catalogSize~=#records then
+        catalog,catalogSize=records,#records
+        locationsByMap={}
+        for _,record in ipairs(records) do
+            for _,point in ipairs(W.Locations(record)) do
+                local entries=locationsByMap[point.map] or {}
+                locationsByMap[point.map]=entries
+                entries[#entries+1]={record=record,point=point}
+            end
+        end
+    end
+    local entries={}
+    for _,entry in ipairs(locationsByMap[map] or {}) do entries[#entries+1]=entry end
+    for _,record in pairs(ns.char.personalDiscoveries) do
+        for _,point in ipairs(W.Locations(record)) do
+            if point.map==map then entries[#entries+1]={record=record,point=point} end
+        end
+    end
+    table.sort(entries,function(a,b) return a.record.name<b.record.name end)
+    return entries
+end
+
 function W.Waypoint(record,location)
 
     local p=location or W.Locations(record)[1]
@@ -374,21 +399,15 @@ function W.Nearby()
 
     if not ns.char or not ns.db.settings.nearby or not ns.db.settings.modules.world then return end
 
-    local map,x,y=ns.API.Position(); if not map then return end
+    local map,x,y=ns.API.Position(); if not map or not x or not y then return end
 
-    for _,r in ipairs(W.Records()) do if not W.Status(r) and not W.notices[r.id] then
-
-        for _,p in ipairs(W.Locations(r)) do
-
-            if p.map==map and (x-p.x)^2+(y-p.y)^2<.0004 then
-
-                W.notices[r.id]=true; ns.Message("Discovery in this map area: "..r.name); break
-
-            end
-
+    for _,entry in ipairs(W.LocationsOnMap(map)) do
+        local record,point=entry.record,entry.point
+        if not W.notices[record.id] and (x-point.x)^2+(y-point.y)^2<.0004 and not W.Status(record) then
+            W.notices[record.id]=true
+            ns.Message("Discovery in this map area: "..record.name)
         end
-
-    end end
+    end
 
 end
 

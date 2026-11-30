@@ -1,5 +1,6 @@
 local addonName, ns = ...
 local N={}; ns.Navigation=N
+local directions={"N","NE","E","SE","S","SW","W","NW"}
 local function validPoint(p)
     return type(p)=="table" and type(ns.Safe(p.map))=="number" and p.map>0 and type(ns.Safe(p.x))=="number" and type(ns.Safe(p.y))=="number"
         and p.x>=0 and p.x<=1 and p.y>=0 and p.y<=1
@@ -114,12 +115,11 @@ function N.Pulse()
         local now=GetTime()
         if not N.crossingAt or now-N.crossingAt>=.25 then N.crossingAt=now;ns.Travel.ObserveCrossing() end
     end
-    local f=N.Display();local p=activePoint()
+    local p=activePoint()
+    local f=p and N.Display() or N.frame
     if not f then return end
     f:SetShown(p~=nil)
     if not p then return end
-    f.arrow:Hide()
-    f.arrowCaption:SetText("")
     if N.displayMap~=p.map or not N.displayMapInfo or not N.displayMapWidth or not N.displayMapHeight then
         N.displayMap=p.map;N.displayMapInfo=ns.API.Call("C_Map","GetMapInfo",p.map)
         N.displayMapWidth,N.displayMapHeight=ns.API.Call("C_Map","GetMapWorldSize",p.map)
@@ -130,23 +130,30 @@ function N.Pulse()
     local pos=ns.Safe(ns.API.Call("C_Map","GetPlayerMapPosition",p.map,"player"))
     local x,y
     if pos then x,y=pos:GetXY();x,y=ns.Safe(x),ns.Safe(y) end
-    local map=p.map
+    local rotation,close,caption
     if x and y and x>=0 and x<=1 and y>=0 and y<=1 then
         local dx,dy=p.x-x,p.y-y
         local w,h=N.displayMapWidth,N.displayMapHeight
         if w and h and w>0 and h>0 then
             local yards=math.sqrt((dx*w)^2+(dy*h)^2)
-            local directions={"N","NE","E","SE","S","SW","W","NW"}
             local direction=directions[(math.floor(math.atan2(dx*w,-dy*h)*4/math.pi+.5)%8)+1]
             text=math.floor(yards+.5).." yd  "..direction.." on map  |  "..text
-            if f.arrow then
-                local facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing())
-                local bearing=math.atan2(-dx*w,-dy*h)
-                f.arrow:SetRotation(bearing-(facing or 0));f.arrow:Show()
-                f.arrow:SetVertexColor(yards<12 and .25 or 1,yards<12 and 1 or .8,.25,1)
-                if f.arrowCaption then f.arrowCaption:SetText(facing and "Facing" or "Map north") end
-            end
+            local facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing())
+            rotation=math.atan2(-dx*w,-dy*h)-(facing or 0)
+            close=yards<12
+            caption=facing and "Facing" or "Map north"
         end
+    end
+    f.arrow:SetShown(rotation~=nil)
+    if rotation and f.lastRotation~=rotation then
+        f.arrow:SetRotation(rotation);f.lastRotation=rotation
+    end
+    if rotation and f.lastClose~=close then
+        f.arrow:SetVertexColor(close and .25 or 1,close and 1 or .8,.25,1)
+        f.lastClose=close
+    end
+    if f.lastCaption~=caption then
+        f.arrowCaption:SetText(caption or "");f.lastCaption=caption
     end
     navigationText(f,text)
 end
@@ -185,7 +192,7 @@ function N.Refresh()
         and not ns.Journey.Blocked(goal) and N.Destination(goal) or nil
     N.Pulse();N.UpdateTicker()
 end
-ns.On("PLAYER_STARTED_MOVING",function() N.moving=true; N.Refresh() end)
+ns.On("PLAYER_STARTED_MOVING",function() N.moving=true; N.Pulse(); N.UpdateTicker() end)
 ns.On("PLAYER_STOPPED_MOVING",function() N.moving=false; N.Pulse(); N.UpdateTicker() end)
 ns.Listen("STATE_CHANGED",function(kind)
     if ns.Changed(kind,"inventory","quests","identity","talents","journey") then ns.After("navigationRefresh",N.Refresh) end
