@@ -219,7 +219,7 @@ local function nearbyQuestWork(steps,index,current)
     end
     return rows
 end
-function J.View()
+function J.View(compact)
     local route=J.Selected();local goal,step,index=J.Action();local steps=J.Steps()
     local view={route=route,goal=goal,step=step,index=index,total=#steps,paused=ns.char.journeyPaused,
         title=goal and (J.GoalText(goal)) or step and step.text or "Route complete",status="",hint="",nextTitle="",count=0,ordinal=0}
@@ -358,21 +358,23 @@ function J.View()
         view.atCap=true;view.blocked="Above the active level-"..ns.Rules.Cap().." cap"
         view.status="Future campaign segment";view.hint="The 1-60 campaign is retained. Resume an eligible guide to continue within the current cap."
     end
-    view.scheduledLater=J.ScheduledLater(route,index,goal)
-    view.followup=ns.RouteContinuity and ns.RouteContinuity.Followup(goal)
-    view.supplySummary=ns.RouteContinuity and ns.RouteContinuity.Supplies(goal)
-    view.outsideCount=#J.QuestsOutsideRoute(route)
-    local opportunity,pickup
-    if not route.instanceHold and not (route.planSlug and ns.TripPlanning and route.planSlug==ns.TripPlanning.instanceSlug) then
-        opportunity,pickup=J.ClassOpportunity()
+    if not compact then
+        view.scheduledLater=J.ScheduledLater(route,index,goal)
+        view.followup=ns.RouteContinuity and ns.RouteContinuity.Followup(goal)
+        view.supplySummary=ns.RouteContinuity and ns.RouteContinuity.Supplies(goal)
+        view.outsideCount=#J.QuestsOutsideRoute(route)
+        local opportunity,pickup
+        if not route.instanceHold and not (route.planSlug and ns.TripPlanning and route.planSlug==ns.TripPlanning.instanceSlug) then
+            opportunity,pickup=J.ClassOpportunity()
+        end
+        if opportunity and opportunity.id~=route.id then
+            view.classRoute=opportunity;view.classPickup=pickup
+            view.classReminder="Class quest available: "..opportunity.name..". "..J.GoalText(pickup)
+        end
+        view.tripReminder=ns.TripPlanning and ns.TripPlanning.Reminder(route)
+        view.serviceReminder=ns.Services and ns.Services.Reminder()
     end
-    if opportunity and opportunity.id~=route.id then
-        view.classRoute=opportunity;view.classPickup=pickup
-        view.classReminder="Class quest available: "..opportunity.name..". "..J.GoalText(pickup)
-    end
-    view.tripReminder=ns.TripPlanning and ns.TripPlanning.Reminder(route)
     view.stopPreview=nearbyQuestWork(steps,index,goal)
-    view.serviceReminder=ns.Services and ns.Services.Reminder()
     -- Travel is a presentation phase of the real action, never a confirmation
     -- of its quest. Zone changes reveal the next leg without writing progress.
     if goal and not view.blocked and (not view.travel or goal.t=="getfp" or goal.t=="sethome") then

@@ -1298,7 +1298,9 @@ local function advanceRoute()
         for i=entry and entry.index or 1,#(route.steps or {}) do
             if not saved[i] then
                 local done,reason=J.StepDone(route.steps[i])
-                if done then saved[i]=reason or "confirmed" else break end
+                if not done then break end
+                saved[i]=reason or "confirmed"
+                J.advanceRevision=(J.advanceRevision or 0)+1
             end
         end
         local finished=J.Finished(route)
@@ -1361,9 +1363,11 @@ function J.Waypoint(step)
 end
 ns.On("PLAYER_STOPPED_MOVING",function()
     if not ns.char or ns.char.journeyPaused or not ns.db.settings.autoAdvance then return end
+    local goal=ns.Navigation and ns.Navigation.goal
+    if not goal or goal.t~="goto" then return end
     ns.After("routeArrival",function()
         local previous=ns.Navigation and ns.Navigation.goal
-        if previous and (previous.t~="goto" or not J.GoalDone(previous)) then return end
+        if not previous or previous.t~="goto" or not J.GoalDone(previous) then return end
         J.Advance();local current=J.Action()
         if (previous and previous.id)~=(current and current.id) then ns.Emit("STATE_CHANGED","journey") end
     end)

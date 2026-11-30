@@ -100,9 +100,9 @@ function P.Create()
     P.hooked=true;Minimap:HookScript("OnShow",P.Refresh);Minimap:HookScript("OnHide",P.Stop);P.Refresh()
 end
 ns.Listen("STATE_CHANGED",function(kind)
-    if ns.Changed(kind,"location") and not ns.Changed(kind,"inventory","quests","identity","journey","books") then
+    if ns.Changed(kind,"location") and not ns.Changed(kind,"quests","identity","journey","books") then
         if P.map~=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player")) then P.Refresh() end
-    elseif ns.Changed(kind,"inventory","quests","identity","journey","books") then P.Refresh() end
+    elseif ns.Changed(kind,"quests","identity","journey","books") then P.Refresh() end
 end)
 ns.Listen("SETTINGS_CHANGED",P.Refresh)
 ns.On("MINIMAP_UPDATE_ZOOM",P.Pulse)

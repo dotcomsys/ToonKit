@@ -14,6 +14,8 @@ function S.Refresh()
         end
     end
     S.lowest=lowest;S.durability=total>0 and current/total or nil
+end
+local function vendorStacks()
     local stacks=0
     for _,item in ipairs(ns.State.bags or {}) do
         local quality=item.quality or item.info and item.info.quality
@@ -23,7 +25,7 @@ function S.Refresh()
         local needed=candidate and ns.QuestSupplies and #ns.QuestSupplies.ForItem(item.id)>0
         if candidate and not needed then stacks=stacks+1 end
     end
-    S.junkStacks=stacks
+    return stacks
 end
 function S.Reminder()
     local parts={}
@@ -65,7 +67,8 @@ function S.Hint(goal)
     if goal.t=="sethome" or goal.t=="hearth" then return S.HearthHint(goal) end
     if goal.t=="vendor" then
         local lines={"Sell items you no longer need. Keep quest supplies and items you intend to use."}
-        if S.junkStacks and S.junkStacks>0 then lines[#lines+1]=S.junkStacks.." gray sellable stacks currently have no known quest-supply requirement." end
+        local stacks=vendorStacks()
+        if stacks>0 then lines[#lines+1]=stacks.." gray sellable stacks currently have no known quest-supply requirement." end
         if S.durability then lines[#lines+1]="Equipment durability: "..math.floor(S.durability*100).."% overall; lowest item "..math.floor(S.lowest*100).."%." end
         local repair=read("CanMerchantRepair")
         lines[#lines+1]=repair==true and "This merchant offers repairs. Repair damaged equipment before continuing." or "Repair damaged equipment here if this merchant offers repairs."
@@ -73,7 +76,7 @@ function S.Hint(goal)
         return table.concat(lines,"\n")
     end
 end
-ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"inventory","quests","identity") then ns.After("journeyServices",S.Refresh) end end)
+ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"identity","equipment") then ns.After("journeyServices",S.Refresh) end end)
 for _,event in ipairs({"UPDATE_INVENTORY_DURABILITY","HEARTHSTONE_BOUND","MERCHANT_SHOW","MERCHANT_CLOSED"}) do
     ns.On(event,function() ns.After("journeyServices",function() if ns.char then S.Refresh();ns.Emit("SERVICES_CHANGED") end end) end)
 end

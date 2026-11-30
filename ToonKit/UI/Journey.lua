@@ -502,7 +502,7 @@ local function layoutGuide()
     f:SetShown(ns.db.settings.guide and ns.db.settings.modules.journey and not M.GuideObstructed())
 
     if not f:IsShown() then ns.Navigation.Stop();return end
-    local view=J.View();f.view=view;f.goal=view.goal
+    local view=J.View(true);f.view=view;f.goal=view.goal
 
     local collapsed=ns.db.settings.guideCollapsed;local width=ns.db.settings.guideWidth;local cw=width-28
     local anchor=f:GetPoint()

@@ -8,22 +8,39 @@ function S.Identity()
     S.level=ns.Safe(UnitLevel("player"),1)
 end
 function S.Inventory()
+    local previous,previousSlots=S.bagLookup,S.bagSlots
+    local equipment=S.equipment
+    local questRevision=S.questRevision
+    local refreshQuestData=not previous or S.inventoryQuestRevision~=questRevision
+    local changed=not previous or S.inventoryLevel~=S.level
     S.equipment,S.bags,S.owned={},{},{};S.inventoryItemIDs={};S.bagLookup={};
     for _,slot in ipairs(ns.Data.slots) do
         local id,link,icon=ns.API.Equipped(slot[1])
-        S.equipment[slot[1]]={id=id,link=link,icon=icon,info=(link or id) and ns.API.Item(link or id)}
+        local info=(link or id) and ns.API.Item(link or id)
+        local old=equipment[slot[1]]
+        if not old or old.id~=id or old.link~=link or old.icon~=icon or old.info~=info then changed=true end
+        S.equipment[slot[1]]={id=id,link=link,icon=icon,info=info}
         if id then S.owned[id]=(S.owned[id] or 0)+1;S.inventoryItemIDs[id]=true end
     end
+    local previousFree,previousCapacity,bagFree=S.free,S.capacity,S.bagFree
     S.free,S.capacity=0,0;S.bagSlots={};S.bagFree={}
     for _,bag in ipairs(ns.API.Bags()) do
         local slots=ns.Safe(ns.API.Call("C_Container","GetContainerNumSlots",bag),0)
         local free=ns.Safe(ns.API.Call("C_Container","GetContainerNumFreeSlots",bag),0)
         S.bagSlots[bag]=slots;S.bagFree[bag]=free
+        if not previousSlots or previousSlots[bag]~=slots or not bagFree or bagFree[bag]~=free then changed=true end
         S.capacity=S.capacity+slots; S.free=S.free+free
         for slot=1,slots do
-            local raw=ns.API.Call("C_Container","GetContainerItemInfo",bag,slot)
-            local id=type(raw)=="table" and ns.Safe(raw.itemID) or ns.Safe(ns.API.Call("C_Container","GetContainerItemID",bag,slot))
-            local link=type(raw)=="table" and ns.Safe(raw.hyperlink) or id and ns.Safe(ns.API.Call("C_Container","GetContainerItemLink",bag,slot))
+            local key=bag..":"..slot
+            local old=previous and previous[key]
+            local raw=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",bag,slot))
+            local id=type(raw)=="table" and ns.Safe(raw.itemID) or nil
+            local link=type(raw)=="table" and ns.Safe(raw.hyperlink) or nil
+            if not id and (type(raw)=="table" or not C_Container or type(C_Container.GetContainerItemInfo)~="function"
+                or ns.API.errors["C_Container.GetContainerItemInfo"]) then
+                id=ns.Safe(ns.API.Call("C_Container","GetContainerItemID",bag,slot))
+            end
+            if id and not link then link=ns.Safe(ns.API.Call("C_Container","GetContainerItemLink",bag,slot)) end
             local item={bag=bag,slot=slot,id=id,link=link}
             if type(raw)=="table" then
                 item.id=ns.Safe(raw.itemID) or item.id
@@ -37,26 +54,30 @@ function S.Inventory()
             if not item.id and type(item.link)=="string" then item.id=tonumber(item.link:match("item:(%d+)")) end
             if item.id or item.link then
                 item.info=ns.API.Item(item.link or item.id)
-                item.itemLevel=ns.API.BagItemLevel(bag,slot,item.link,item.info)
+                local same=old and old.id==item.id and old.link==item.link and old.info==item.info
+                item.itemLevel=same and S.inventoryLevel==S.level and old.itemLevel
+                    or ns.API.BagItemLevel(bag,slot,item.link,item.info)
                 item.quality=item.quality or (item.info and item.info.quality)
                 item.icon=item.icon or (item.info and item.info.icon) or ns.Safe(ns.API.Call("C_Item","GetItemIconByID",item.id or item.link))
-                item.quest=ns.API.Call("C_Container","GetContainerItemQuestInfo",bag,slot)
+                if same and not refreshQuestData then item.quest=old.quest
+                else item.quest=ns.Safe(ns.API.Call("C_Container","GetContainerItemQuestInfo",bag,slot)) end
                 if item.id then S.owned[item.id]=(S.owned[item.id] or 0)+(item.count or 1);S.inventoryItemIDs[item.id]=true end
             end
-            S.bags[#S.bags+1]=item;S.bagLookup[bag..":"..slot]=item
+            if not changed then
+                local quest,prior=item.quest,old and old.quest
+                changed=not old or old.id~=item.id or old.link~=item.link or old.count~=item.count
+                    or old.quality~=item.quality or old.locked~=item.locked or old.bound~=item.bound
+                    or old.readable~=item.readable or old.icon~=item.icon or old.info~=item.info or old.itemLevel~=item.itemLevel
+                    or type(quest)~=type(prior) or type(quest)=="table" and
+                        (ns.Safe(quest.questID)~=ns.Safe(prior.questID) or ns.Safe(quest.isQuestItem)~=ns.Safe(prior.isQuestItem)
+                            or ns.Safe(quest.isActive)~=ns.Safe(prior.isActive))
+            end
+            S.bags[#S.bags+1]=item;S.bagLookup[key]=item
         end
     end
-    local parts={tostring(S.level),tostring(S.free),tostring(S.capacity)}
-    local function add(value) parts[#parts+1]=tostring(ns.Safe(value)) end
-    for _,slot in ipairs(ns.Data.slots) do local item=S.equipment[slot[1]];add(item.id);add(item.link);add(item.icon);add(item.info) end
-    for _,bag in ipairs(ns.API.Bags()) do add(S.bagSlots[bag]);add(S.bagFree[bag]) end
-    for _,item in ipairs(S.bags) do
-        add(item.bag);add(item.slot);add(item.id);add(item.link);add(item.count);add(item.quality);add(item.locked);add(item.bound);add(item.readable);add(item.icon);add(item.info);add(item.itemLevel)
-        local quest=item.quest;if type(quest)=="table" then add(quest.questID);add(quest.isQuestItem);add(quest.isActive) else add(false) end
-    end
-    local signature=table.concat(parts,"\031")
-    if S.inventorySignature==signature then return false end
-    S.inventorySignature=signature;S.inventoryRevision=(S.inventoryRevision or 0)+1
+    S.inventoryQuestRevision=questRevision;S.inventoryLevel=S.level
+    if not changed and S.free==previousFree and S.capacity==previousCapacity then return false end
+    S.inventoryRevision=(S.inventoryRevision or 0)+1
     -- Advisory metadata must not abort a successful native bag enumeration.
     if ns.InventoryRules then ns.Invoke("inventorySnapshot",ns.InventoryRules.Snapshot) end
     if ns.Gear then ns.Invoke("inventoryFarming",ns.Gear.UpdateFarming) end
@@ -117,7 +138,25 @@ function S.Refresh(kind)
     local flags=type(kind)=="table" and kind or {[kind or "all"]=true}
     local changed={}
     if flags.all or flags.identity then S.Identity();changed.identity=true end
-    if flags.all or flags.inventory or flags.identity then if S.Inventory() then changed.inventory=true end end
+    local ownershipChanged=false
+    local owned=S.owned
+    if flags.all or flags.inventory or flags.identity or flags.equipment then
+        if S.Inventory() then
+            changed.inventory=true
+            for id,count in pairs(S.owned) do if owned[id]~=count then ownershipChanged=true;break end end
+            if not ownershipChanged then
+                for id in pairs(owned) do if not S.owned[id] then ownershipChanged=true;break end end
+            end
+            if ownershipChanged then
+                for _,record in ipairs(ns.Data.collections) do
+                    if record.item and (owned[record.item] or 0)~=(S.owned[record.item] or 0) then
+                        changed.books=true;break
+                    end
+                end
+            end
+        end
+        if flags.equipment then changed.equipment=true end
+    end
     if flags.questEvidence then S.questEvidenceRevision=(S.questEvidenceRevision or 0)+1 end
     if flags.reputation then changed.reputation=true end
     if flags.all or flags.quests then if S.Quests() or flags.questEvidence then changed.quests=true end end
@@ -125,7 +164,16 @@ function S.Refresh(kind)
     if flags.all then changed.all=true end
     if not next(changed) then return end
     S.revision=(S.revision or 0)+1;S.refreshCount=(S.refreshCount or 0)+1
-    if ns.Journey then ns.Journey.Advance() end
+    local journey=ns.Journey
+    if journey and (ownershipChanged or ns.Changed(changed,"quests","identity","talents","reputation")) then
+        local route,progress=ns.char.route,journey.advanceRevision
+        journey.Advance()
+        local goal=ns.Navigation and ns.Navigation.goal
+        if route~=ns.char.route or progress~=journey.advanceRevision
+            or goal and goal.item and (owned[goal.item] or 0)~=(S.owned[goal.item] or 0) then
+            changed.journey=true
+        end
+    end
     ns.Emit("STATE_CHANGED",changed)
 end
 function S.QueueRefresh(kind,force)
@@ -133,7 +181,7 @@ function S.QueueRefresh(kind,force)
     if force then S.pendingRefresh.questEvidence=true end
     ns.After("characterRefresh",function() local flags=S.pendingRefresh;S.pendingRefresh=nil;if flags then S.Refresh(flags) end end,0.25)
 end
-local eventKinds={ PLAYER_LEVEL_UP="identity", PLAYER_EQUIPMENT_CHANGED="inventory",
+local eventKinds={ PLAYER_LEVEL_UP="identity", PLAYER_EQUIPMENT_CHANGED="equipment",
     QUEST_LOG_UPDATE="quests", QUEST_WATCH_UPDATE="quests", QUEST_ACCEPTED="quests", QUEST_REMOVED="quests", PLAYER_TALENT_UPDATE="talents",
     TRAIT_CONFIG_UPDATED="talents", TRAIT_CONFIG_CREATED="talents", ACTIVE_TALENT_GROUP_CHANGED="talents", PLAYER_SPECIALIZATION_CHANGED="talents", TRAIT_CONFIG_CHANGED="talents", TRAIT_CONFIG_LIST_UPDATED="talents", SPELLS_CHANGED="talents", ZONE_CHANGED_NEW_AREA="quests" }
 for event,kind in pairs(eventKinds) do
