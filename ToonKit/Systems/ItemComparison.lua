@@ -10,17 +10,13 @@ function I.Badge(texture,kind)
             texture:SetTexture("Interface\\Buttons\\UI-ScrollBar-ScrollUpButton-Up")
             texture:SetVertexColor(.35,1,.4)
         end
-    elseif kind=="review" then
-        texture:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-        texture:SetVertexColor(1,.82,.35)
+    elseif kind=="noUpgrade" then
+        texture:SetTexture("Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up")
+        texture:SetVertexColor(1,.38,.32)
     else
         texture:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
     end
     texture:Show()
-end
-function I.EnhancementReview(advice)
-    return advice and advice.kind=="compare" and not advice.removesOffhandWeapon and (advice.enhancementWeaponDelta or 0)>0
-        and (advice.tradeoff or (advice.stormstrikeDelta or 0)>0)
 end
 function I.Profile()
     return ns.SpecItemAdvice.Profile()
@@ -31,7 +27,7 @@ function I.Compare(id,link,wantedSlot)
     local slots=ns.Data.equipSlots[info.equip]
     if not slots then return end
     if type(info.required)=="number" and info.required>(ns.State.level or 0) then
-        return {kind="manual",text="KEEP FOR REVIEW: requires level "..info.required,reason="A future level requirement is not evidence that this item should be sold."}
+        return {kind="unusable",text="Requires level "..info.required}
     end
     local eligible,eligibility=ns.API.ItemEligibility(id,info)
     if eligible~=true then return {kind=eligible==false and "unusable" or "pending",text=eligible==false and "Cannot equip now" or "Item usability unknown",reason=eligibility} end
@@ -60,20 +56,7 @@ function I.StatusText(advice,upgrade)
         local label=advice.text or "No upgrade for the active build"
         return advice.equalWeaponSkill and label.." at equal weapon skill" or label
     end
-    if advice.kind=="unusable" then return "Cannot equip now" end
-    if advice.kind=="pending" then return "Comparison pending" end
-    if advice.weaponReview then return advice.weaponReview end
-    if advice.scenarioUpgrade then return "Upgrade in the Stormstrike scenario" end
-    if I.EnhancementReview(advice) then
-        return "Higher weapon damage in the Stormstrike scenario · review trade-offs"
-    end
-    if advice.tradeoff then return "Trade-off for "..advice.specName end
-    if advice.effectsUnresolved and advice.statDelta then
-        if advice.statDelta>0 then return "Better stats · compare effects" end
-        if advice.statDelta<0 then return "Keep equipped for stats · compare effects" end
-        return "Even stats · compare effects"
-    end
-    return advice.text or "Comparison unavailable"
+    return advice.text
 end
 function I.ItemDecision(id,link,info,slot)
     if not info then return "Loading item data" end

@@ -129,17 +129,18 @@ function G.SetCounts(candidate,slot)
 end
 function G.EquipCheck(candidate,slot)
     local usable,reason=ns.API.ItemEligibility(candidate.id,candidate.info)
-    if usable~=true then return false,reason end
+    if usable~=true then return usable,reason end
     local fits=false
     for _,allowed in ipairs(ns.Data.equipSlots[candidate.info.equip] or {}) do if allowed==slot then fits=true;break end end
     if not fits then return false,"This item does not fit the selected slot" end
     if slot==17 then
         if candidate.info.equip=="INVTYPE_WEAPON" or candidate.info.equip=="INVTYPE_WEAPONOFFHAND" then
-            local dual=type(CanDualWield)=="function" and ns.Safe(CanDualWield())
-            if dual~=true then return false,dual==false and "Your character cannot dual wield" or "Client dual-wield eligibility is unavailable" end
+            local dual
+            if type(CanDualWield)=="function" then dual=ns.Safe(CanDualWield()) end
+            if dual~=true then return dual,dual==false and "Your character cannot dual wield" or "Waiting for dual-wield eligibility" end
         end
         local main=ns.State.equipment[16]
-        if main and main.id and not main.info then return false,"Waiting for main-hand item data" end
+        if main and main.id and not main.info then return nil,"Waiting for main-hand item data" end
         if main and main.info and main.info.equip=="INVTYPE_2HWEAPON" then return false,"Equip a compatible main-hand weapon before comparing this off-hand" end
     end
     local category,maximum=ns.API.Call("C_Item","GetItemUniqueness",candidate.link or candidate.id)

@@ -61,7 +61,6 @@ local function annotate(button,entry,quest)
     overlay.upgrade:ClearAllPoints()
     overlay.upgrade:SetPoint("TOPLEFT",anchor,"TOPLEFT",1,-1)
     if entry.upgrade then ns.ItemComparison.Badge(overlay.upgrade,"upgrade")
-    elseif entry.enhancementReview then ns.ItemComparison.Badge(overlay.upgrade,"review")
     elseif entry.sellChoice and not entry.vendorTie then ns.ItemComparison.Badge(overlay.upgrade,"vendor") end
 end
 local function context()

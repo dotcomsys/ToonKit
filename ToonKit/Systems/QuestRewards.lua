@@ -73,19 +73,17 @@ function R.Analyze(rows,complete,yieldRow)
         elseif row.type=="choice" then result.complete=false end
         if info then
             if type(info.required)=="number" and info.required>(ns.State.level or 0) then
-                entry.advice={kind="manual",text="Requires level "..info.required}
+                entry.advice={kind="unusable",text="Requires level "..info.required}
             elseif row.usable==false then entry.advice={kind="unusable",text="Cannot equip this quest reward"}
-            elseif not ns.ItemComparison then entry.advice={kind="manual",text="Gear comparison unavailable"}
             else
                 local ok,advice=pcall(ns.ItemComparison.Cached,row.id,row.link or info.link)
                 if ok then entry.advice=advice else
                     ns.errors.questRewardItem=tostring(row.id)..": "..tostring(advice)
-                    entry.advice={kind="manual"}
+                    entry.advice={kind="pending",text="Item comparison unavailable"}
                 end
             end
         end
         entry.upgrade=entry.advice and entry.advice.kind=="upgrade" and row.usable~=false and info and ns.API.ItemEligibility(row.id,info)==true or false
-        entry.enhancementReview=row.usable~=false and ns.ItemComparison and ns.ItemComparison.EnhancementReview(entry.advice)
         result.rows[#result.rows+1]=entry;result.buttons[row.type][row.index]=entry
         if yieldRow then yieldRow(entry) end
     end

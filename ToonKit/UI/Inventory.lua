@@ -759,20 +759,21 @@ local function paintGearBadges(queue)
                 local comparison=ns.ItemComparison
                 local advice=ns.Gear.ItemAdvice(item.id,item.link,item)
                 local pawn=button.tkExternalUpgrade and button.tkExternalUpgrade:IsShown()
-                if advice and (advice.kind=="keep" or not pawn) then
+                local result=item.link and item.info and ns.Data.equipSlots[item.info.equip] and comparison.Cached(item.id,item.link)
+                if result and result.kind=="upgrade" then
+                    comparison.Badge(button.tkAdvice,"upgrade")
+                elseif advice then
                     button.tkAdvice:SetVertexColor(1,1,1);button.tkAdvice:SetTexCoord(0,1,0,1)
                     button.tkAdvice:SetTexture(advice.icon);button.tkAdvice:Show()
                     button.tkAdviceText=advice.text
-                elseif not pawn and item.link and item.info and ns.Data.equipSlots[item.info.equip] then
-                    local result=comparison.Cached(item.id,item.link)
-                    if result and result.kind=="upgrade" then
-                        comparison.Badge(button.tkAdvice,"upgrade")
-                    elseif result and result.kind=="noUpgrade" and not result.retry and (result.delta or 0)<0
-                        and item.boundKnown and item.bound and (comparison.VendorValue(item.info,1) or 0)>0 then
+                elseif result and result.kind=="noUpgrade" then
+                    if not result.retry and not result.effectsUnresolved and not result.profileFallback
+                        and (result.delta or 0)<0 and item.boundKnown and item.bound
+                        and (comparison.VendorValue(item.info,1) or 0)>0 then
                         comparison.Badge(button.tkAdvice,"sell")
-                        button.tkAdviceText="Vendor candidate for your current build. Check other specs and sets before selling."
-                    elseif result and (result.kind=="compare" or result.kind=="manual") then
-                        comparison.Badge(button.tkAdvice,"review")
+                        button.tkAdviceText="Vendor candidate for your current build."
+                    else
+                        comparison.Badge(button.tkAdvice,"noUpgrade")
                     end
                 end
                 if button.tkAdvice:IsShown() then

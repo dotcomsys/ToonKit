@@ -74,18 +74,13 @@ local function sourcePriority(raw)
         or raw.quest and ns.API.QuestDone(raw.quest) then return 0 end
     return (raw.sourceKnown or raw.foreverLive or raw.capSourceKnown) and 2 or 1
 end
-local comparisonOrder={upgrade=4,compare=3,noUpgrade=2,manual=1,pending=0}
+local comparisonOrder={upgrade=3,noUpgrade=2,unusable=1,pending=0}
 local function better(a,b)
     if a.usable~=b.usable then return a.usable==true end
     if not not a.upgrade~=not not b.upgrade then return not not a.upgrade end
     if a.referenceOnly~=b.referenceOnly then return not a.referenceOnly end
     local first,second=comparisonOrder[a.comparisonKind] or 0,comparisonOrder[b.comparisonKind] or 0
     if first~=second then return first>second end
-    if not not a.scenarioUpgrade~=not not b.scenarioUpgrade then return a.scenarioUpgrade==true end
-    if not not a.removesOffhandWeapon~=not not b.removesOffhandWeapon then return not a.removesOffhandWeapon end
-    local weaponA,weaponB=a.enhancementWeaponDelta or a.weaponDelta or 0,b.enhancementWeaponDelta or b.weaponDelta or 0
-    if weaponA~=weaponB then return weaponA>weaponB end
-    if (a.stormstrikeDelta or 0)~=(b.stormstrikeDelta or 0) then return (a.stormstrikeDelta or 0)>(b.stormstrikeDelta or 0) end
     if (a.delta or -math.huge)~=(b.delta or -math.huge) then return (a.delta or -math.huge)>(b.delta or -math.huge) end
     return a.id<b.id
 end
@@ -139,15 +134,10 @@ local function score(job,raw,recheck)
         job.rechecks[#job.rechecks+1]=raw
     end
     if not usable and not inspection and not raw.owned then return end
-    record.usable=usable;record.eligibilityReason=reason;record.delta=comparison and comparison.delta;record.weaponDelta=comparison and comparison.weaponDelta
-    record.stormstrikeDelta=comparison and comparison.stormstrikeDelta
-    record.removesOffhandWeapon=comparison and comparison.removesOffhandWeapon
-    record.enhancementWeaponDelta=comparison and not record.removesOffhandWeapon and comparison.enhancementWeaponDelta
-    record.scenarioUpgrade=comparison and comparison.scenarioUpgrade
+    record.usable=usable;record.eligibilityReason=reason;record.delta=comparison and comparison.delta
     record.comparisonKind=comparison and comparison.kind
     record.decision=ns.ItemComparison.StatusText(comparison,comparison and comparison.kind=="upgrade")
     record.upgrade=usable and not record.referenceOnly and comparison and comparison.kind=="upgrade"
-    record.enhancementReview=usable and not record.referenceOnly and ns.ItemComparison.EnhancementReview(comparison)
     record.owned=(ns.State.owned[raw.id] or 0)>0
     if variant and not better(record,existing) then return end
     if existing then
@@ -356,7 +346,7 @@ function M.Equipment()
         if E.browse then rows=job.sortedRows
         else
             for _,item in ipairs(job.sortedRows) do
-                if item.id==E.inspection or fresh(job) and (item.upgrade or item.enhancementReview) then rows[#rows+1]=item end
+                if item.id==E.inspection or fresh(job) and item.upgrade then rows[#rows+1]=item end
             end
         end
     elseif scope~="available" then rows=targetRows(scope=="completed",scope=="removed") end
