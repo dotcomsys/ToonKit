@@ -63,7 +63,8 @@ function R.Items(log,quest)
     return rows,complete
 end
 function R.Analyze(rows,complete,yieldRow)
-    local result={rows={},buttons={choice={},reward={}},complete=complete~=false};local maximum=0
+    local result={rows={},buttons={choice={},reward={}},complete=complete~=false}
+    local maximum,hasUpgrade,choicePending=0,false,false
     for _,row in ipairs(rows) do
         local entry=ns.Copy(row);local info=row.id and ns.API.Item(row.link or row.id)
         entry.info=info
@@ -84,27 +85,24 @@ function R.Analyze(rows,complete,yieldRow)
             end
         end
         entry.upgrade=entry.advice and entry.advice.kind=="upgrade" and row.usable~=false and info and ns.API.ItemEligibility(row.id,info)==true or false
+        if row.type=="choice" then
+            hasUpgrade=hasUpgrade or entry.upgrade
+            choicePending=choicePending or not info or entry.advice and
+                (entry.advice.kind=="pending" or entry.advice.kind=="upgrade" and not entry.upgrade)
+        end
         result.rows[#result.rows+1]=entry;result.buttons[row.type][row.index]=entry
         if yieldRow then yieldRow(entry) end
     end
     if result.complete and maximum>0 then
         result.maximum=maximum;result.ties=0
-        local sellOnly=true
-        for _,entry in ipairs(result.rows) do
-            if entry.type=="choice" then
-                local info=entry.info
-                local keep=info and ns.Gear.ItemAdvice(entry.id,entry.link)
-                if not info or type(info.classID)~="number" or ns.Data.equipSlots[info.equip]
-                    or info.classID==2 or info.classID==4 or keep and keep.kind=="keep" then
-                    sellOnly=false;break
-                end
-            end
-        end
+        local vendorChoice
         for _,entry in ipairs(result.rows) do
             if entry.type=="choice" and entry.vendor==maximum then
-                entry.bestVendor=true;entry.sellChoice=sellOnly;result.ties=result.ties+1
+                entry.bestVendor=true;result.ties=result.ties+1
+                if not vendorChoice or entry.index<vendorChoice.index then vendorChoice=entry end
             end
         end
+        if vendorChoice and not hasUpgrade and not choicePending then vendorChoice.sellChoice=true end
     end
     return result
 end

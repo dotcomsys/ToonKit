@@ -71,6 +71,12 @@ function A.KeepReason(row)
     if not ns.QuestSupplies then return "Quest-supply protection is unavailable." end
     if #ns.QuestSupplies.Lines(id)>0 then return "Known quest supply." end
 end
+function A.SaleProtection(row,location)
+    local keep=A.KeepReason(row);if keep then return keep end
+    local index=ns.Data.reagentRecipeIndex
+    if row.info.reagent or row.info.classID==7 or index and index.items[row.id] then return "Crafting material." end
+    if not location or ns.Safe(ns.API.Call("C_Item","CanBeRefunded",location))~=false then return "Refund status is unknown or protected." end
+end
 function A.Allowed(plan,row)
     if row.empty then return false,"The slot is empty." end
     if row.locked then return false,"The item is locked." end
@@ -80,12 +86,7 @@ function A.Allowed(plan,row)
         if not found then return false,"This slot is outside the selected bank." end
     elseif not normal(row.bag) then return false,"This is not a normal player bag." end
     if plan.action=="sell" then
-        local keep=A.KeepReason(row);if keep then return false,keep end
-        local index=ns.Data.reagentRecipeIndex
-        if row.info.reagent or row.info.classID==7 or index and index.items[row.id] then
-            return false,"Crafting material; review and sell it individually if you choose."
-        end
-        if not row.location or ns.Safe(ns.API.Call("C_Item","CanBeRefunded",row.location))~=false then return false,"Refund status is unknown or protected; review this item natively." end
+        local protection=A.SaleProtection(row,row.location);if protection then return false,protection end
         if row.info.sellPriceKnown~=true or not integer(row.info.sellPrice) or row.info.sellPrice<=0 then return false,"No confirmed vendor value." end
         if ns.Data.equipSlots[row.info.equip] then return false,"Compare and sell equipment manually using the native merchant." end
         if row.info.quality~=0 then return false,"Future use is unconfirmed. Review this non-junk item individually at the merchant." end

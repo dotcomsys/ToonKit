@@ -744,6 +744,16 @@ function B.Draw()
 
 end
 
+local function safeVendorCandidate(item)
+    if (ns.ItemComparison.VendorValue(item.info,item.count) or 0)<=0 then return false end
+    if ns.Data.equipSlots[item.info.equip] and (not item.boundKnown or not item.bound) then return false end
+    if not ItemLocation or type(ItemLocation.CreateFromBagAndSlot)~="function" then return false end
+    local live=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",item.bag,item.slot))
+    if type(live)~="table" or ns.Safe(live.isLocked)~=false or ns.Safe(live.itemID)~=item.id
+        or ns.Safe(live.hyperlink)~=item.link or ns.Safe(live.stackCount)~=item.count then return false end
+    local location=ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)
+    return not ns.InventoryActions.SaleProtection(item,location)
+end
 local function paintGearBadges(queue)
     local index=1
     local function step()
@@ -762,19 +772,17 @@ local function paintGearBadges(queue)
                 local result=item.link and item.info and ns.Data.equipSlots[item.info.equip] and comparison.Cached(item.id,item.link)
                 if result and result.kind=="upgrade" then
                     comparison.Badge(button.tkAdvice,"upgrade")
-                elseif advice then
+                elseif advice and advice.kind=="keep" then
                     button.tkAdvice:SetVertexColor(1,1,1);button.tkAdvice:SetTexCoord(0,1,0,1)
                     button.tkAdvice:SetTexture(advice.icon);button.tkAdvice:Show()
                     button.tkAdviceText=advice.text
+                elseif (advice and advice.kind=="sell" and (not result or result.kind=="unusable")
+                    or result and result.kind=="noUpgrade" and not result.retry and not result.effectsUnresolved
+                        and not result.profileFallback) and safeVendorCandidate(item) then
+                    comparison.Badge(button.tkAdvice,"sell")
+                    button.tkAdviceText="Vendor candidate for your current build."
                 elseif result and result.kind=="noUpgrade" then
-                    if not result.retry and not result.effectsUnresolved and not result.profileFallback
-                        and (result.delta or 0)<0 and item.boundKnown and item.bound
-                        and (comparison.VendorValue(item.info,1) or 0)>0 then
-                        comparison.Badge(button.tkAdvice,"sell")
-                        button.tkAdviceText="Vendor candidate for your current build."
-                    else
-                        comparison.Badge(button.tkAdvice,"noUpgrade")
-                    end
+                    comparison.Badge(button.tkAdvice,"noUpgrade")
                 end
                 if button.tkAdvice:IsShown() then
                     if pawn then button.tkExternalUpgrade:Hide() end

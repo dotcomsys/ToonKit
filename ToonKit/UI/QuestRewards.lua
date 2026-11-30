@@ -61,7 +61,7 @@ local function annotate(button,entry,quest)
     overlay.upgrade:ClearAllPoints()
     overlay.upgrade:SetPoint("TOPLEFT",anchor,"TOPLEFT",1,-1)
     if entry.upgrade then ns.ItemComparison.Badge(overlay.upgrade,"upgrade")
-    elseif entry.sellChoice and not entry.vendorTie then ns.ItemComparison.Badge(overlay.upgrade,"vendor") end
+    elseif entry.sellChoice then ns.ItemComparison.Badge(overlay.upgrade,"vendor") end
 end
 local function context()
     return table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.State.questRevision or 0,ns.State.skillRevision or 0,ns.Talents.revision or 0,ns.State.level or 0,R.settingsRevision or 0,R.auraRevision or 0},":")
