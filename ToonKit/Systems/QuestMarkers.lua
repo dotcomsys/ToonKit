@@ -5,7 +5,7 @@ local objectives={kill=true,collect=true,complete=true,interact=true}
 -- small cooperative slices; combat/loot events never restart the static index.
 local function repaint()
     if ns.World then ns.World.RefreshPins() end
-    if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
+    if ns.DiscoveryPins and ns.db.settings.journeyMinimap and ns.db.settings.modules.journey then ns.DiscoveryPins.Refresh() end
 end
 function Q.ScheduleWork()
     if Q.workScheduled then return end
@@ -262,7 +262,7 @@ function Q.Markers(map,stitched,minimap)
 end
 ns.On("QUEST_POI_UPDATE",function()
     Q.revision=(Q.revision or 0)+1
-    ns.After("questMarkers",function() ns.World.RefreshPins();if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end end)
+    ns.After("questMarkers",repaint)
 end)
 
 ns.Listen("STATE_CHANGED",function(kind)

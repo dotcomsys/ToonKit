@@ -157,5 +157,8 @@ function T.ObserveCrossing()
     save(old,point);save(point,old);T.connectionRevision=(T.connectionRevision or 0)+1;T.connectionCache=nil
 end
 for _,event in ipairs({"ZONE_CHANGED_NEW_AREA","ZONE_CHANGED","PLAYER_ENTERING_WORLD"}) do
-    ns.On(event,function() T.connectionCache=nil;ns.After("zoneConnection",function() ns.Emit("STATE_CHANGED") end) end)
+    ns.On(event,function()
+        T.connectionCache=nil
+        ns.After("zoneConnection",function() ns.Emit("STATE_CHANGED","location") end)
+    end)
 end

@@ -63,6 +63,7 @@ function S.Inventory()
     return true
 end
 function S.Quests()
+    ns.API.questMemoRevision=nil
     S.quests={}
     local count=ns.Safe(ns.API.Call("C_QuestLog","GetNumQuestLogEntries"),0)
     local seen,header={}
@@ -80,6 +81,7 @@ function S.Quests()
                 map=ns.Safe(ns.API.Call("C_QuestLog","GetNextWaypoint",id)),live=true }
         end
     end
+    S.questIDs=seen
     table.sort(S.quests,function(a,b)
         if a.complete~=b.complete then return a.complete end
         if a.level~=b.level then return a.level<b.level end
@@ -131,18 +133,24 @@ function S.QueueRefresh(kind,force)
     if force then S.pendingRefresh.questEvidence=true end
     ns.After("characterRefresh",function() local flags=S.pendingRefresh;S.pendingRefresh=nil;if flags then S.Refresh(flags) end end,0.25)
 end
-local eventKinds={ PLAYER_LEVEL_UP="identity", PLAYER_EQUIPMENT_CHANGED="inventory", BAG_UPDATE_DELAYED="inventory",
-    QUEST_LOG_UPDATE="quests", QUEST_WATCH_UPDATE="quests", QUEST_ACCEPTED="quests", QUEST_REMOVED="quests", QUEST_DATA_LOAD_RESULT="quests", PLAYER_TALENT_UPDATE="talents",
+local eventKinds={ PLAYER_LEVEL_UP="identity", PLAYER_EQUIPMENT_CHANGED="inventory",
+    QUEST_LOG_UPDATE="quests", QUEST_WATCH_UPDATE="quests", QUEST_ACCEPTED="quests", QUEST_REMOVED="quests", PLAYER_TALENT_UPDATE="talents",
     TRAIT_CONFIG_UPDATED="talents", TRAIT_CONFIG_CREATED="talents", ACTIVE_TALENT_GROUP_CHANGED="talents", PLAYER_SPECIALIZATION_CHANGED="talents", TRAIT_CONFIG_CHANGED="talents", TRAIT_CONFIG_LIST_UPDATED="talents", SPELLS_CHANGED="talents", ZONE_CHANGED_NEW_AREA="quests" }
 for event,kind in pairs(eventKinds) do
     local refreshKind=kind
-    local force=event=="QUEST_ACCEPTED" or event=="QUEST_REMOVED" or event=="QUEST_DATA_LOAD_RESULT"
+    local force=event=="QUEST_ACCEPTED" or event=="QUEST_REMOVED"
     ns.On(event,function() S.QueueRefresh(refreshKind,force) end)
 end
-for _,event in ipairs({"PLAYER_ENTERING_WORLD","BAG_UPDATE","BAG_CONTAINER_UPDATE","PLAYERBANKSLOTS_CHANGED"}) do
-    local refreshKind=event=="PLAYER_ENTERING_WORLD" and "all" or "inventory"
-    ns.On(event,function() S.QueueRefresh(refreshKind) end)
+ns.On("QUEST_DATA_LOAD_RESULT",function(id,success)
+    id=ns.Safe(id)
+    if ns.Safe(success)==true and id and S.questIDs and S.questIDs[id] then S.QueueRefresh("quests",true) end
+end)
+local function refreshBags() S.QueueRefresh("inventory") end
+if not ns.On("BAG_UPDATE_DELAYED",refreshBags) then
+    ns.On("BAG_UPDATE",refreshBags)
+    ns.On("BAG_CONTAINER_UPDATE",refreshBags)
 end
+ns.On("PLAYER_ENTERING_WORLD",function() S.QueueRefresh("all") end)
 ns.On("ITEM_DATA_LOAD_RESULT",function(id,success)
     ns.API.ItemLoaded(id,success)
     if ns.Safe(success,false) then

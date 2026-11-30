@@ -759,7 +759,7 @@ ns.Listen("STATE_CHANGED",function(kind)
     local visible=U.main and U.main:IsShown()
     local relevant=true
     if M.tab=="Character" and M.sub=="Talents" then relevant=ns.Changed(kind,"talents","identity")
-    elseif M.tab=="Journey" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","journey","reputation")
+    elseif M.tab=="Journey" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","journey","reputation","location")
     elseif M.tab=="Character" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","storage") or M.gearRequirementRecord~=nil and ns.Changed(kind,"reputation")
     elseif M.tab=="Adventure" and M.sub=="Dungeons" then
         local tab=ns.DungeonView and ns.DungeonView.tab or "map"
@@ -772,7 +772,7 @@ ns.Listen("STATE_CHANGED",function(kind)
         if not U.main or not U.main:IsShown() then return end
         if M.Editing() then M.pendingRefresh=true else M.Render() end
     end,0.25) end
-    if M.UpdateGuide and ns.Changed(kind,"inventory","quests","identity","talents","journey","reputation") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
+    if M.UpdateGuide and ns.Changed(kind,"inventory","quests","identity","talents","journey","reputation","location") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
 end)
 
 local function refreshLoadedItems()

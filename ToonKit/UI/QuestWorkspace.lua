@@ -249,12 +249,14 @@ function V.UpdateTracker()
 end
 for _,event in ipairs({"PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","QUEST_WATCH_LIST_CHANGED","ADDON_LOADED","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do ns.On(event,function() ns.After("questTrackerRefresh",V.UpdateTracker) end) end
 local function refreshWatchedObjectives()
-    if V.tracker and V.tracker:IsShown() then ns.After("questTrackerRefresh",V.UpdateTracker) end
+    if V.tracker and V.tracker:IsShown() then ns.After("questTrackerRefresh",V.UpdateTracker,.35) end
 end
 ns.On("QUEST_WATCH_UPDATE",refreshWatchedObjectives)
-ns.On("QUEST_LOG_UPDATE",refreshWatchedObjectives)
-ns.On("ZONE_CHANGED_NEW_AREA",refreshWatchedObjectives)
-ns.On("ZONE_CHANGED",refreshWatchedObjectives)
+local function refreshWatchedZone()
+    if ns.db and ns.db.settings.questTrackerZone then refreshWatchedObjectives() end
+end
+ns.On("ZONE_CHANGED_NEW_AREA",refreshWatchedZone)
+ns.On("ZONE_CHANGED",refreshWatchedZone)
 ns.On("QUEST_REMOVED",function(id) if ns.char then V.ClearFocus(ns.Safe(id)) end end)
 ns.On("UNIT_QUEST_LOG_CHANGED",function(unit)
     if ns.Safe(unit)=="player" then refreshWatchedObjectives() end

@@ -216,6 +216,7 @@ function B.Button(item)
             if self.tkAdviceText then GameTooltip:AddLine(self.tkAdviceText,.9,.85,.65,true) end
             if ns.GearRequirements then ns.GearRequirements.AppendReagentUses(GameTooltip,item) end
             I.AppendOwnershipTooltip(GameTooltip,item.id)
+            ns.Market.AppendBagPrice(GameTooltip,item)
 
             GameTooltip:Show()
 

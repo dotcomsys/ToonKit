@@ -112,8 +112,10 @@ function A.Arrival()
     end
 end
 function A.QueueArrival()
+    local goal=A.goal
+    if not goal or goal.t~="fly" and (goal.t~="hearth" or A.hearthCast~=goal.id) then return end
     A.Arrival()
-    local id=A.goal and A.goal.id
+    local id=A.goal==goal and goal.id
     if not id or not C_Timer or not C_Timer.After then return end
     -- Map positions and taxi state can settle after the world/control event.
     -- Bounded retries, scoped to this action; no permanent movement poll.

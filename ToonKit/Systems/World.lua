@@ -419,7 +419,7 @@ ns.On("PLAYER_STOPPED_MOVING",W.Nearby)
 
 ns.Listen("STATE_CHANGED",function(kind)
     if ns.Changed(kind,"inventory","quests","identity","books") then W.Sync() end
-    if ns.Changed(kind,"inventory","quests","identity","journey","books","talents") then W.RefreshPins() end
+    if ns.Changed(kind,"inventory","quests","identity","journey","books","talents","location") then W.RefreshPins() end
 end)
 ns.Listen("SETTINGS_CHANGED",W.RefreshPins)
 

@@ -138,5 +138,5 @@ function Q.Pin(id,value)
     if not data.meta[id] and not data.quests[id] then return false end
     ns.char.questKeep=ns.char.questKeep or {};ns.char.questKeep[id]=value and true or nil;Q.dirty=true;ns.Emit("STATE_CHANGED");return true
 end
-ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"inventory","quests","identity","journey","talents","reputation") then Q.dirty=true end end)
+ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"inventory","quests","identity","journey","talents","reputation","location") then Q.dirty=true end end)
 ns.Listen("SETTINGS_CHANGED",function() Q.dirty=true end)

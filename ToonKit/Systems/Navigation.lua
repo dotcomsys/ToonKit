@@ -204,7 +204,7 @@ end
 ns.On("PLAYER_STARTED_MOVING",function() N.moving=true; N.Pulse(); N.UpdateTicker() end)
 ns.On("PLAYER_STOPPED_MOVING",function() N.moving=false; N.Pulse(); N.UpdateTicker() end)
 ns.Listen("STATE_CHANGED",function(kind)
-    if ns.Changed(kind,"inventory","quests","identity","talents","journey") then ns.After("navigationRefresh",N.Refresh) end
+    if ns.Changed(kind,"inventory","quests","identity","talents","journey","location") then ns.After("navigationRefresh",N.Refresh) end
 end)
 ns.Listen("SETTINGS_CHANGED",function() ns.After("navigationRefresh",N.Refresh) end)
 ns.On("PLAYER_ENTERING_WORLD",function() N.displayMap=nil;N.displayMapInfo=nil end)
@@ -277,4 +277,10 @@ local function registerWaypointCommand()
 end
 ns.On("PLAYER_LOGIN",registerWaypointCommand)
 
-ns.On("QUEST_POI_UPDATE",function() ns.After("navigationRefresh",N.Refresh,0.25) end)
+ns.On("QUEST_POI_UPDATE",function()
+    local goal=N.goal
+    if goal and goal.quest and (goal.nativeQuestNavigation or goal.t=="turnin" or goal.t=="complete" and not goal.oi)
+        and ns.Guide and ns.Guide:IsShown() and ns.db.settings.guideArrow then
+        ns.After("navigationRefresh",N.Refresh,.25)
+    end
+end)

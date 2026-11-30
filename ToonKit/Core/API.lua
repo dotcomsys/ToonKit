@@ -20,7 +20,7 @@ function A.CatalogVisible()
         local equipment=ns.EquipmentView
         local job=equipment and equipment.job
         return m.gearRequirementRecord~=nil or equipment and equipment.scope and equipment.scope~="available"
-            or job and (job.running or next(job.pending)~=nil)
+            or job and job.full and (job.running or next(job.pending)~=nil)
     end
     return false
 end
