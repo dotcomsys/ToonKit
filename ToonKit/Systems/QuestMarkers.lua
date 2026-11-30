@@ -160,8 +160,11 @@ function Q.Markers(map,stitched,minimap)
     local showFlights=ns.db.settings.flightMapPins~=false
     local projected=not minimap and (showPickups or showFlights) and Q.Projected(map,stitched)
     local scope=markerScope(map,stitched,minimap)
-    local key=table.concat({Q.revision or 0,Q.rulesRevision or 0,ns.State.questRevision or 0,ns.State.questEvidenceRevision or 0,ns.State.inventoryRevision or 0,ns.Talents.revision or 0,
+    local goal=minimap and ns.Navigation.goal
+    local point=goal and ns.Navigation.point
+    local key=table.concat({Q.revision or 0,Q.rulesRevision or 0,ns.State.questRevision or 0,ns.State.questEvidenceRevision or 0,minimap and 0 or ns.State.inventoryRevision or 0,ns.Talents.revision or 0,
         ns.State.class or "",ns.State.raceToken or "",ns.State.faction or "",ns.State.level or 0,ns.Rules.Cap(),ns.Travel.nodeRevision or 0,map or 0,
+        goal and (goal.id or goal.quest or goal.t) or "",point and point.map or 0,point and point.x or 0,point and point.y or 0,
         tostring(ns.db.settings.questMapPins),tostring(ns.db.settings.questPickupPins),tostring(ns.db.settings.flightMapPins),tostring(stitched)},":")
     local cache=Q.cacheSlots[scope]
     if cache and cache.key==key then return cache.rows end
@@ -215,9 +218,8 @@ function Q.Markers(map,stitched,minimap)
                 end
             end
         end
-        local goal=minimap and ns.Navigation.goal
-        if goal and objectives[goal.t] and ns.Navigation.point then
-            add(goal,ns.Navigation.point,ns.Journey.GoalText(goal),"Current Journey destination.")
+        if goal and objectives[goal.t] and point then
+            add(goal,point,ns.Journey.GoalText(goal),"Current Journey destination.")
         end
     end
     if showPickups then

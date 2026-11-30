@@ -605,20 +605,10 @@ function M.Books()
 end
 
 function M.About()
-M.Heading(ns.Brand.displayName.." "..ns.Brand.version)
-M.Action("Copy diagnostics",ns.ShowDiagnostics,180)
-M.Action("Start performance capture",function() ns.PerformanceCommand("start") end,240)
-M.Action("Stop and show performance capture",function() ns.PerformanceCommand("stop") end,270)
-local version,build,_,interface=GetBuildInfo(); M.Line("Client "..tostring(version).." build "..tostring(build).."   |   Interface "..tostring(interface))
-for key,value in pairs(ns.API.Capabilities()) do M.Line(key..": "..(value and "API present" or "API unavailable")) end
-local count=0; for key,error in pairs(ns.errors) do
-    if count<3 then M.Line(key..": "..error,"GameFontNormalSmall"); count=count+1 end
-end
-for key,error in pairs(ns.API.errors) do
-    if count<3 then M.Line(key..": "..error,"GameFontNormalSmall"); count=count+1 end
-end
-M.Line("Routes: ToonKit. Quest facts: EverythingQuests and AllTheThings (MIT). Loot: Spyglass / AllTheThings (MIT). Books: Sixty Forever (CC BY 4.0), Library Guide / Librarian (MIT). Talents: Talents Forever (CC BY 4.0). Abilities: Aegis (MIT). Build references: WoW Forever Builds (MIT).")
-M.Line("See SOURCES.md and Licenses for attribution. Source checks do not establish client behavior.","GameFontHighlightSmall")
+    M.Heading(ns.Brand.displayName.." "..ns.Brand.version)
+    M.Action("Copy diagnostics",ns.ShowDiagnostics,180)
+    M.Action("Start performance capture",function() ns.PerformanceCommand("start") end,240)
+    M.Action("Stop and show performance capture",function() ns.PerformanceCommand("stop") end,270)
 end
 function M.Render()
     if not U.main or not ns.char then return end
@@ -702,8 +692,6 @@ function M.Create()
     M.scroll=CreateFrame("ScrollFrame",nil,U.main,"UIPanelScrollFrameTemplate");M.scroll:EnableMouseWheel(true);M.scroll:SetPoint("TOPLEFT",18,-94);M.scroll:SetPoint("BOTTOMRIGHT",-43,24)
     U.main:SetScript("OnShow",function() M.Render();if M.UpdateGuide then M.UpdateGuide() end end)
     U.main:HookScript("OnHide",function() if M.UpdateGuide then M.UpdateGuide() end end)
-    U.main:EnableKeyboard(true);U.main:SetPropagateKeyboardInput(true)
-    U.main:SetScript("OnKeyDown",function(self,key) if key=="ESCAPE" then self:Hide();self:SetPropagateKeyboardInput(false) else self:SetPropagateKeyboardInput(true) end end)
 end
 function M.StartPage()
     local name=ns.db.settings.rememberPage and ns.char.lastPage or ns.db.settings.startPage

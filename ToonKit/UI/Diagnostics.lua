@@ -36,8 +36,7 @@ function ns.DiagnosticText()
         "Dungeon catalog: "..#ns.Journal.Entries().."; native scan ready="..tostring(ns.Journal.catalogReady==true).."; browser matches="..tostring(ns.Main.catalogMatches or "not opened"),
         "Journal selection: "..tostring(ns.Main.dungeon).."; boss="..tostring(ns.Main.encounterSelection).."; all-boss loot="..tostring(ns.Main.allBossLoot==true),
         "Bag assignment mode: "..tostring(ns.Inventory.assignMode==true).."; native destination API="..tostring(C_Container and type(C_Container.SetBagSlotFlag)=="function" or false),
-        "Encounter history: "..count(ns.char.encounters).."; custom bag groups="..#ns.db.settings.bagGroups.."; rules="..#ns.db.settings.bagRules,
-        "Recorded diagnostics follow; no client validation is implied."}
+        "Encounter history: "..count(ns.char.encounters).."; custom bag groups="..#ns.db.settings.bagGroups.."; rules="..#ns.db.settings.bagRules}
     for _,line in ipairs(details) do lines[#lines+1]=line end
     local function errors(title,records)
         lines[#lines+1]=title..": "..count(records)

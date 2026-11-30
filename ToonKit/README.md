@@ -12,7 +12,7 @@ Journey shows the current task with Skip task, Pause and Map. The Guide tools me
 
 Equipment and `/tk gear` open automatic Pre-BiS picks for your current build and level. The progress bar counts owned picks with a known Forever source. Class sets groups sourced set pieces. All gear lets you filter by slot, acquisition source, upgrade status, or ownership. Saved sets tracks Blizzard equipment sets and optional custom targets.
 
-Bag tooltips show available auction prices per item and per stack. With the auction house open, hover an item in your live bags, then choose **Options > More tools > Check AH price of hovered item**. ToonKit also records native asking prices from matching listings while you browse and can show prices from Auctionator or TradeSkillMaster when those add-ons have data. Tooltips show where the price came from.
+With the auction house open, choose **Bags > Options > More tools > Check bag AH prices** to look up your live bag items together. Bag tooltips label AH browse prices and individual buyout observations separately. ToonKit also displays prices from Auctionator or TradeSkillMaster when those add-ons have data.
 
 Enable the compact XP progress bar under **Settings > Status bar > XP bar**. You can change its width, height above the bottom of the screen, and whether it shows XP values and a percentage.
 

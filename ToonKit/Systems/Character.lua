@@ -7,19 +7,26 @@ function S.Identity()
     S.race=ns.Safe(race,"Unknown"); S.raceToken=ns.Safe(raceToken,S.race); S.faction=ns.Safe(UnitFactionGroup("player"),"Neutral")
     S.level=ns.Safe(UnitLevel("player"),1)
 end
-function S.Inventory()
+function S.Inventory(dirtyBags)
     local previous,previousSlots=S.bagLookup,S.bagSlots
     local equipment=S.equipment
     local questRevision=S.questRevision
     local refreshQuestData=not previous or S.inventoryQuestRevision~=questRevision
     local changed=not previous or S.inventoryLevel~=S.level
-    S.equipment,S.bags,S.owned={},{},{};S.inventoryItemIDs={};S.bagLookup={};
+    if refreshQuestData or changed then dirtyBags=nil end
+    local layoutChanged=not previousSlots
+    S.equipment,S.bags,S.owned={},{},{};S.inventoryItemIDs={};S.bagLookup={}
     for _,slot in ipairs(ns.Data.slots) do
-        local id,link,icon=ns.API.Equipped(slot[1])
-        local info=(link or id) and ns.API.Item(link or id)
         local old=equipment[slot[1]]
-        if not old or old.id~=id or old.link~=link or old.icon~=icon or old.info~=info then changed=true end
-        S.equipment[slot[1]]={id=id,link=link,icon=icon,info=info}
+        local current=dirtyBags and old
+        if not current then
+            local id,link,icon=ns.API.Equipped(slot[1])
+            local info=(link or id) and ns.API.Item(link or id)
+            if not old or old.id~=id or old.link~=link or old.icon~=icon or old.info~=info then changed=true end
+            current={id=id,link=link,icon=icon,info=info}
+        end
+        S.equipment[slot[1]]=current
+        local id=current.id
         if id then S.owned[id]=(S.owned[id] or 0)+1;S.inventoryItemIDs[id]=true end
     end
     local previousFree,previousCapacity,bagFree=S.free,S.capacity,S.bagFree
@@ -28,50 +35,57 @@ function S.Inventory()
         local slots=ns.Safe(ns.API.Call("C_Container","GetContainerNumSlots",bag),0)
         local free=ns.Safe(ns.API.Call("C_Container","GetContainerNumFreeSlots",bag),0)
         S.bagSlots[bag]=slots;S.bagFree[bag]=free
-        if not previousSlots or previousSlots[bag]~=slots or not bagFree or bagFree[bag]~=free then changed=true end
+        local sameCapacity=previousSlots and previousSlots[bag]==slots
+        local sameFree=bagFree and bagFree[bag]==free
+        if not sameCapacity then layoutChanged=true end
+        if not sameCapacity or not sameFree then changed=true end
+        local rescan=not dirtyBags or dirtyBags[bag] or not sameCapacity or not sameFree
         S.capacity=S.capacity+slots; S.free=S.free+free
         for slot=1,slots do
             local key=bag..":"..slot
             local old=previous and previous[key]
-            local raw=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",bag,slot))
-            local id=type(raw)=="table" and ns.Safe(raw.itemID) or nil
-            local link=type(raw)=="table" and ns.Safe(raw.hyperlink) or nil
-            if not id and (type(raw)=="table" or not C_Container or type(C_Container.GetContainerItemInfo)~="function"
-                or ns.API.errors["C_Container.GetContainerItemInfo"]) then
-                id=ns.Safe(ns.API.Call("C_Container","GetContainerItemID",bag,slot))
+            local item=not rescan and old
+            if not item then
+                local raw=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",bag,slot))
+                local id=type(raw)=="table" and ns.Safe(raw.itemID) or nil
+                local link=type(raw)=="table" and ns.Safe(raw.hyperlink) or nil
+                if not id and (type(raw)=="table" or not C_Container or type(C_Container.GetContainerItemInfo)~="function"
+                    or ns.API.errors["C_Container.GetContainerItemInfo"]) then
+                    id=ns.Safe(ns.API.Call("C_Container","GetContainerItemID",bag,slot))
+                end
+                if id and not link then link=ns.Safe(ns.API.Call("C_Container","GetContainerItemLink",bag,slot)) end
+                item={bag=bag,slot=slot,id=id,link=link}
+                if type(raw)=="table" then
+                    item.id=ns.Safe(raw.itemID) or item.id
+                    item.link=ns.Safe(raw.hyperlink) or item.link
+                    item.count=ns.Safe(raw.stackCount,1); item.quality=ns.Safe(raw.quality)
+                    item.locked=ns.Safe(raw.isLocked,false); item.icon=ns.Safe(raw.iconFileID)
+                    item.readable=ns.Safe(raw.isReadable,ns.Safe(raw.IsReadable,false))
+                    local binding=ns.Safe(raw.isBound)
+                    item.boundKnown=type(binding)=="boolean";item.bound=binding;item.name=ns.Safe(raw.itemName)
+                end
+                if not item.id and type(item.link)=="string" then item.id=tonumber(item.link:match("item:(%d+)")) end
+                if item.id or item.link then
+                    item.info=ns.API.Item(item.link or item.id)
+                    local same=old and old.id==item.id and old.link==item.link and old.info==item.info
+                    item.itemLevel=same and S.inventoryLevel==S.level and old.itemLevel
+                        or ns.API.BagItemLevel(bag,slot,item.link,item.info)
+                    item.quality=item.quality or (item.info and item.info.quality)
+                    item.icon=item.icon or (item.info and item.info.icon) or ns.Safe(ns.API.Call("C_Item","GetItemIconByID",item.id or item.link))
+                    if same and not refreshQuestData then item.quest=old.quest
+                    else item.quest=ns.Safe(ns.API.Call("C_Container","GetContainerItemQuestInfo",bag,slot)) end
+                end
+                if not changed then
+                    local quest,prior=item.quest,old and old.quest
+                    changed=not old or old.id~=item.id or old.link~=item.link or old.count~=item.count
+                        or old.quality~=item.quality or old.locked~=item.locked or old.bound~=item.bound
+                        or old.readable~=item.readable or old.icon~=item.icon or old.info~=item.info or old.itemLevel~=item.itemLevel
+                        or type(quest)~=type(prior) or type(quest)=="table" and
+                            (ns.Safe(quest.questID)~=ns.Safe(prior.questID) or ns.Safe(quest.isQuestItem)~=ns.Safe(prior.isQuestItem)
+                                or ns.Safe(quest.isActive)~=ns.Safe(prior.isActive))
+                end
             end
-            if id and not link then link=ns.Safe(ns.API.Call("C_Container","GetContainerItemLink",bag,slot)) end
-            local item={bag=bag,slot=slot,id=id,link=link}
-            if type(raw)=="table" then
-                item.id=ns.Safe(raw.itemID) or item.id
-                item.link=ns.Safe(raw.hyperlink) or item.link
-                item.count=ns.Safe(raw.stackCount,1); item.quality=ns.Safe(raw.quality)
-                item.locked=ns.Safe(raw.isLocked,false); item.icon=ns.Safe(raw.iconFileID)
-                item.readable=ns.Safe(raw.isReadable,ns.Safe(raw.IsReadable,false))
-                local binding=ns.Safe(raw.isBound)
-                item.boundKnown=type(binding)=="boolean";item.bound=binding;item.name=ns.Safe(raw.itemName)
-            end
-            if not item.id and type(item.link)=="string" then item.id=tonumber(item.link:match("item:(%d+)")) end
-            if item.id or item.link then
-                item.info=ns.API.Item(item.link or item.id)
-                local same=old and old.id==item.id and old.link==item.link and old.info==item.info
-                item.itemLevel=same and S.inventoryLevel==S.level and old.itemLevel
-                    or ns.API.BagItemLevel(bag,slot,item.link,item.info)
-                item.quality=item.quality or (item.info and item.info.quality)
-                item.icon=item.icon or (item.info and item.info.icon) or ns.Safe(ns.API.Call("C_Item","GetItemIconByID",item.id or item.link))
-                if same and not refreshQuestData then item.quest=old.quest
-                else item.quest=ns.Safe(ns.API.Call("C_Container","GetContainerItemQuestInfo",bag,slot)) end
-                if item.id then S.owned[item.id]=(S.owned[item.id] or 0)+(item.count or 1);S.inventoryItemIDs[item.id]=true end
-            end
-            if not changed then
-                local quest,prior=item.quest,old and old.quest
-                changed=not old or old.id~=item.id or old.link~=item.link or old.count~=item.count
-                    or old.quality~=item.quality or old.locked~=item.locked or old.bound~=item.bound
-                    or old.readable~=item.readable or old.icon~=item.icon or old.info~=item.info or old.itemLevel~=item.itemLevel
-                    or type(quest)~=type(prior) or type(quest)=="table" and
-                        (ns.Safe(quest.questID)~=ns.Safe(prior.questID) or ns.Safe(quest.isQuestItem)~=ns.Safe(prior.isQuestItem)
-                            or ns.Safe(quest.isActive)~=ns.Safe(prior.isActive))
-            end
+            if item.id then S.owned[item.id]=(S.owned[item.id] or 0)+(item.count or 1);S.inventoryItemIDs[item.id]=true end
             S.bags[#S.bags+1]=item;S.bagLookup[key]=item
         end
     end
@@ -81,7 +95,7 @@ function S.Inventory()
     -- Advisory metadata must not abort a successful native bag enumeration.
     if ns.InventoryRules then ns.Invoke("inventorySnapshot",ns.InventoryRules.Snapshot) end
     if ns.Gear then ns.Invoke("inventoryFarming",ns.Gear.UpdateFarming) end
-    return true
+    return true,layoutChanged
 end
 function S.Quests()
     ns.API.questMemoRevision=nil
@@ -140,9 +154,12 @@ function S.Refresh(kind)
     if flags.all or flags.identity then S.Identity();changed.identity=true end
     local ownershipChanged=false
     local owned=S.owned
-    if flags.all or flags.inventory or flags.identity or flags.equipment then
-        if S.Inventory() then
+    if flags.all or flags.inventory or flags.bagChanges or flags.identity or flags.equipment then
+        local dirty=not (flags.all or flags.inventory or flags.identity or flags.equipment) and flags.bagChanges or nil
+        local inventoryChanged,layoutChanged=S.Inventory(dirty)
+        if inventoryChanged then
             changed.inventory=true
+            if layoutChanged then changed.bagLayout=true end
             for id,count in pairs(S.owned) do if owned[id]~=count then ownershipChanged=true;break end end
             if not ownershipChanged then
                 for id in pairs(owned) do if not S.owned[id] then ownershipChanged=true;break end end
@@ -181,7 +198,7 @@ function S.Refresh(kind)
     ns.Emit("STATE_CHANGED",changed)
 end
 function S.QueueRefresh(kind,force)
-    S.pendingRefresh=S.pendingRefresh or {};S.pendingRefresh[kind]=true
+    S.pendingRefresh=S.pendingRefresh or {};S.pendingRefresh[kind]=S.pendingRefresh[kind] or true
     if force then S.pendingRefresh.questEvidence=true end
     ns.After("characterRefresh",function() local flags=S.pendingRefresh;S.pendingRefresh=nil;if flags then S.Refresh(flags) end end,0.25)
 end
@@ -197,11 +214,23 @@ ns.On("QUEST_DATA_LOAD_RESULT",function(id,success)
     id=ns.Safe(id)
     if ns.Safe(success)==true and id and S.questIDs and S.questIDs[id] then S.QueueRefresh("quests",true) end
 end)
-local function refreshBags() S.QueueRefresh("inventory") end
-if not ns.On("BAG_UPDATE_DELAYED",refreshBags) then
-    ns.On("BAG_UPDATE",refreshBags)
-    ns.On("BAG_CONTAINER_UPDATE",refreshBags)
+local function flushBags()
+    local dirty=S.dirtyBags
+    S.dirtyBags=nil
+    if not dirty or dirty.unknown then S.QueueRefresh("inventory");return end
+    S.QueueRefresh("bagChanges")
+    local pending=S.pendingRefresh
+    if type(pending.bagChanges)~="table" then pending.bagChanges={} end
+    for bag in pairs(dirty) do pending.bagChanges[bag]=true end
 end
+local delayedBags=ns.On("BAG_UPDATE_DELAYED",flushBags)
+ns.On("BAG_UPDATE",function(bag)
+    bag=ns.Safe(bag)
+    S.dirtyBags=S.dirtyBags or {}
+    S.dirtyBags[type(bag)=="number" and bag>=0 and bag or "unknown"]=true
+    if not delayedBags then flushBags() end
+end)
+if not delayedBags then ns.On("BAG_CONTAINER_UPDATE",function() S.QueueRefresh("inventory") end) end
 ns.On("PLAYER_ENTERING_WORLD",function() S.QueueRefresh("all") end)
 ns.On("ITEM_DATA_LOAD_RESULT",function(id,success)
     ns.API.ItemLoaded(id,success)

@@ -98,7 +98,7 @@ function P.Rebuild()
     end
     P.Pulse()
     if not P.ticker and C_Timer.NewTicker then
-        P.ticker=C_Timer.NewTicker(.25,function() ns.Invoke("discoveryPinsPulse",P.Pulse) end)
+        P.ticker=C_Timer.NewTicker(.35,function() ns.Invoke("discoveryPinsPulse",P.Pulse) end)
     end
 end
 function P.Refresh()

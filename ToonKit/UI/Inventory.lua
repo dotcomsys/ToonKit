@@ -1238,7 +1238,7 @@ for _,event in ipairs({"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN"}) do
 
         offender,action=ns.Safe(offender),ns.Safe(action)
 
-        if offender==addonName then ns.errors.inventoryBlockedAction=kind..": "..tostring(action or "Unknown function") end
+        if offender==addonName then ns.errors.blockedClientAction=kind..": "..tostring(action or "Unknown function") end
 
     end)
 
@@ -1304,6 +1304,9 @@ function B.MoreTools()
         {"Blizzard bags",B.OpenNative},
         {"Bag destinations",function() ns.InventoryOrganizer.BagPreferences(B.bagFilter or 0) end},
         {"Mark items seen",function() I.MarkSeen() end},
+        {"Check bag AH prices",function()
+            if B.offlineKey then ns.Message("Select your live bags first.") else ns.Auction.LookupBags() end
+        end},
         {"Check AH price of hovered item",function() ns.Auction.LookupBagItem(not B.offlineKey and B.lastHoveredItem or nil) end},
         {"Review matching sales",function() ns.InventoryActionView.Show("sell",{query=B.query,bag=B.bagFilter,group=B.filter,recorded=B.offlineKey~=nil}) end},
         {"Deposit matching items",function()

@@ -30,7 +30,9 @@ end
 function M.SettingsContent()
     local section=M.settingsPage or "Appearance"
     if section=="General" then section="Appearance" elseif section=="Bags" then section="Inventory" elseif section=="Modules" then section="Character" end
-    M.Line("Changes apply immediately. Number fields apply when you press Enter.","GameFontHighlightSmall")
+    if section~="About" then
+        M.Line("Changes apply immediately. Number fields apply when you press Enter.","GameFontHighlightSmall")
+    end
     if section=="Appearance" then
         local preview=U.Panel(M.body,M.width-16,56,8,M.y,"appearancePreview")
         U.Label(preview,"Your field journal",12,-10,M.width-210,"GameFontNormalLarge")

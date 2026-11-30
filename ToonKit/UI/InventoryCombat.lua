@@ -115,8 +115,9 @@ function B.Show() if InCombatLockdown() and B.CombatHandle("open") then return e
 function B.Toggle() if InCombatLockdown() and B.CombatHandle("toggle") then return end;return toggle() end
 function B.Hide() if InCombatLockdown() and B.CombatHandle("close") then return end;return hide() end
 ns.Listen("STATE_CHANGED",function(kind)
-    if not ns.Changed(kind,"inventory","identity") then return end
-    if InCombatLockdown() then ns.After("combatInventoryContents",C.Refresh) else ns.After("combatInventory",C.Prepare) end
+    if InCombatLockdown() then
+        if C.frame and C.frame:IsShown() and ns.Changed(kind,"inventory","identity") then ns.After("combatInventoryContents",C.Refresh) end
+    elseif ns.Changed(kind,"bagLayout","identity") then ns.After("combatInventory",C.Prepare) end
 end)
 ns.Listen("SETTINGS_CHANGED",function() C.signature=nil;ns.After("combatInventory",C.Prepare) end)
 ns.On("PLAYER_LOGIN",function() ns.After("combatInventory",C.Prepare) end)
@@ -130,4 +131,8 @@ ns.On("PLAYER_REGEN_ENABLED",function()
         if B.Enabled() and (shown or B.AnyNativePlayerBagShown()) then B.Show() end
     end) end
 end)
-for _,event in ipairs({"BAG_UPDATE_DELAYED","ITEM_LOCK_CHANGED","BAG_UPDATE_COOLDOWN"}) do ns.On(event,function() if InCombatLockdown() then ns.After("combatInventoryContents",C.Refresh) end end) end
+for _,event in ipairs({"BAG_UPDATE_DELAYED","ITEM_LOCK_CHANGED","BAG_UPDATE_COOLDOWN"}) do
+    ns.On(event,function()
+        if C.frame and C.frame:IsShown() and InCombatLockdown() then ns.After("combatInventoryContents",C.Refresh) end
+    end)
+end

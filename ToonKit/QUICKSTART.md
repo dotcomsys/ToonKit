@@ -28,6 +28,6 @@ ToonKit supports the WoW Forever client. The version beside the journal title id
 
 - The status bar’s right-click action and `/tk xp` open **Status bar** settings directly. Use `/tk bar` to toggle the bar.
 - Press **M → ToonKit layers** to choose map overlays. The optional seamless map integration depends on a compatible installed provider.
-- At the auction house, **ToonKit prices** observes current asking prices. An observation can be partial or time out. Purchases and postings use the native auction interface.
+- With the auction house open, choose **Bags > Options > More tools > Check bag AH prices**. Available prices appear in bag tooltips. To look up an individual item's buyout, hover it and choose **Check AH price of hovered item**.
 - Use `/tk diagnostics` to copy a local report. It includes the running UI revision. Note the character, quest or item, and the visible action that led to the issue.
 

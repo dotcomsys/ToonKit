@@ -12,13 +12,19 @@ function M.Key(key)
     end
     return table.concat(parts,":")
 end
-function M.Record(key,rows,complete,commodity)
+local function linkIdentity(link)
+    local payload=type(link)=="string" and link:match("|H(item:[^|]+)|h")
+    return payload and "link:"..payload or nil
+end
+function M.Record(key,rows,complete,commodity,link,browse)
     local identity=M.Key(key);if not identity or not ns.db then return end
     ns.db.market=ns.db.market or {};local scope=M.Scope();ns.db.market[scope]=ns.db.market[scope] or {}
-    local entries=ns.db.market[scope];local sample={time=ns.Safe(GetServerTime(),0),complete=complete==true,commodity=commodity==true,offers=#rows,key=ns.Copy(key)}
+    local entries=ns.db.market[scope];local sample={time=ns.Safe(GetServerTime(),0),complete=complete==true,commodity=commodity==true,browse=browse==true,offers=#rows,key=ns.Copy(key)}
     for _,r in ipairs(rows) do if r.unitPrice and (not sample.lowest or r.unitPrice<sample.lowest) then sample.lowest=r.unitPrice end end
     local history=entries[identity] or {};entries[identity]=history;history[#history+1]=sample
     while #history>20 do table.remove(history,1) end
+    local alias=not commodity and linkIdentity(link)
+    if alias then entries[alias]={sample} end
     ns.After("marketHistoryPrune",function()
         local keys={};for k,v in pairs(entries) do keys[#keys+1]={key=k,time=v[#v] and v[#v].time or 0} end
         if #keys>500 then
@@ -30,10 +36,14 @@ end
 function M.BagPrice(item)
     if not ns.db.market then return end
     local key
-    if ItemLocation and type(ItemLocation.CreateFromBagAndSlot)=="function" then
+    if item.bag and item.slot and ItemLocation and type(ItemLocation.CreateFromBagAndSlot)=="function" then
         key=ns.Safe(ns.API.Call("C_AuctionHouse","GetItemKeyFromItem",ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)))
     end
     local exact=type(key)=="table" and ns.Safe(key.itemID)==item.id and M.Latest(key)
+    local entries=ns.db.market[M.Scope()]
+    local alias=entries and entries[linkIdentity(item.link)]
+    local saved=alias and alias[#alias]
+    if saved and (not exact or saved.time>exact.time) then exact=saved end
     local commodity=M.Latest({itemID=item.id})
     if not (commodity and commodity.commodity) then return exact end
     if exact and exact.time>=commodity.time then return exact end
@@ -72,9 +82,13 @@ local function tsmPrice(item)
     if price then return price,"TradeSkillMaster minimum buyout" end
 end
 function M.AppendBagPrice(tooltip,item)
-    if tooltip.tkMarketPrice==item.id then return end
-    tooltip.tkMarketPrice=item.id
-    if item.boundKnown and item.bound then return end
+    local marker=item.link or item.id
+    if tooltip.tkMarketPrice==marker then return end
+    tooltip.tkMarketPrice=marker
+    if item.boundKnown and item.bound then
+        tooltip:AddLine("AH price unavailable for bound items.",.7,.7,.7,true)
+        return
+    end
     local sample=M.BagPrice(item)
     local provider
     if not sample or not sample.lowest then
@@ -91,7 +105,7 @@ function M.AppendBagPrice(tooltip,item)
         end
     end
     if not sample then
-        tooltip:AddLine(ns.Auction and ns.Auction.open and "AH price unknown. Use Bags > Options > More tools to look it up." or "AH price unknown. Open the auction house to look it up.",.7,.7,.7,true)
+        tooltip:AddLine(ns.Auction and ns.Auction.open and "AH price unknown. Use Bags > Options > More tools > Check bag AH prices." or "AH price unknown. Open the auction house to look it up.",.7,.7,.7,true)
         return
     end
     local context=provider
@@ -101,10 +115,13 @@ function M.AppendBagPrice(tooltip,item)
             or minutes<1440 and math.floor(minutes/60).."h ago" or math.floor(minutes/1440).."d ago"
         context=age..(sample.complete and "" or " · partial results")
     end
-    local text=provider and "AH price · " or "AH lowest observed buyout · "
+    local text=provider and "AH price · " or sample.browse and "AH browse minimum · " or "AH lowest observed buyout · "
     if sample.lowest then
-        text=text..ns.Gold.Format(math.ceil(sample.lowest)).." each"
-        if (item.count or 1)>1 then text=text.." · "..ns.Gold.Format(math.ceil(sample.lowest*item.count)).." per stack" end
+        text=text..ns.Gold.Format(math.ceil(sample.lowest))
+        if not sample.browse then
+            text=text.." each"
+            if (item.count or 1)>1 then text=text.." · "..ns.Gold.Format(math.ceil(sample.lowest*item.count)).." per stack" end
+        end
     else text="AH · no buyouts observed" end
     tooltip:AddLine(text.." · "..context,.9,.8,.55,true)
 end
