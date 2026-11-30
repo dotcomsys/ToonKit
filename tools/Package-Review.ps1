@@ -19,7 +19,7 @@ foreach ($line in $toc) {
 $addonFiles = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 Get-ChildItem -LiteralPath (Join-Path $reviewRoot 'ToonKit') -File -Recurse | ForEach-Object { [void]$addonFiles.Add($_.FullName) }
 $sourceFiles = [Collections.Generic.HashSet[string]]::new($addonFiles,[StringComparer]::OrdinalIgnoreCase)
-foreach ($name in @('AGENTS.md','CONTENT-COVERAGE.md','QUALITY.md','VERIFICATION.md','SOURCE-MANIFEST.json')) {
+foreach ($name in @('AGENTS.md','SOURCE-MANIFEST.json')) {
     [void]$addonFiles.Remove((Join-Path $reviewRoot "ToonKit/$name"))
 }
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ReagentUses.ps1'))

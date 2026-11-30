@@ -568,7 +568,7 @@ function J.Select(id,mode,catchUp)
 end
 function J.ActiveClassRoute()
     local best,score
-    for _,r in ipairs(J.ClassRoutes()) do
+    for _,r in ipairs(J.ClassRoutes(true)) do
         local matches=0;local index=J.QuestIndex(r)
         for _,q in ipairs(ns.State.quests) do
             for _,entry in ipairs(index[q.id] or {}) do
@@ -607,14 +607,14 @@ function J.Return()
     local recommended=J.Recommended()
     return J.Select(recommended and recommended.id or "live","auto")
 end
-function J.ClassRoutes()
+function J.ClassRoutes(activeOnly)
     local choices={}
     for _,route in ipairs(J.Routes()) do
         if route.category=="Class" then
             local active=false;local index=J.QuestIndex(route)
             for _,q in ipairs(ns.State.quests or {}) do if index[q.id] then active=true;break end end
             -- A suggested source level range is not an expiry date for an active class quest.
-            if active or ns.State.level>=route.min and route.min<=ns.Rules.Cap() then
+            if active or not activeOnly and ns.State.level>=route.min and route.min<=ns.Rules.Cap() then
                 J.ReconcileRoute(route)
                 local final=route.finalQuest
                 if not final then

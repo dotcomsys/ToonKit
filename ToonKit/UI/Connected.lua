@@ -12,13 +12,22 @@ end
 function C.Footer(pane,actions,summary)
     local offset=16
     if #actions>0 then
-        local width=(pane:GetWidth()-28-(#actions-1)*6)/#actions
+        local columns=math.max(1,math.min(#actions,math.floor((pane:GetWidth()-22)/134)))
+        local width=(pane:GetWidth()-28-(columns-1)*6)/columns
+        local buttons,heights={},{}
         for index,action in ipairs(actions) do
             local button=U.Button(pane,action.label,width,action.run)
-            button:SetPoint("BOTTOMLEFT",14+(index-1)*(width+6),12)
             button:SetEnabled(action.enabled~=false)
-            offset=math.max(offset,button:GetHeight()+22)
+            local row=math.floor((index-1)/columns)+1
+            heights[row]=math.max(heights[row] or 0,button:GetHeight())
+            buttons[index]=button
         end
+        local bottoms={};local bottom=12
+        for row=#heights,1,-1 do bottoms[row]=bottom;bottom=bottom+heights[row]+6 end
+        for index,button in ipairs(buttons) do
+            button:SetPoint("BOTTOMLEFT",14+((index-1)%columns)*(width+6),bottoms[math.floor((index-1)/columns)+1])
+        end
+        offset=bottom+4
     end
     if summary then
         local label=U.Label(pane,summary,0,0,pane:GetWidth()-40,"GameFontHighlightSmall")
@@ -106,7 +115,7 @@ local function journalRow(pane,row,selected,callback,y,width,fixedHeight)
         h=h+C.Badges(b,row.badges,inset,-h+3,width-inset-10)
         if row.subtitle then
             local note=U.Label(b,row.subtitle,inset,-h+3,width-inset-10,"GameFontHighlightSmall");note:SetTextColor(.83,.75,.57)
-            if note.SetMaxLines then note:SetMaxLines(fixedHeight and 1 or 0) end
+            if note.SetMaxLines then note:SetMaxLines(fixedHeight and (row.subtitleLines or 1) or 0) end
             if fixedHeight then note:SetHeight(math.max(1,fixedHeight-h)) end
             h=h+note:GetStringHeight()+7
         end
@@ -149,11 +158,11 @@ function C.JournalList(pane,rows,selected,callback,reveal)
     pane.content:SetHeight(math.max(1,y));C.UpdateScroll(pane)
     if reveal then revealRow(pane,selectedTop,selectedHeight) end
 end
-function C.ScrollJournalList(pane,rows,selected,callback,reveal)
+function C.ScrollJournalList(pane,rows,selected,callback,reveal,subtitleLines)
     if #rows==0 then return C.JournalList(pane,rows,selected,callback) end
     local width=pane.content:GetWidth()
     local scale=ns.db.settings.textScale or 1
-    local rowHeight=math.ceil(64*scale)
+    local rowHeight=math.ceil((64+((subtitleLines or 1)-1)*18)*scale)
     local entries={};local section;local y,selectedTop=0,nil
     for _,row in ipairs(rows) do
         if row.section and row.section~=section then

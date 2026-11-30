@@ -64,6 +64,19 @@ function B.IsPlayerBag(id)
 end
 
 function B.Enabled() return ns.char and ns.db.settings.inventory and not B.nativeSession and B.supported end
+if TooltipDataProcessor and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item,function(tooltip,data)
+        if tooltip~=GameTooltip or not ns.char or not ns.State.bagLookup then return end
+        local id=ns.Safe(data and data.id)
+        if type(id)~="number" then return end
+        local owner=tooltip:GetOwner()
+        if not owner or type(owner.GetBagID)~="function" or type(owner.GetID)~="function" then return end
+        local bag,slot=ns.Safe(owner:GetBagID()),ns.Safe(owner:GetID())
+        if not B.IsPlayerBag(bag) or type(slot)~="number" or slot<1 then return end
+        local item=ns.State.bagLookup[bag..":"..slot]
+        if item and item.id==id then ns.Market.AppendBagPrice(tooltip,item) end
+    end)
+end
 function B.IsNativePlayerFrame(frame)
     if frame==ContainerFrameCombinedBags then return true end
     local id=frame.GetBagID and ns.Safe(frame:GetBagID())

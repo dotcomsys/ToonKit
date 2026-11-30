@@ -19,8 +19,13 @@ function M.Record(key,rows,complete,commodity)
     for _,r in ipairs(rows) do if r.unitPrice and (not sample.lowest or r.unitPrice<sample.lowest) then sample.lowest=r.unitPrice end end
     local history=entries[identity] or {};entries[identity]=history;history[#history+1]=sample
     while #history>20 do table.remove(history,1) end
-    local keys={};for k,v in pairs(entries) do keys[#keys+1]={key=k,time=v[#v] and v[#v].time or 0} end
-    if #keys>500 then table.sort(keys,function(a,b) return a.time<b.time end);for i=1,#keys-500 do entries[keys[i].key]=nil end end
+    ns.After("marketHistoryPrune",function()
+        local keys={};for k,v in pairs(entries) do keys[#keys+1]={key=k,time=v[#v] and v[#v].time or 0} end
+        if #keys>500 then
+            table.sort(keys,function(a,b) return a.time<b.time end)
+            for i=1,#keys-500 do entries[keys[i].key]=nil end
+        end
+    end)
 end
 function M.BagPrice(item)
     if not ns.db.market then return end
@@ -35,20 +40,41 @@ function M.BagPrice(item)
     return commodity
 end
 function M.AppendBagPrice(tooltip,item)
+    if tooltip.tkMarketPrice==item.id then return end
+    tooltip.tkMarketPrice=item.id
     local sample=M.BagPrice(item)
+    local provider
+    if not sample then
+        local api=Auctionator and Auctionator.API and Auctionator.API.v1
+        local lookup=api and api.GetAuctionPriceByItemLink
+        if type(lookup)=="function" and type(item.link)=="string" then
+            local ok,price=pcall(lookup,ns.Brand.displayName,item.link)
+            price=ok and ns.Safe(price)
+            if type(price)=="number" and price>0 and price<math.huge then
+                sample={lowest=price};provider="Auctionator last scan"
+            end
+        end
+    end
     if not sample then
         tooltip:AddLine("AH price unknown · search this item at the auction house",.7,.7,.7,true)
         return
     end
-    local minutes=math.floor(math.max(0,ns.Safe(GetServerTime(),sample.time)-sample.time)/60)
-    local age=minutes<1 and "just now" or minutes<60 and minutes.."m ago"
-        or minutes<1440 and math.floor(minutes/60).."h ago" or math.floor(minutes/1440).."d ago"
-    local text="AH lowest observed buyout · "
+    local context=provider
+    if not context then
+        local minutes=math.floor(math.max(0,ns.Safe(GetServerTime(),sample.time)-sample.time)/60)
+        local age=minutes<1 and "just now" or minutes<60 and minutes.."m ago"
+            or minutes<1440 and math.floor(minutes/60).."h ago" or math.floor(minutes/1440).."d ago"
+        context=age..(sample.complete and "" or " · partial results")
+    end
+    local text=provider and "AH last scanned price · " or "AH lowest observed buyout · "
     if sample.lowest then
         text=text..ns.Gold.Format(math.ceil(sample.lowest)).." each"
         if (item.count or 1)>1 then text=text.." · "..ns.Gold.Format(math.ceil(sample.lowest*item.count)).." per stack" end
     else text="AH · no buyouts observed" end
-    tooltip:AddLine(text.." · "..age..(sample.complete and "" or " · partial results"),.9,.8,.55,true)
+    tooltip:AddLine(text.." · "..context,.9,.8,.55,true)
+end
+if GameTooltip and GameTooltip.HookScript then
+    GameTooltip:HookScript("OnTooltipCleared",function(self) self.tkMarketPrice=nil end)
 end
 function M.Latest(key)
     local identity=M.Key(key);local history=identity and ns.db and ns.db.market and ns.db.market[M.Scope()] and ns.db.market[M.Scope()][identity]

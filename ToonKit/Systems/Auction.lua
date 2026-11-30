@@ -59,6 +59,35 @@ local function updated(commodity,key)
         record(latest)
     end,.25)
 end
+local function readBrowsePrices()
+    if not A.open or not ItemLocation or type(ItemLocation.CreateFromBagAndSlot)~="function" then return end
+    local commodity=Enum and Enum.ItemCommodityStatus and Enum.ItemCommodityStatus.Commodity
+    if commodity==nil then return end
+    local results=ns.Safe(ns.API.Call("C_AuctionHouse","GetBrowseResults"))
+    if type(results)~="table" then return end
+    local bags={}
+    for _,item in ipairs(ns.State.bags) do if item.id then bags[item.id]=item end end
+    for i=1,math.min(#results,200) do
+        local result=ns.Safe(results[i])
+        local key=type(result)=="table" and ns.Safe(result.itemKey)
+        local id=type(key)=="table" and positive(key.itemID)
+        local item=id and bags[id]
+        local price=item and positive(result.minPrice)
+        if price then
+            bags[id]=nil
+            local location=ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)
+            local live=ns.Safe(ns.API.Call("C_AuctionHouse","GetItemKeyFromItem",location))
+            local status=ns.Safe(ns.API.Call("C_AuctionHouse","GetItemCommodityStatus",location))
+            if type(live)=="table" and ns.Safe(live.itemID)==id and status==commodity then
+                local previous=ns.Market.Latest({itemID=id})
+                if not previous or not previous.commodity or previous.lowest~=price
+                    or ns.Safe(GetServerTime(),previous.time)-previous.time>=60 then
+                    ns.Market.Record({itemID=id},{{unitPrice=price}},false,true)
+                end
+            end
+        end
+    end
+end
 ns.On("AUCTION_HOUSE_SHOW",function() A.open=true;A.search=nil;install() end)
 ns.On("AUCTION_HOUSE_CLOSED",function() A.open=false;A.search=nil end)
 ns.On("COMMODITY_SEARCH_RESULTS_UPDATED",function(id) updated(true,id) end)
@@ -67,3 +96,5 @@ ns.On("ITEM_SEARCH_RESULTS_UPDATED",function(key,newAuctionID)
     if ns.Safe(newAuctionID)==nil then updated(false,key) end
 end)
 ns.On("ITEM_SEARCH_RESULTS_ADDED",function(key) updated(false,key) end)
+ns.On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",function() ns.After("auctionBrowsePrices",readBrowsePrices,.35) end)
+ns.On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED",function() ns.After("auctionBrowsePrices",readBrowsePrices,.35) end)

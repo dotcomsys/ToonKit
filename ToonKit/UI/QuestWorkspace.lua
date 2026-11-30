@@ -189,9 +189,27 @@ function V.UpdateTracker()
     f:SetWidth(width);f:SetHeight(ns.db.settings.questTrackerCollapsed and 24 or height);f.title:SetWidth(width-20)
     f:SetScale((ns.db.settings.windowScales or {}).questTracker or ns.db.settings.scale or 1)
     local rows,known=records();f.title:SetText((ns.db.settings.questTrackerCollapsed and "+ " or "- ").."Quests ("..(known and #rows or "?")..")")
-    f.viewport:SetShown(not ns.db.settings.questTrackerCollapsed);f.notice:Hide();if ns.db.settings.questTrackerCollapsed then return end
-    U.Release(f.body);f.body:SetWidth(width)
+    f.viewport:SetShown(not ns.db.settings.questTrackerCollapsed)
+    if ns.db.settings.questTrackerCollapsed then f.notice:Hide();f.drawSignature=nil;return end
     ns.char.questTrackerCollapsed=ns.char.questTrackerCollapsed or {};ns.char.questTrackerZones=ns.char.questTrackerZones or {}
+    local settings=ns.db.settings
+    local signature={width,height,settings.textScale or 1,f:GetScale(),ns.State.level or 0,ns.char.questFocus or 0,
+        tostring(settings.questTrackerScroll),tostring(settings.questTrackerZone),tostring(known)}
+    for _,entry in ipairs(rows) do
+        local q=entry.quest
+        local zoneClosed=ns.char.questTrackerZones[entry.zone]
+        local questClosed=ns.char.questTrackerCollapsed[q.id]
+        signature[#signature+1]=table.concat({q.id,q.title,entry.zone,entry.level,tostring(entry.complete),tostring(zoneClosed),tostring(questClosed)},"\030")
+        if not zoneClosed and not questClosed and not entry.complete then
+            for _,objective in ipairs(entry.objectives or {}) do
+                signature[#signature+1]=tostring(ns.Safe(objective.finished))..":"..ns.Safe(objective.text,"")
+            end
+        end
+    end
+    signature=table.concat(signature,"\031")
+    if f.drawSignature==signature then return end
+    f.drawSignature=nil
+    f.notice:Hide();U.Release(f.body);f.body:SetWidth(width)
     local zones,order={},{}
     for _,entry in ipairs(rows) do if not zones[entry.zone] then zones[entry.zone]={};order[#order+1]=entry.zone end;table.insert(zones[entry.zone],entry) end
     local y=0
@@ -201,7 +219,9 @@ function V.UpdateTracker()
         z.symbol=z.symbol or z:CreateTexture(nil,"ARTWORK");z.symbol:SetSize(12,12);z.symbol:SetPoint("TOPLEFT",0,-2)
         z.symbol:SetTexture(closed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
         local heading=U.Label(z,name.." ("..#zones[name]..")",17,0,width-20,"GameFontNormal");heading:SetTextColor(1,.82,.3);heading:SetShadowColor(0,0,0,1);heading:SetShadowOffset(1,-1)
-        z:SetScript("OnClick",function() ns.char.questTrackerZones[name]=not ns.char.questTrackerZones[name];V.UpdateTracker() end);y=y+26
+        local headingHeight=math.max(24,heading:GetStringHeight()+4)
+        z:SetHeight(headingHeight)
+        z:SetScript("OnClick",function() ns.char.questTrackerZones[name]=not ns.char.questTrackerZones[name];V.UpdateTracker() end);y=y+headingHeight+2
         if not closed then for _,entry in ipairs(zones[name]) do
             local q=entry.quest;local expanded=not ns.char.questTrackerCollapsed[q.id]
             local b=U.New("Button",f.body,nil,"quest");b:SetPoint("TOPLEFT",15,-y);b:SetWidth(width-15);b:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -246,6 +266,7 @@ function V.UpdateTracker()
     f.body:SetHeight(math.max(1,y));f.viewport:EnableMouseWheel(ns.db.settings.questTrackerScroll==true)
     if not ns.db.settings.questTrackerScroll then f.viewport:SetVerticalScroll(0) end
     if y>f.viewport:GetHeight() then f.notice.text:SetWidth(width-24);f.notice.text:SetText(ns.db.settings.questTrackerScroll and "Mouse wheel: watched quests" or "Layout: collapse objectives / zones or resize");f.notice:Show() end
+    f.drawSignature=signature
 end
 for _,event in ipairs({"PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","QUEST_WATCH_LIST_CHANGED","ADDON_LOADED","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do ns.On(event,function() ns.After("questTrackerRefresh",V.UpdateTracker) end) end
 local function refreshWatchedObjectives()

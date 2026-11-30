@@ -1,6 +1,6 @@
 # ToonKit — WoW Forever
 
-Version 0.10 Alpha for WoW Forever, Interface 16001.
+WoW Forever, Interface 16001.
 
 **License and credits.** ToonKit is distributed under GPL-3.0-only. Journey includes independently authored ToonKit routes and an optional GPL-licensed Polestar guide source. Choose it in Journey > Leveling campaign. Quest facts and other datasets retain their original notices. See [LICENSE.txt](LICENSE.txt), [SOURCES.md](SOURCES.md) and [Licenses](Licenses/).
 
@@ -10,7 +10,11 @@ The watched-quest tracker uses native quest watches, difficulty colors, zone gro
 
 Journey shows the current task with Skip task, Pause and Map. The Guide tools menu includes Undo, preparation, timing and history. Gear targets are shared with dungeon loot and Equipment. Start hunt preserves the prior route. Native quest reward annotations display compact upgrade status. The player chooses, equips and sells items.
 
-Book collection and donation are separate states. The source-backed catalog has disputed/unavailable entries excluded; pickup locations remain community reports where noted. Native collection evidence takes precedence. Native AH assistance uses observed asking prices, not guaranteed sale proceeds, and never automatically posts or buys.
+Equipment opens with bag and active quest items. Search all sources runs a wider gear search. Set pre-BiS target adds an item to the current gear plan. The Sets page shows the pieces you own for that plan and for your saved equipment sets.
+
+Bag tooltips show observed auction prices per item and per stack. Browse materials or open an item's listings at an auctioneer to record native prices. A compatible Auctionator scan can fill gaps. These are asking prices.
+
+Book collection and donation are separate states. The source-backed catalog has disputed/unavailable entries excluded, and pickup locations remain community reports where noted. Native collection evidence takes precedence.
 
 Current item facts, equipment eligibility and talent observations come from the native Forever client. Unsupported old-build effect models do not enter ordinary recommendations. Gear scores are advisory stat estimates, not universal BiS or measured DPS. Missing source facts remain unknown.
 

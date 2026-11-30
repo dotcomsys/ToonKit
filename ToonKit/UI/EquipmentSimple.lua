@@ -15,12 +15,15 @@ local function refresh(immediate)
     end,immediate and .05 or .45)
 end
 local function fresh(job)
-    return job and not job.interrupted and job.slot==(E.slot or 16) and job.full==(E.browse==true) and job.inventory==ns.State.inventoryRevision
-        and (job.slot<16 or job.skills==(ns.State.skillRevision or 0))
-        and job.talents==ns.Talents.revision and job.quests==ns.State.questRevision and job.level==ns.State.level
+    return job and not job.interrupted and job.slot==(E.slot or 16) and job.full==(E.browse==true)
         and job.class==ns.State.class and job.race==ns.State.raceToken and job.faction==ns.State.faction
         and job.focus==E.sourceFocus and job.inspection==E.inspection and job.role==ns.char.playstyle
         and job.weights==ns.db.settings.weights and job.weightRevision==E.weightRevision
+end
+local function needsRefresh(job)
+    return not fresh(job) or not job.full and not job.running and
+        (job.inventory~=ns.State.inventoryRevision or job.talents~=ns.Talents.revision
+            or job.quests~=ns.State.questRevision or job.level~=ns.State.level)
 end
 local function sources(full)
     if E.sourceFocus then coroutine.yield(E.sourceFocus) end
@@ -172,6 +175,7 @@ local function evaluate(job,raw,recheck)
     return ok
 end
 function E.Start()
+    local previous=E.job
     if E.job and E.job.running then E.job.running=false;E.job.interrupted=true end
     ns.errors.equipmentScan=nil
     local full=E.browse==true
@@ -181,6 +185,9 @@ function E.Start()
         focus=E.sourceFocus,inspection=E.inspection,role=ns.char.playstyle,weights=ns.db.settings.weights,weightRevision=E.weightRevision}
     E.jobs=E.jobs or {};E.jobs[E.job.slot]=E.job
     local job=E.job
+    if previous and previous.slot==job.slot and previous.full==job.full and previous.focus==job.focus then
+        job.previousRows=previous.previousRows or (#previous.rows>0 and previous.rows or nil)
+    end
     local firstTick=true
     local function tick()
         if E.job~=job or not job.running then return end
@@ -204,7 +211,8 @@ function E.Start()
             if not evaluate(job,raw,recheck) then break end
             if started and debugprofilestop()-started>=2 then break end
         end
-        if firstTick or not job.running or #job.rows~=previousCount or job.sortedRows~=previousSort then refresh(not job.running) end
+        if not job.running and not job.error and not next(job.pending) then job.previousRows=nil end
+        if not job.previousRows and (firstTick or #job.rows~=previousCount or job.sortedRows~=previousSort) or not job.running then refresh(not job.running) end
         firstTick=false
         if job.running then C_Timer.After(.03,tick) end
     end
@@ -241,8 +249,11 @@ local function itemReady()
             if count>=12 or started and debugprofilestop()-started>=2 then break end
         end
     end
-    if count>0 and next(job.pending) then ns.After("equipmentItemDrain",itemReady) end
-    refresh()
+    if count>0 then
+        if next(job.pending) then ns.After("equipmentItemDrain",itemReady) end
+        if not job.running and not next(job.pending) then job.previousRows=nil end
+        if not job.previousRows then refresh() end
+    end
 end
 ns.Listen("ITEM_DATA_READY",itemReady)
 ns.Listen("EQUIPMENT_WEIGHTS_CHANGED",function() E.weightRevision=E.weightRevision+1 end)
@@ -250,6 +261,7 @@ ns.Listen("ITEM_DATA_UNAVAILABLE",function(id)
     local affected
     if E.job and E.job.pending[id] then
         E.job.pending[id]=nil;E.job.unavailable[id]=true;affected=true
+        if not E.job.running and not next(E.job.pending) then E.job.previousRows=nil end
     end
     if E.waitingSlot==id then E.waitingSlot=nil;E.wanted=nil;affected=true end
     if affected then refresh(true) end
@@ -274,6 +286,54 @@ local function sourceRecord(selected)
     item.referenceOnly=sourcePriority(item)<2
     return item
 end
+local function progress(label,owned,total)
+    M.Line(("%s · %d/%d owned"):format(label,owned,total),"GameFontNormal")
+    local bar=U.New("StatusBar",M.body,nil,"gearSetProgress")
+    bar:SetPoint("TOPLEFT",8,M.y);bar:SetSize(M.width-16,12)
+    bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8");bar:SetStatusBarColor(.32,.68,.36)
+    bar.back=bar.back or bar:CreateTexture(nil,"BACKGROUND")
+    bar.back:SetAllPoints();bar.back:SetColorTexture(.16,.13,.08,1)
+    bar:SetMinMaxValues(0,math.max(1,total));bar:SetValue(owned)
+    M.y=M.y-23
+end
+local function ownedPieces(items)
+    local used={};local owned,total=0,0
+    for _,id in ipairs(items) do
+        total=total+1;used[id]=(used[id] or 0)+1
+        if (ns.State.owned[id] or 0)>=used[id] then owned=owned+1 end
+    end
+    return owned,total
+end
+function E.RenderSets()
+    local plan=G.SelectedTargets(ns.Rules.Cap(),G.HuntProfile())
+    local items={}
+    for _,target in ipairs(plan) do items[#items+1]=target.id end
+    local owned,total=ownedPieces(items)
+    progress(("Pre-BiS · %d target slots planned"):format(total),owned,total)
+    if total==0 then M.Line("Use Set pre-BiS target on a gear list item to start your plan.") end
+    for _,target in ipairs(plan) do
+        local info=not target.name and ns.API.Item(target.id)
+        local name=target.name or info and info.name or ("Item #"..target.id)
+        M.Line(name.." · "..((ns.State.owned[target.id] or 0)>0 and "Owned" or "Missing"))
+    end
+    M.Heading("Equipment sets")
+    local found=false
+    for _,id in ipairs(ns.Safe(ns.API.Call("C_EquipmentSet","GetEquipmentSetIDs")) or {}) do
+        id=ns.Safe(id)
+        local name=id and ns.Safe(ns.API.Call("C_EquipmentSet","GetEquipmentSetInfo",id))
+        local pieces=id and ns.Safe(ns.API.Call("C_EquipmentSet","GetItemIDs",id))
+        if type(name)=="string" and type(pieces)=="table" then
+            local set={}
+            for _,item in pairs(pieces) do
+                item=ns.Safe(item)
+                if type(item)=="number" and item>0 then set[#set+1]=item end
+            end
+            local count,size=ownedPieces(set)
+            if size>0 then found=true;progress(name,count,size) end
+        end
+    end
+    if not found then M.Line("Save an equipment set in the character panel to track its pieces here.") end
+end
 function M.Equipment()
     if M.showWeights then return M.GearWeights() end
     if M.gearRequirementRecord then return M.GearRequirementsView() end
@@ -291,34 +351,35 @@ function M.Equipment()
     end
     local profile=ns.ItemComparison.Profile()
     local allocation=table.concat(ns.Talents.totals or {0,0,0}," / ")
-    U.Label(M.body,(profile.manual and "Playstyle: " or "Auto: ")..(profile.valid and (profile.name.." ("..allocation..")") or (ns.Talents.readReason or ns.Talents.detected or "Waiting for native talents")),8,M.y-8,math.max(160,M.width-380),"GameFontNormal")
+    M.Line((profile.manual and "Playstyle: " or "Auto: ")..(profile.valid and (profile.name.." ("..allocation..")") or (ns.Talents.readReason or ns.Talents.detected or "Waiting for native talents")),"GameFontNormal")
     local find=U.Button(M.body,E.job and E.job.running and "Searching…" or "Refresh results",145,function()
         for id in pairs(E.job and E.job.unavailable or {}) do ns.API.failed[id]=nil end
         E.scope="available";E.Start();M.Render()
     end)
-    find:SetPoint("TOPLEFT",M.width-355,M.y);find:SetEnabled(not E.job or not E.job.running)
-    local search=U.Edit(M.body,190,E.query or "",function(value) E.query=value:lower();E.selected=nil;M.Render() end)
-    search:SetPoint("TOPLEFT",M.width-200,M.y);U.Placeholder(search,"Search loaded items; Enter to filter")
+    find:SetPoint("TOPLEFT",8,M.y);find:SetEnabled(not E.job or not E.job.running)
+    local search=U.Edit(M.body,math.max(140,math.min(260,M.width-180)),E.query or "",function(value) E.query=value:lower();M.Render() end)
+    search:SetPoint("LEFT",find,"RIGHT",10,0);U.Placeholder(search,"Filter gear by name or source")
     search:SetScript("OnEscapePressed",function(self) self:ClearFocus();E.query="";M.Render() end)
-    M.y=M.y-36
-    local tabs=U.Options(M.body,{{value="available",label="Gear picks"},{value="active",label="Tracked"},{value="completed",label="Completed"},{value="removed",label="Removed"}},E.scope or "available",math.min(600,M.width-16),function(value) E.scope=value;E.selected=nil;E.sourceChoice=nil;M.Render() end,4)
+    M.y=M.y-math.max(find:GetHeight(),search:GetHeight())-10
+    local tabs=U.Options(M.body,{{value="available",label="Gear list"},{value="sets",label="Sets"},{value="active",label="Tracked"},{value="completed",label="Completed"},{value="removed",label="Removed"}},E.scope or "available",M.width-16,function(value) E.scope=value;E.selected=nil;E.sourceChoice=nil;M.Render() end,4)
+    tabs:SetPoint("TOPLEFT",8,M.y);M.y=M.y-tabs:GetHeight()-8
+    if E.scope=="sets" then return E.RenderSets() end
     if (E.scope or "available")=="available" then
         local browse=U.Button(M.body,E.browse and "Bags and active quests" or "Search all sources",165,function()
             E.browse=not E.browse;E.selected=nil;E.sourceChoice=nil;E.wanted=nil;E.inspection=nil;E.sourceFocus=nil;M.Render()
         end)
-        browse:SetPoint("LEFT",tabs,"RIGHT",8,0)
+        browse:SetPoint("TOPLEFT",8,M.y)
+        M.y=M.y-browse:GetHeight()-8
     end
-    tabs:SetPoint("TOPLEFT",8,M.y);M.y=M.y-tabs:GetHeight()-8
-    local plans=U.Button(M.body,"Talent plans",135,function() M.OpenPage("Talents") end)
-    plans:SetPoint("TOPRIGHT",M.body,"TOPRIGHT",-8,M.y+tabs:GetHeight()+8)
     local top=M.y;local height=math.max(240,M.scroll:GetHeight()+top-32)
     local railWidth=204;local leftWidth=math.floor((M.width-railWidth-32)*.46)
     local rail=C.Pane(M.body,railWidth,height,8,top,"gearSlots")
     local railRowWidth=rail.content:GetWidth()
-    for index,slot in ipairs(ns.Data.slots) do
+    local railY=0
+    for _,slot in ipairs(ns.Data.slots) do
         local slotID=slot[1];local equipped=ns.State.equipment[slotID]
         local button=U.New("Button",rail.content,"BackdropTemplate","gearSlotPicker")
-        button:SetPoint("TOPLEFT",0,-(index-1)*44);button:SetSize(railRowWidth,41)
+        button:SetPoint("TOPLEFT",0,-railY);button:SetWidth(railRowWidth)
         button:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
         button:SetBackdropColor(.12,.08,.035,.85);button:SetBackdropBorderColor(slotID==(E.slot or 16) and 1 or .4,.65,.18,1)
         button.icon=button.icon or button:CreateTexture(nil,"ARTWORK");button.icon:SetSize(28,28);button.icon:SetPoint("LEFT",6,0)
@@ -326,7 +387,10 @@ function M.Equipment()
         local name=slotLabel(slot)
         U.Label(button,name,41,-4,railRowWidth-46,"GameFontNormalSmall")
         local current=U.Label(button,equipped and equipped.info and equipped.info.name or (equipped and equipped.id and "Loading item" or "Empty"),41,-20,railRowWidth-46,"GameFontHighlightSmall")
-        current:SetWordWrap(false)
+        current:SetWordWrap(true)
+        if current.SetMaxLines then current:SetMaxLines(2) end
+        local rowHeight=math.max(43,24+current:GetStringHeight())
+        button:SetHeight(rowHeight);railY=railY+rowHeight+3
         button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square","ADD")
         button:SetScript("OnClick",function()
             if E.job and E.job.running then E.job.running=false;E.job.interrupted=true end
@@ -339,12 +403,12 @@ function M.Equipment()
         end)
         button:SetScript("OnLeave",function() GameTooltip:Hide() end)
     end
-    rail.content:SetHeight(#ns.Data.slots*44);C.UpdateScroll(rail)
+    rail.content:SetHeight(railY);C.UpdateScroll(rail)
     local candidates=C.Pane(M.body,leftWidth,height,railWidth+16,top,"gearCandidates")
     local details=C.Pane(M.body,M.width-leftWidth-railWidth-32,height,leftWidth+railWidth+24,top,"gearDetails",true)
-    if (E.scope or "available")=="available" and not E.waitingSlot and not fresh(E.job) and not (E.job and E.job.running) then
+    if (E.scope or "available")=="available" and not E.waitingSlot and needsRefresh(E.job) and not (E.job and E.job.running) then
         ns.After("equipmentAutoHunts",function()
-            if available() and not E.waitingSlot and not fresh(E.job) and not (E.job and E.job.running) then E.Start() end
+            if available() and not E.waitingSlot and needsRefresh(E.job) and not (E.job and E.job.running) then E.Start() end
         end)
     end
     local job=E.job;local scope=E.scope or "available";local rows={}
@@ -356,15 +420,19 @@ function M.Equipment()
     local listKey=scope..":"..tostring(E.slot or 16)..":"..(E.query or "")..":"..tostring(E.browse)
     if candidates.context~=listKey then candidates.scroll:SetVerticalScroll(0);candidates.context=listKey end
     if scope=="available" and job then
-        if not job.sortedRows then
-            job.sortedRows={};for _,item in ipairs(job.rows) do job.sortedRows[#job.sortedRows+1]=item end
-            table.sort(job.sortedRows,better)
-        end
-        if E.browse then rows=job.sortedRows
-        else
-            for _,item in ipairs(job.sortedRows) do
-                if item.id==E.inspection or fresh(job) and item.upgrade then rows[#rows+1]=item end
+        if job.previousRows then
+            if not job.previousSorted then
+                job.previousSorted={}
+                for _,item in ipairs(job.previousRows) do job.previousSorted[#job.previousSorted+1]=item end
+                table.sort(job.previousSorted,better)
             end
+            rows=job.previousSorted
+        else
+            if not job.sortedRows then
+                job.sortedRows={};for _,item in ipairs(job.rows) do job.sortedRows[#job.sortedRows+1]=item end
+                table.sort(job.sortedRows,better)
+            end
+            rows=job.sortedRows
         end
     elseif scope~="available" then rows=targetRows(scope=="completed",scope=="removed") end
     local total=#rows
@@ -384,13 +452,13 @@ function M.Equipment()
         local section=slotName
         if item.slot then for _,slot in ipairs(ns.Data.slots) do if slot[1]==item.slot then section=slot[2];break end end end
         local source=item.source or "Source unavailable"
-        list[#list+1]={value=item.id,label=item.link or item.info.name,icon=item.info.icon,iconSize=32,link=item.link,section=section,subtitle=state and (state.." · "..source) or source}
+        list[#list+1]={value=item.id,label=item.info.name,icon=item.info.icon,iconSize=32,link=item.link,section=section,subtitle=state and (state.." · "..source) or source,subtitleLines=2}
     end
-    if not selected and not E.wanted then selected=rows[1] end
-    E.selected=selected and selected.id
+    if not selected and not E.wanted and not E.selected then selected=rows[1] end
+    if selected then E.selected=selected.id end
     local reveal=selected and selected.id==E.wanted
     if reveal then E.wanted=nil end
-    if #list>0 then C.ScrollJournalList(candidates,list,E.selected,function(id) E.selected=id;E.wanted=nil;E.sourceChoice=nil;M.Render() end,reveal)
+    if #list>0 then C.ScrollJournalList(candidates,list,E.selected,function(id) E.selected=id;E.wanted=nil;E.sourceChoice=nil;M.Render() end,reveal,2)
     else C.Read(candidates,function()
         M.Line(slotName,"GameFontNormal")
         if scope=="available" and E.waitingSlot then M.Line("Waiting for the requested item’s details.")
@@ -402,7 +470,7 @@ function M.Equipment()
             M.Line("No items match this filter.")
             M.Action("Clear filter",function() E.query="";M.Render() end,140)
         elseif scope=="available" and not E.browse then
-            M.Line("No upgrade found in your bags or active quests.")
+            M.Line("No matching gear found in your bags or active quests.")
             M.Action("Search all sources",function() E.browse=true;M.Render() end,160)
             if unavailable>0 then M.Line("Some item details remain unavailable.","GameFontHighlightSmall") end
         elseif scope=="available" and unavailable>0 then M.Line("No eligible results among the loaded items. Use Refresh results to retry missing item details.")
@@ -461,6 +529,15 @@ function M.Equipment()
         local item=sourceRecord(selected)
         local target=ns.char.farming[item.id]
         local actions={{label="Compare",run=function() ns.ItemCompare.Show(item) end}}
+        if selected.usable and not item.referenceOnly and not item.reference and (selected.priority or 0)>=2 then
+            actions[#actions+1]={label="Set pre-BiS target",run=function()
+                local candidate=ns.Copy(item);candidate.capSourceKnown=true
+                local slot=selected.slot or E.slot or 16
+                if G.EquipCheck(candidate,slot)==true and G.SetPersonalTarget(slot,candidate,ns.Rules.Cap(),G.HuntProfile()) then
+                    E.scope="sets";M.Render()
+                else ns.Message("This item cannot be assigned to the selected set slot.") end
+            end}
+        end
         if not target then actions[#actions+1]={label=scope=="removed" and "Restore" or "Track",run=function()
             if G.PlanReference(item) then ns.char.gearRemovedTargets[item.id]=nil;M.Render() else ns.Message("Load current usable item data before tracking.") end
         end,enabled=item.info~=nil and selected.usable~=false and not item.referenceOnly and not item.reference}
