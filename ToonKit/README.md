@@ -14,7 +14,7 @@ Equipment and `/tk gear` open automatic Pre-BiS picks for your current build and
 
 With the auction house open, choose **Bags > Options > More tools > Check bag AH prices** to look up your live bag items together. Bag tooltips label AH browse prices and individual buyout observations separately. ToonKit also displays prices from Auctionator or TradeSkillMaster when those add-ons have data.
 
-Enable the compact XP progress bar under **Settings > Status bar > XP bar**. You can change its width, height above the bottom of the screen, and whether it shows XP values and a percentage.
+The XP bar shows current XP, total XP for the level, and percent progress whenever the bar is visible. Customize or hide the label under **Settings > Status bar > XP bar**.
 
 Book collection and donation are separate states. The source-backed catalog has disputed/unavailable entries excluded, and pickup locations remain community reports where noted. Native collection evidence takes precedence.
 

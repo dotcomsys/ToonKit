@@ -73,11 +73,10 @@ function M.SettingsContent()
             check("barHideCombat","Hide during combat","Restore the bar after combat ends.")
             check("barHideAtCap","Hide at active cap","Hide the entire strip at the active content cap.")
         elseif page=="XP bar" then
-            check("xpProgress","Show XP progress bar","Display a compact XP bar above the bottom of the screen.")
+            check("xpBarText","Always show XP text","Keep the label visible on the XP bar above your action buttons.")
             check("xpProgressValues","Show XP values","Display current XP and the amount required for the next level.")
             check("xpProgressPercent","Show percent","Display the percentage earned toward the next level.")
-            number("xpProgressWidth","Bar width","150 to 600 pixels.")
-            number("xpProgressOffset","Height above bottom","0 to 400 pixels.")
+            number("xpProgressTextSize","XP text size","10 to 18 pixels.")
         elseif page=="Metrics" then
             for _,id in ipairs(ns.ExperienceDisplay.ids) do check("bar_"..id,ns.ExperienceDisplay.names[id],"Show this metric on the status bar.") end
             control("Metric order","Comma-separated metric IDs. Use | between left and right sections. Missing IDs are appended; visibility is controlled above.",function(row)

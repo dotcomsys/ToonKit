@@ -29,6 +29,8 @@ end
 function E.Create()
     if E.frame then return end
     local f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate");E.frame=f
+    E.measure=f:CreateFontString(nil,"ARTWORK","GameFontHighlight")
+    E.measure:Hide()
     f:SetFrameStrata("LOW");f:SetMovable(true);f:SetClampedToScreen(true);f:EnableMouse(true);f:RegisterForDrag("LeftButton")
     f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
     local function startDrag()
@@ -197,23 +199,31 @@ function E.Update(reason)
     local current=values(s,reason or "all")
     local relayout=restyle
     local height=fontSize+10
+    if restyle then
+        local font,_,flags=GameFontHighlight:GetFont()
+        E.measure:SetFont(font,fontSize,flags)
+    end
     for _,id in ipairs(ids) do
         local b=E.entries[id];local show=enabled(s,id)
         if b:IsShown()~=show then b:SetShown(show);relayout=true end
         if show then
             local text=current[id] or "Unavailable"
             if restyle or b.value~=text or not b.metricWidth then
-                local font,_,flags=GameFontHighlight:GetFont()
                 local icon=s.barIcons and icons[id]
                 local inset=icon and 19 or 0
                 b.icon:SetShown(icon and true or false)
                 if icon then b.icon:SetTexture("Interface\\Icons\\"..icon) end
                 b.text:ClearAllPoints();b.text:SetPoint("LEFT",inset,0)
-                b.text:SetFont(font,fontSize,flags);b.text:SetWidth(0);b.text:SetHeight(0);b.text:SetText(text)
-                local natural=b.text:GetStringWidth()
-                if b.text.GetUnboundedStringWidth then natural=math.max(natural,b.text:GetUnboundedStringWidth()) end
+                b.text:SetFont(E.measure:GetFont())
+                E.measure:SetText(text)
+                local natural=E.measure.GetUnboundedStringWidth and E.measure:GetUnboundedStringWidth() or E.measure:GetStringWidth()
                 local metricWidth=math.min(width-24,math.ceil(natural)+inset+16)
-                b:SetWidth(metricWidth);b.text:SetWidth(math.max(1,metricWidth-inset-8))
+                local wrap=natural+inset+16>width-24
+                b:SetWidth(metricWidth)
+                b.text:SetWidth(wrap and math.max(1,metricWidth-inset-8) or 0)
+                b.text:SetWordWrap(wrap)
+                if b.text.SetMaxLines then b.text:SetMaxLines(wrap and 0 or 1) end
+                b.text:SetText(text)
                 if metricWidth~=b.metricWidth then relayout=true end
                 b.value=text;b.metricWidth=metricWidth;b.metricHeight=math.ceil(b.text:GetStringHeight())+8
             end
@@ -222,36 +232,66 @@ function E.Update(reason)
     end
     if relayout or E.height~=height then E.height=height;layout(width,height,s.barAlignment) end
 end
+local xpContainers={"MainStatusTrackingBarContainer","SecondaryStatusTrackingBarContainer","StatusTrackingBarManager"}
+local watchedXPBars={}
+local function nativeXPBar()
+    local enum=StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum
+    for _,name in ipairs(xpContainers) do
+        local container=_G[name]
+        local bars=container and container.bars
+        if type(bars)=="table" then
+            local xp=enum and bars[enum.Experience]
+            if xp and xp:IsVisible() then return xp.StatusBar or xp end
+            for _,bar in pairs(bars) do
+                if type(bar)=="table" and bar.isExpBar and bar:IsVisible() then return bar.StatusBar or bar end
+            end
+        end
+    end
+    if MainMenuExpBar and MainMenuExpBar:IsVisible() then return MainMenuExpBar end
+end
 function E.UpdateProgress()
     local s=ns.db and ns.db.settings
     local x=ns.Experience
-    local bar=E.progress
-    if not s or not s.xpProgress or not x.xp or not x.maximum or x.maximum<=0 or x.level>=ns.Rules.Cap() then
-        if bar then bar:Hide() end
+    local text=E.progress
+    local bar=s and s.xpBarText and (s.xpProgressValues or s.xpProgressPercent) and nativeXPBar()
+    if not bar or not x.xp or not x.maximum or x.maximum<=0 then
+        if text then text:Hide() end
         return
     end
-    if not bar then
-        bar=CreateFrame("StatusBar",nil,UIParent)
-        bar:SetHeight(16)
-        bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-        bar:SetStatusBarColor(.48,.28,.79)
-        local background=bar:CreateTexture(nil,"BACKGROUND")
-        background:SetPoint("TOPLEFT",-1,1);background:SetPoint("BOTTOMRIGHT",1,-1)
-        background:SetColorTexture(.1,.07,.05,.95)
-        bar.label=bar:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-        bar.label:SetPoint("CENTER")
-        E.progress=bar
+    if not text or text.bar~=bar then
+        if InCombatLockdown() then if text then text:Hide() end;return end
+        if not text then
+            text=CreateFrame("Frame",nil,UIParent)
+            text:SetFrameStrata("HIGH");text:SetSize(1,1);text:EnableMouse(false)
+            text.label=text:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+            text.label:SetPoint("CENTER");text.label:SetShadowOffset(1,-1)
+            E.progress=text
+        end
+        text:ClearAllPoints();text:SetPoint("CENTER",bar,"CENTER")
+        text.bar=bar
+        if not watchedXPBars[bar] then
+            watchedXPBars[bar]=true
+            bar:HookScript("OnShow",function() ns.After("xpBarVisibility",E.UpdateProgress) end)
+            bar:HookScript("OnHide",function(self)
+                if text.bar==self then text:Hide() end
+                ns.After("xpBarVisibility",E.UpdateProgress)
+            end)
+        end
     end
-    if bar.width~=s.xpProgressWidth or bar.offset~=s.xpProgressOffset then
-        bar.width,bar.offset=s.xpProgressWidth,s.xpProgressOffset
-        bar:SetWidth(bar.width)
-        bar:ClearAllPoints();bar:SetPoint("BOTTOM",UIParent,"BOTTOM",0,bar.offset)
+    if text.fontSize~=s.xpProgressTextSize then
+        local font,_,flags=GameFontHighlightSmall:GetFont()
+        text.label:SetFont(font,s.xpProgressTextSize,flags)
+        text.fontSize=s.xpProgressTextSize
     end
-    bar:SetMinMaxValues(0,x.maximum);bar:SetValue(x.xp)
-    local label="XP"
-    if s.xpProgressValues then label=label..("  %d / %d"):format(x.xp,x.maximum) end
-    if s.xpProgressPercent then label=label..("  %.1f%%"):format(x.xp/x.maximum*100) end
-    bar.label:SetText(label);bar:Show()
+    local label=""
+    if s.xpProgressValues then
+        label=("%s / %s"):format(read("BreakUpLargeNumbers",x.xp) or x.xp,read("BreakUpLargeNumbers",x.maximum) or x.maximum)
+    end
+    if s.xpProgressPercent then
+        local percent=("%.1f%%"):format(x.xp/x.maximum*100)
+        label=label=="" and percent or label.."  ("..percent..")"
+    end
+    text.label:SetText(label);text:Show()
 end
 ns.Listen("EXPERIENCE_CHANGED",function() E.Update("xp");E.UpdateProgress() end)
 ns.Listen("GOLD_CHANGED",function() if E.frame and E.frame:IsShown() then ns.After("statusGold",function() E.Update("gold") end) end end)
@@ -263,4 +303,11 @@ end)
 for _,event in ipairs({"ZONE_CHANGED","ZONE_CHANGED_NEW_AREA","ZONE_CHANGED_INDOORS"}) do
     ns.On(event,function() if E.frame and E.frame:IsShown() then ns.After("statusZone",function() E.Update("zone") end) end end)
 end
-for _,event in ipairs({"PLAYER_LOGIN","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do ns.On(event,function() ns.After("statusBar",E.Update) end) end
+for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do
+    ns.On(event,function() ns.After("statusBar",function() E.Update();E.UpdateProgress() end) end)
+end
+for _,event in ipairs({"UPDATE_FACTION","ENABLE_XP_GAIN","DISABLE_XP_GAIN"}) do
+    ns.On(event,function()
+        if ns.db and ns.db.settings.xpBarText then ns.After("xpBarVisibility",E.UpdateProgress) end
+    end)
+end
