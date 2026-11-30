@@ -511,21 +511,25 @@ local function layoutGuide()
         if left and top then f:ClearAllPoints();f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",left,top) end
     end
 
-    f:SetWidth(width);f.title:ClearAllPoints();f.title:SetPoint("TOPLEFT",14,-10);f.title:SetText(view.route.name or "Journey");f.title:SetWidth(math.max(80,cw-112))
-
-    f.title:SetShown(not collapsed)
+    local heading=view.goal and view.goal.title or view.step and view.step.text or "Journey"
+    local titleWidth=collapsed and width-75 or math.max(80,cw-112)
+    f:SetWidth(width);f.title:ClearAllPoints();f.title:SetPoint("TOPLEFT",14,-10)
+    f.title:SetWidth(titleWidth);f.title:SetHeight(0);f.title:SetWordWrap(true)
+    f.title:SetText(collapsed and heading or view.route.name or "Journey")
+    f.title:Show()
+    local headerHeight=math.max(29,math.ceil(f.title:GetStringHeight())+14)
     if not f.routeHit then
         f.routeHit=CreateFrame("Button",nil,f);f.routeHit:RegisterForDrag("LeftButton")
         f.routeHit:SetScript("OnDragStart",function() local handler=f:GetScript("OnDragStart");if handler then handler(f) end end)
         f.routeHit:SetScript("OnDragStop",function() local handler=f:GetScript("OnDragStop");if handler then handler(f) end end)
         f.routeHit:SetScript("OnClick",function() M.OpenJourneyPage("Routes") end)
     end
-    f.routeHit:ClearAllPoints();f.routeHit:SetPoint("TOPLEFT",14,-7);f.routeHit:SetSize(math.max(80,cw-112),22);f.routeHit:SetShown(not collapsed)
+    f.routeHit:ClearAllPoints();f.routeHit:SetPoint("TOPLEFT",14,-7);f.routeHit:SetSize(titleWidth,headerHeight-7);f.routeHit:SetShown(not collapsed)
     U.Tooltip(f.routeHit,view.route.name or "Journey",{"Choose a guide",view.progress})
 
-    f.header:ClearAllPoints();f.header:SetPoint("TOPLEFT",8,-3);f.header:SetPoint("TOPRIGHT",-8,-3);f.header:SetHeight(29)
+    f.header:ClearAllPoints();f.header:SetPoint("TOPLEFT",8,-3);f.header:SetPoint("TOPRIGHT",-8,-3);f.header:SetHeight(headerHeight)
 
-    f.divider:ClearAllPoints();f.divider:SetPoint("TOPLEFT",9,-32);f.divider:SetPoint("TOPRIGHT",-9,-32)
+    f.divider:ClearAllPoints();f.divider:SetPoint("TOPLEFT",9,-headerHeight-3);f.divider:SetPoint("TOPRIGHT",-9,-headerHeight-3)
 
     f:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
 
@@ -543,7 +547,7 @@ local function layoutGuide()
 
     f.collapse:SetNormalTexture(collapsed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
 
-    f.scroll:ClearAllPoints();f.scroll:SetPoint("TOPLEFT",14,-39)
+    f.scroll:ClearAllPoints();f.scroll:SetPoint("TOPLEFT",14,-headerHeight-10)
 
     local y=3
 
@@ -571,12 +575,7 @@ local function layoutGuide()
 
     local zone=type(GetZoneText)=="function" and ns.Safe(GetZoneText()) or nil
 
-    local heading=view.goal and view.goal.title or view.step and view.step.text or "Journey"
-
-
     f.route:Hide()
-
-    if collapsed then f.title:ClearAllPoints();f.title:SetPoint("TOPLEFT",12,-10);f.title:SetWidth(width-75);f.title:SetText(heading);f.title:Show() end
 
     U.Tooltip(f.options,"Guide tools",{view.context,view.progress})
 
@@ -784,7 +783,8 @@ local function layoutGuide()
     f.done:SetEnabled(view.paused or not view.atCap and not view.blocked and (view.manual or not view.step))
 
     local footerHeight=footerRows*bh+(footerRows-1)*4
-    local viewHeight=math.min(y,math.max(48,(ns.db.settings.guideMaxHeight or 420)-56-footerHeight))
+    local chromeHeight=headerHeight+27
+    local viewHeight=math.min(y,math.max(48,(ns.db.settings.guideMaxHeight or 420)-chromeHeight-footerHeight))
     local taskKey=view.goal and view.goal.id or view.title
     local scroll=f.scrollKey==taskKey and f.scroll:GetVerticalScroll() or 0
     f.scrollKey=taskKey
@@ -794,7 +794,7 @@ local function layoutGuide()
     f.scroll:EnableMouseWheel(not collapsed and y>viewHeight)
     f.scroll:SetShown(not collapsed)
 
-    f:SetHeight(collapsed and 32 or viewHeight+56+footerHeight)
+    f:SetHeight(collapsed and headerHeight+3 or viewHeight+chromeHeight+footerHeight)
 
     -- Preserve readable configured scale. Do not shrink fonts to fit a tall note.
 

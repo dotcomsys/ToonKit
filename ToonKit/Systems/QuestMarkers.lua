@@ -1,5 +1,6 @@
 local addonName, ns = ...
-local Q={};ns.QuestMarkers=Q
+-- The minimap reads marker rows before the world map builds its route index.
+local Q={cacheSlots={},cacheOrder={}};ns.QuestMarkers=Q
 local objectives={kill=true,collect=true,complete=true,interact=true}
 -- Only visible consumers schedule work. Large source/projection walks run in
 -- small cooperative slices; combat/loot events never restart the static index.
