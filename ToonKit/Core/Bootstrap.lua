@@ -1,6 +1,20 @@
 local addonName, ns = ...
+function ns.PerformanceCommand(arg)
+    arg=(arg or ""):match("^%s*(.-)%s*$"):lower()
+    if arg=="start" then
+        if ns.StartPerformance() then
+            ns.Message("Performance capture started. After a dip, use /tkperf stop.")
+        else ns.Message("This client does not provide a profiling clock.") end
+    elseif arg=="stop" then
+        if not ns.StopPerformance() then ns.Message("No capture yet. Use /tkperf start.");return end
+        ns.Message("Performance capture stopped.")
+        ns.After("showPerformanceReport",ns.ShowPerformance)
+    else
+        ns.Message("Use /tkperf start or /tkperf stop.")
+    end
+end
 local function commands(message)
-    local cmd,arg=(message or ""):match("^(%S*)%s*(.-)%s*$"); cmd=cmd:lower()
+    local cmd,arg=(message or ""):match("^%s*(%S*)%s*(.-)%s*$"); cmd=cmd:lower()
     if cmd=="bags" then ns.Inventory.Toggle()
     elseif cmd=="talents" or cmd=="builds" then ns.Main.OpenPage("Talents",function() ns.Main.talentPage=cmd=="builds" and "Builds" or "Guide" end)
     elseif cmd=="gear" or cmd=="equipment" then ns.Main.OpenGearCandidate()
@@ -28,15 +42,7 @@ local function commands(message)
     elseif cmd=="refresh" then ns.errors={}; ns.API.errors={}; ns.API.failed={}; ns.State.Refresh("all")
     elseif cmd=="diagnostics" then ns.ShowDiagnostics()
     elseif cmd=="perf" then
-        if arg=="start" then
-            if ns.StartPerformance() then
-                ns.Message("Performance capture started. Play until you see a dip, then use /tk perf stop.")
-            else ns.Message("This client does not provide a profiling clock.") end
-        elseif arg=="stop" and ns.StopPerformance() then
-            ns.ShowDiagnostics()
-        else
-            ns.Message("Use /tk perf start to capture or /tk perf stop to open the local report.")
-        end
+        ns.PerformanceCommand(arg)
     elseif cmd=="help" then ns.Message("Commands: auto, bags, bank, bar, xp reset, guide, talents, builds, gear, upgrades <slot>, hunts, minimap, route <search>, retrack, next, settings, world, dungeons, record <title>, refresh, diagnostics.")
     else ns.Main.Toggle() end
 end
@@ -50,6 +56,8 @@ ns.On("ADDON_LOADED",function(loaded)
     ns.LoadStore()
     for i,alias in ipairs(ns.Brand.aliases) do _G["SLASH_ADVENTURECOMPANION"..i]=alias end
     SlashCmdList.ADVENTURECOMPANION=commands
+    SLASH_TOONKITPERFORMANCE1="/tkperf"
+    SlashCmdList.TOONKITPERFORMANCE=ns.PerformanceCommand
 end)
 ns.On("PLAYER_LOGIN",function()
     if not ns.db then return end

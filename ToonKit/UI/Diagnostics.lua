@@ -47,14 +47,26 @@ function ns.DiagnosticText()
     errors("Module errors",ns.errors);errors("API errors",ns.API.errors)
     return table.concat(lines,"\n"):sub(1,24000)
 end
-function ns.ShowDiagnostics()
+local function showReport(read)
     local f=U.diagnostics
     if not f then
         f=U.Window(760,540,ns.Brand.shortName.." - Diagnostics","diagnostics");U.diagnostics=f
         U.Label(f,"Click the text, press Ctrl+A then Ctrl+C to copy. No report is sent automatically.",24,-48,705,"GameFontHighlightSmall")
         f.scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate");f.scroll:SetPoint("TOPLEFT",24,-80);f.scroll:SetSize(695,390)
         f.edit=U.Edit(f.scroll,665,"");U.Multiline(f.edit,f.scroll,390);f.edit:SetMaxLetters(24000);f.edit:SetHeight(390);f.scroll:SetScrollChild(f.edit)
-        local refresh=U.Button(f,"Refresh report",180,function() f.edit:SetText(ns.DiagnosticText());f.scroll:SetVerticalScroll(0) end);refresh:SetPoint("BOTTOMLEFT",24,24)
+        local refresh=U.Button(f,"Refresh report",180,function() f.edit:SetText(f.read());f.scroll:SetVerticalScroll(0) end);refresh:SetPoint("BOTTOMLEFT",24,24)
     end
-    f.edit:SetText(ns.DiagnosticText());f.scroll:SetVerticalScroll(0);f:Show()
+    f.read=read
+    f.edit:SetText(read());f.scroll:SetVerticalScroll(0);f:Show()
+end
+function ns.ShowDiagnostics()
+    showReport(ns.DiagnosticText)
+end
+function ns.ShowPerformance()
+    local lines=ns.PerformanceReport()
+    local ok,err=pcall(showReport,function() return table.concat(lines,"\n") end)
+    if not ok then
+        ns.errors.performanceReport=tostring(err)
+        for _,line in ipairs(lines) do ns.Message(line) end
+    end
 end

@@ -607,6 +607,8 @@ end
 function M.About()
 M.Heading(ns.Brand.displayName.." "..ns.Brand.version)
 M.Action("Copy diagnostics",ns.ShowDiagnostics,180)
+M.Action("Start performance capture",function() ns.PerformanceCommand("start") end,240)
+M.Action("Stop and show performance capture",function() ns.PerformanceCommand("stop") end,270)
 local version,build,_,interface=GetBuildInfo(); M.Line("Client "..tostring(version).." build "..tostring(build).."   |   Interface "..tostring(interface))
 for key,value in pairs(ns.API.Capabilities()) do M.Line(key..": "..(value and "API present" or "API unavailable")) end
 local count=0; for key,error in pairs(ns.errors) do
