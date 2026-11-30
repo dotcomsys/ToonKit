@@ -39,20 +39,54 @@ function M.BagPrice(item)
     if exact and exact.time>=commodity.time then return exact end
     return commodity
 end
+local function providerRead(fn,...)
+    if type(fn)~="function" then return end
+    local ok,value=pcall(fn,...)
+    if ok then return ns.Safe(value) end
+end
+local function copper(value)
+    return type(value)=="number" and value>0 and value<=1000000000000 and value or nil
+end
+local function auctionatorPrice(item)
+    local api=Auctionator and Auctionator.API and Auctionator.API.v1
+    if not api then return end
+    local caller=ns.Brand.displayName
+    if type(item.link)=="string" then
+        local price=copper(providerRead(api.GetAuctionPriceByItemLink,caller,item.link))
+        if price then return price,providerRead(api.GetAuctionAgeByItemLink,caller,item.link),"Auctionator" end
+    end
+    -- Item IDs can collapse distinct gear variants. Use ID fallback for materials.
+    local info=item.info
+    if info and (info.reagent or info.classID==7) and not ns.Data.equipSlots[info.equip] then
+        local price=copper(providerRead(api.GetAuctionPriceByItemID,caller,item.id))
+        if price then return price,providerRead(api.GetAuctionAgeByItemID,caller,item.id),"Auctionator" end
+    end
+end
+local function tsmPrice(item)
+    if not TSM_API or type(item.link)~="string" then return end
+    local identity=providerRead(TSM_API.ToItemString,item.link)
+    if type(identity)~="string" then return end
+    local price=copper(providerRead(TSM_API.GetCustomPriceValue,"DBMarket",identity))
+    if price then return price,"TradeSkillMaster market value" end
+    price=copper(providerRead(TSM_API.GetCustomPriceValue,"DBMinBuyout",identity))
+    if price then return price,"TradeSkillMaster minimum buyout" end
+end
 function M.AppendBagPrice(tooltip,item)
     if tooltip.tkMarketPrice==item.id then return end
     tooltip.tkMarketPrice=item.id
     local sample=M.BagPrice(item)
     local provider
-    if not sample then
-        local api=Auctionator and Auctionator.API and Auctionator.API.v1
-        local lookup=api and api.GetAuctionPriceByItemLink
-        if type(lookup)=="function" and type(item.link)=="string" then
-            local ok,price=pcall(lookup,ns.Brand.displayName,item.link)
-            price=ok and ns.Safe(price)
-            if type(price)=="number" and price>0 and price<math.huge then
-                sample={lowest=price};provider="Auctionator last scan"
+    if not sample or not sample.lowest then
+        local price,days,source=auctionatorPrice(item)
+        if price then
+            sample={lowest=price}
+            provider=source.." last scan"
+            if type(days)=="number" and days>=0 and days<math.huge then
+                provider=provider..(days<1 and " · today" or " · "..math.floor(days).."d ago")
             end
+        else
+            local estimate,label=tsmPrice(item)
+            if estimate then sample={lowest=estimate};provider=label end
         end
     end
     if not sample then
@@ -66,7 +100,7 @@ function M.AppendBagPrice(tooltip,item)
             or minutes<1440 and math.floor(minutes/60).."h ago" or math.floor(minutes/1440).."d ago"
         context=age..(sample.complete and "" or " · partial results")
     end
-    local text=provider and "AH last scanned price · " or "AH lowest observed buyout · "
+    local text=provider and "AH price · " or "AH lowest observed buyout · "
     if sample.lowest then
         text=text..ns.Gold.Format(math.ceil(sample.lowest)).." each"
         if (item.count or 1)>1 then text=text.." · "..ns.Gold.Format(math.ceil(sample.lowest*item.count)).." per stack" end
