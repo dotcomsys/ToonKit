@@ -36,8 +36,19 @@ local function pushHistory()
     if #M.history>20 then table.remove(M.history,1) end
     return true
 end
+local function openGearQuest()
+    if not C_AddOns or type(C_AddOns.IsAddOnLoaded)~="function"
+        or ns.Safe(C_AddOns.IsAddOnLoaded("GearQuestForever"))~=true then return false end
+    local command=SlashCmdList and SlashCmdList.GEARQUEST
+    if type(command)~="function" or _G.SLASH_GEARQUEST2~="/gq" then return false end
+    if not ns.Invoke("gearQuestOpen",command,"log") then return false end
+    U.CloseSubpage()
+    if U.main:IsShown() then U.main:Hide() end
+    return true
+end
 function M.OpenPage(page,prepare)
     if not U.main then return false end
+    if page=="Equipment" and not prepare and openGearQuest() then return true end
     local current=M.tab=="Character" and M.sub or M.tab=="Adventure" and "Dungeons" or M.tab
     if page~=current or prepare or page=="Settings" and (M.helpOpen or M.bagSettingsPage)
         or page=="Equipment" and (M.gearRequirementRecord or M.showWeights) then pushHistory() end

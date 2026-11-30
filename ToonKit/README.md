@@ -10,7 +10,7 @@ The watched-quest tracker uses native quest watches, difficulty colors, zone gro
 
 Journey shows the current task with Skip task, Pause and Map. The Guide tools menu includes Undo, preparation, timing and history. Gear targets are shared with dungeon loot and Equipment. Start hunt preserves the prior route. Native quest reward annotations display compact upgrade status. The player chooses, equips and sells items.
 
-Equipment opens with bag and active quest items. Search all sources runs a wider gear search. Set pre-BiS target adds an item to the current gear plan. The Sets page shows the pieces you own for that plan and for your saved equipment sets.
+The Equipment tab and `/tk gear` open the GearQuest Forever log when that addon is enabled. Install GearQuest Forever separately to use its rankings and hunt lists. `/tk gear toonkit` opens ToonKit's built-in equipment page directly. It lists bag and active quest items, offers a wider search, and tracks chosen pre-BiS targets and saved equipment sets.
 
 Bag tooltips show auction prices per item and per stack. Browse materials or open an item's listings at an auctioneer to record native asking prices. If no buyout has been observed, ToonKit can read prices from the public Auctionator or TradeSkillMaster API when that addon is enabled and has a price for the item. Tooltips name the provider and show Auctionator's scan age when available. ToonKit works with native observations on its own.
 
