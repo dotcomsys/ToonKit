@@ -219,8 +219,10 @@ function O.SuppliesView()
     local needs=Q.Plan(id,"Preview");local selected=O.Select(needs,"supplyItem",O.body,650,10,-184,function(item) local info=ns.API.Item(item.id);return (info and info.name or "Item #"..item.id).." | Have "..item.have end)
     for i=selected or 1,selected or 0 do local item=needs[i];local y=-230;local info=ns.API.Item(item.id)
         U.Item(O.body,item.id,12,y,32,info and info.link)
-        U.Label(O.body,(info and info.name or "Item #"..item.id).."  |  "..(item.count and "Keep "..item.count or "Quantity not supplied").."  |  Have "..item.have,55,y-2,625,"GameFontNormal")
-        U.Label(O.body,item.via and "Through "..Q.Name(item.via).." for "..Q.Name(id) or "For "..Q.Name(id),55,y-22,625,"GameFontHighlightSmall")
+        local requirement=item.provided and "Provided on pickup" or item.count and "Keep "..item.count or "Quantity not supplied"
+        U.Label(O.body,(info and info.name or "Item #"..item.id).."  |  "..requirement.."  |  Have "..item.have,55,y-2,625,"GameFontNormal")
+        local context=item.instructions or (item.via and "Through "..Q.Name(item.via).." for "..Q.Name(id) or "For "..Q.Name(id))
+        U.Label(O.body,context,55,y-22,625,"GameFontHighlightSmall")
     end
     button("Advice on / off",480,-375,190,function() ns.SetSetting("questKeepAdvice",not ns.db.settings.questKeepAdvice);O.Refresh() end)
 end

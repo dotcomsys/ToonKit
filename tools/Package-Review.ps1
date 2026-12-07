@@ -17,12 +17,22 @@ foreach ($line in $toc) {
     if ($line.Trim() -and -not $line.StartsWith('#') -and -not (Test-Path -LiteralPath (Join-Path $reviewRoot "ToonKit/$($line.Trim())") -PathType Leaf)) { throw "Missing load file: $line" }
 }
 $addonFiles = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-Get-ChildItem -LiteralPath (Join-Path $reviewRoot 'ToonKit') -File -Recurse | ForEach-Object { [void]$addonFiles.Add($_.FullName) }
+foreach ($folder in @('ToonKit','ToonKit_WalkingEngine','ToonKit_WalkingEK','ToonKit_WalkingKalimdor','ToonKit_WalkingZephras')) {
+    $addonRoot = Join-Path $reviewRoot $folder
+    if (-not (Test-Path -LiteralPath (Join-Path $addonRoot "$folder.toc") -PathType Leaf)) { throw "Missing bundled addon: $folder" }
+    Get-ChildItem -LiteralPath $addonRoot -File -Recurse | ForEach-Object { [void]$addonFiles.Add($_.FullName) }
+}
 $sourceFiles = [Collections.Generic.HashSet[string]]::new($addonFiles,[StringComparer]::OrdinalIgnoreCase)
 foreach ($name in @('AGENTS.md','SOURCE-MANIFEST.json')) {
     [void]$addonFiles.Remove((Join-Path $reviewRoot "ToonKit/$name"))
 }
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ReagentUses.ps1'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ProfessionLeveling.py'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ProfessionGathering.py'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-PublishedProfessions.py'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-EncounterOrder.py'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-DungeonTrash.py'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-WalkingTerrain.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-DungeonMinimaps.ps1'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-SoloRoutes.py'))
 Get-ChildItem -LiteralPath (Join-Path $reviewRoot 'Branding') -File -Recurse | ForEach-Object { [void]$sourceFiles.Add($_.FullName) }

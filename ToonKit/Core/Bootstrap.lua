@@ -18,6 +18,7 @@ local function commands(message)
     if cmd=="bags" then ns.Inventory.Toggle()
     elseif cmd=="talents" or cmd=="builds" then ns.Main.OpenPage("Talents",function() ns.Main.talentPage=cmd=="builds" and "Builds" or "Guide" end)
     elseif cmd=="gear" or cmd=="equipment" then ns.Main.OpenGearCandidate()
+    elseif cmd=="professions" then ns.Main.OpenPage("Professions")
     elseif cmd=="upgrades" then
         local slot=tonumber(arg)
         for _,record in ipairs(ns.Data.slots) do if record[2]:lower()==arg:lower() then slot=record[1];break end end
@@ -43,7 +44,7 @@ local function commands(message)
     elseif cmd=="diagnostics" then ns.ShowDiagnostics()
     elseif cmd=="perf" then
         ns.PerformanceCommand(arg)
-    elseif cmd=="help" then ns.Message("Commands: auto, bags, bank, bar, xp reset, guide, talents, builds, gear, upgrades <slot>, hunts, minimap, route <search>, retrack, next, settings, world, dungeons, record <title>, refresh, diagnostics.")
+    elseif cmd=="help" then ns.Message("Commands: auto, bags, bank, bar, xp reset, guide, talents, builds, gear, professions, upgrades <slot>, hunts, minimap, route <search>, retrack, next, settings, world, dungeons, record <title>, refresh, diagnostics.")
     else ns.Main.Toggle() end
 end
 ns.On("ADDON_LOADED",function(loaded)

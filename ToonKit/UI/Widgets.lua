@@ -2,12 +2,14 @@ local addonName, ns = ...
 local U={labels={},themes={forever={.105,.085,.06,.88,.80,.66},bronze={.16,.12,.075,.88,.84,.72},slate={.10,.13,.18,.65,.73,.85},umber={.18,.095,.05,.80,.63,.48}},accents={gold={1,.82,.42},copper={1,.66,.39},ivory={.94,.90,.76}}}; ns.UI=U
 function U.StyleLabel(label)
     local settings=ns.db and ns.db.settings;if not settings then return end
-    label:SetFontObject(label.baseFont or "GameFontNormal")
-    local path,size,flags=label:GetFont()
-    if path and size then label:SetFont(path,math.max(size,(label.baseFont or ""):find("Small") and 11 or 13)*(settings.textScale or 1),flags) end
+    local fontName=label.baseFont or "GameFontNormal"
+    local font=_G[fontName] or GameFontNormal
+    label:SetFontObject(font)
+    local path,size,flags=font:GetFont()
+    if path and size then label:SetFont(path,math.max(size,fontName:find("Small") and 11 or 13)*(settings.textScale or 1),flags) end
     label:SetTextColor(.90,.87,.79,1)
     local accent=U.accents[settings.accent] or U.accents.gold
-    if (label.baseFont or ""):find("Large") then label:SetTextColor(accent[1],accent[2],accent[3],1) end
+    if fontName:find("Large") then label:SetTextColor(accent[1],accent[2],accent[3],1) end
 end
 function U.Restyle()
     for _,label in ipairs(U.labels) do U.StyleLabel(label) end
@@ -50,15 +52,15 @@ function U.FitCaption(button)
     local path,size,flags=text:GetFont()
     if path and size then
         text:SetFont(path,12*(ns.db and ns.db.settings.textScale or 1),flags)
-        text:SetWidth(math.max(20,button:GetWidth()-16));text:SetWordWrap(true);if text.SetNonSpaceWrap then text:SetNonSpaceWrap(true) end
+        text:SetWidth(math.max(20,button:GetWidth()-(button.menuArrow and 34 or 16)));text:SetWordWrap(true);if text.SetNonSpaceWrap then text:SetNonSpaceWrap(true) end
         local height=math.max(28,text:GetStringHeight()+10)
         if button:GetHeight()~=height then button:SetHeight(height) end
     end
     button.captionFitting=nil
 end
 
-function U.Button(parent,text,width,callback)
-    local b=U.New("Button",parent,"UIPanelButtonTemplate"); b:SetSize(width or 110,26); b:SetText(text)
+function U.Button(parent,text,width,callback,role)
+    local b=U.New("Button",parent,"UIPanelButtonTemplate",role); b:SetSize(width or 110,26); b:SetText(text)
     if not b.captionHooks then
         b.captionHooks=true;b:HookScript("OnSizeChanged",U.FitCaption);b:HookScript("OnShow",U.FitCaption)
         if hooksecurefunc then hooksecurefunc(b,"SetText",U.FitCaption) end
@@ -274,11 +276,40 @@ function U.Confirm(title,message,accept)
     local f=U.confirmation;f.title:SetText(title);f.message:SetText(message);f.accept=accept
     f:SetHeight(math.max(220,f.message:GetStringHeight()+125));f:Show();U.Fit(f)
 end
-function U.Tooltip(button,title,lines,link)
+function U.AppendQuestParty(tooltip,questID)
+    questID=ns.Safe(questID)
+    if type(questID)~="number" or questID<=0 or type(IsInGroup)~="function" or not IsInGroup() then return end
+    local data=ns.Safe(ns.API.Call("C_TooltipInfo","GetQuestPartyProgress",questID,true,true))
+    local lines=type(data)=="table" and ns.Safe(data.lines)
+    if type(lines)~="table" then return end
+    local existing={}
+    local name=tooltip:GetName()
+    if name then
+        for index=1,tooltip:NumLines() do
+            local region=_G[name.."TextLeft"..index]
+            local line=region and ns.Safe(region:GetText())
+            if type(line)=="string" then existing[line]=true end
+        end
+    end
+    local added=false
+    for _,dataLine in ipairs(lines) do
+        local line=ns.Safe(dataLine)
+        local left=type(line)=="table" and ns.Safe(line.leftText)
+        if type(left)=="string" and left~="" and not existing[left] then
+            if not added then tooltip:AddLine("Party quest progress",1,.82,.42);added=true end
+            local right=ns.Safe(line.rightText)
+            if type(right)=="string" and right~="" then tooltip:AddDoubleLine(left,right)
+            else tooltip:AddLine(left,.9,.9,.85,true) end
+        end
+    end
+    return added
+end
+function U.Tooltip(button,title,lines,link,questID)
     button:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
         if link then GameTooltip:SetHyperlink(link) else GameTooltip:SetText(title or "") end
         for _,line in ipairs(lines or {}) do GameTooltip:AddLine(line,1,.82,.5,true) end
+        if questID then U.AppendQuestParty(GameTooltip,questID) end
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)

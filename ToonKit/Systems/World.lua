@@ -244,7 +244,7 @@ function W.DrawPins()
     if stitched and (not ns.db.settings.openMapIntegration or not workspace.Supported()) then return end
     local function project(point,target) return workspace and workspace.Project(point,target) or ns.Travel.Project(point,target) end
 
-    local function pin(name,source,p,icon,callback,contact)
+    local function pin(name,source,p,icon,callback,contact,quest)
 
         if not p.x or not p.y then return end
         local x,y
@@ -252,7 +252,7 @@ function W.DrawPins()
         elseif p.map==map then x,y=p.x,p.y end
         if type(x)~="number" or type(y)~="number" then return end
         local key=string.format("%.4f:%.4f",x,y)
-        local entry={title=name,source=source or "",action=callback,icon=icon}
+        local entry={title=name,source=source or "",action=callback,icon=icon,quest=quest}
         local existing=at[key]
         if contact and not existing then
             for _,prior in ipairs(questContacts) do
@@ -279,6 +279,7 @@ function W.DrawPins()
                     if #self.entries>8 then GameTooltip:AddLine((#self.entries-8).." more at this location.",.85,.85,.75) end
                     GameTooltip:AddLine("Right-click: cycle markers. Left-click: selected destination.",1,.82,.4,true)
                 end
+                ns.UI.AppendQuestParty(GameTooltip,self.entries[self.entryIndex].quest)
                 GameTooltip:Show()
             end)
 
@@ -363,7 +364,7 @@ function W.DrawPins()
     if ns.db.settings.modules.journey and ns.Journey then
 
         local markers=ns.QuestMarkers
-        local native={}
+        local native,nativeFlights={},{}
         if map and not stitched then
             local pois=ns.Safe(ns.API.Call("C_QuestLog","GetQuestsOnMap",map))
             if type(pois)=="table" then
@@ -375,7 +376,25 @@ function W.DrawPins()
                 end
             end
         end
+        if map and not stitched and type(mapFrame.EnumeratePinsByTemplate)=="function" then
+            for flight in mapFrame:EnumeratePinsByTemplate("FlightPointPinTemplate") do
+                local getPosition=flight.GetGlobalPosition or flight.GetPosition
+                if flight:IsShown() and type(getPosition)=="function" then
+                    local x,y=getPosition(flight)
+                    x,y=ns.Safe(x),ns.Safe(y)
+                    if type(x)=="number" and type(y)=="number" then
+                        nativeFlights[#nativeFlights+1]={map=map,x=x,y=y}
+                    end
+                end
+            end
+        end
+        local nativeFlight={t="getfp"}
         local function covered(goal,point)
+            if goal.t=="getfp" then
+                for _,flight in ipairs(nativeFlights) do
+                    if markers.SameFlight(goal,point,nativeFlight,flight) then return true end
+                end
+            end
             local existing=goal.t=="turnin" and native[goal.quest]
             return existing and markers.NearContact(existing,point)
         end
@@ -385,14 +404,15 @@ function W.DrawPins()
         local guideShown
         if guidePoint and ns.db.settings.mapGuidePins~=false and not covered(goal,guidePoint) then
             guideShown=pin(ns.Journey.GoalText(goal),"Next route action",guidePoint,markers.Icon(goal),
-                function() ns.Journey.GoalWaypoint(goal) end,markers.Contact(goal) and goal.t)
+                function() ns.Journey.GoalWaypoint(goal) end,markers.Contact(goal) and goal.t,goal.quest)
         end
         for _,marker in ipairs(markers.Markers(map,stitched)) do
             local action=marker.goal
-            local sameGuide=guideShown and markers.Contact(action) and goal.quest==action.quest
-                and goal.t==action.t and markers.NearContact(guidePoint,marker.point)
+            local sameGuide=guideShown and (markers.SameFlight(goal,guidePoint,action,marker.point)
+                or markers.Contact(action) and goal.quest==action.quest
+                and goal.t==action.t and markers.NearContact(guidePoint,marker.point))
             if not sameGuide and not covered(action,marker.point) then
-                pin(marker.name,marker.source.." Click: waypoint.",marker.point,marker.icon,function() ns.API.MapPoint(marker.point.map,marker.point.x,marker.point.y) end,markers.Contact(action) and action.t)
+                pin(marker.name,marker.source.." Click: waypoint.",marker.point,marker.icon,function() ns.API.MapPoint(marker.point.map,marker.point.x,marker.point.y) end,markers.Contact(action) and action.t,action.quest)
             end
         end
 

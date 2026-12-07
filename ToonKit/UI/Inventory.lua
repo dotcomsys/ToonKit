@@ -136,7 +136,10 @@ end
 
 function B.Show()
 
-    if InCombatLockdown() then ns.OutOfCombat("bags",B.Show); return end
+    if InCombatLockdown() then
+        ns.Message("Use the backpack keybind or the backpack button to open bags in combat.")
+        return
+    end
 
     if ns.db and not ns.db.settings.inventory then
 
@@ -144,7 +147,9 @@ function B.Show()
 
     end
 
+    local wasNative=B.nativeSession
     B.nativeSession=false;B.offlineKey=nil
+    if wasNative and B.PrepareCombat then B.PrepareCombat() end
 
     if not B.frame then B.Create() end
 
@@ -459,8 +464,6 @@ function B.Draw()
         U.Tooltip(B.character,characterLabel,{"Recorded bags · "..when,"Read-only. Select your live character to move or use items."})
     else U.Tooltip(B.character,characterLabel,{"Browse character bags."}) end
 
-    B.frame.title:SetText(B.assignMode and "Assign categories" or "Inventory")
-
     B.doneAssign:Hide()
 
     B.drawn=0;B.cellErrors=0
@@ -481,9 +484,10 @@ function B.Draw()
 
     U.Fit(B.frame)
 
-    B.frame.title:SetText(B.assignMode and "Assign categories - click an item" or view.name..(view.offline and " - Recorded bags" or " - Bags"));B.frame.title:SetWidth(B.frame:GetWidth()-190);B.frame.title:ClearAllPoints();B.frame.title:SetPoint("TOPLEFT",42,-10);B.frame.title:SetTextColor(.94,.82,.57,1)
+    B.frame.title:SetText(B.assignMode and "Assign categories" or (view.displayName or view.name)..(view.offline and " · Recorded bags" or " · Bags"))
+    B.frame.title:SetTextColor(.94,.82,.57,1)
 
-    B.search:SetWidth(math.max(100,B.frame:GetWidth()-48));B.space:SetWidth(B.frame:GetWidth()-40)
+    B.search:SetWidth(math.max(100,B.frame:GetWidth()-34));B.space:SetWidth(B.frame:GetWidth()-40)
 
     if B.assignMode then B.space:SetWidth(B.frame:GetWidth()-155) end
 
@@ -689,7 +693,7 @@ function B.Draw()
     B.width=math.max(B.width,math.ceil(layout.width+32));B.height=math.max(B.height,math.ceil(layout.height+chrome))
     B.frame:SetSize(B.width,B.height)
 
-    B.content:SetSize(layout.width,layout.height);B.search:SetWidth(math.max(100,B.width-48));B.frame.title:SetWidth(B.width-190);U.Fit(B.frame)
+    B.content:SetSize(layout.width,layout.height);B.search:SetWidth(math.max(100,B.width-34));U.Fit(B.frame)
 
     B.pageCount=1;B.pageNumber=1
 
@@ -940,15 +944,22 @@ function B.Render()
 end
 
 local function releaseNativeSession()
-    if B.nativeSession and not B.AnyNativePlayerBagShown() then B.nativeSession=nil end
+    if B.nativeSession and not B.AnyNativePlayerBagShown() then
+        B.nativeSession=nil
+        if B.PrepareCombat then ns.OutOfCombat("prepareCombatBags",B.PrepareCombat) end
+    end
 end
 function B.OpenNative()
 
-    if InCombatLockdown() then ns.OutOfCombat("nativeBags",B.OpenNative);return end
+    if InCombatLockdown() then
+        ns.Message("Use the backpack keybind or the backpack button to open bags in combat.")
+        return
+    end
 
     -- Keep native ownership until the last native player bag closes.
 
     B.nativeSession=true;B.Hide()
+    if B.PrepareCombat then B.PrepareCombat() end
 
     local ok,err=pcall(function()
 
@@ -1047,7 +1058,7 @@ function B.InstallHooks()
                 if behavior=="closeBag" and id~=0 then return end
                 if (behavior=="toggleBag" or behavior=="openBag") and not B.IsPlayerBag(id) then return end
 
-                if InCombatLockdown() then if B.QueueCombat then B.QueueCombat(behavior) end;return end
+                if InCombatLockdown() then return end
                 B.QueueNative(behavior)
 
             end)
@@ -1075,7 +1086,6 @@ function B.WatchNative()
         frame:HookScript("OnShow",function(self)
 
             if not B.Enabled() or B.bypass or InCombatLockdown() then return end
-
             if B.IsNativePlayerFrame(self) then B.QueueNative() end
 
         end)
@@ -1117,8 +1127,20 @@ function B.Create()
     ns.errors.inventoryDependency=nil
 
     B.frame=U.Window(B.width,B.height,"Inventory","bags");U.CompactChrome(B.frame);B.frame:SetResizable(false)
+    local header=B.frame.header
+    header:SetHeight(29)
+    B.frame.divider:ClearAllPoints();B.frame.divider:SetPoint("TOPLEFT",header,"BOTTOMLEFT");B.frame.divider:SetPoint("TOPRIGHT",header,"BOTTOMRIGHT")
+    B.frame.close:ClearAllPoints();B.frame.close:SetPoint("RIGHT",header,"RIGHT",-3,0)
+    U.Tooltip(B.frame.close,"Close bags")
 
-    B.character=U.IconButton(B.frame,"Interface\\Icons\\INV_Misc_GroupLooking","Browse character bags",function(self) B.CharacterMenu(self) end,24);B.character:SetPoint("TOPLEFT",12,-5)
+    B.character=U.IconButton(B.frame,"Interface\\Icons\\INV_Misc_GroupLooking","Browse character bags",function(self) B.CharacterMenu(self) end,24)
+    B.character:SetPoint("LEFT",header,"LEFT",5,0)
+    local title=B.frame.title
+    B.frame.titleRightInset=158
+    title:ClearAllPoints();title:SetPoint("LEFT",B.character,"RIGHT",5,0)
+    title:SetWidth(B.frame:GetWidth()-B.frame.titleRightInset)
+    title:SetJustifyV("MIDDLE");title:SetWordWrap(false)
+    if title.SetMaxLines then title:SetMaxLines(1) end
     local filters={{"Equipment","INV_Chest_Plate16"},{"Consumables","INV_Potion_51"},{"Quest items","INV_Misc_Note_01"}}
 
     B.filterButtons={}
@@ -1131,12 +1153,12 @@ function B.Create()
 
     end
 
-    local organize=U.IconButton(B.frame,"Interface\\Icons\\Trade_Engineering","Edit categories",function() ns.InventoryOrganizer.Show("Groups") end,22);organize:SetPoint("TOPRIGHT",-30,-5)
+    local organize=U.IconButton(B.frame,"Interface\\Icons\\Trade_Engineering","Edit categories",function() ns.InventoryOrganizer.Show("Groups") end,22);organize:SetPoint("RIGHT",B.frame.close,"LEFT",-2,0)
 
-    local tidy=U.IconButton(B.frame,"Interface\\Icons\\INV_Misc_Bag_10","Clean up physical bags",function() if B.offlineKey then ns.Message("Select your live bags to clean up.") elseif InCombatLockdown() then ns.Message("Clean up after combat.") else ns.API.Call("C_Container","SortBags") end end,22);tidy:SetPoint("TOPRIGHT",-54,-5)
+    local tidy=U.IconButton(B.frame,"Interface\\Icons\\INV_Misc_Bag_10","Clean up physical bags",function() if B.offlineKey then ns.Message("Select your live bags to clean up.") elseif InCombatLockdown() then ns.Message("Clean up after combat.") else ns.API.Call("C_Container","SortBags") end end,22);tidy:SetPoint("RIGHT",organize,"LEFT",-2,0)
 
 
-    B.search=U.Edit(B.frame,230,"",nil);B.search:SetPoint("TOPLEFT",24,-37);B.search:SetMaxLetters(200);U.Placeholder(B.search,"Search your bags")
+    B.search=U.Edit(B.frame,230,"",nil);B.search:SetPoint("TOPLEFT",17,-41);B.search:SetMaxLetters(200);U.Placeholder(B.search,"Search your bags")
 
     B.search:SetScript("OnTextChanged",function(self) B.query=self:GetText():lower();ns.After("bagSearch",B.Render) end)
     B.search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
@@ -1153,17 +1175,22 @@ function B.Create()
             {"Categories and rules",function() ns.InventoryOrganizer.Show("Groups") end},
             {"Quest supplies",function() ns.InventoryOrganizer.Show("Supplies") end},
             {"Reagent uses",function() ns.Main.OpenReagentUses(B.query) end},
+            {"Profession leveling guides",function() ns.Main.OpenProfessionGuides() end},
             {"Show free slots",function() ns.SetSetting("showEmpty",not ns.db.settings.showEmpty) end},
             {"More tools",function() B.MoreTools() end},
             {"Search help",function() ns.InventoryOrganizer.Show("Search") end},
         })
-    end,22);B.tools:SetPoint("TOPRIGHT",-78,-5);B.tools:SetSize(22,22)
+    end,22);B.tools:SetPoint("RIGHT",tidy,"LEFT",-2,0)
 
     B.scroll=CreateFrame("ScrollFrame",nil,B.frame); B.scroll:SetPoint("TOPLEFT",14,-73); B.scroll:SetPoint("BOTTOMRIGHT",-32,34)
 
     if B.scroll.EnableMouseWheel then B.scroll:EnableMouseWheel(false) end
 
     B.content=CreateFrame("Frame",nil,B.scroll); B.content:SetSize(500,800); B.scroll:SetScrollChild(B.content)
+
+    local footerRule=B.frame:CreateTexture(nil,"ARTWORK")
+    footerRule:SetColorTexture(.45,.34,.16,.75);footerRule:SetHeight(1)
+    footerRule:SetPoint("BOTTOMLEFT",14,63);footerRule:SetPoint("BOTTOMRIGHT",-14,63)
 
     B.space=U.Label(B.frame,"",14,-10,340,"GameFontHighlightSmall");B.space:ClearAllPoints();B.space:SetPoint("BOTTOMLEFT",14,14)
 
@@ -1176,6 +1203,7 @@ function B.Create()
     B.frame:SetScript("OnShow",B.Render)
 
     B.InstallHooks()
+    if B.PrepareCombat then ns.After("prepareCombatBags",B.PrepareCombat) end
 
 end
 
@@ -1316,7 +1344,7 @@ function B.MoreTools()
     })
 end
 function B.CharacterMenu(anchor)
-    local rows={{value="current",label=ns.State.name.." (live)"}}
+    local rows={{value="current",label=(ns.State.displayName or ns.State.name).." (live)"}}
     for key,character in pairs(ns.db.characters) do if character~=ns.char and character.bagSnapshot then
         local identity=character.identity or {};rows[#rows+1]={value=key,label=(identity.name or "Character").." - "..(identity.realm or "Realm").." (recorded)"}
     end end

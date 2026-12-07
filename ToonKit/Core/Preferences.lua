@@ -10,6 +10,7 @@ extra.bagStableLayout=true
 extra.questPickupPins=true;extra.mapDungeonPins=true;extra.mapBookPins=true;extra.openMapIntegration=true
 extra.mapGuidePins=true;extra.mapTransportPins=true
 extra.questTrackerEnabled=true;extra.questTrackerCollapsed=false;extra.questTrackerZone=false;extra.trackerTransparent=true
+extra.questTrackerScroll=false
 extra.barPosition="top";extra.barScale=1;extra.barWidth=1100;extra.barFontSize=13;extra.barOpacity=.9
 extra.barAlignment="split"
 extra.xpBarText=true;extra.xpProgressValues=true;extra.xpProgressPercent=true
@@ -20,7 +21,7 @@ for _,id in ipairs({"xp","rate","eta","rested","quests","mobs","session","money"
 for k,v in pairs(extra) do ns.Defaults[k]=v end
 P.integers={guideMaxHeight=true,guideWidth=true,guideObjectives=true,bagCategoryColumns=true,bagIconSize=true,bagColumns=true,bagSpacing=true,guideNoteHeight=true}
 P.bounds={guideMaxHeight={220,640},bagWidth={320,1000},bagHeight={180,900},guideWidth={280,440},guideObjectives={1,5},bagCategoryColumns={1,4},scale={.65,1.5},textScale={.85,1.3},bagIconSize={28,56},bagColumns={4,20},bagSpacing={0,12},guideNoteHeight={40,160}}
-P.choices={theme={forever=true,bronze=true,slate=true,umber=true},accent={gold=true,copper=true,ivory=true},rowDensity={compact=true,comfortable=true},bagSearchMode={filter=true,dim=true},startPage={Journey=true,Talents=true,Equipment=true,Farming=true,Dungeons=true,Books=true,Settings=true}}
+P.choices={theme={forever=true,bronze=true,slate=true,umber=true},accent={gold=true,copper=true,ivory=true},rowDensity={compact=true,comfortable=true},bagSearchMode={filter=true,dim=true},startPage={Journey=true,Talents=true,Equipment=true,Farming=true,Dungeons=true,Books=true,Professions=true,Settings=true}}
 P.bounds.barScale={.65,1.5};P.bounds.barWidth={400,2200};P.bounds.barFontSize={12,20};P.bounds.barOpacity={0,1}
 P.integers.barFontSize=true;P.integers.barWidth=true
 P.choices.barPosition={top=true,bottom=true,floating=true};P.choices.xpRateWindow={["0"]=true,["300"]=true,["900"]=true}

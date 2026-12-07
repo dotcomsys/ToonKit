@@ -152,6 +152,12 @@ end
 function Q.NearContact(a,b)
     return a.map==b.map and (a.x-b.x)^2+(a.y-b.y)^2<=.0025^2
 end
+function Q.SameFlight(a,point,b,other)
+    if a.t~="getfp" or b.t~="getfp" then return false end
+    if a.node and b.node then return a.node==b.node end
+    local projected=ns.Travel.Project(other,point.map)
+    return projected and (point.x-projected.x)^2+(point.y-projected.y)^2<=.008^2
+end
 function Q.Markers(map,stitched,minimap)
     stitched=stitched==true
     if not ns.char or not ns.db.settings.modules.journey then return {} end
@@ -168,10 +174,15 @@ function Q.Markers(map,stitched,minimap)
         tostring(ns.db.settings.questMapPins),tostring(ns.db.settings.questPickupPins),tostring(ns.db.settings.flightMapPins),tostring(stitched)},":")
     local cache=Q.cacheSlots[scope]
     if cache and cache.key==key then return cache.rows end
-    local rows,seen,contacts={},{},{}
+    local rows,seen,contacts,flights={},{},{},{}
     local function add(goal,point,title,source)
         if not valid(point) then return end
         local p=stitched and point or ns.Travel.Project(point,map);if not valid(p) then return end
+        if goal.t=="getfp" then
+            for _,prior in ipairs(flights) do
+                if Q.SameFlight(goal,p,prior.goal,prior.point) then return end
+            end
+        end
         local id=table.concat({goal.quest or "flight",goal.t,p.map,string.format("%.5f",p.x),string.format("%.5f",p.y)},":")
         if seen[id] then return end;seen[id]=true
         if Q.Contact(goal) then
@@ -180,7 +191,9 @@ function Q.Markers(map,stitched,minimap)
             for _,prior in ipairs(points) do if Q.NearContact(prior,p) then return end end
             points[#points+1]=p
         end
-        rows[#rows+1]={goal=goal,point=p,name=title,source=source,icon=Q.Icon(goal)}
+        local row={goal=goal,point=p,name=title,source=source,icon=Q.Icon(goal)}
+        rows[#rows+1]=row
+        if goal.t=="getfp" then flights[#flights+1]=row end
     end
     local function sourced(entry,title,points)
         local goal=entry.goal
@@ -247,12 +260,20 @@ function Q.Markers(map,stitched,minimap)
             end
     end
     if showFlights then
-        for _,node in pairs(ns.char.travelNodes or {}) do
-            local p=not stitched and ns.Travel.NodePoint(node,map)
-            if p then add({t="getfp"},p,node.name or "Flight master",node.known and "Native recorded flight node: known." or "Native recorded flight node: undiscovered.") end
-            if stitched then for _,point in pairs(node.points or {}) do
-                add({t="getfp"},point,node.name or "Flight master",node.known and "Native recorded flight node: known." or "Native recorded flight node: undiscovered.")
-            end end
+        for id,node in pairs(ns.char.travelNodes or {}) do
+            local p=ns.Travel.NodePoint(node,map)
+            if stitched and not p then
+                -- A recorded zone position is preferable to another view of the same node.
+                local bestType
+                for _,candidate in pairs(node.points or {}) do
+                    local info=ns.Safe(ns.API.Call("C_Map","GetMapInfo",candidate.map))
+                    local mapType=type(info)=="table" and ns.Safe(info.mapType,0) or 0
+                    if not p or mapType>bestType or mapType==bestType and candidate.map<p.map then
+                        p,bestType=candidate,mapType
+                    end
+                end
+            end
+            if p then add({t="getfp",node=id},p,node.name or "Flight master",node.known and "Native recorded flight node: known." or "Native recorded flight node: undiscovered.") end
         end
         for _,record in ipairs(projected and projected.flights or {}) do local entry=record.entry
             if applies(entry) then sourced(entry,"Flight master: "..(entry.goal.npcName or entry.goal.title or entry.route.name),record.points) end

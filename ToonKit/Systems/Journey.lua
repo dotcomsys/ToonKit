@@ -20,16 +20,32 @@ function J.SetGoal(goal)
     J.Automatic()
 end
 function J.RouteSource()
-    if J.Speedrunning() and ns.SoloRoutes then return ns.SoloRoutes.Routes() end
-    return ns.Data.polestarRoutes
+    local source=J.Speedrunning() and ns.SoloRoutes and ns.SoloRoutes.Routes() or ns.Data.polestarRoutes
+    local faction=ns.State.faction
+    if J.factionSource==source and J.sourceFaction==faction then return J.factionRoutes end
+    local routes={}
+    for _,segment in ipairs(source or {}) do
+        local levels=segment.factionLevels and segment.factionLevels[faction]
+        if levels then
+            local route={}
+            for key,value in pairs(segment) do route[key]=value end
+            route.min,route.max=levels.min,levels.max
+            routes[#routes+1]=route
+        else
+            routes[#routes+1]=segment
+        end
+    end
+    J.factionSource,J.sourceFaction,J.factionRoutes=source,faction,routes
+    return routes
 end
 local function migratePolestarProgress()
     local character=ns.char
-    if character.polestarCampaignRevision=="0.4.3.1" then return end
+    local revision=ns.Data.polestarCampaignVersion or "0.4.3.1"
+    if character.polestarCampaignRevision==revision then return end
     local function imported(id)
         return type(id)=="string" and (id:match("^polestar:") or id:match("^solo:"))
     end
-    local archive={steps={},entries={},undo={},route=character.route}
+    local archive={steps={},entries={},undo={},route=character.route,revision=character.polestarCampaignRevision}
     for id,steps in pairs(character.routes or {}) do
         if imported(id) then archive.steps[id]=steps;character.routes[id]=nil end
     end
@@ -41,8 +57,9 @@ local function migratePolestarProgress()
             table.insert(archive.undo,1,table.remove(character.journeyUndo,i))
         end
     end
+    archive.previous=character.polestarCampaignArchive
     character.polestarCampaignArchive=archive
-    character.polestarCampaignRevision="0.4.3.1"
+    character.polestarCampaignRevision=revision
     character.journeyGuideSource="polestar"
     character.journeyGoalRoutes=nil
     if imported(character.route) then
@@ -169,6 +186,44 @@ function J.QuestIndex(route)
     end end
     J.questIndices[route.id]=quests; return quests
 end
+-- Browsing a guide must not select it, record progress or check travel and inventory.
+function J.GuideProgress(route)
+    local questDone,quests,turnedIn={},0,0
+    for id in pairs(J.QuestIndex(route)) do
+        questDone[id]=J.QuestDone(id)
+        quests=quests+1
+        if questDone[id] then turnedIn=turnedIn+1 end
+    end
+    local steps,complete=0,0
+    local function turnedInQuest(id)
+        if not id then return false end
+        if questDone[id]==nil then questDone[id]=J.QuestDone(id) end
+        return questDone[id]
+    end
+    for index,step in ipairs(route.steps or {}) do
+        if not step.superseded and ns.Rules.ForeverContent(step) and J.Applies(step.only) then
+            local status=J.Status(route,index)
+            if status~="not applicable" and status~="rebatched" then
+                steps=steps+1
+                local done=turnedInQuest(step.quest)
+                if not step.quest then
+                    local hasGoals,allTurnedIn=false,true
+                    for _,goal in ipairs(step.goals or {}) do
+                        if ns.Rules.ForeverContent(goal) and J.Applies(goal.only) then
+                            hasGoals=true
+                            if not turnedInQuest(goal.quest) then allTurnedIn=false;break end
+                        end
+                    end
+                    done=hasGoals and allTurnedIn
+                end
+                if done or status and status~="skipped" and status~="optional omitted" and status~="source condition absent" then
+                    complete=complete+1
+                end
+            end
+        end
+    end
+    return complete,steps,turnedIn,quests
+end
 local function activeRouteWork(route,map,readiness)
     if #ns.State.quests==0 then return 0,0 end
     local quests=J.QuestIndex(route)
@@ -197,6 +252,16 @@ local function activeRouteWork(route,map,readiness)
     return active,localWork,entry
 end
 function J.NextID(route)
+    if route.nextChoices then
+        local choices={}
+        for _,candidate in ipairs(J.RouteSource()) do choices[candidate.id]=candidate end
+        for _,id in ipairs(route.nextChoices) do
+            local candidate=choices[id]
+            if candidate and (not candidate.faction or candidate.faction==ns.State.faction)
+                and inList(candidate.races,ns.State.raceToken or ns.State.race) then return id end
+        end
+        return
+    end
     return route.next
 end
 function J.Campaign()
@@ -208,8 +273,25 @@ function J.Campaign()
             path[#path+1]=route
         end
     end
+    local byID,predecessors,depths={},{},{}
+    for _,route in ipairs(path) do byID[route.id]=route end
+    for _,route in ipairs(path) do
+        local following=byID[J.NextID(route)]
+        if following and following.min==route.min then
+            local prior=predecessors[following.id] or {}
+            prior[#prior+1]=route.id;predecessors[following.id]=prior
+        end
+    end
+    local function depth(id)
+        if depths[id] then return depths[id] end
+        depths[id]=0
+        for _,prior in ipairs(predecessors[id] or {}) do depths[id]=math.max(depths[id],depth(prior)+1) end
+        return depths[id]
+    end
+    for _,route in ipairs(path) do depth(route.id) end
     table.sort(path,function(a,b)
         if a.min~=b.min then return a.min<b.min end
+        if depths[a.id]~=depths[b.id] then return depths[a.id]<depths[b.id] end
         if a.catalogBatch~=b.catalogBatch then return not a.catalogBatch end
         return a.name<b.name or a.name==b.name and a.id<b.id
     end)
@@ -238,13 +320,12 @@ function J.Recommended(excluded)
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
     local readiness={}
     local completed={}
-    for _,r in ipairs(J.Routes()) do if r~=excluded and r.category=="Leveling" and r.min<=level and not J.Finished(r) then
-        local fits=level<=r.max
+    for _,r in ipairs(J.Routes()) do if r~=excluded and r.category=="Leveling" and r.min<=level and level<=r.max and not J.Finished(r) then
         local active,localWork=activeRouteWork(r,map,readiness)
-        local s=(fits and 100000 or 0)-math.abs(level-r.min)*100
+        local s=-(level-r.min)*100
             +(map and r.zone==map and 2200 or 0)+math.min(active,8)*300+math.min(localWork,8)*900
             +(r.races and 80 or 0)
-        if (fits or active>0) and (not best or s>score or (s==score and r.id<best.id)) then
+        if not best or s>score or (s==score and r.id<best.id) then
             local unfinished=active>0
             if not unfinished then
                 for id,records in pairs(J.QuestIndex(r)) do
@@ -491,16 +572,7 @@ function J.Selected()
     if route and ns.State.level<(route.min or 1) then route=nil end
     if not ns.char.routeMode then ns.char.routeMode=route and not route.live and route.category~="Leveling" and "manual" or "auto" end
     if ns.char.routeMode=="auto" then
-        local classRoute=J.ActiveClassRoute()
-        if classRoute and not (ns.char.declinedClassRoutes or {})[classRoute.id] then
-            if not ns.char.routeReturn then
-                local base=route and route.category=="Leveling" and route or J.Recommended()
-                if base and base.category=="Leveling" then ns.char.routeReturn={id=base.id,mode="auto"} end
-            end
-            ns.char.autoClassRoute=classRoute.id;ns.char.route=classRoute.id
-            J.ReconcileRoute(classRoute)
-            return classRoute
-        elseif ns.char.autoClassRoute then
+        if ns.char.autoClassRoute then
             route=ns.char.routeReturn and J.Get(ns.char.routeReturn.id) or nil
             ns.char.autoClassRoute=nil;ns.char.routeReturn=nil
         end
@@ -510,23 +582,16 @@ function J.Selected()
             catchUp=true
         elseif J.Finished(route) then
             local following=J.CampaignNext(route)
-            if following then
-                if following.min<=level then route=following end
+            if following and following.min<=level then
+                route=following
             else
-                local recommended=J.Recommended(route)
-                if recommended and level<=recommended.max then route=recommended;catchUp=true
-                else route=J.Get("live") end
+                route=J.Recommended(route) or J.Get("live")
+                catchUp=true
             end
         elseif level>route.max then
-            local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
-            local active,localWork=activeRouteWork(route,map,{})
-            if localWork==0 then
-                local recommended=J.CampaignNext(route)
-                if not recommended or recommended.min>level then recommended=J.Recommended(route) end
-                if recommended and recommended.min<=level and level<=recommended.max then
-                    route=recommended;catchUp=true
-                elseif active==0 then route=J.Get("live") end
-            end
+            local following=J.CampaignNext(route)
+            route=following and following.min<=level and following or J.Recommended(route) or J.Get("live")
+            catchUp=true
         end
     elseif not route then ns.char.routeMode="auto";route=J.Recommended();catchUp=true end
     route=route or J.Routes()[1]
@@ -563,6 +628,7 @@ function J.Select(id,mode,catchUp)
         ns.char.routeReturn={id=previous.id,mode=ns.char.routeMode or "auto"}
     end
     if route.category=="Dungeon" and not ns.char.routeReturn then local base=J.Recommended();if base then ns.char.routeReturn={id=base.id,mode="auto"} end end
+    if route.live and mode~="auto" then ns.char.liveHidden=nil end
     ns.char.journeyPaused=false;ns.char.route=id; ns.char.routeMode=mode or "manual"; J.Join(route,catchUp)
     J.Advance(); ns.Emit("STATE_CHANGED"); return true
 end
@@ -709,7 +775,7 @@ function J.QuestsOutsideRoute(route)
     end
     return missing
 end
-function J.MissingPrerequisites(g)
+function J.PrerequisiteGroups(g)
     local meta=g.quest and ns.Data.questSupport and ns.Data.questSupport.meta[g.quest]
     local all,any
     if meta and meta.correctedPrerequisites then
@@ -723,6 +789,10 @@ function J.MissingPrerequisites(g)
     else
         all,any=g.pre or {},{}
     end
+    return all,any,meta and meta.parent
+end
+function J.MissingPrerequisites(g)
+    local all,any=J.PrerequisiteGroups(g)
     local missing={}
     for _,id in ipairs(all) do if not J.QuestDone(id) then missing[#missing+1]=id end end
     local requiredCount=#missing
@@ -761,6 +831,8 @@ end
 function J.Blocked(g)
     if not ns.Rules.ForeverContent(g) then return "Outside the Forever guide" end
     if g.routeBlockReason then return g.routeBlockReason end
+    local access=ns.TripPlanning and ns.TripPlanning.UpperPreparation(g)
+    if access then return "UBRS access needed. "..access[1] end
     if g.t=="turnin" and g.quest and J.OnQuest(g.quest) and not J.QuestDone(g.quest) and not J.ReadyToTurnIn(g.quest) then
         return "Finish the remaining native quest objectives before this turn-in. If quest data is still loading, wait for the quest log to update."
     end
@@ -896,8 +968,8 @@ function J.Prerequisite(g)
         if action then return action[1],action[2],action[3] end
     end
 end
-function J.Action()
-    local step,index=J.Current(); local first
+function J.Action(route,steps)
+    local step,index=J.Current(route,steps); local first
     local focus=J.focusGoal
     if focus and focus.route==ns.char.route and focus.index==index then
         for _,g in ipairs(step and step.goals or {}) do
@@ -973,6 +1045,8 @@ end
 function J.PreparationCount(g)
     local costs=ns.Data.questSupport and ns.Data.questSupport.costItems
     local count=costs and costs[g.quest] and costs[g.quest][g.item]
+    local quest=ns.Data.questSupport.quests[g.quest]
+    if quest and quest.preparation and quest.preparation[g.item] then return 1 end
     return type(count)=="number" and count>0 and count or nil
 end
 function J.ItemObjective(g)
@@ -1026,12 +1100,37 @@ function J.Progress(g)
     if g.item then local count=J.CollectionRequired(g);if count then return math.min(ns.State.owned[g.item] or 0,count).." / "..count end end
 end
 function J.Status(route,index) return (ns.char.routes[route.id] or {})[index] end
-function J.Steps()
-    local route=J.Selected()
+local function blackwoodActions()
+    local source=ns.Data.blackwoodActions
+    local function action(id,template)
+        local goal=ns.Copy(template)
+        goal.id="live:4763:"..id
+        goal.quest=4763;goal.live=true
+        return goal
+    end
+    local goals={}
+    local summon=action("summon",source.summon)
+    if not J.GoalDone(summon) then
+        local owned=ns.State.owned
+        if (owned[12347] or 0)>0 then
+            for _,sample in ipairs(source.samples) do
+                goals[#goals+1]=action("sample:"..sample.item,sample)
+            end
+            goals[#goals+1]=summon
+        elseif (owned[12346] or 0)>0 then
+            goals[#goals+1]=action("fill",source.fill)
+        end
+    end
+    goals[#goals+1]=action("talisman",source.talisman)
+    return goals
+end
+function J.Steps(route)
+    route=route or J.Selected()
     if not route.live then return route.steps or {} end
     local steps={}
     local dungeonQuests={}
-    if J.Speedrunning() then
+    local soloFallback=J.Speedrunning() and ns.char.routeMode~="manual"
+    if soloFallback then
         for _,dungeon in ipairs(ns.Data.dungeons or {}) do
             if ns.Rules.ForeverContent(dungeon) then
                 for _,quest in ipairs(dungeon) do
@@ -1040,10 +1139,11 @@ function J.Steps()
             end
         end
     end
-    for _,q in ipairs(ns.State.quests) do if not dungeonQuests[q.id] and (not J.Speedrunning() or not ns.Data.InstanceQuest(q.id)) then
+    for _,q in ipairs(ns.State.quests) do if not soloFallback or not (dungeonQuests[q.id] or ns.Data.InstanceQuest(q.id)) then
         local goals={}
         local ready=J.ReadyToTurnIn(q.id)
         if ready then goals[1]={id="live:"..q.id..":turnin",t="turnin",live=true,quest=q.id,title=q.title}
+        elseif q.id==4763 then goals=blackwoodActions()
         else
             local objectives=ns.Safe(ns.API.Call("C_QuestLog","GetQuestObjectives",q.id))
             for oi,o in ipairs(type(objectives)=="table" and objectives or {}) do
@@ -1122,6 +1222,21 @@ function J.RecordCollection(g,reason)
     if g.id then ns.char.goalProgress=ns.char.goalProgress or {};ns.char.goalProgress[g.id]=reason end
     return true,reason
 end
+-- The Mount Hyjal guide puts these two interactions between accepting and
+-- turning in Battle Recall, but the source leaves them without a quest ID.
+-- Its turn-in makes those interactions obsolete without proving a visit.
+local function goalQuest(g)
+    if g.quest then return g.quest end
+    local blackwood=ns.Data.questSupport.quests[4763]
+    if type(g.id)=="string" and g.id:find("darkshore:",1,true)
+        and (g.t=="collect" and blackwood.preparation[g.item] or g.t=="use" and g.item==12346) then
+        return 4763
+    end
+    if (g.t=="use" or g.t=="talk") and type(g.id)=="string"
+        and g.id:match("^[^:]+:polestar:forever/50%-60/mount%-hyjal:90:[34]$") then
+        return 96550
+    end
+end
 function J.GoalDone(g)
     if not ns.Rules.ForeverContent(g) then return true,"not applicable" end
     if not J.Applies(g.only) then return true,"not applicable" end
@@ -1133,6 +1248,11 @@ function J.GoalDone(g)
             if evidence=="skipped" then return true,evidence end
         elseif evidence~="observed-item" and evidence~="item-started-quest" then return true,evidence end
     end
+    if g.t=="accept" and g.quest and g.closedBy and not J.OnQuest(g.quest) and not J.QuestDone(g.quest) then
+        for _,successor in ipairs(g.closedBy) do
+            if J.OnQuest(successor) or J.QuestDone(successor) then return true,"source condition absent" end
+        end
+    end
     if g.quest and not g.live and (g.t=="accept" or g.t=="complete" or g.t=="turnin") then
         local meta=ns.Data.questSupport and ns.Data.questSupport.meta[g.quest]
         if meta and meta.equivalentUnlock and not J.OnQuest(g.quest) then
@@ -1142,12 +1262,20 @@ function J.GoalDone(g)
         end
     end
     if g.minLevel and g.minLevel>ns.Rules.Cap() then return false,"Above active content cap" end
-    if g.quest and not (g.live and J.OnQuest(g.quest)) and J.QuestDone(g.quest) then return true end
+    local quest=goalQuest(g)
+    if quest and J.QuestDone(quest) then return true,"native-quest-turned-in" end
+    if quest==4763 and (g.t=="collect" or g.t=="use") and J.ReadyToTurnIn(quest) then
+        return true,"native-quest-ready"
+    end
+    if quest==4763 and g.t=="use" and g.item==12346 and (ns.State.owned[12347] or 0)>0 then
+        return true,"filled-cleansing-bowl"
+    end
     if ns.ActionEvidence then local done,reason=ns.ActionEvidence.Done(g);if done then return true,reason end end
     if g.t=="getfp" and ns.Travel then
         if g.node and ns.Travel.Known(g.node)==true or not g.node and ns.Travel.KnownLocation(g) then return true,"native-flight-path" end
     end
-    if g.quest and (g.t=="kill" or g.t=="collect" or g.t=="complete" or g.t=="interact") and J.ReadyToTurnIn(g.quest) then return true,"native-quest-ready" end
+    if g.quest and (g.t=="kill" or g.t=="collect" or g.t=="complete" or g.t=="interact" or g.t=="use")
+        and J.ReadyToTurnIn(g.quest) then return true,"native-quest-ready" end
     if g.t=="collect" and g.item then
         if g.quest and J.ItemSourceConflict(g) then return false,"source-item-identity-conflict" end
         -- Live quest objective evidence wins over inventory, source defaults and
@@ -1189,7 +1317,13 @@ function J.GoalDone(g)
     end
     if g.t=="goto" and g.map and g.x and g.y then
         local map,x,y=ns.API.Position()
-        return map==g.map and x and y and (x-g.x)^2+(y-g.y)^2<.000009 or false
+        if map~=g.map or not x or not y then return false end
+        if g.entrance then
+            local w,h=ns.WalkingNavigation.Scale(map)
+            if not w or not h or ((x-g.x)*w)^2+((y-g.y)*h)^2>8^2 then return false end
+        elseif (x-g.x)^2+(y-g.y)^2>=.000009 then return false end
+        local rise=ns.WalkingNavigation.HeightDelta(g)
+        return not g.z or rise~=nil and math.abs(rise)<6
     end
     if g.t=="learn" and g.spell then
         local bank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
@@ -1220,13 +1354,27 @@ function J.StepDone(step)
     if not J.Applies(step.only) then return true,"not applicable" end
     if step.quest then return J.QuestDone(step.quest) end
     if not step.goals or #step.goals==0 then return false end
-    local manual,deferred=false,false
+    local manual,deferred,closed=false,false,false
     for _,g in ipairs(step.goals) do if J.Applies(g.only) then
         local done,reason=J.GoalDone(g)
         if not done then if J.OptionalDeferred(g) then deferred=true else return false end end
         if reason=="manual" or reason=="skipped" then manual=true end
+        if reason=="source condition absent" then closed=true end
     end end
-    return true,manual and "manual" or deferred and "optional omitted" or nil
+    return true,manual and "manual" or deferred and "optional omitted" or closed and "source condition absent" or nil
+end
+
+local function turnedInStep(step)
+    if step.quest then return J.QuestDone(step.quest) end
+    local sawQuest=false
+    for _,goal in ipairs(step.goals or {}) do
+        if ns.Rules.ForeverContent(goal) and J.Applies(goal.only) then
+            local quest=goalQuest(goal)
+            if not quest or not J.QuestDone(quest) then return false end
+            sawQuest=true
+        end
+    end
+    return sawQuest
 end
 function J.MarkGoal(g,status)
     if not g.id then return end
@@ -1248,10 +1396,10 @@ function J.MarkGoal(g,status)
     end
     J.Advance(); ns.Emit("STATE_CHANGED")
 end
-function J.Current()
-    local route=J.Selected()
-    local entry=(ns.char.routeEntries or {})[route.id]
-    for index,step in ipairs(J.Steps()) do
+function J.Current(route,steps)
+    route=route or J.Selected()
+    local entry=not route.live and (ns.char.routeEntries or {})[route.id]
+    for index,step in ipairs(steps or J.Steps(route)) do
         local status=not route.live and J.Status(route,index)
         local hidden=route.live and ns.char.liveHidden and ns.char.liveHidden[step.quest]
         if index>=(entry and entry.index or 1) and ns.Rules.ForeverContent(step) and J.Applies(step.only) and not status and not hidden then return step,index end
@@ -1295,12 +1443,32 @@ local function advanceRoute()
         end
         ns.char.routes[route.id]=ns.char.routes[route.id] or {}; local saved=ns.char.routes[route.id]
         local entry=(ns.char.routeEntries or {})[route.id]
-        for i=entry and entry.index or 1,#(route.steps or {}) do
+        local first=entry and entry.index or 1
+        local steps=route.steps or {}
+        local blockedAt
+        for i=first,#steps do
             if not saved[i] then
-                local done,reason=J.StepDone(route.steps[i])
-                if not done then break end
+                local done,reason=J.StepDone(steps[i])
+                if not done then blockedAt=i;break end
                 saved[i]=reason or "confirmed"
                 J.advanceRevision=(J.advanceRevision or 0)+1
+            end
+        end
+        -- Past the next real action, reconcile quest turn-ins only. Travel,
+        -- manual actions and current inventory are still checked in route order.
+        local reconciliation=J.questReconciliation
+        local state=ns.State
+        if blockedAt and (not reconciliation or reconciliation.route~=route
+            or reconciliation.quests~=state.questRevision or reconciliation.evidence~=state.questEvidenceRevision
+            or reconciliation.first~=first) then
+            J.questReconciliation={route=route,quests=state.questRevision,evidence=state.questEvidenceRevision,first=first}
+            for i=blockedAt+1,#steps do
+                local step=steps[i]
+                if not saved[i] and not step.superseded and ns.Rules.ForeverContent(step) and J.Applies(step.only)
+                    and turnedInStep(step) then
+                    saved[i]="confirmed"
+                    J.advanceRevision=(J.advanceRevision or 0)+1
+                end
             end
         end
         local finished=J.Finished(route)

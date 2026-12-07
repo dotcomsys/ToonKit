@@ -61,6 +61,8 @@ function A.Row(bag,slot)
 end
 function A.KeepReason(row)
     local id=row.id;local quest=row.quest
+    local attunement=ns.InventoryRules.AttunementReason(id)
+    if attunement then return attunement end
     if type(quest)~="table" or ns.Safe(quest.isQuestItem)~=false or ns.Safe(quest.questID)~=nil then return "Quest-item status is unknown or protected." end
     if row.info.classID==12 then return "Quest item." end
     if (ns.char.itemGroups or {})[id] or (ns.char.questKeep or {})[id] then return "Manually kept or categorized." end

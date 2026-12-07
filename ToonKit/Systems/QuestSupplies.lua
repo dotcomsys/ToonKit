@@ -14,7 +14,7 @@ for _,route in ipairs(ns.Data.originalRoutes) do for _,step in ipairs(route.step
 end end end
 for id,q in pairs(data.quests) do
     for _,item in ipairs(q.rewards or {}) do producers[item]=producers[item] or {};producers[item][#producers[item]+1]=id end
-    for item in pairs(q.items or {}) do recipients[item]=recipients[item] or {};recipients[item][#recipients[item]+1]=id end
+    for item in pairs(q.items or {}) do recipients[item]=recipients[item] or {};recipients[item][#recipients[item]+1]=id end    for item in pairs(q.preparation or {}) do recipients[item]=recipients[item] or {};recipients[item][#recipients[item]+1]=id end    for item in pairs(q.provided or {}) do recipients[item]=recipients[item] or {};recipients[item][#recipients[item]+1]=id end
 end
 for quest,items in pairs(sourceRequirements) do for item in pairs(items) do
     recipients[item]=recipients[item] or {};local found=false
@@ -64,7 +64,7 @@ function Q.Plan(id,scope)
                 local producer=producers[item][1]
                 if data.quests[producer].repeatable or not done(producer) then visit(producer,item,depth+1) end
             end
-        end
+        end        local record=data.quests[quest]        if record then            for item,instructions in pairs(record.preparation or {}) do                out[#out+1]={id=item,count=1,quest=id,scope=scope,have=ns.State.owned[item] or 0,instructions=instructions}            end            for item,instructions in pairs(record.provided or {}) do                out[#out+1]={id=item,count=1,quest=id,scope=scope,have=ns.State.owned[item] or 0,provided=true,instructions=instructions}            end        end
     end
     visit(id,nil,0)
     table.sort(out,function(a,b) if (a.via or 0)~=(b.via or 0) then return (a.via or 0)<(b.via or 0) end;return a.id<b.id end)
@@ -100,9 +100,11 @@ function Q.Refresh()
 end
 function Q.ForItem(id) if Q.dirty then Q.Refresh() end;return Q.advice[id] or {} end
 function Q.Lines(id)
+    local attunement=ns.InventoryRules.AttunementReason(id)
+    if attunement then return {attunement} end
     local lines=ns.TripPlanning and ns.TripPlanning.KeepLines(id) or {}
     for _,r in ipairs(Q.ForItem(id)) do
-        lines[#lines+1]=(r.count and "Keep "..r.count or "Quest supply").." for "..Q.Name(r.quest)..(r.via and " via "..Q.Name(r.via) or "").." ("..r.scope..")"
+        lines[#lines+1]=(r.provided and "Provided for" or r.count and ("Keep "..r.count.." for") or "Quest supply for")            .." "..Q.Name(r.quest)..(r.via and " via "..Q.Name(r.via) or "").." ("..r.scope..")"        if r.instructions then lines[#lines+1]=r.instructions end
     end
     if #lines==0 then
         for _,quest in ipairs(recipients[id] or {}) do

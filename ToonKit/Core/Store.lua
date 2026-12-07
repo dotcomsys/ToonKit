@@ -32,7 +32,6 @@ function ns.LoadStore()
         db.settings.mode=nil;db.settings.gearUseModels=false;db.settings.foreverIntegration=1
         db.settings.questTrackerWidth=db.settings.questTrackerWidth or 320
         db.settings.questTrackerHeight=db.settings.questTrackerHeight or 480
-        db.settings.questTrackerScroll=false
     end
     db.schema=id.schema; ns.db=db
 end

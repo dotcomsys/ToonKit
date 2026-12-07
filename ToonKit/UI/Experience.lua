@@ -4,11 +4,42 @@ local ids={"xp","rate","eta","rested","quests","mobs","session","money","goldrat
 local names={xp="XP to level",rate="XP/hour",eta="Level in",rested="Rested XP",quests="Quests left",mobs="Mobs left",session="Session XP",money="Money",bags="Free bag slots",durability="Durability",location="Location",performance="FPS / latency",clock="Clock"}
 local icons={xp="INV_Misc_Book_09",rate="INV_Misc_Book_09",eta="INV_Misc_PocketWatch_01",money="INV_Misc_Coin_01",bags="INV_Misc_Bag_08",durability="INV_Chest_Plate16",location="INV_Misc_Map_01",clock="INV_Misc_PocketWatch_01",performance="INV_Misc_Gear_01"}
 E.ids=ids;E.names=names
+names.xp="XP to level / Reputation at cap"
 names.goldrate="Loot and quest gold/hour";names.goldsession="Session wallet change";names.goldlife="Recorded wallet inflows";names.goldtotal="Recorded character gold"
 for _,id in ipairs({"goldrate","goldsession","goldlife","goldtotal"}) do icons[id]=icons.money;ns.Defaults["bar_"..id]=id=="goldrate" end
 local function read(name,...)
     local f=_G[name];if type(f)~="function" then return end
     local ok,a,b,c,d=pcall(f,...);if ok then return ns.Safe(a),ns.Safe(b),ns.Safe(c),ns.Safe(d) end
+end
+local function atCap()
+    return (ns.State.level or 0)>=ns.Rules.Cap()
+end
+local function watchedReputation()
+    local faction=ns.Safe(ns.API.Call("C_Reputation","GetWatchedFactionData"))
+    if type(faction)~="table" then return end
+    local id,name=ns.Safe(faction.factionID),ns.Safe(faction.name)
+    if type(id)~="number" or id<=0 or type(name)~="string" or name=="" then return end
+    local reputation={name=name}
+    local reaction=ns.Safe(faction.reaction)
+    if type(reaction)=="number" then reputation.standing=ns.Safe(_G["FACTION_STANDING_LABEL"..reaction]) end
+    local low,high,value=ns.Safe(faction.currentReactionThreshold),ns.Safe(faction.nextReactionThreshold),ns.Safe(faction.currentStanding)
+    if type(low)=="number" and type(high)=="number" and type(value)=="number" and high>low then
+        reputation.maximum=high-low
+        reputation.current=math.min(reputation.maximum,math.max(0,value-low))
+    elseif type(reaction)=="number" and reaction==(MAX_REPUTATION_REACTION or 8) then
+        reputation.capped=true
+    end
+    return reputation
+end
+local function progressLabel(current,maximum,showValues,showPercent,capped)
+    local numbers=type(current)=="number" and type(maximum)=="number" and maximum>0
+    local label=showValues and numbers and ("%s / %s"):format(
+        read("BreakUpLargeNumbers",current) or current,read("BreakUpLargeNumbers",maximum) or maximum) or ""
+    if showPercent and (numbers or capped) then
+        local percent=("%d%%"):format(capped and 100 or math.ceil(math.max(0,math.min(1,current/maximum))*100))
+        label=label=="" and percent or label.."  ("..percent..")"
+    end
+    return label
 end
 function E.Settings()
     ns.Main.OpenSettings("Status bar")
@@ -57,8 +88,16 @@ function E.Create()
             if key=="LeftButton" and id=="bags" then ns.Inventory.Toggle() else E.Settings() end
         end)
         button:SetScript("OnEnter",function(self)
-            GameTooltip:SetOwner(self,"ANCHOR_BOTTOMRIGHT");GameTooltip:SetText(names[id])
-            if id=="xp" or id=="rate" or id=="eta" or id=="session" or id=="mobs" or id=="quests" or id=="rested" then
+            GameTooltip:SetOwner(self,"ANCHOR_BOTTOMRIGHT");GameTooltip:SetText(id=="xp" and (atCap() and "Reputation" or "XP to level") or names[id])
+            if id=="xp" and atCap() then
+                GameTooltip:AddLine(self.value or "",1,.85,.5,true)
+                local rep=E.reputation
+                if rep and rep.standing then
+                    GameTooltip:AddLine(rep.standing,.7,.7,.7,true)
+                elseif not rep then
+                    GameTooltip:AddLine("Choose a faction and enable Show as Experience Bar in Reputation.",.7,.7,.7,true)
+                end
+            elseif id=="xp" or id=="rate" or id=="eta" or id=="session" or id=="mobs" or id=="quests" or id=="rested" then
                 for _,line in ipairs(ns.Experience.View().lines) do GameTooltip:AddLine(line,1,.85,.5,true) end
             elseif id=="money" or id:match("^gold") then for _,line in ipairs(ns.Gold.Tooltip(id)) do GameTooltip:AddLine(line,1,.85,.5,true) end
             else GameTooltip:AddLine(self.value or self.text:GetText(),1,.85,.5,true) end
@@ -68,15 +107,21 @@ function E.Create()
     end
 end
 local xpMetrics={"xp","rate","eta","rested","quests","mobs","session"}
+local levelingMetric={rate=true,eta=true,rested=true,quests=true,mobs=true,session=true}
 local goldMetrics={"goldsession","goldlife","goldtotal"}
 local function enabled(s,id) return s["bar_"..id]~=false end
 local function anyEnabled(s,metrics)
     for _,id in ipairs(metrics) do if enabled(s,id) then return true end end
 end
-local function values(s,reason)
+local function values(s,reason,capped)
     E.values=E.values or {}
     local v=E.values;local all=reason=="all";local tick=reason=="tick"
-    if (all or reason=="xp" or tick and (enabled(s,"rate") or enabled(s,"eta") or enabled(s,"session"))) and anyEnabled(s,xpMetrics) then
+    if capped and (all or reason=="xp" or reason=="reputation") then
+        local rep=watchedReputation()
+        E.reputation=rep
+        local progress=rep and progressLabel(rep.current,rep.maximum,true,true,rep.capped)
+        v.xp=rep and (rep.name..(progress~="" and (" · "..progress) or "")) or "Reputation: choose a faction to watch"
+    elseif not capped and (all or reason=="xp" or tick and (enabled(s,"rate") or enabled(s,"eta") or enabled(s,"session"))) and anyEnabled(s,xpMetrics) then
         local xp=ns.Experience.View(true)
         v.xp="XP to level: "..xp.remaining;v.rate="XP/h: "..xp.rate;v.eta="Level in: "..xp.eta
         v.rested="Rested: "..xp.rested;v.quests="Quests left: "..xp.quests;v.mobs="Mobs left: "..xp.mobs
@@ -177,11 +222,14 @@ end
 function E.Update(reason)
     if not ns.char or not ns.Experience then return end
     E.Create();local s=ns.db.settings;local f=E.frame
-    local visible=s.xpDisplay and not (s.barHideCombat and InCombatLockdown()) and not (s.barHideAtCap and (ns.State.level or 0)>=ns.Rules.Cap())
+    local capped=atCap()
+    if E.atCap~=capped then E.atCap=capped;reason="all" end
+    local visible=s.xpDisplay and not (s.barHideCombat and InCombatLockdown()) and not (s.barHideAtCap and capped)
     if visible and not f:IsShown() then reason="all" end
     f:SetShown(visible)
     if not visible then if E.ticker then E.ticker:Cancel();E.ticker=nil end;return end
-    local animated=anyEnabled(s,{"rate","eta","session","goldrate","performance","clock"}) or s.barCoordinates and enabled(s,"location")
+    local animated=not capped and anyEnabled(s,{"rate","eta","session"})
+        or anyEnabled(s,{"goldrate","performance","clock"}) or s.barCoordinates and enabled(s,"location")
     if animated and not E.ticker and C_Timer.NewTicker then E.ticker=C_Timer.NewTicker(1,function() E.Update("tick") end)
     elseif not animated and E.ticker then E.ticker:Cancel();E.ticker=nil end
     local scale=s.barScale or 1
@@ -191,12 +239,12 @@ function E.Update(reason)
         saved and saved.point or "",saved and saved.relative or "",saved and saved.x or 0,saved and saved.y or 0},":")
     if E.geometry~=geometry then E.geometry=geometry;anchor(f,s,width,scale,saved) end
     local fontSize=s.barFontSize or 13
-    local style=table.concat({width,fontSize,tostring(s.barIcons),tostring(s.barOrder),s.barAlignment or "split"},":")
+    local style=table.concat({width,fontSize,tostring(s.barIcons),tostring(s.barOrder),s.barAlignment or "split",tostring(capped)},":")
     local restyle=E.style~=style or not E.left
     if restyle then
         E.style=style;E.left,E.right=E.Order(s.barOrder)
     end
-    local current=values(s,reason or "all")
+    local current=values(s,reason or "all",capped)
     local relayout=restyle
     local height=fontSize+10
     if restyle then
@@ -204,12 +252,12 @@ function E.Update(reason)
         E.measure:SetFont(font,fontSize,flags)
     end
     for _,id in ipairs(ids) do
-        local b=E.entries[id];local show=enabled(s,id)
+        local b=E.entries[id];local show=enabled(s,id) and not (capped and levelingMetric[id])
         if b:IsShown()~=show then b:SetShown(show);relayout=true end
         if show then
             local text=current[id] or "Unavailable"
             if restyle or b.value~=text or not b.metricWidth then
-                local icon=s.barIcons and icons[id]
+                local icon=s.barIcons and (capped and id=="xp" and "Achievement_Reputation_01" or icons[id])
                 local inset=icon and 19 or 0
                 b.icon:SetShown(icon and true or false)
                 if icon then b.icon:SetTexture("Interface\\Icons\\"..icon) end
@@ -232,29 +280,57 @@ function E.Update(reason)
     end
     if relayout or E.height~=height then E.height=height;layout(width,height,s.barAlignment) end
 end
-local xpContainers={"MainStatusTrackingBarContainer","SecondaryStatusTrackingBarContainer","StatusTrackingBarManager"}
-local watchedXPBars={}
-local function nativeXPBar()
+local trackingContainers={"MainStatusTrackingBarContainer","SecondaryStatusTrackingBarContainer","StatusTrackingBarManager"}
+local watchedBars={}
+local function visibleNativeText(region)
+    return region and type(region.IsVisible)=="function" and region:IsVisible()
+        and type(region.GetText)=="function" and (ns.Safe(region:GetText()) or "")~=""
+end
+local function nativeProgressBar(reputation)
     local enum=StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum
-    for _,name in ipairs(xpContainers) do
+    local kind=enum and (reputation and enum.Reputation or not reputation and enum.Experience)
+    local mixin=ReputationStatusBarMixin
+    for _,name in ipairs(trackingContainers) do
         local container=_G[name]
         local bars=container and container.bars
         if type(bars)=="table" then
-            local xp=enum and bars[enum.Experience]
-            if xp and xp:IsVisible() then return xp.StatusBar or xp end
+            local owner=kind and bars[kind]
+            if owner and owner:IsVisible() then return owner.StatusBar or owner,owner end
             for _,bar in pairs(bars) do
-                if type(bar)=="table" and bar.isExpBar and bar:IsVisible() then return bar.StatusBar or bar end
+                local matches=type(bar)=="table" and (reputation and (bar.isRepBar
+                    or mixin and mixin.GetMaxLevel and bar.GetMaxLevel==mixin.GetMaxLevel) or not reputation and bar.isExpBar)
+                if matches and bar:IsVisible() then return bar.StatusBar or bar,bar end
             end
         end
     end
-    if MainMenuExpBar and MainMenuExpBar:IsVisible() then return MainMenuExpBar end
+    local legacy=reputation and ReputationWatchBar or not reputation and MainMenuExpBar
+    if legacy and legacy:IsVisible() then return legacy.StatusBar or legacy,legacy end
+end
+local function findNativeText(bar,owner)
+    local candidates={bar.TextString,bar.Text,owner.TextString,owner.Text,
+        owner.OverlayFrame and owner.OverlayFrame.Text,bar==MainMenuExpBar and MainMenuExpBarText}
+    for _,region in pairs(candidates) do
+        if visibleNativeText(region) then return region end
+    end
 end
 function E.UpdateProgress()
     local s=ns.db and ns.db.settings
     local x=ns.Experience
     local text=E.progress
-    local bar=s and s.xpBarText and (s.xpProgressValues or s.xpProgressPercent) and nativeXPBar()
-    if not bar or not x.xp or not x.maximum or x.maximum<=0 then
+    local bar,owner
+    local reputation=atCap()
+    local current,maximum,capped
+    if s and s.xpBarText and (s.xpProgressValues or s.xpProgressPercent) then
+        bar,owner=nativeProgressBar(reputation)
+        if reputation then
+            local rep=watchedReputation()
+            if rep then current,maximum,capped=rep.current,rep.maximum,rep.capped end
+        elseif x then
+            current,maximum=x.xp,x.maximum
+        end
+    end
+    local label=progressLabel(current,maximum,s and s.xpProgressValues,s and s.xpProgressPercent,capped)
+    if not bar or label=="" then
         if text then text:Hide() end
         return
     end
@@ -269,27 +345,41 @@ function E.UpdateProgress()
         end
         text:ClearAllPoints();text:SetPoint("CENTER",bar,"CENTER")
         text.bar=bar
-        if not watchedXPBars[bar] then
-            watchedXPBars[bar]=true
+        if not watchedBars[bar] then
+            watchedBars[bar]=true
             bar:HookScript("OnShow",function() ns.After("xpBarVisibility",E.UpdateProgress) end)
             bar:HookScript("OnHide",function(self)
                 if text.bar==self then text:Hide() end
                 ns.After("xpBarVisibility",E.UpdateProgress)
             end)
+            for _,script in ipairs({"OnEnter","OnLeave"}) do
+                if owner:HasScript(script) then
+                    owner:HookScript(script,function() ns.After("xpBarVisibility",E.UpdateProgress) end)
+                end
+            end
         end
+    end
+    local nativeText=findNativeText(bar,owner)
+    if nativeText and not reputation then
+        text:Hide()
+        return
     end
     if text.fontSize~=s.xpProgressTextSize then
         local font,_,flags=GameFontHighlightSmall:GetFont()
         text.label:SetFont(font,s.xpProgressTextSize,flags)
         text.fontSize=s.xpProgressTextSize
     end
-    local label=""
-    if s.xpProgressValues then
-        label=("%s / %s"):format(read("BreakUpLargeNumbers",x.xp) or x.xp,read("BreakUpLargeNumbers",x.maximum) or x.maximum)
+    local offset=0
+    if nativeText then
+        label=progressLabel(current,maximum,false,s.xpProgressPercent,capped)
+        if label=="" then text:Hide();return end
+        offset=math.ceil((ns.Safe(nativeText:GetStringWidth(),0))/2)+8
+        label="("..label..")"
     end
-    if s.xpProgressPercent then
-        local percent=("%.1f%%"):format(x.xp/x.maximum*100)
-        label=label=="" and percent or label.."  ("..percent..")"
+    if text.labelOffset~=offset then
+        text.label:ClearAllPoints()
+        text.label:SetPoint(offset>0 and "LEFT" or "CENTER",text,"CENTER",offset,0)
+        text.labelOffset=offset
     end
     text.label:SetText(label);text:Show()
 end
@@ -298,6 +388,7 @@ ns.Listen("GOLD_CHANGED",function() if E.frame and E.frame:IsShown() then ns.Aft
 ns.Listen("SERVICES_CHANGED",function() if E.frame and E.frame:IsShown() then E.Update("services") end end)
 ns.Listen("SETTINGS_CHANGED",function() E.Update();E.UpdateProgress() end)
 ns.Listen("STATE_CHANGED",function(kind)
+    if ns.Changed(kind,"identity") then ns.After("statusLevel",function() E.Update();E.UpdateProgress() end) end
     if ns.Changed(kind,"identity","inventory") then ns.After("statusInventory",function() E.Update("inventory") end) end
 end)
 for _,event in ipairs({"ZONE_CHANGED","ZONE_CHANGED_NEW_AREA","ZONE_CHANGED_INDOORS"}) do
@@ -306,7 +397,13 @@ end
 for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do
     ns.On(event,function() ns.After("statusBar",function() E.Update();E.UpdateProgress() end) end)
 end
-for _,event in ipairs({"UPDATE_FACTION","ENABLE_XP_GAIN","DISABLE_XP_GAIN"}) do
+for _,event in ipairs({"UPDATE_FACTION","FACTION_STANDING_CHANGED"}) do
+    ns.On(event,function()
+        if not ns.char or not atCap() then return end
+        ns.After("statusReputation",function() E.Update("reputation");E.UpdateProgress() end)
+    end)
+end
+for _,event in ipairs({"ENABLE_XP_GAIN","DISABLE_XP_GAIN","CVAR_UPDATE"}) do
     ns.On(event,function()
         if ns.db and ns.db.settings.xpBarText then ns.After("xpBarVisibility",E.UpdateProgress) end
     end)

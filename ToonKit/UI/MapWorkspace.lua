@@ -12,6 +12,103 @@ local layers={
     {"gearHuntPins","Tracked gear hunts"},
     {"journeyMinimap","Objective / flight minimap pins"},
 }
+local function zoneLevels(mapID)
+    local low,high=ns.API.Call("C_Map","GetMapLevels",mapID)
+    low,high=ns.Safe(low),ns.Safe(high)
+    if type(low)=="number" and type(high)=="number" and low>0 and high>=low then return low,high end
+    local suggested=ns.Data.mapLevels[mapID]
+    if suggested then return suggested[1],suggested[2],true end
+end
+local function fileDimension(pixels,tileSize)
+    local size=16
+    while size<pixels do size=size*2 end
+    return math.min(size,tileSize)
+end
+local unexploredBrightness=.74
+local function revealPool(map)
+    if type(map.EnumeratePinsByTemplate)=="function" then
+        for pin in map:EnumeratePinsByTemplate("MapExplorationPinTemplate") do
+            if pin~=A.nativeRevealPin then
+                A.nativeRevealPin=pin
+                -- Use Blizzard's exploration plane so these tiles stay below its normal artwork at every zoom.
+                A.nativeRevealTiles=CreateTexturePool(pin,"BACKGROUND")
+            end
+            return A.nativeRevealTiles,true
+        end
+    end
+    return A.zoneArt.tiles,false
+end
+function A.RefreshZoneMap()
+    local map=WorldMapFrame
+    if not A.zoneRange or not map:IsShown() then return end
+    if A.revealTiles then A.revealTiles:ReleaseAll() end
+    A.zoneRange:Hide()
+    local mapID=ns.Safe(map:GetMapID())
+    if type(mapID)~="number" then return end
+    local info=ns.API.Call("C_Map","GetMapInfo",mapID)
+    if type(info)~="table" or not Enum or not Enum.UIMapType or ns.Safe(info.mapType)~=Enum.UIMapType.Zone then return end
+    local low,high,suggested=zoneLevels(mapID)
+    if low then
+        local levels=low==high and tostring(low) or ("%d–%d"):format(low,high)
+        A.zoneLabel:SetText((suggested and "Suggested " or "Level ")..levels)
+        A.zoneRange:SetWidth(A.zoneLabel:GetStringWidth()+14)
+        A.zoneRange:Show()
+    end
+    -- OpenMap owns the art and coordinate system in stitched mode.
+    if not A.zoneArt or A.Stitched() then return end
+    local artID=ns.Safe(ns.API.Call("C_Map","GetMapArtID",mapID))
+    local overlays=artID and ns.Data.mapReveal[artID]
+    if not overlays then return end
+    local explored=ns.Safe(ns.API.Call("C_MapExplorationInfo","GetExploredMapTextures",mapID))
+    local artLayers=ns.Safe(ns.API.Call("C_Map","GetMapArtLayers",mapID))
+    if type(artLayers)~="table" or #artLayers~=1 then return end
+    local layer=artLayers[1]
+    local tileWidth,tileHeight=ns.Safe(layer.tileWidth),ns.Safe(layer.tileHeight)
+    local artWidth,artHeight=ns.Safe(layer.layerWidth),ns.Safe(layer.layerHeight)
+    if type(tileWidth)~="number" or type(tileHeight)~="number"
+        or type(artWidth)~="number" or type(artHeight)~="number"
+        or math.min(tileWidth,tileHeight,artWidth,artHeight)<=0 then return end
+    local scaleX,scaleY=A.zoneArt:GetWidth()/artWidth,A.zoneArt:GetHeight()/artHeight
+    if scaleX<=0 or scaleY<=0 then return end
+    local tiles,nativeDrawsExplored=revealPool(map)
+    A.revealTiles=tiles
+    local discovered={}
+    for _,overlay in ipairs(type(explored)=="table" and explored or {}) do
+        local width,height=ns.Safe(overlay.textureWidth),ns.Safe(overlay.textureHeight)
+        local x,y=ns.Safe(overlay.offsetX),ns.Safe(overlay.offsetY)
+        if type(width)=="number" and type(height)=="number" and type(x)=="number" and type(y)=="number" then
+            local bounds=("%d:%d:%d:%d"):format(width,height,x,y)
+            discovered[bounds]=nativeDrawsExplored and ns.Safe(overlay.isShownByMouseOver)~=true and "native" or "normal"
+        end
+    end
+    local ordered={}
+    for bounds in pairs(overlays) do ordered[#ordered+1]=bounds end
+    table.sort(ordered)
+    for _,bounds in ipairs(ordered) do
+        local width,height,x,y=bounds:match("^(%d+):(%d+):(%-?%d+):(%-?%d+)$")
+        if width and discovered[bounds]~="native" then
+            width,height,x,y=tonumber(width),tonumber(height),tonumber(x),tonumber(y)
+            local columns, index=math.ceil(width/tileWidth),0
+            local brightness=discovered[bounds] and 1 or unexploredBrightness
+            for fileID in overlays[bounds]:gmatch("%d+") do
+                local dx,dy=index%columns*tileWidth,math.floor(index/columns)*tileHeight
+                local w,h=math.min(width-dx,tileWidth),math.min(height-dy,tileHeight)
+                fileID=tonumber(fileID)
+                if w>0 and h>0 and fileID>0 then
+                    local tile=tiles:Acquire()
+                    tile:SetPoint("TOPLEFT",A.zoneArt,"TOPLEFT",(x+dx)*scaleX,-(y+dy)*scaleY)
+                    tile:SetSize(w*scaleX,h*scaleY)
+                    tile:SetTexture(fileID,nil,nil,"TRILINEAR")
+                    tile:SetTexCoord(0,w/fileDimension(w,tileWidth),0,h/fileDimension(h,tileHeight))
+                    tile:SetDrawLayer("BACKGROUND",brightness==1 and 1 or 0)
+                    tile:SetVertexColor(brightness,brightness,brightness,1)
+                    tile:Show()
+                end
+                index=index+1
+            end
+        end
+    end
+end
 function A.Provider()
     local api=OpenMapAPI
     return type(api)=="table" and api.major==1 and api or nil
@@ -87,11 +184,37 @@ function A.Refresh()
         elseif A.Stitched() and ns.db.settings.mapPins==false then text="Seamless view is active. ToonKit map layers are turned off." end
     end
     A.status:SetText(text)
+    local y=40
+    local function place(check)
+        check:ClearAllPoints()
+        check:SetPoint("TOPLEFT",A.panel,"TOPLEFT",12,-y)
+        y=y+math.max(24,check.label:GetStringHeight()+8)
+    end
+    for _,check in ipairs(A.checks) do place(check) end
+    local providerAvailable=enabled~=nil or A.Provider()~=nil
+    A.compat:SetShown(providerAvailable)
+    A.enable:SetShown(enabled~=nil)
+    if providerAvailable then
+        y=y+5
+        place(A.compat)
+        if enabled~=nil then place(A.enable) end
+    end
+    A.status:ClearAllPoints()
+    A.status:SetPoint("TOPLEFT",A.panel,"TOPLEFT",16,-y-7)
+    y=y+A.status:GetStringHeight()+18
+    local optionsAvailable=SlashCmdList and type(SlashCmdList.OPENMAP)=="function"
+    A.options:SetShown(optionsAvailable==true)
+    if optionsAvailable then
+        A.options:ClearAllPoints()
+        A.options:SetPoint("TOPLEFT",A.panel,"TOPLEFT",14,-y)
+        y=y+A.options:GetHeight()+9
+    end
+    A.panel:SetHeight(y)
 end
 function A.Connect()
     local api=A.Provider();if not api or A.connected==api then return end
     if type(api.RegisterCallback)=="function" then
-        local function changed() ns.After("openMapView",function() ns.World.RefreshPins();A.Refresh() end) end
+        local function changed() ns.After("openMapView",function() ns.World.RefreshPins();A.Refresh();A.RefreshZoneMap() end) end
         api.RegisterCallback(A,"OpenMap_ViewChanged",changed)
         api.RegisterCallback(A,"OpenMap_StitchedChanged",changed)
     end
@@ -109,31 +232,54 @@ function A.Create()
     if A.button or not WorldMapFrame then return end
     local map=WorldMapFrame
     local button=CreateFrame("Button",nil,map,"UIPanelButtonTemplate");A.button=button
-    button:SetSize(132,24);button:SetText("ToonKit layers");button:SetPoint("BOTTOMLEFT",map,"BOTTOMLEFT",16,8)
+    button:SetSize(132,24);button:SetText("ToonKit layers");button:SetPoint("BOTTOMLEFT",map,"BOTTOMLEFT",16,38)
     button:SetFrameLevel(map:GetFrameLevel()+40)
+    local zoneRange=CreateFrame("Frame",nil,map,"BackdropTemplate");A.zoneRange=zoneRange
+    zoneRange:SetPoint("TOP",map.ScrollContainer or map,"TOP",0,map.ScrollContainer and -10 or -80)
+    zoneRange:SetHeight(18)
+    zoneRange:SetFrameLevel(button:GetFrameLevel())
+    zoneRange:EnableMouse(false)
+    zoneRange:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=10})
+    zoneRange:SetBackdropColor(.045,.038,.027,.95);zoneRange:SetBackdropBorderColor(.55,.43,.24,1)
+    A.zoneLabel=zoneRange:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+    A.zoneLabel:SetPoint("CENTER")
+    zoneRange:Hide()
+    local canvas=type(map.GetCanvas)=="function" and map:GetCanvas()
+    if canvas then
+        local art=CreateFrame("Frame",nil,canvas);A.zoneArt=art
+        art:SetAllPoints(canvas)
+        art.tiles=CreateTexturePool(art,"ARTWORK")
+        local function refresh() ns.After("zoneMapArt",A.RefreshZoneMap,0) end
+        art:SetScript("OnSizeChanged",refresh)
+        map:HookScript("OnShow",refresh)
+        if type(map.OnMapChanged)=="function" then hooksecurefunc(map,"OnMapChanged",refresh) end
+        refresh()
+    end
     local panel=CreateFrame("Frame",nil,map,"BackdropTemplate");A.panel=panel
-    panel:SetSize(308,508);panel:SetPoint("BOTTOMLEFT",button,"TOPLEFT",0,5);panel:SetClampedToScreen(true)
+    panel:SetSize(308,320);panel:SetPoint("BOTTOMLEFT",button,"TOPLEFT",0,5);panel:SetClampedToScreen(true)
+    panel:SetFrameStrata("FULLSCREEN_DIALOG")
     panel:SetFrameLevel(button:GetFrameLevel()+10);panel:EnableMouse(true)
     panel:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
-    panel:SetBackdropColor(.045,.038,.027,.98);panel:SetBackdropBorderColor(.55,.43,.24,1)
+    panel:SetBackdropColor(.045,.038,.027,1);panel:SetBackdropBorderColor(.67,.51,.29,1)
     ns.UI.Label(panel,"Map layers",14,-14,240,"GameFontNormalLarge")
     local close=CreateFrame("Button",nil,panel,"UIPanelCloseButton");close:SetPoint("TOPRIGHT",-2,-2)
     close:SetScript("OnClick",function() panel:Hide() end)
-    A.checks={};local y=42
+    A.checks={}
     for _,definition in ipairs(layers) do local key,label=definition[1],definition[2]
-        local check=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate");check:SetSize(24,24);check:SetPoint("TOPLEFT",12,-y)
-        ns.UI.Label(check,label,28,-4,246,"GameFontHighlight");check.key=key
+        local check=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate");check:SetSize(24,24)
+        check.label=ns.UI.Label(check,label,28,-4,246,"GameFontHighlight");check.key=key
         check:SetScript("OnClick",function(self) ns.SetSetting(key,self:GetChecked()==true) end)
-        A.checks[#A.checks+1]=check;y=y+27
+        A.checks[#A.checks+1]=check
     end
-    A.compat=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate");A.compat:SetSize(24,24);A.compat:SetPoint("TOPLEFT",12,-y)
-    ns.UI.Label(A.compat,"ToonKit layers on seamless maps",28,-4,246,"GameFontHighlight")
-    A.compat:SetScript("OnClick",function(self) ns.SetSetting("openMapIntegration",self:GetChecked()==true) end);y=y+32
-    A.enable=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate");A.enable:SetSize(24,24);A.enable:SetPoint("TOPLEFT",12,-y)
-    ns.UI.Label(A.enable,"Enable seamless map (requires reload)",28,-4,246,"GameFontHighlight")
-    A.enable:SetScript("OnClick",function(self) A.SetOpenMap(self:GetChecked()==true) end);y=y+32
-    A.status=ns.UI.Label(panel,"",16,-y,276,"GameFontHighlightSmall");A.status:SetWordWrap(true)
-    local options=CreateFrame("Button",nil,panel,"UIPanelButtonTemplate");options:SetSize(160,25);options:SetPoint("BOTTOMLEFT",14,14);options:SetText("Seamless map settings")
+    A.compat=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate");A.compat:SetSize(24,24)
+    A.compat.label=ns.UI.Label(A.compat,"ToonKit layers on seamless maps",28,-4,246,"GameFontHighlight")
+    A.compat:SetScript("OnClick",function(self) ns.SetSetting("openMapIntegration",self:GetChecked()==true) end)
+    A.enable=CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate");A.enable:SetSize(24,24)
+    A.enable.label=ns.UI.Label(A.enable,"Enable seamless map (requires reload)",28,-4,246,"GameFontHighlight")
+    A.enable:SetScript("OnClick",function(self) A.SetOpenMap(self:GetChecked()==true) end)
+    A.status=ns.UI.Label(panel,"",16,-40,276,"GameFontHighlightSmall")
+    local options=CreateFrame("Button",nil,panel,"UIPanelButtonTemplate");A.options=options
+    options:SetSize(160,25);options:SetText("Seamless map settings")
     options:SetScript("OnClick",function()
         if SlashCmdList and type(SlashCmdList.OPENMAP)=="function" then SlashCmdList.OPENMAP("") else ns.Message("No compatible seamless map is loaded.") end
     end)
@@ -143,5 +289,7 @@ function A.Create()
 end
 ns.On("PLAYER_LOGIN",function() ns.After("mapWorkspace",A.Create) end)
 ns.On("PLAYER_ENTERING_WORLD",function() A.worldPoints={} end)
+ns.On("MAP_EXPLORATION_UPDATED",function() ns.After("zoneMapArt",A.RefreshZoneMap,0) end)
 ns.On("ADDON_LOADED",function(name) if name=="OpenMap" or name=="Blizzard_WorldMap" then ns.After("mapWorkspace",A.Create) end end)
 ns.Listen("SETTINGS_CHANGED",A.Refresh)
+ns.Listen("SETTINGS_CHANGED",A.RefreshZoneMap)

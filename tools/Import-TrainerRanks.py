@@ -13,6 +13,10 @@ RELATIVE = Path("efficient-games-trainers") / REVISION
 BASE = f"https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/{REVISION}"
 BUILDS = ("70790", "70840", "70862", "70888", "70938", "70959", "71037", "71091", "71139")
 PROFESSION_IDS = (129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393, 3012)
+FACTION_HUBS = {
+    **dict.fromkeys((1426, 1429, 1438, 1453, 1455, 1457), "Alliance"),
+    **dict.fromkeys((1411, 1412, 1420, 1454, 1456, 1458), "Horde"),
+}
 
 
 def quote(value):
@@ -40,6 +44,7 @@ def main():
 
     observations = {}
     trainer_names = {}
+    trainer_hubs = {}
     sources = [manifest_entry(RELATIVE / "LICENSE", f"{BASE}/LICENSE")]
     for build in BUILDS:
         path = RELATIVE / f"{build}.json"
@@ -55,6 +60,10 @@ def main():
                     continue
                 npc = int(trainer_id)
                 trainer_names[npc] = trainer.get("name") or f"NPC #{npc}"
+                for position in trainer.get("positions", []):
+                    faction = FACTION_HUBS.get(position.get("uiMap"))
+                    if faction:
+                        trainer_hubs.setdefault(npc, set()).add(faction)
                 level = service.get("level")
                 level = level if type(level) is int and level > 0 else 0
                 observations.setdefault(spell, {})[npc] = (skill, rank, level, build)
@@ -73,16 +82,20 @@ def main():
             for npc, (skill, rank, level, build) in sorted(trainers.items())
         ]
         lines.append(f"    [{spell}]={{{','.join(rows)}}},")
+    lines.append("}, factions={")
+    for npc, factions in sorted(trainer_hubs.items()):
+        if len(factions) == 1:
+            lines.append(f"    [{npc}]={quote(next(iter(factions)))},")
     lines.append("}}")
     (ROOT / "ToonKit/Data/TrainerRanks.lua").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     manifest_path = ROOT / "ToonKit/SOURCE-MANIFEST.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
-    manifest["sources"] = [
-        row for row in manifest["sources"]
-        if not row.get("localFile", "").startswith("efficient-games-trainers/")
-    ] + sources
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    prefix = "efficient-games-trainers/"
+    pinned = {row["localFile"]: row for row in manifest["sources"] if row.get("localFile", "").startswith(prefix)}
+    if any(pinned.get(row["localFile"], {}).get("sha256") != row["sha256"] for row in sources):
+        manifest["sources"] = [row for row in manifest["sources"] if not row.get("localFile", "").startswith(prefix)] + sources
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Imported {len(observations)} spells from {len(trainer_names)} trainers.")
 
 

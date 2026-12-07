@@ -1,5 +1,6 @@
 local addonName, ns = ...
 local N={}; ns.Navigation=N
+local Walking=ns.WalkingNavigation
 local directions={"N","NE","E","SE","S","SW","W","NW"}
 local function validPoint(p)
     return type(p)=="table" and type(ns.Safe(p.map))=="number" and p.map>0 and type(ns.Safe(p.x))=="number" and type(ns.Safe(p.y))=="number"
@@ -44,7 +45,13 @@ function N.FinalLocation(goal,lookup)
     -- contacts. Collection objectives still need their own identity/location.
     if goal.t=="turnin" and goal.quest and ns.Journey.ReadyToTurnIn(goal.quest) then
         local point=N.QuestLocation(goal.quest,lookup)
-        if point then return point end
+        if point then
+            if point.map==goal.map and validPoint(goal) and type(ns.Safe(goal.z))=="number" then
+                local w,h=Walking.Scale(point.map)
+                if w and h and ((point.x-goal.x)*w)^2+((point.y-goal.y)*h)^2<=20^2 then point.z=goal.z end
+            end
+            return point
+        end
     end
     local map,x,y=ns.API.Position();local points={};local signatures={tostring(goal.id),tostring(map),tostring(ns.State.class),tostring(ns.State.raceToken),tostring(ns.State.faction)}
     if validPoint(goal) then points[#points+1]=goal end
@@ -87,8 +94,7 @@ function N.Location(goal)
     local kind=goal.t
     if not ns.Travel or not current or current==destination.map or kind=="fly" or kind=="boat"
         or kind=="zeppelin" or kind=="portal" then return destination end
-    local directions=ns.Travel.Directions(destination,current)
-    return destination,directions and (directions.text.."\nThe arrow targets the destination shown above.")
+    return ns.Travel.Connection(destination,goal)
 end
 local function activePoint()
     if ns.char and validPoint(ns.char.customWaypoint) then return ns.char.customWaypoint end
@@ -112,9 +118,10 @@ function N.Display()
     f:SetScript("OnDragStart",function(self) if not ns.db.settings.locked then self:StartMoving() end end)
     f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing();local point,_,relative,x,y=self:GetPoint();ns.db.settings.positions.navigation={point=point,relative=relative,x=x,y=y} end)
     f.arrow=f:CreateTexture(nil,"ARTWORK");f.arrow:SetSize(48,48);f.arrow:SetPoint("TOP",0,0);f.arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
+    f.elevation=f:CreateFontString(nil,"OVERLAY","GameFontNormalLarge");f.elevation:SetPoint("CENTER",f,"TOP",0,-24)
     f.arrowCaption=ns.UI.Label(f,"",0,0,320,"GameFontHighlightSmall");f.arrowCaption:ClearAllPoints();f.arrowCaption:SetPoint("TOP",0,-51);f.arrowCaption:SetJustifyH("CENTER")
     f.navigation=ns.UI.Label(f,"",0,0,320,"GameFontNormal");f.navigation:ClearAllPoints();f.navigation:SetPoint("TOP",0,-72);f.navigation:SetJustifyH("CENTER")
-    ns.UI.Tooltip(f,"Journey navigation",{"Drag to move independently of the field guide. Position locks follow Appearance settings.","Arrow points toward the map destination; it does not establish a walkable path."})
+    ns.UI.Tooltip(f,"Waypoint navigation",{"Drag to move independently of the field guide.","Follow the path shows a walking route. Direct bearing points at the map coordinates."})
     return f
 end
 function N.Pulse(arrowOnly)
@@ -122,44 +129,93 @@ function N.Pulse(arrowOnly)
     if not arrowOnly and ns.Travel and ns.Travel.ObserveCrossing and N.moving~=false then
         if not N.crossingAt or now-N.crossingAt>=.25 then N.crossingAt=now;ns.Travel.ObserveCrossing() end
     end
-    local p=activePoint()
+    local destination=activePoint()
+    local p,pathCaption,current=destination,nil,nil
+    if destination then
+        Walking.BeginSample()
+        current=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
+        if type(current)~="number" then current=nil end
+        local leg=N.leg
+        local goal=destination~=ns.char.customWaypoint and N.goal or nil
+        if not leg or leg.destination~=destination or leg.current~=current or leg.goal~=goal then
+            local next=destination
+            if current and current~=destination.map and ns.Travel then
+                local connection=goal and ns.Travel.Connection or ns.Travel.GroundConnection
+                next=connection(destination,goal)
+            end
+            leg={destination=destination,current=current,goal=goal,point=next or destination}
+            N.leg=leg
+        end
+        p,pathCaption=Walking.Next(leg.point,current,now)
+        if not pathCaption and leg.point~=destination then
+            pathCaption=leg.point.label or "Travel to the connection"
+        elseif not pathCaption and destination.entrance then
+            pathCaption="Approach the entrance"
+        end
+    else
+        N.leg=nil
+    end
     local f=p and N.Display() or N.frame
     if not f then return end
     f:SetShown(p~=nil)
     if not p then return end
-    if N.displayMap~=p.map or now>=(N.nextMapInfoAt or 0)
-        and (not N.displayMapInfo or not N.displayMapWidth or not N.displayMapHeight) then
+    if N.displayMap~=p.map or now>=(N.nextMapInfoAt or 0) and not N.displayMapInfo then
         N.displayMap=p.map;N.displayMapInfo=ns.API.Call("C_Map","GetMapInfo",p.map)
-        N.displayMapWidth,N.displayMapHeight=ns.API.Call("C_Map","GetMapWorldSize",p.map)
-        N.displayMapWidth,N.displayMapHeight=ns.Safe(N.displayMapWidth),ns.Safe(N.displayMapHeight)
         N.nextMapInfoAt=now+1
     end
     local info=N.displayMapInfo
-    local prefix=p==ns.char.customWaypoint and "Waypoint: " or p.handoff and "Travel handoff: " or p.native and "Quest area: " or ""
+    local prefix=destination==ns.char.customWaypoint and "Waypoint: " or p.handoff and "Travel handoff: " or ""
     local name=info and ns.Safe(info.name) or "Map #"..p.map
-    local pos=ns.Safe(ns.API.Call("C_Map","GetPlayerMapPosition",p.map,"player"))
-    local x,y
-    if pos then x,y=pos:GetXY();x,y=ns.Safe(x),ns.Safe(y) end
+    local pos=Walking.Position(p.map)
+    local metric=p
+    if not pos then
+        local projected=Walking.BearingPoint(p,current)
+        if projected then metric=projected;pos=Walking.Position(projected.map) end
+    end
+    local x,y=pos and pos.x,pos and pos.y
+    local rise=pos and Walking.HeightDelta(p)
     local facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing())
-    local w,h=N.displayMapWidth,N.displayMapHeight
+    local w,h=Walking.Scale(metric.map)
     if f.map==p.map and f.targetX==p.x and f.targetY==p.y and f.x==x and f.y==y
-        and f.facing==facing and f.w==w and f.h==h and f.prefix==prefix and f.mapName==name then return end
+        and f.facing==facing and f.w==w and f.h==h and f.prefix==prefix and f.mapName==name
+        and f.pathCaption==pathCaption and f.rise==rise and f.metricMap==metric.map then return end
     f.map,f.targetX,f.targetY,f.x,f.y=p.map,p.x,p.y,x,y
     f.facing,f.w,f.h,f.prefix,f.mapName=facing,w,h,prefix,name
+    f.pathCaption,f.rise=pathCaption,rise
+    f.metricMap=metric.map
     local text=prefix..name..string.format("  %.1f, %.1f",p.x*100,p.y*100)
-    local rotation,close,caption
+    local rotation,close,elevation,caption=nil,false,nil,pathCaption or "Open the map for this destination"
     if x and y and x>=0 and x<=1 and y>=0 and y<=1 then
-        local dx,dy=p.x-x,p.y-y
+        local dx,dy=metric.x-x,metric.y-y
         if w and h and w>0 and h>0 then
-            local yards=math.sqrt((dx*w)^2+(dy*h)^2)
-            local direction=directions[(math.floor(math.atan2(dx*w,-dy*h)*4/math.pi+.5)%8)+1]
-            text=math.floor(yards+.5).." yd  "..direction.." on map  |  "..text
-            rotation=math.atan2(-dx*w,-dy*h)-(facing or 0)
+            dx,dy=dx*w,dy*h
+            local yards=math.sqrt(dx^2+dy^2)
+            local direction=directions[(math.floor(math.atan2(dx,-dy)*4/math.pi+.5)%8)+1]
             close=yards<12
-            caption=facing and "Facing" or "Map north"
+            local differentHeight=rise and math.abs(rise)>=6
+            if yards>=2 then rotation=math.atan2(-dx,-dy)-(facing or 0) end
+            text=math.floor(yards+.5).." yd  "..direction.." on map  |  "..text
+            caption=pathCaption or "Direct bearing"
+            if not facing then caption=caption.." · Map north" end
+            if differentHeight then
+                caption=caption.." · "..math.floor(math.abs(rise)+.5).." yd "..(rise>0 and "above" or "below")
+                if close and pathCaption~="Follow the path" then
+                    elevation=rise>0 and "↑" or "↓"
+                    rotation=nil
+                end
+                close=false
+            elseif close and not pathCaption then
+                caption="Near the waypoint"
+            end
+        elseif dx~=0 or dy~=0 then
+            rotation=math.atan2(-dx,-dy)-(facing or 0)
+            caption=pathCaption or "Approximate map bearing"
+            if not facing then caption=caption.." · Map north" end
         end
     end
     f.arrow:SetShown(rotation~=nil)
+    f.elevation:SetText(elevation or "")
+    f.elevation:SetShown(elevation~=nil)
     if rotation and f.lastRotation~=rotation then
         f.arrow:SetRotation(rotation);f.lastRotation=rotation
     end
@@ -174,9 +230,14 @@ function N.Pulse(arrowOnly)
 end
 function N.Stop()
     if N.ticker then N.ticker:Cancel(); N.ticker=nil end
+    Walking.Reset()
 end
 function N.UpdateTicker()
-    if not activePoint() then N.Stop();return end
+    if not activePoint() then
+        if N.frame then N.frame:Hide() end
+        N.Stop()
+        return
+    end
     if not N.ticker and C_Timer.NewTicker then
         N.ticker=C_Timer.NewTicker(.1,function() ns.Invoke("navigationPulse",N.Pulse) end)
     end
@@ -200,6 +261,7 @@ end
 function N.Refresh()
     if not ns.char then return end
     local goal=ns.Journey.Action();N.goal=goal
+    N.leg=nil
     if N.guidePin and N.guidePin.goal~=(goal and goal.id) then
         if matchesWaypoint(ns.Safe(ns.API.Call("C_Map","GetUserWaypoint")),N.guidePin) and C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
         N.guidePin=nil
@@ -226,6 +288,8 @@ local function waypointCommand(message)
         ns.Message("Waypoint cleared.")
         return
     end
+    local coordinates,height=message:match("^(.-)%s+@([+-]?%d+%.?%d*)$")
+    if coordinates then message=coordinates end
     local coords="(%d+%.?%d*)%s*[, ]%s*(%d+%.?%d*)$"
     local x,y=message:match("^"..coords)
     local zone,map
@@ -236,10 +300,10 @@ local function waypointCommand(message)
         if zone then map=tonumber(zone) or ns.World.MapForZone(zone) end
     end
     if not x then
-        ns.Message("Use /tkway 45.2 61.8, /tkway Zone Name 45.2 61.8, or /tkway reset.")
+        ns.Message("Use /tkway 45.2 61.8, /tkway Zone Name 45.2 61.8, or /tkway reset. Append @height for a known world elevation.")
         return
     end
-    local point={map=map,x=tonumber(x)/100,y=tonumber(y)/100}
+    local point={map=map,x=tonumber(x)/100,y=tonumber(y)/100,z=tonumber(height)}
     if not validPoint(point) then
         ns.Message("Use a known zone name or map ID and coordinates from 0 to 100.")
         return

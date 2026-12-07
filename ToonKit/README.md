@@ -10,6 +10,8 @@ The watched-quest tracker uses native quest watches, difficulty colors, zone gro
 
 Journey shows the current task with Skip task, Pause and Map. The Guide tools menu includes Undo, preparation, timing and history. Gear targets are shared with dungeon loot and Equipment. Start hunt preserves the prior route. Native quest reward annotations display compact upgrade status. The player chooses, equips and sells items.
 
+The navigation arrow rotates with your character and follows mapped walking paths, source-marked entrances and map connections. Install ToonKit and its four bundled `ToonKit_Walking*` folders together in your AddOns folder. ToonKit loads the walking engine and the needed continent's terrain on the first eligible route, outside combat. The engine unpacks the regions it searches. The arrow labels a direct bearing when a walking route is unavailable. Use `/tkway 45.2 61.8` for a custom waypoint, append a known world elevation such as `@110` for above or below guidance, and use `/tkway reset` to return to Journey navigation.
+
 Equipment and `/tk gear` open automatic Pre-BiS picks for your current build and level. The progress bar counts owned picks with a known Forever source. Class sets groups sourced set pieces. All gear lets you filter by slot, acquisition source, upgrade status, or ownership. Saved sets tracks Blizzard equipment sets and optional custom targets.
 
 With the auction house open, choose **Bags > Options > More tools > Check bag AH prices** to look up your live bag items together. Bag tooltips label AH browse prices and individual buyout observations separately. ToonKit also displays prices from Auctionator or TradeSkillMaster when those add-ons have data.

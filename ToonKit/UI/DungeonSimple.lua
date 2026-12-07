@@ -291,7 +291,7 @@ local function mapView(d,top,height)
             local choices={}
             for index,boss in ipairs(d.encounters) do
                 local bossIndex=index
-                choices[#choices+1]={boss.name,function()
+                choices[#choices+1]={index..". "..boss.name,function()
                     V.boss=bossIndex;V.item=nil;V.requestedItem=nil;V.reveal=true;V.tab="loot";M.Render()
                 end}
             end
@@ -390,7 +390,8 @@ local function questView(d,left,right)
             if not listedFallback and state~=6 and state~=5 then
                 inspectSource=function(item) M.OpenGearCandidate(nil,item.id,item) end
             end
-            C.ItemTiles(rewards,function(item) ns.ItemCompare.Show(item) end,inspectSource,states[q.id]~=6)
+            C.ItemTiles(rewards,function(item) ns.ItemCompare.Show(item) end,inspectSource,states[q.id]~=6,
+                ns.SpecItemAdvice.ProfileForSpec(ns.char.equipmentSpec))
         end
     end,d.slug..":quest:"..tostring(V.quest))
     local actions={}
@@ -416,44 +417,53 @@ local function questView(d,left,right)
     footer(right,actions)
 end
 local function bossView(d,left,right)
-    local rows={}
-    for index,boss in ipairs(d.encounters or {}) do rows[#rows+1]={value=index,label=boss.name,section=boss.wing~=d.name and boss.wing or nil,icon="Interface\\TargetingFrame\\UI-TargetingFrame-Skull"} end
-    if not (d.encounters or {})[V.boss or 1] then V.boss=1 end
+    local trash=D.Trash(d)
+    local rows={{value=0,label=trash.name,subtitle=#trash.loot.." listed",
+        icon="Interface\\Icons\\INV_Misc_Bag_10"}}
+    for index,boss in ipairs(d.encounters or {}) do rows[#rows+1]={value=index,label=index..". "..boss.name,section=boss.wing~=d.name and boss.wing or nil,icon="Interface\\TargetingFrame\\UI-TargetingFrame-Skull"} end
+    if V.boss~=0 and not (d.encounters or {})[V.boss or 1] then V.boss=#rows>1 and 1 or 0 end
     V.boss=V.boss or 1
-    U.Label(left,"Bosses  |  "..#rows,12,-12,left:GetWidth()-40,"GameFontNormal")
+    U.Label(left,"Bosses & Loot",12,-12,left:GetWidth()-40,"GameFontNormal")
     C.JournalList(left,rows,V.boss,function(index) V.boss=index;V.item=nil;M.Render() end,V.reveal)
     V.reveal=nil
-    local boss=d.encounters[V.boss];local selected
+    local boss=D.LootGroup(d,V.boss);local selected
+    local profile=ns.SpecItemAdvice.ProfileForSpec(ns.char.equipmentSpec)
     C.Read(right,function()
         if not boss then M.Line("No sourced encounters for this dungeon.");return end
         M.Line(boss.name,"GameFontNormalLarge")
         if boss.wing and boss.wing~=d.name then M.Line(boss.wing,"GameFontHighlightSmall") end
-        section("Loot")
+        if not boss.trash then section("Loot") end
         local drops=D.Drops(d,"",boss)
         for _,item in ipairs(drops) do
             if V.requestedItem==item.id or V.item and V.item.id==item.id then selected=item end
         end
         if selected then V.item=selected end
         V.requestedItem=nil
-        C.ItemTiles(drops,function(item) V.item=item;M.Render() end,function(item) ns.ItemCompare.Show(item) end,true)
-        if #drops==0 then M.Line("No source-listed drops.") end
+        C.ItemTiles(drops,function(item) V.item=item;M.Render() end,function(item) ns.ItemCompare.Show(item) end,true,profile)
+        if #drops==0 then M.Line(boss.trash and "No sourced trash drops for this dungeon." or "No source-listed drops.") end
     end,d.slug..":boss:"..V.boss)
     local actions,summary={}
     if selected then
         local item=selected;local target=ns.char.farming[item.id]
-        local status=not item.referenceOnly and ns.ItemComparison.ItemDecision(item.id,item.link,item.info)
+        local status,advice,requirement=ns.ItemComparison.GearDecision(item,item.info,nil,profile)
         summary=(item.link or item.name)..(status and " · "..status or "")
-        if item.reason and not item.actionable then summary=summary.."\n"..item.reason end
+        if requirement then summary=summary.."\n"..requirement end
+        if advice and advice.comparisonLimit then summary=summary.."\n"..advice.comparisonLimit end
+        if item.trash then
+            local location=item.wing and item.wing~="" and item.wing~=d.name and (item.wing.." · ") or ""
+            summary=summary.."\n"..location..(item.provenance or "Forever dungeon data")
+        end
+        if item.reason and not item.actionable and not requirement then summary=summary.."\n"..item.reason end
         actions[#actions+1]={label="Compare",run=function() ns.ItemCompare.Show(item) end}
         local equipment=item.info and ns.Data.equipSlots[item.info.equip]
         if equipment then actions[#actions+1]={label="Equipment",run=function() M.OpenGearCandidate(nil,item.id,item) end} end
-        if equipment or target then
+        if not item.trash and (equipment or target) then
             actions[#actions+1]={label=target and "Remove target" or "Track item",enabled=target~=nil or item.actionable==true,run=function()
                 if target then ns.Gear.UntrackHunt(item.id) elseif not ns.Gear.PlanReference(item) then ns.Message("Current usable item data is required to track this item.") end
             end}
         end
     end
-    if boss then actions[#actions+1]={label="Dungeon map",run=function()
+    if boss and not boss.trash then actions[#actions+1]={label="Dungeon map",run=function()
         local target
         for _,page in ipairs(V.MapPages(d)) do
             for _,pin in ipairs(bossMapPins(d,page)) do
@@ -479,6 +489,7 @@ end
 function M.OpenDungeonSource(dungeon,item)
     return openDungeon(dungeon.slug,item.quest and "quests" or "loot",function()
         if item.quest then V.quest=item.quest;return end
+        if item.trash or item.boss==D.Trash(dungeon).name then V.boss=0;V.requestedItem=item.id;return end
         local bossKey=item.bossKey or item.encounter and item.encounter.id
         for i,boss in ipairs(dungeon.encounters or {}) do
             if bossKey and boss.id==bossKey or not bossKey and boss.name==item.boss then

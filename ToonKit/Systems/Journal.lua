@@ -11,6 +11,31 @@ local aliases={
     ["sunken-temple"]="the-temple-of-atal-hakkar", ["zulfarrak"]="zul-farrak",
 }
 local function normalized(name) return (name or ""):lower():gsub("^the ",""):gsub("[^%w]","") end
+-- The source journal puts Greenskin before the encounter guarding the
+-- gangplank. Miner Johnson is on the approach to Sneed's room.
+local deadmines={[2741]=0,[3676]=500,[-642]=900,[2742]=1000,[2743]=2000,[2745]=3000,[2744]=4000,[2746]=5000,[2747]=6000}
+local function orderEncounters(dungeon)
+    local wings,byWing={},{}
+    for index,boss in ipairs(dungeon.encounters or {}) do
+        local wing=boss.wing or dungeon.name
+        if not byWing[wing] then
+            byWing[wing]={}
+            wings[#wings+1]=byWing[wing]
+        end
+        local ranks=boss.instanceID==36 and deadmines or ns.Data.encounterOrder[boss.instanceID or dungeon.instanceID]
+        local rows=byWing[wing]
+        rows[#rows+1]={boss=boss,original=index,rank=ranks and ranks[boss.id] or math.huge}
+    end
+    local ordered={}
+    for _,wing in ipairs(wings) do
+        table.sort(wing,function(a,b)
+            if a.rank~=b.rank then return a.rank<b.rank end
+            return a.original<b.original
+        end)
+        for _,row in ipairs(wing) do ordered[#ordered+1]=row.boss end
+    end
+    dungeon.encounters=ordered
+end
 local questClasses={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST",false,"SHAMAN","MAGE","WARLOCK",false,"DRUID"}
 function D.QuestRestrictions(quest)
     local meta=ns.Data.questSupport and ns.Data.questSupport.meta[quest.id]
@@ -48,6 +73,18 @@ function D.Entries()
     local entries,used={},{}
     for _,catalog in ipairs(ns.Data.journals or {}) do if ns.Rules.ForeverContent(catalog) then
         local d=ns.Copy(catalog); d.slug=aliases[d.key] or d.key
+        for _,boss in ipairs(d.encounters or {}) do
+            local key=d.key..":"..(boss.wing or d.name)..":"..tostring(boss.id)
+            local extra=ns.Data.dungeonBossLoot[key]
+            if extra then
+                local seen={}
+                for _,item in ipairs(boss.loot) do seen[item.id]=true end
+                for _,item in ipairs(extra) do
+                    if not seen[item.id] then boss.loot[#boss.loot+1]=item end
+                end
+            end
+        end
+        orderEncounters(d)
         local questSource
         if d.key=="stratholme" then
             local merged={slug="stratholme",name=d.name,min=d.min,max=d.max,classic=true,alliance={},horde={}}
@@ -93,10 +130,21 @@ function D.SourceAllowed(d,item)
     if item and item.referenceOnly then return false,"Reference source only" end
     return true
 end
+function D.Trash(d)
+    if not d.trash then
+        d.trash={name="Trash Loot",loot=ns.Data.dungeonTrash[d.key or d.slug] or {},trash=true}
+    end
+    return d.trash
+end
+function D.LootGroup(d,index)
+    if index==0 then return D.Trash(d) end
+    return (d.encounters or {})[index or 1]
+end
 function D.Drops(d,query,encounter)
     local drops={}; query=(query or ""):lower()
-    for _,e in ipairs(d.encounters or {}) do
-        for _,item in ipairs(ns.Rules.ForeverContent(e) and (not encounter or encounter==e) and e.loot or {}) do if ns.Rules.ForeverContent(item) then
+    local encounters=encounter and {encounter} or d.encounters
+    for _,e in ipairs(encounters or {}) do
+        for _,item in ipairs(ns.Rules.ForeverContent(e) and e.loot or {}) do if ns.Rules.ForeverContent(item) then
             local info=ns.API.Item(item.id,encounter==nil)
             local name=(info and info.name) or item.name or ("Item #"..item.id)
             if query=="" or (name.." "..e.name.." "..item.id):lower():find(query,1,true) then
@@ -115,7 +163,8 @@ function D.Drops(d,query,encounter)
                     dungeon=d.slug,boss=e.name,encounter=e,classes=item.classes,actionable=allowed,reason=reason,corroborated=item.corroborated,
                     required=info and info.required or d.required,catalog=true,live=(ns.State.owned[item.id] or 0)>0,
                     foreverLive=d.foreverLive==true,sourceKnown=d.foreverLive==true and not item.referenceOnly,
-                    referenceOnly=item.referenceOnly or d.foreverLive~=true}
+                    referenceOnly=item.referenceOnly or d.foreverLive~=true,trash=e.trash,
+                    wing=item.wing,provenance=item.provenance}
             end
         end end
     end
@@ -151,8 +200,10 @@ local function searchDungeon(d,query,add,includeQuests)
                 and add({kind="quest",name=quest.title,quest=quest.id,record=quest}) then return end
         end
     end
-    for index,boss in ipairs(d.encounters or {}) do
-        if matches(boss.name) and add({kind="boss",name=boss.name,boss=index}) then return end
+    local encounters=d.encounters or {}
+    for index=0,#encounters do
+        local boss=index==0 and D.Trash(d) or encounters[index]
+        if matches(boss.name) and add({kind=boss.trash and "trash" or "boss",name=boss.name,boss=index}) then return end
         for _,item in ipairs(boss.loot or {}) do
             local cached=ns.API.itemCache and ns.API.itemCache[item.id]
             local name=cached and cached.info and cached.info.name or item.name or ""

@@ -2,7 +2,7 @@
 ## Title: ToonKit
 ## Notes: An all-in-one character and adventure companion for WoW Forever.
 ## Author: ToonKit contributors
-## Version: 0.30
+## Version: 0.93
 ## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster
 ## IconTexture: Interface\AddOns\ToonKit\Media\ToonKit
 ## SavedVariables: AdventureCompanionDB, ToonKitDB
@@ -12,14 +12,17 @@ Core/Runtime.lua
 Core/API.lua
 Data/Registry.lua
 Data/Rules.lua
+Data/GearProficiencies.lua
 Data/GearSources.lua
 Data/GearTargets.lua
 Data/EncounterAbilities.lua
+Data/EncounterOrder.lua
 Data/NativeJournalMaps.lua
 Data/DungeonMinimaps.lua
 Data/Books.lua
 Data/LibraryGoals.lua
 Data/QuestSupport.lua
+Data/BlackwoodPreparation.lua
 Data/DungeonPreparation.lua
 Data/OriginalRoutes.lua
 Data/OriginalCircuits.lua
@@ -28,9 +31,13 @@ Data/SoloRoutes.lua
 Data/TransportPOIs.lua
 Data/TownErrands.lua
 Data/LiveForever.lua
+Data/DungeonTrash.lua
 Data/ForeverPolicy.lua
 Data/ForeverAdviceFacts.lua
 Data/ReagentUses.lua
+Data/ProfessionGathering.lua
+Data/PublishedProfessionPlans.lua
+Data/ProfessionTraining.lua
 Data/TrainerRanks.lua
 Data/RecipeTeachingItems.lua
 Data/RecipeReferences.lua
@@ -51,6 +58,7 @@ Systems/Journey.lua
 Systems/RouteProgress.lua
 Systems/Travel.lua
 Systems/TransportOptions.lua
+Systems/WalkingNavigation.lua
 Systems/Navigation.lua
 Systems/JourneyView.lua
 Systems/Gear.lua
@@ -110,6 +118,8 @@ UI/QuestRewards.lua
 UI/DungeonJourney.lua
 UI/Minimap.lua
 UI/DiscoveryPins.lua
+Data/MapReveal.lua
+Data/MapLevels.lua
 UI/MapWorkspace.lua
 UI/QuestWorkspace.lua
 UI/Diagnostics.lua

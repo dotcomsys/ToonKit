@@ -2,6 +2,11 @@ local addonName, ns = ...
 local S={ equipment={}, bags={}, owned={}, quests={}, talents={}, sessionTurnIns={} }; ns.State=S
 function S.Identity()
     S.name=ns.Safe(UnitName("player"),"Adventurer")
+    local titled=type(UnitPVPName)=="function" and ns.Safe(UnitPVPName("player"))
+    local full,realm
+    if type(UnitFullName)=="function" then full,realm=UnitFullName("player");full,realm=ns.Safe(full),ns.Safe(realm) end
+    S.displayName=type(titled)=="string" and titled~="" and titled~=S.name and titled
+        or type(full)=="string" and full~="" and (type(realm)=="string" and realm~="" and full.."-"..realm or full) or S.name
     local label,class,classID=UnitClass("player"); S.class=ns.Safe(class,"UNKNOWN"); S.className=ns.Safe(label,"Unknown"); S.classID=ns.Safe(classID)
     local race,raceToken,raceID=UnitRace("player");S.raceID=ns.Safe(raceID)
     S.race=ns.Safe(race,"Unknown"); S.raceToken=ns.Safe(raceToken,S.race); S.faction=ns.Safe(UnitFactionGroup("player"),"Neutral")

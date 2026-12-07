@@ -229,13 +229,43 @@ function M.JourneyReview()
         review();return
     end
     M.Line("Journey campaign: 1-60","GameFontNormalLarge")
-    M.Line("Active progression cap: "..ns.Rules.Cap()..". Later leveling segments remain available for planning.","GameFontHighlightSmall")
+    local recommended=ns.Journey.Recommended()
+    M.Action("Continue automatically: "..(recommended and recommended.name or "Current quest log"),function()
+        M.routePicker=false;M.journeyPage="Now";M.routeStep=nil;ns.Journey.Automatic()
+    end,340)
     local query=at(U.Edit(M.body,450,M.routeQuery or "",function(v) M.routeQuery=v:lower();M.Render() end),12,M.y);U.Placeholder(query,"Search zone, class or level");M.y=M.y-34
     local left,right,width,bottom=panels("routePicker",430)
-    local rows={};for _,r in ipairs(ns.Journey.Routes()) do if not r.planSlug and (r.name.." "..(r.category or "")):lower():find(M.routeQuery or "",1,true) then rows[#rows+1]=r end end
+    local rows={}
+    local term=(M.routeQuery or ""):match("^%s*(.-)%s*$")
+    local level=ns.State.level
+    local searchedLevel=tonumber(term)
+    for _,r in ipairs(ns.Journey.Routes()) do
+        if not r.planSlug then
+            local matches
+            if term=="" then
+                matches=r.live or r.category=="Leveling" and r.min<=level and level<=r.max
+            elseif searchedLevel then
+                matches=r.min and r.min<=searchedLevel and searchedLevel<=(r.max or r.min)
+            else
+                matches=(r.name.." "..(r.category or "")):lower():find(term,1,true)
+            end
+            if matches then rows[#rows+1]=r end
+        end
+    end
+    table.sort(rows,function(a,b)
+        if (a==recommended)~=(b==recommended) then return a==recommended end
+        if (a.category=="Leveling")~=(b.category=="Leveling") then return a.category=="Leveling" end
+        if (a.min or 0)~=(b.min or 0) then return (a.min or 0)<(b.min or 0) end
+        if a.name~=b.name then return a.name<b.name end
+        return a.id<b.id
+    end)
     local found=false;for _,r in ipairs(rows) do if r.id==M.routePreview then found=true end end;if not found then M.routePreview=rows[1] and rows[1].id end
     local selected
-    local choices={};for _,r in ipairs(rows) do choices[#choices+1]={value=r.id,label=r.name} end
+    local choices={}
+    for _,r in ipairs(rows) do
+        local levels=r.min and (" ("..r.min.."–"..(r.max or r.min)..")") or ""
+        choices[#choices+1]={value=r.id,label=r.name..levels..(r==recommended and " · Auto" or "")}
+    end
     local pick=U.Roster(left.content,choices,M.routePreview,388,left:GetHeight()-28,function(id) M.routePreview=id;M.Render() end,"routes",true)
     pick:SetPoint("TOPLEFT",0,0)
     for _,r in ipairs(rows) do if r.id==M.routePreview then selected=r;break end end
@@ -254,7 +284,6 @@ function M.JourneyReview()
         else
             M.Line("Future campaign segment. Retained for levels 31-60; following it is disabled above the active cap.","GameFontNormal")
         end
-        M.Action("Choose automatically for me",function() M.routePicker=false;M.journeyPage="Now";ns.Journey.Automatic() end,240)
     end)
     M.y=bottom
 end

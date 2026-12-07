@@ -57,7 +57,12 @@ function S.Condition(c)
     elseif c.k=="group" or c.k=="dungeon" then
         local key=c.k..":"..tostring(c.q or c.map)
         if c.k=="dungeon" and J.Speedrunning() then result=false
-        else result=(ns.char.sourceRouteChoices or {})[key] end
+        else
+            result=(ns.char.sourceRouteChoices or {})[key]
+            if result==nil and c.k=="group" and type(c.q)=="number" and (J.OnQuest(c.q) or J.QuestDone(c.q)) then
+                result=true
+            end
+        end
     elseif c.k=="knows" then
         local bank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
         if bank then result=ns.Safe(ns.API.Call("C_SpellBook","IsSpellKnown",c.spell,bank)) end
@@ -143,7 +148,9 @@ function J.Blocked(g)
             for _,condition in ipairs(g.soloWhen or {}) do
                 if condition.k=="group" or condition.k=="dungeon" then
                     local key=condition.k..":"..tostring(condition.q or condition.map)
-                    if (ns.char.sourceRouteChoices or {})[key]==nil then return "Open Play to choose whether to include this optional branch." end
+                    if (ns.char.sourceRouteChoices or {})[key]==nil and S.Condition(condition)==nil then
+                        return "Open Details to choose whether to include this optional branch."
+                    end
                 end
             end
             return "Waiting for native route-condition data. Check the written instructions before continuing."

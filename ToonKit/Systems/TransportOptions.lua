@@ -122,11 +122,12 @@ function T.Directions(destination,current)
     if option then option.itinerary=option.text;return option end
 end
 local connection=T.Connection
+T.GroundConnection=connection
 function T.Connection(destination,goal)
     local current=ns.API.Position();local kind=goal and goal.t
     if kind~="fly" and kind~="hearth" and kind~="boat" and kind~="zeppelin" and kind~="portal" then
         local option=T.Transport(destination,current)
-        if option then return option.point,option.text end
+        if option then return option.kind=="hearth" and destination or option.point,option.text end
     end
     return connection(destination,goal)
 end

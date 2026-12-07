@@ -15,7 +15,8 @@ import urllib.request
 from lupa.lua51 import LuaRuntime
 
 ROOT = Path(__file__).resolve().parent.parent
-REVISION = "efccd3c027327537746819a6e60ec689ca2e6a71"
+REVISION = "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f"
+VERSION = "0.4.4.2"
 SOLO = "--campaign" not in sys.argv
 COMPONENT = "solo-leveling" if SOLO else "polestar-campaign"
 CACHE = ROOT / ".sources/content/polestar-solo" / REVISION
@@ -185,7 +186,9 @@ for guide in guides:
                  min=guide["minLevel"], max=guide["maxLevel"], faction=guide.get("faction"), races=guide.get("races"),
                  category=guide["category"], classes=guide.get("classes"), zone=guide.get("zone"), zoneName=guide.get("zoneName"), soloSpeedrun=SOLO,
                  next=prefix + guide["next"] if guide.get("next") else None,
-                 source="Polestar Forever 0.4.3.1", revision=REVISION,
+                 nextChoices=[prefix + entry for entry in guide["nextChoices"]] if guide.get("nextChoices") else None,
+                 factionLevels=guide.get("factionLevels"),
+                 source="Polestar Forever " + VERSION, revision=REVISION,
                  availability="source-listed", steps=[])
     review = dict(id=route_id, min=route["min"], max=route["max"], exclusions=[], backgroundMoves=[], questOrderCandidates=[])
     for index, source_step in enumerate(guide["steps"], 1):
@@ -219,7 +222,7 @@ for guide in guides:
                 stats["excludedGoals"] += 1
                 continue
             goal = {k: resolve(v) if isinstance(v, str) else v for k, v in source_goal.items()
-                    if k not in {"spotsPacked", "spots", "smartTarget", "preTitles", "candidates", "z", "f"}}
+                    if k not in {"spotsPacked", "spots", "smartTarget", "preTitles", "candidates", "f"}}
             goal.update(id=REVISION[:7]+":"+route_id + ":" + str(index) + ":" + str(gi),
                         soloSpeedrun=SOLO, sourceRouteConditions=True)
             if goal["t"] not in known_types:
@@ -243,11 +246,12 @@ for guide in guides:
                     stats["distantTrainerCandidatesRemoved"] += len(candidates) - len(local_candidates)
                     candidates = local_candidates
                 goal["locations"] = [{k: v / 100 if k in {"x", "y"} else resolve(v) if isinstance(v, str) else v
-                                      for k, v in candidate.items() if k in {"map", "x", "y", "name", "npc", "npcName"}}
+                                      for k, v in candidate.items() if k in {"map", "x", "y", "z", "name", "npc", "npcName"}}
                                      | {"only": {"classes": candidate["classes"]} if candidate.get("classes") else candidate.get("only")}
                                      for candidate in candidates]
             if goal["t"] == "enter":
                 goal["t"] = "goto"
+                goal["entrance"] = True
             if goal["t"] == "die":
                 goal["t"] = "goto"
                 goal["text"] = "Travel to " + goal.get("location", "the next stop")
@@ -298,6 +302,7 @@ for guide in guides:
 
 ids = {r["id"] for r in routes}
 assert all(not r.get("next") or r["next"] in ids for r in routes), "Missing next-route link"
+assert all(entry in ids for r in routes for entry in r.get("nextChoices") or ()), "Missing next-route choice"
 assert not SOLO or not any(g.get("quest") in excluded for r in routes for s in r["steps"] for g in s["goals"])
 assert not SOLO or not any(g["t"] == "die" or g.get("group") for r in routes for s in r["steps"] for g in s["goals"])
 assert not any(re.search(r"\{[a-z]+:\d+\}", text) for r in routes for s in r["steps"] for text in [s["text"], s.get("detail") or ""])
@@ -307,7 +312,8 @@ if SOLO:
     (DEST / "Data/SoloRoutes.lua").write_text(text, encoding="utf-8")
 else:
     (DEST / "Data/PolestarRoutes.lua").write_text(
-        "local addonName, ns = ...\nns.Data.polestarRoutes="+lua(routes)+"\n", encoding="utf-8")
+        "local addonName, ns = ...\nns.Data.polestarCampaignVersion=" + lua(VERSION)
+        + "\nns.Data.polestarRoutes=" + lua(routes) + "\n", encoding="utf-8")
 manifest_path = DEST / "SOURCE-MANIFEST.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 manifest["sources"] = [r for r in manifest["sources"] if r.get("component") != COMPONENT] + inputs

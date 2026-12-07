@@ -1,22 +1,473 @@
 local addonName, ns = ...
 local M,R,U=ns.Main,ns.GearRequirements,ns.UI
 function M.OpenReagentUses(query)
-    return M.OpenPage("Equipment",function()
-        M.gearRequirementRecord={reagentLookup=true,query=query or ""}
+    return M.OpenPage("Professions",function()
+        M.professionPage="reagents"
+        M.reagentRecord={query=query or ""}
     end)
 end
 
-local function trainerDetails(spell,profession)
+local professionGuides={
+    {name="Alchemy",id=171},
+    {name="Blacksmithing",id=164},
+    {name="Cooking",id=185},
+    {name="Enchanting",id=333},
+    {name="Engineering",id=202},
+    {name="First Aid",id=129},
+    {name="Fishing",id=356},
+    {name="Herbalism",id=182},
+    {name="Leatherworking",id=165},
+    {name="Mining",id=186},
+    {name="Skinning",id=393},
+    {name="Tailoring",id=197},
+}
+local professionArt={
+    [171]={"Trade_Alchemy","scholomance",{.54,.91,.66}},
+    [164]={"Trade_BlackSmithing","blackrock-depths",{1,.63,.36}},
+    [185]={"INV_Misc_Food_15","the-deadmines",{1,.78,.47}},
+    [333]={"Trade_Engraving","dalaran",{.80,.67,1}},
+    [202]={"Trade_Engineering","gnomeregan",{.97,.80,.41}},
+    [129]={"Spell_Holy_SealOfSacrifice","the-stockade",{1,.59,.53}},
+    [356]={"Trade_Fishing","the-drowned-city",{.48,.85,1}},
+    [182]={"Spell_Nature_NatureTouchGrow","wailing-caverns",{.68,.89,.44}},
+    [165]={"Trade_LeatherWorking","zul-farrak",{.96,.72,.50}},
+    [186]={"Trade_Mining","uldaman",{.68,.80,.96}},
+    [393]={"INV_Misc_Pelt_Bear_03","razorfen-kraul",{.93,.72,.59}},
+    [197]={"Trade_Tailoring","scarlet-monastery",{.93,.68,.88}},
+}
+local skillColor,sourceColor,haveColor,needColor={.57,.83,1},{.80,.72,1},{.55,.91,.69},{1,.68,.40}
+
+local function professionBanner(frame,guide)
+    local art=professionArt[guide.id]
+    local accent=art[3]
+    local dungeon=ns.Journal.Get(art[2])
+    local crop=dungeon and dungeon.backgroundCoords
+    frame.bannerBase=frame.bannerBase or frame:CreateTexture(nil,"BACKGROUND",nil,0)
+    frame.bannerBase:SetAllPoints()
+    frame.bannerBase:SetColorTexture(accent[1]*.13,accent[2]*.13,accent[3]*.13,1)
+    frame.art=frame.art or frame:CreateTexture(nil,"BACKGROUND",nil,1)
+    frame.art:SetPoint("TOPLEFT",frame,"TOPLEFT",math.floor(frame:GetWidth()-math.min(frame:GetWidth()*.63,420)),-2)
+    frame.art:SetPoint("BOTTOMRIGHT",-2,2)
+    frame.art:SetTexture(dungeon and dungeon.background or "Interface\\QuestFrame\\QuestBG")
+    frame.art:SetTexCoord(crop and crop[1] or 0,crop and crop[2] or 1,crop and crop[3] or .15,crop and crop[4] or .85)
+    frame.art:SetVertexColor(.88,.86,.82)
+    frame.bannerShade=frame.bannerShade or frame:CreateTexture(nil,"BACKGROUND",nil,2)
+    frame.bannerShade:SetAllPoints(frame.art)
+    frame.bannerShade:SetColorTexture(1,1,1,1)
+    frame.bannerShade:SetGradient("HORIZONTAL",CreateColor(accent[1]*.13,accent[2]*.13,accent[3]*.13,1),CreateColor(.03,.03,.04,.24))
+    frame.bannerEdge=frame.bannerEdge or frame:CreateTexture(nil,"ARTWORK")
+    frame.bannerEdge:SetPoint("TOPLEFT");frame.bannerEdge:SetPoint("BOTTOMLEFT");frame.bannerEdge:SetWidth(3)
+    frame.bannerEdge:SetColorTexture(accent[1],accent[2],accent[3],1)
+    frame.icon=frame.icon or frame:CreateTexture(nil,"ARTWORK")
+    frame.icon:SetSize(38,38);frame.icon:SetPoint("LEFT",13,0)
+    frame.icon:SetTexture("Interface\\Icons\\"..art[1])
+    frame.icon:SetTexCoord(.06,.94,.06,.94)
+    return accent
+end
+
+function M.OpenProfessionGuides()
+    return M.OpenPage("Professions",function()
+        M.professionPage="leveling"
+        M.professionSelection=nil
+    end)
+end
+
+local function gatheringAreaAllowed(area)
+    if not area.only then return true end
+    local faction=R.Faction()
+    local race=ns.State.raceToken or ns.State.race
+    if race=="Scourge" then race="Undead" end
+    local hasFaction,hasRace,factionMatches,raceMatches
+    for _,restriction in ipairs(area.only) do
+        if restriction=="Alliance" or restriction=="Horde" then
+            hasFaction=true
+            factionMatches=factionMatches or restriction==faction
+        else
+            hasRace=true
+            raceMatches=raceMatches or restriction==race
+        end
+    end
+    return (not hasFaction or factionMatches) and (not hasRace or raceMatches)
+end
+
+local gatheringZones={
+    [182]={{1,"Starter zones"},{70,"Darkshore, Loch Modan, Silverpine Forest"},
+        {115,"Hillsbrad Foothills, Wetlands, Stonetalon Mountains"},{170,"Stranglethorn Vale, Arathi Highlands"},
+        {205,"Alterac Mountains, Tanaris, Searing Gorge"}},
+    [186]={{1,"Starter zones"},{65,"Ashenvale, Redridge Mountains, The Barrens, Thousand Needles"},
+        {125,"Arathi Highlands, Desolace, Stranglethorn Vale, Thousand Needles"},{175,"Azshara, Tanaris, The Hinterlands"}},
+    [393]={{1,"Starter zones"},{75,"The Barrens, Loch Modan, Darkshore"},{125,"Ashenvale, Duskwood, Hillsbrad Foothills, Wetlands"},
+        {175,"Arathi Highlands, Stranglethorn Vale, Thousand Needles"}},
+    [356]={{1,"Starter zones"},{75,"Darnassus, Ironforge, Stormwind City, Orgrimmar, Thunder Bluff, Undercity"},
+        {150,"Dustwallow Marsh, Stranglethorn Vale"},{225,"Tanaris, Dustwallow Marsh"}},
+}
+local function gatheringAreas(step,key,fishing,recommended)
+    local zones,byZone={},{}
+    for _,area in ipairs(step.areas) do
+        if gatheringAreaAllowed(area) then
+            local zone=byZone[area.zone]
+            if not zone then
+                zone={name=area.zone,areas={},seen={}}
+                byZone[area.zone]=zone
+                zones[#zones+1]=zone
+            end
+            if not zone.seen[area.name] then
+                zone.seen[area.name]=#zone.areas+1
+                zone.areas[#zone.areas+1]=area
+            elseif area.level<zone.areas[zone.seen[area.name]].level then
+                zone.areas[zone.seen[area.name]]=area
+            end
+        end
+    end
+    if #zones==0 then M.Line("This step has no mapped locations for your character.");return end
+    if recommended then
+        local order={}
+        for name in recommended:gmatch("[^,]+") do order[name:match("^%s*(.-)%s*$")]=true end
+        table.sort(zones,function(a,b)
+            if order[a.name]~=order[b.name] then return order[a.name]==true end
+            return a.name<b.name
+        end)
+    end
+    M.Heading(fishing and "Fishing waters" or "Gathering areas"):SetTextColor(unpack(fishing and skillColor or haveColor))
+    local zone=zones[M.Choose(zones,key.."Zone","Zones",function(row) return row.name end)]
+    local area=zone.areas[M.Choose(zone.areas,key..zone.name,"Locations",function(row) return row.name end)]
+    M.Line(area.name.." · "..area.zone,"GameFontNormal")
+    M.Line("Suggested character level "..area.level,"GameFontHighlightSmall")
+    if area.beasts then M.Line("Skin beasts around level "..area.beasts..".") end
+    if area.skill then M.Line("Suggested effective Fishing skill for this water · "..area.skill,"GameFontHighlightSmall") end
+    if fishing then
+        M.Line(area.nodes and "Look for "..area.nodes.."." or "Fish the open water here. The source lists no named pool at this spot.")
+    elseif area.nodes then
+        M.Line("Look for "..area.nodes..".")
+    end
+    if area.points then M.Line((fishing and "Shore positions · " or "Circuit coordinates · ")..area.points,"GameFontHighlightSmall") end
+end
+
+local function gatheringGuide(guide,bands,start,record)
+    local key="gatheringBand"..guide.id
+    record.gatheringStart=record.gatheringStart or {}
+    local startChanged=record.gatheringStart[guide.id]~=start
+    if startChanged then
+        for index,band in ipairs(bands) do
+            if start<band.last or index==#bands then M[key]=index;M[key.."Identity"]=nil;break end
+        end
+        record.gatheringStart[guide.id]=start
+    end
+    local band=bands[M.Choose(bands,key,"Skill ranges",function(row) return row.first.."–"..row.last end)]
+    local recommended
+    local skill=math.max(band.first,math.min(start,band.last-1))
+    if guide.id==356 or skill<225 then
+        for _,range in ipairs(gatheringZones[guide.id]) do
+            if skill>=range[1] then recommended=range[2] end
+        end
+        if recommended then M.Line("Wowhead's suggested zones · "..recommended,"GameFontHighlightSmall") end
+    end
+    M.Line("Local circuits and fishing spots · Polestar Forever","GameFontHighlightSmall")
+    local activities={}
+    for _,step in ipairs(band.steps) do
+        M.Line(step.title,"GameFontNormal")
+        for _,note in ipairs(step.notes) do
+            if guide.id~=356 or not note:lower():find("every catch",1,true) and not note:find("these waters lose no fish",1,true) then
+                M.Line(note,"GameFontHighlightSmall")
+            end
+        end
+        if #step.areas>0 then activities[#activities+1]=step end
+    end
+    if #activities==0 then return end
+    key=key..":"..band.first
+    local stepKey=key.."Step"
+    if startChanged then
+        for index,step in ipairs(activities) do
+            if not step.target or start<step.target or index==#activities then
+                M[stepKey]=index;M[stepKey.."Identity"]=nil;break
+            end
+        end
+    end
+    local activity=activities[M.Choose(activities,stepKey,"Route steps",function(row) return row.title end)]
+    gatheringAreas(activity,key..":"..activity.title,guide.id==356,recommended)
+end
+
+local miningSmelts={
+    {first=1,last=65,spell=2657,crafts=130,materials={[2770]=130}},
+    {first=65,last=75,spell=3304,crafts=60,materials={[2771]=60}},
+    {first=75,last=100,spell=2659,crafts=60,materials={[2840]=60,[3576]=60}},
+    {first=100,last=125,spell=2658,crafts=70,materials={[2775]=70}},
+    {first=125,last=140,spell=3307,crafts=35,materials={[2772]=35}},
+    {first=140,last=155,task="mine"},
+    {first=155,last=185,spell=3308,crafts=60,materials={[2776]=60}},
+}
+local function professionTable(columns,rows,onSelect,selected)
+    local widths={}
+    local width=M.width-12
+    for index,column in ipairs(columns) do widths[index]=width*column[2] end
+    local function render(values,header,index)
+        local clickable=onSelect and values.step
+        local row=U.New(clickable and "Button" or "Frame",M.body,nil,"professionTableRow")
+        row:SetPoint("TOPLEFT",4,M.y);row:SetWidth(width)
+        row.tint=row.tint or row:CreateTexture(nil,"BACKGROUND")
+        row.tint:SetAllPoints()
+        if values==selected then row.tint:SetColorTexture(.19,.34,.45,.9)
+        elseif header then row.tint:SetColorTexture(.15,.22,.30,1)
+        else row.tint:SetColorTexture(.41,.53,.66,index%2==1 and .16 or .08) end
+        local x,height=0,24
+        for cell,column in ipairs(columns) do
+            local label=U.Label(row,tostring(values[cell] or ""),x+6,-4,widths[cell]-12,
+                header and "GameFontNormalSmall" or "GameFontHighlightSmall")
+            if header then label:SetTextColor(.85,.91,1)
+            elseif column[4] then label:SetTextColor(unpack(column[4])) end
+            if column[3] then label:SetJustifyH("RIGHT") end
+            height=math.max(height,label:GetStringHeight()+8)
+            x=x+widths[cell]
+        end
+        row:SetHeight(height)
+        if clickable then
+            if not row.hover then
+                row.hover=row:CreateTexture(nil,"HIGHLIGHT")
+                row.hover:SetAllPoints()
+                row.hover:SetColorTexture(.85,.68,.41,.16)
+            end
+            row:SetScript("OnClick",function() onSelect(values) end)
+        end
+        M.y=M.y-height-1
+    end
+    local headings={}
+    for index,column in ipairs(columns) do headings[index]=column[1] end
+    render(headings,true,0)
+    for index,row in ipairs(rows) do render(row,false,index) end
+end
+
+local function publishedPlan(rows,start,record)
+    local shopping,steps,teachingItems={},{},{}
+    local reached=rows[#rows].last
+    for _,step in ipairs(rows) do
+        if start<step.last then
+            local first=math.max(start,step.first)
+            local range=first.."–"..step.last
+            if step.task=="disenchant" then
+                steps[#steps+1]={range,"Disenchant uncommon or better gear","—","Keep recovered materials"}
+            elseif step.task=="mine" then
+                steps[#steps+1]={range,"Mine deposits","—","See Gather ore for locations"}
+            else
+                local fraction=(step.last-first)/(step.last-step.first)
+                local crafts=math.ceil(step.crafts*fraction)
+                if first==step.first and step.prepare then crafts=math.max(crafts,step.prepare) end
+                local source=step.learned
+                if step.teaching then
+                    teachingItems[step.teaching]=true
+                    local info=ns.API.Item(step.teaching)
+                    source=(source or "Recipe").." · "..(info and info.name or "Item #"..step.teaching)
+                end
+                if step.prepare then source=(source and source.."\n" or "").."Save extras" end
+                local materials={}
+                steps[#steps+1]={range,R.RecipeName(step.spell),crafts,source,step=step,materials=materials}
+                for id,quantity in pairs(step.materials) do
+                    materials[id]=math.ceil(quantity*crafts/step.crafts)
+                    shopping[id]=(shopping[id] or 0)+materials[id]
+                end
+            end
+        end
+    end
+    record.plan={shopping=shopping,teachingItems=teachingItems}
+    return steps,shopping,reached
+end
+
+local function factionLocation(location)
+    if type(location)=="table" then
+        return location[R.Faction()]
+    end
+    return location
+end
+
+local function professionTraining(guide)
+    local training=ns.Data.professionTraining[guide.id]
+    if not training then return end
+    local special=guide.id==129 or guide.id==185 or guide.id==356
+    local ranks={"Apprentice","Journeyman","Expert","Artisan"}
+    local requirements={"Cap 75","Requires 50  /  Cap 150","Requires 125  /  Cap 225",
+        special and "Requires 225  /  Cap 300" or "Requires 200  /  Cap 300"}
+    local colors={{.68,.85,1},{.59,.90,.69},{.82,.72,1},{1,.74,.40}}
+    local costs=ns.Data.professionRankCosts[guide.id]
+    local format=ns.Gold.Format
+    local cards={}
+    M.Line("Rank training","GameFontNormal"):SetTextColor(1,.83,.50)
+    local width=(M.width-16-24)/4
+    local height=0
+    for index,location in ipairs(training) do
+        local card=U.New("Frame",M.body,nil,"professionTrainingRank")
+        card:SetPoint("TOPLEFT",8+(index-1)*(width+8),M.y)
+        card:SetWidth(width)
+        local color=colors[index]
+        card.tint=card.tint or card:CreateTexture(nil,"BACKGROUND")
+        card.tint:SetAllPoints()
+        card.tint:SetColorTexture(color[1]*.13,color[2]*.13,color[3]*.13,1)
+        card.rule=card.rule or card:CreateTexture(nil,"ARTWORK")
+        card.rule:SetPoint("TOPLEFT");card.rule:SetPoint("TOPRIGHT");card.rule:SetHeight(2)
+        card.rule:SetColorTexture(color[1],color[2],color[3],1)
+        local price=costs[index]
+        local fee
+        if price=="quest" then fee="Quest unlock"
+        elseif type(price)=="number" then fee="Training  "..format(price)
+        elseif price.book then fee="Vendor book  "..format(price.book)
+        else fee="Training  "..format(price[1]).." - "..format(price[2]) end
+        local title=U.Label(card,ranks[index],11,-8,width-22,"GameFontNormal")
+        title:SetTextColor(unpack(color))
+        local y=11+title:GetStringHeight()
+        local requirement=U.Label(card,requirements[index],11,-y,width-22,"GameFontHighlightSmall")
+        requirement:SetTextColor(.77,.86,.95)
+        y=y+requirement:GetStringHeight()+3
+        local amount=U.Label(card,fee,11,-y,width-22,"GameFontHighlightSmall")
+        amount:SetTextColor(1,.83,.47)
+        y=y+amount:GetStringHeight()+5
+        local trainer=U.Label(card,factionLocation(location) or "Trainer location unavailable for your faction",11,-y,width-22,"GameFontHighlight")
+        local name,place=trainer:GetText():match("^(.-) · (.+)$")
+        if place then trainer:SetText(name.."\n|cffb7c9df"..place.."|r") end
+        height=math.max(height,y+trainer:GetStringHeight()+9)
+        cards[index]=card
+    end
+    for _,card in ipairs(cards) do card:SetHeight(height) end
+    M.y=M.y-height-9
+    M.Line("Reference prices. Trainer discounts can change the amount you pay.","GameFontHighlightSmall"):SetTextColor(.73,.81,.90)
+end
+
+local function professionGuideView(guide)
+    M.professionPlan=M.professionPlan or {}
+    local record=M.professionPlan
+    record.plan=nil
+    local recipes=guide.id==186 and miningSmelts or ns.Data.publishedProfessionPlans[guide.id]
+    local gathering=ns.Data.professionGathering[guide.id]
+    local _,current=R.ProfessionSkill(guide.id)
+    local start=record.start and record.start[guide.id] or current or 1
+    start=math.min(300,math.max(1,math.floor(start)))
+    local banner=U.New("Frame",M.body,nil,"professionGuideBanner")
+    banner:SetPoint("TOPLEFT",8,M.y)
+    local bannerHeight=math.max(58,50*(ns.db.settings.textScale or 1))
+    banner:SetSize(M.width-16,bannerHeight)
+    local accent=professionBanner(banner,guide)
+    local title=U.Label(banner,guide.name,65,-9,M.width-90,"GameFontNormalLarge")
+    title:SetTextColor(unpack(accent))
+    U.Label(banner,current and ("Skill "..current.." / 300") or "Leveling guide 1-300",
+        65,-14-title:GetStringHeight(),M.width-90,"GameFontHighlightSmall"):SetTextColor(.86,.92,.98)
+    M.y=M.y-bannerHeight-9
+    local skill=U.Label(M.body,"Starting skill",8,M.y-4,94,"GameFontNormal")
+    local field=U.Edit(M.body,70,tostring(start),function(value)
+        local rank=tonumber(value)
+        if rank and rank>=1 and rank<=300 and rank==math.floor(rank) then
+            record.start=record.start or {}
+            record.start[guide.id]=rank
+            record.selectedStep=nil
+        end
+        M.Render()
+    end)
+    field:SetPoint("LEFT",skill,"RIGHT",5,0)
+    U.Tooltip(field,"Starting skill",{"Enter a rank from 1 to 300 and press Enter to update the guide."})
+    M.y=M.y-math.max(field:GetHeight(),skill:GetStringHeight())-10
+    professionTraining(guide)
+    if gathering then
+        if not recipes then return gatheringGuide(guide,gathering,start,record) end
+        local method=M.Choose({{name="Gather ore"},{name="Smelt ore"}},"miningLevelingMethod","Mining route",function(row) return row.name end)
+        if method==1 then return gatheringGuide(guide,gathering,start,record) end
+    end
+    if start==300 then M.Line("Skill 300 reached in this plan.");return end
+    local steps,shopping,reached=publishedPlan(recipes,start,record)
+    local key=guide.id..":"..start..":"..tostring(recipes)
+    local selected
+    if record.stepKey==key then
+        for _,row in ipairs(steps) do
+            if row.step and row.step==record.selectedStep then selected=row;break end
+        end
+    end
+    local items={}
+    for id,quantity in pairs(selected and selected.materials or shopping) do
+        local info=ns.API.Item(id)
+        items[#items+1]={id=id,name=info and (info.name or info.link) or "Item #"..id,quantity=quantity}
+    end
+    local carried={}
+    for _,item in ipairs(ns.State.bags) do
+        if item.id then carried[item.id]=(carried[item.id] or 0)+(item.count or 0) end
+    end
+    table.sort(items,function(a,b) return a.name==b.name and a.id<b.id or a.name<b.name end)
+    local materials={}
+    for _,item in ipairs(items) do
+        local have=carried[item.id] or 0
+        materials[#materials+1]={item.name,item.quantity,have,math.max(0,item.quantity-have)}
+    end
+    local C=ns.Connected
+    local top=M.y
+    local height=math.max(230,M.scroll:GetHeight()+top-20)
+    local leftWidth=math.floor((M.width-26)*.60)
+    local stepsPane=C.Pane(M.body,leftWidth,height,8,top,"professionLevelingSteps")
+    local materialsPane=C.Pane(M.body,M.width-leftWidth-26,height,leftWidth+18,top,"professionShopping")
+    C.Read(stepsPane,function()
+        M.Heading("Leveling steps"):SetTextColor(unpack(skillColor))
+        if #steps>0 then
+            M.Line("Select a recipe to see its materials and source.","GameFontHighlightSmall")
+            professionTable({{"Skill",.16,false,skillColor},{"Recipe or action",.39},{"Crafts ≈",.13,true,needColor},{"Learn from",.32,false,sourceColor}},steps,
+                function(row)
+                    record.stepKey=key
+                    record.selectedStep=row.step
+                    M.Render()
+                end,selected)
+        end
+        if guide.id==186 then M.Line("From 185 onward, switch to Gather ore to finish Mining 300.") end
+        if guide.id==185 then
+            M.Line("Clamlette Surprise · 12 Giant Eggs, 10 Zesty Clam Meat, 20 Alterac Swiss.","GameFontHighlightSmall")
+        end
+    end,key)
+    C.Read(materialsPane,function()
+        if selected then
+            M.Action("Back to shopping list",function() record.selectedStep=nil;M.Render() end,180)
+            M.Heading(selected[2])
+            M.Line("Skill "..selected[1].." · About "..selected[3].." crafts","GameFontHighlightSmall")
+            M.Line("Recipe source","GameFontNormal")
+            local step=selected.step
+            local location=factionLocation(ns.Data.professionRecipeLocations[step.spell])
+            local reference,line=R.RecipeReference(step.spell,guide.id)
+            M.Line(selected[4] or line or "Trainer","GameFontHighlightSmall")
+            if step.teaching then
+                local teachingItems=ns.Data.recipeTeachingItems
+                for _,entry in ipairs(teachingItems and teachingItems.spells[step.spell] or {}) do
+                    if entry[1]==step.teaching and entry[3] and entry[3]>0 then
+                        M.Line("Requires "..guide.name.." "..entry[3],"GameFontHighlightSmall")
+                        break
+                    end
+                end
+            end
+            if location then
+                M.Line(location,"GameFontHighlightSmall")
+            elseif step.teaching then
+                M.Line(reference and reference.note or "Exact acquisition location unverified.","GameFontHighlightSmall")
+            elseif step.learned~="Known" then
+                local trainers=R.TrainerLocations(R.TrainerRanks(step.spell,guide.id))
+                for index=1,math.min(3,#trainers) do
+                    local trainer=trainers[index]
+                    M.Line(trainer.name.." · Skill "..trainer.rank,"GameFontHighlightSmall")
+                end
+                if #trainers==0 then M.Line("Check your profession trainer for this recipe.","GameFontHighlightSmall") end
+            end
+            M.Heading("Materials for this step"):SetTextColor(unpack(haveColor))
+        else
+            M.Heading(start<reached and ("Shopping list · "..start.."–"..reached) or "Shopping list"):SetTextColor(unpack(haveColor))
+        end
+        if #materials==0 then M.Line("No materials listed for this skill range.");return end
+        professionTable({{"Material",.54},{"Total",.14,true,skillColor},{"In bags",.17,true,haveColor},{"Need",.15,true,needColor}},materials)
+        if not selected then M.Line("Totals include materials you can craft during the guide.","GameFontHighlightSmall") end
+    end,key..":"..tostring(selected and selected.step))
+    M.y=top-height-8
+end
+
+local function trainerDetails(spell,profession,reagentRecord)
     local rows=R.TrainerRanks(spell,profession)
     M.Line(R.TrainerLine(spell,profession,rows),"GameFontNormal")
     if rows.altConflict then
         M.Line("Earlier visits by other characters disagree. Recheck the trainer offer.","GameFontHighlightSmall")
     end
-    local selected=M.Choose(rows,"requirementTrainer","Recorded trainers",function(row)
+    local trainers=R.TrainerLocations(rows)
+    if #trainers==0 and #rows>0 then M.Line("Trainer location unverified for your faction.","GameFontHighlightSmall") end
+    local selected=M.Choose(trainers,"requirementTrainer","Recorded trainers for your faction",function(row)
         return row.name.." · Skill "..row.rank
     end)
     if selected then
-        local row=rows[selected]
+        local row=trainers[selected]
         M.Line(row.name.." · Profession skill "..row.rank..(row.level>0 and " · Character level "..row.level or ""))
         M.Line("Observed on Forever build "..row.build..(row.yourVisit and " · This character's visit"
             or row.native and " · Another character's visit. Check your trainer access." or " · Efficient Games"),"GameFontHighlightSmall")
@@ -32,8 +483,7 @@ local function trainerDetails(spell,profession)
         M.Line(reference.note.." · "..(reference.publisher or "Wowhead Forever"),"GameFontHighlightSmall")
         if reference.item then
             local item=ns.API.Item(reference.item)
-            local record=M.gearRequirementRecord
-            if record and record.reagentLookup then record.teachingItemID=reference.item end
+            if reagentRecord then reagentRecord.teachingItemID=reference.item end
             M.Line(item and (item.link or item.name) or "Recipe item #"..reference.item,"GameFontNormal")
         end
         if reference.quest then
@@ -58,8 +508,7 @@ local function trainerDetails(spell,profession)
         local row=items[which]
         if row then
             local item=ns.API.Item(row.id)
-            local record=M.gearRequirementRecord
-            if record and record.reagentLookup then record.teachingItemID=row.id end
+            if reagentRecord then reagentRecord.teachingItemID=row.id end
             M.Line(item and (item.link or item.name) or "Item #"..row.id,"GameFontNormal")
             M.Line(row.name.." "..row.rank.." to use this item · Your rank "..(row.current or "unavailable"))
             M.Line("Client build "..row.build.." · Acquisition and additional restrictions may vary.","GameFontHighlightSmall")
@@ -69,7 +518,7 @@ local function trainerDetails(spell,profession)
 end
 
 local function reagentLookup(record)
-    M.Heading("Reagent uses")
+    M.Heading("Reagent uses"):SetTextColor(unpack(haveColor))
     local index=ns.Data.reagentRecipeIndex
     if not index then M.Line("Recipe data is unavailable.");return end
     local query=record.query
@@ -149,19 +598,108 @@ local function reagentLookup(record)
         if amounts then M.Line("Build "..index.build.." lists ×"..table.concat(amounts," / ×")..". Current quantity and slot type are unconfirmed.")
         else M.Line("The reagent relationship is listed. Current quantity and slot type are unconfirmed.") end
     end
-    trainerDetails(recipe.id,profession.name)
+    trainerDetails(recipe.id,profession.name,record)
+end
+
+local function professionCards(gathering)
+    M.Heading(gathering and "Gathering" or "Tradeskills"):SetTextColor(unpack(gathering and haveColor or skillColor))
+    local top,index,gap=M.y,0,8
+    local width=(M.width-16-3*gap)/4
+    local height=math.max(84,76*(ns.db.settings.textScale or 1))
+    for _,guide in ipairs(professionGuides) do
+        if (ns.Data.professionGathering[guide.id]~=nil)==gathering then
+            local card=U.New("Button",M.body,nil,"professionCardBanner")
+            card:SetSize(width,height)
+            card:SetPoint("TOPLEFT",8+(index%4)*(width+gap),top-math.floor(index/4)*(height+gap))
+            local accent=professionBanner(card,guide)
+            local label=U.Label(card,guide.name,62,-13,width-74,"GameFontNormalLarge")
+            label:SetTextColor(unpack(accent));label:SetShadowColor(0,0,0,1);label:SetShadowOffset(1,-1)
+            local _,skill=R.ProfessionSkill(guide.id)
+            local caption=U.Label(card,skill and ("Skill "..skill.." / 300") or "Leveling guide 1-300",
+                62,-18-label:GetStringHeight(),width-74,"GameFontHighlightSmall")
+            caption:SetTextColor(.86,.92,.98)
+            caption:SetShadowColor(0,0,0,1);caption:SetShadowOffset(1,-1)
+            card.progressTrack=card.progressTrack or card:CreateTexture(nil,"ARTWORK")
+            card.progressTrack:SetPoint("BOTTOMLEFT",62,10)
+            card.progressTrack:SetSize(math.min(width-74,120),3)
+            card.progressTrack:SetColorTexture(.07,.09,.11,1)
+            card.progress=card.progress or card:CreateTexture(nil,"ARTWORK",nil,1)
+            card.progress:SetPoint("LEFT",card.progressTrack,"LEFT")
+            card.progress:SetHeight(3)
+            card.progress:SetWidth(math.max(1,card.progressTrack:GetWidth()*math.min(300,skill or 0)/300))
+            card.progress:SetColorTexture(accent[1],accent[2],accent[3],1)
+            card.progressTrack:SetShown(skill~=nil and skill>0)
+            card.progress:SetShown(skill~=nil and skill>0)
+            if not card.hover then
+                card.hover=card:CreateTexture(nil,"HIGHLIGHT")
+                card.hover:SetAllPoints()
+                card.hover:SetColorTexture(.68,.80,1,.13)
+            end
+            local id=guide.id
+            card:SetScript("OnClick",function() M.professionSelection=id;M.Render() end)
+            index=index+1
+        end
+    end
+    M.y=top-math.ceil(index/4)*(height+gap)-4
+end
+
+function M.Professions()
+    local page=M.professionPage or "leveling"
+    local height=0
+    for index,entry in ipairs({{"leveling","Leveling guides"},{"reagents","Reagent uses"}}) do
+        local value=entry[1]
+        local active=page==value
+        local tab=U.New("Button",M.body,nil,"professionSubtab")
+        tab:SetPoint("TOPLEFT",8+(index-1)*164,M.y)
+        tab:SetWidth(156)
+        tab.fill=tab.fill or tab:CreateTexture(nil,"BACKGROUND")
+        tab.fill:SetAllPoints()
+        if active then tab.fill:SetColorTexture(.16,.30,.39,1)
+        else tab.fill:SetColorTexture(.09,.13,.17,1) end
+        tab.rule=tab.rule or tab:CreateTexture(nil,"ARTWORK")
+        tab.rule:SetPoint("BOTTOMLEFT");tab.rule:SetPoint("BOTTOMRIGHT");tab.rule:SetHeight(2)
+        if active then tab.rule:SetColorTexture(.48,.80,1,1)
+        else tab.rule:SetColorTexture(.28,.37,.47,1) end
+        local label=U.Label(tab,entry[2],10,-8,136,"GameFontHighlight")
+        label:SetTextColor(unpack(active and skillColor or {.82,.86,.92}))
+        tab:SetHeight(math.max(32,label:GetStringHeight()+16))
+        height=math.max(height,tab:GetHeight())
+        tab:SetScript("OnClick",function() M.professionPage=value;M.Render() end)
+    end
+    M.y=M.y-height-12
+    if page=="reagents" then
+        M.reagentRecord=M.reagentRecord or {query=""}
+        return reagentLookup(M.reagentRecord)
+    end
+    local selected
+    for _,guide in ipairs(professionGuides) do if guide.id==M.professionSelection then selected=guide;break end end
+    if not selected then
+        professionCards(false)
+        professionCards(true)
+        return
+    end
+    M.Action("All professions",function() M.professionSelection=nil;M.Render() end,142)
+    professionGuideView(selected)
 end
 
 local function refreshReagents(ready)
-    local record=M.gearRequirementRecord
-    if not record or not record.reagentLookup or not U.main or not U.main:IsShown()
-        or M.tab~="Character" or M.sub~="Equipment" then return end
-    if ready and not (ready[record.itemID] or ready[record.outputID] or ready[record.teachingItemID]) then return end
-    ns.After("reagentLookupRefresh",function()
-        if M.gearRequirementRecord==record and U.main:IsShown() and M.tab=="Character" and M.sub=="Equipment" then
-            if M.Editing() then M.pendingRefresh=true else M.Render() end
+    if not U.main or not U.main:IsShown() or M.tab~="Professions" then return end
+    if M.professionPage=="reagents" then
+        local record=M.reagentRecord
+        if record and (not ready or ready[record.itemID] or ready[record.outputID] or ready[record.teachingItemID]) then
+            M.QueueJournalRefresh()
         end
-    end)
+    elseif ready then
+        local plan=M.professionPlan and M.professionPlan.plan
+        for id in pairs(plan and plan.shopping or {}) do
+            if ready[id] then M.QueueJournalRefresh();return end
+        end
+        for id in pairs(plan and plan.teachingItems or {}) do
+            if ready[id] then M.QueueJournalRefresh();return end
+        end
+    else
+        M.QueueJournalRefresh()
+    end
 end
 ns.Listen("ITEM_DATA_READY",refreshReagents)
 ns.Listen("PROFESSION_DATA_CHANGED",refreshReagents)
@@ -179,7 +717,6 @@ function M.GearRequirementsView()
     M.Action("Back",function()
         if #M.history>0 then M.GoBack() else M.gearRequirementRecord=nil;M.Render() end
     end,220)
-    if record.reagentLookup then reagentLookup(record);return end
     M.Heading("Acquisition prerequisites and materials")
     M.Line(record.info and (record.info.link or record.info.name) or "Item #"..record.id,"GameFontNormal")
     M.Line(record.source or "Recorded source","GameFontHighlightSmall")

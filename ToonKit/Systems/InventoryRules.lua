@@ -1,6 +1,17 @@
 local addonName, ns = ...
 local I={base={"Equipment","Consumables","Quest items","Materials","Trade goods","Miscellaneous","Sellable Gear","Junk","Reagent bag","Empty"},facts={}};ns.InventoryRules=I
 local names={["Junk"]="Poor quality"}
+local sealGem="Don't delete: Turn in to Vaelan with the other two gemstones and the Unadorned Seal of Ascension for Upper Blackrock Spire attunement."
+local attunementItems={
+    [16309]="Don't delete: The Drakefire Amulet is required to enter Onyxia's Lair. Keep it equipped or in your bags.",
+    [12335]=sealGem, -- Gemstone of Smolderthorn
+    [12336]=sealGem, -- Gemstone of Spirestone
+    [12337]=sealGem, -- Gemstone of Bloodaxe
+    [12219]="Don't delete: Turn in the Unadorned Seal of Ascension to Vaelan with all three gemstones for Upper Blackrock Spire attunement.",
+}
+function I.AttunementReason(id)
+    return attunementItems[id]
+end
 function I.IsReagentBag(item)
     if item.recorded then return item.reagentBag==true or item.category=="Reagent bag" end
     local bag=Enum and Enum.BagIndex and ns.Safe(Enum.BagIndex.ReagentBag)
@@ -22,6 +33,7 @@ function I.Exists(id)
 end
 function I.SellableGear(item)
     if not item or not item.id or item.recorded then return false end
+    if I.AttunementReason(item.id) then return false end
     local info=item.info
     if not info or not ns.Data.equipSlots[info.equip] then return false end
     if info.classID==12 or item.quest and (ns.Safe(item.quest.isQuestItem,false) or ns.Safe(item.quest.questID)) then return false end
@@ -37,6 +49,7 @@ function I.SellableGear(item)
 end
 function I.Basic(item)
     if not item.id then return "Empty" end
+    if I.AttunementReason(item.id) then return "Quest items" end
     if item.id==2251 and ns.TripPlanning and #ns.TripPlanning.KeepLines(item.id)>0 then return "Quest items" end
     local info=item.info
     if item.quest and (ns.Safe(item.quest.isQuestItem,false) or ns.Safe(item.quest.questID)) then return "Quest items" end
@@ -192,7 +205,7 @@ function I.Snapshot()
     ns.char.bagNew=ns.char.bagNew or {}
     if previous then for id,count in pairs(counts) do if count>((previous.counts or {})[id] or 0) then ns.char.bagNew[id]=now end end end
     ns.char.bagSnapshot={items=items,counts=counts,recorded=now,capacity=ns.State.capacity,free=ns.State.free}
-    ns.char.identity={name=ns.State.name,class=ns.State.class,level=ns.State.level,faction=ns.State.faction,realm=ns.Safe(GetRealmName(),"Realm")}
+    ns.char.identity={name=ns.State.name,displayName=ns.State.displayName,class=ns.State.class,level=ns.State.level,faction=ns.State.faction,realm=ns.Safe(GetRealmName(),"Realm")}
 end
 ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"inventory","quests","identity","talents") then I.facts={} end end)
 ns.Listen("SETTINGS_CHANGED",function() I.facts={} end)

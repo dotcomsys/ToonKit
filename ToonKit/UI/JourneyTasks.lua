@@ -12,7 +12,7 @@ function J.FocusObjective(goal,skip)
 end
 -- One task header with interactive child counters, rather than separate tasks
 -- or an opaque concatenated label. Child rows share the parent's frame pool.
-function M.RenderTaskMembers(parent,bundle,width,offset)
+function M.RenderTaskMembers(parent,bundle,width,offset,compact)
     parent.taskRows=parent.taskRows or {}
     for _,row in ipairs(parent.taskRows) do row:Hide() end
     if not bundle then return 0 end
@@ -21,7 +21,15 @@ function M.RenderTaskMembers(parent,bundle,width,offset)
         local row=parent.taskRows[n]
         if not row then
             row=CreateFrame("Button",nil,parent);parent.taskRows[n]=row
-            row.label=U.Label(row,"",24,-3,width-60,"GameFontHighlight")
+            row.rule=row:CreateTexture(nil,"BACKGROUND")
+            row.rule:SetPoint("TOPLEFT",0,0);row.rule:SetPoint("TOPRIGHT",0,0);row.rule:SetHeight(1)
+            row.rule:SetColorTexture(.68,.48,.24,.30)
+            row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+            row.label=U.Label(row,"",23,-3,width-60,"GameFontHighlight")
+            row.counter=U.Label(row,"",0,0,48,"GameFontHighlight")
+            row.counter:SetJustifyH("RIGHT");row.counter:SetWordWrap(false)
+            row.counter:SetNonSpaceWrap(false)
+            if row.counter.SetMaxLines then row.counter:SetMaxLines(1) end
             row.icon=row:CreateTexture(nil,"ARTWORK");row.icon:SetPoint("TOPLEFT",3,-4);row.icon:SetSize(14,14)
             row.skip=CreateFrame("Button",nil,row);row.skip:SetSize(22,22);row.skip:SetPoint("TOPRIGHT",0,0)
             row.skip:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up");row.skip:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight")
@@ -33,15 +41,30 @@ function M.RenderTaskMembers(parent,bundle,width,offset)
         end
         row.goal=goal;local done,evidence=J.GoalDone(goal);local progress=not goal.nativeText and J.Progress(goal)
         local text=J.GoalText(goal)
-        if progress and progress:match("%d+%s*/%s*%d+") then text=text:gsub(" x%d+$","") end
-        row.label:SetWidth(width-68);row.label:SetHeight(0);row.label:SetText(text..(progress and "  "..progress or ""))
+        local have,need
+        if progress then have,need=progress:match("^%s*(%d+)%s*/%s*(%d+)") end
+        local counter=have and (have.."/"..need)
+        if counter then text=text:gsub(" x%d+$","") end
+        local rowWidth=width-(compact and 8 or 12)
+        local checkSize=compact and 18 or 22
+        row.skip:SetSize(checkSize,checkSize)
+        row.counter:ClearAllPoints();row.counter:SetPoint("TOPRIGHT",-checkSize-4,-3)
+        row.counter:SetWidth(0);row.counter:SetText(counter or "");row.counter:SetShown(counter~=nil)
+        local counterWidth=counter and math.ceil(row.counter:GetStringWidth())+7 or 0
+        row.counter:SetWidth(counterWidth)
+        row.counter:SetTextColor(done and .65 or 1,done and .65 or .84,done and .61 or .47,1)
+        row.label:SetWordWrap(not compact);row.label:SetNonSpaceWrap(not compact)
+        if row.label.SetMaxLines then row.label:SetMaxLines(compact and 1 or 0) end
+        row.label:SetWidth(math.max(1,rowWidth-23-checkSize-8-counterWidth))
+        row.label:SetHeight(0);row.label:SetText(text..(progress and not counter and not compact and "  "..progress or ""))
         row.label:SetTextColor(done and .52 or .92,done and .55 or .86,done and .49 or .71,1)
-        row.icon:SetTexture(M.JourneyIcon(goal,done,evidence));row:SetSize(width-12,math.max(23,row.label:GetStringHeight()+7))
-        row:ClearAllPoints();row:SetPoint("TOPLEFT",12,-y)
+        local textHeight=math.max(row.label:GetStringHeight(),counter and row.counter:GetStringHeight() or 0)
+        row.icon:SetTexture(M.JourneyIcon(goal,done,evidence));row:SetSize(rowWidth,math.max(compact and 19 or 23,math.ceil(textHeight)+(compact and 4 or 7)))
+        row:ClearAllPoints();row:SetPoint("TOPLEFT",compact and 8 or 12,-y)
         row.mark:SetTexture(evidence=="skipped" and "Interface\\Buttons\\UI-GroupLoot-Pass-Up" or "Interface\\Buttons\\UI-CheckBox-Check");row.mark:SetShown(done==true)
         row.skip:SetShown(goal.id~=nil);row.skip:SetEnabled(not done and not ns.char.journeyPaused)
         local detail=J.ObjectiveDetail(goal)
-        U.Tooltip(row,text,{detail.source or "",goal.note or "",done and (evidence=="skipped" and "Skipped manually; not completed." or "Completion recorded from quest evidence.") or "Click to follow this objective within the task. Other counters keep tracking."},detail.link)
+        U.Tooltip(row,text,{progress or "",detail.source or "",goal.note or "",done and (evidence=="skipped" and "Skipped manually; not completed." or "Completion recorded from quest evidence.") or "Click to follow this objective within the task. Other counters keep tracking."},detail.link,goal.quest)
         U.Tooltip(row.skip,"Skip this objective",{text,"Skips only this objective. Undo restores it; no quest completion is recorded."})
         row:Show();y=y+row:GetHeight()
     end

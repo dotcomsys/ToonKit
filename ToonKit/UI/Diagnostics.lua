@@ -24,7 +24,7 @@ function ns.DiagnosticText()
         "Item action: "..tostring(ns.InventoryActions.review and ns.InventoryActions.review.action).." / "..tostring(ns.InventoryActions.review and ns.InventoryActions.review.status).."; confirmed stacks="..tostring(ns.InventoryActions.review and ns.InventoryActions.review.completed or 0),
         "Quests: "..#ns.State.quests.."; refresh revision="..tostring(ns.State.revision),
         "Quest tracker enabled: "..tostring(ns.db.settings.questTrackerEnabled),
-        "UI revision: "..tostring(U.revision).."; native tracker frames="..count(ns.QuestWorkspace.nativeTrackers).."; parked="..count(ns.QuestWorkspace.nativeParents),
+        "UI revision: "..tostring(U.revision).."; native tracker masked="..tostring(ns.QuestWorkspace.nativeTrackerMasked==true),
         "Seamless map: API="..tostring(ns.MapWorkspace.Provider() and ns.MapWorkspace.Provider().version).."; seamless="..tostring(ns.MapWorkspace.Stitched()).."; ToonKit layers="..tostring(ns.db.settings.openMapIntegration).."; reload pending="..tostring(ns.MapWorkspace.reloadPending==true),
         "Saved quest snapshot: "..tostring(ns.char.questSnapshot and ns.char.questSnapshot.recorded).."; native progress always takes precedence",
         "Wetlands phase: "..tostring(ns.char.wetlandsProgress and ns.char.wetlandsProgress.phase).."; character refreshes="..tostring(ns.State.refreshCount or 0),

@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: ToonKit - Walking Engine
+## LoadOnDemand: 1
+## Dependencies: ToonKit
+## Group: ToonKit
+## X-License: GPL-3.0-or-later
+Namespace.lua
+Chokepoints.lua
+Trails.lua
+Costs.lua
+PathGrid.lua
+Path.lua
+PathJobs.lua
+API.lua
+Ready.lua

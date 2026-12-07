@@ -10,7 +10,14 @@ foreach ($entry in Get-Content -LiteralPath $tocPath) {
     }
 }
 [void](New-Item -ItemType Directory -Path (Split-Path ([IO.Path]::GetFullPath($Destination)) -Parent) -Force)
-Compress-Archive -LiteralPath $resolvedAddon -DestinationPath $Destination -Force
+$folders = @($resolvedAddon)
+$parent = Split-Path $resolvedAddon -Parent
+foreach ($folder in @('ToonKit_WalkingEngine','ToonKit_WalkingEK','ToonKit_WalkingKalimdor','ToonKit_WalkingZephras')) {
+    $part = Join-Path $parent $folder
+    if (-not (Test-Path -LiteralPath (Join-Path $part "$folder.toc") -PathType Leaf)) { throw "Missing bundled addon: $folder" }
+    $folders += $part
+}
+Compress-Archive -LiteralPath $folders -DestinationPath $Destination -Force
 $hash = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()
 $hashPath = "$Destination.sha256"
 [IO.File]::WriteAllText($hashPath, "$hash  $([IO.Path]::GetFileName($Destination))`n", [Text.UTF8Encoding]::new($false))

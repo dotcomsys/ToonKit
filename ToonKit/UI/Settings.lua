@@ -73,9 +73,9 @@ function M.SettingsContent()
             check("barHideCombat","Hide during combat","Restore the bar after combat ends.")
             check("barHideAtCap","Hide at active cap","Hide the entire strip at the active content cap.")
         elseif page=="XP bar" then
-            check("xpBarText","Always show XP text","Keep the label visible on the XP bar above your action buttons.")
-            check("xpProgressValues","Show XP values","Display current XP and the amount required for the next level.")
-            check("xpProgressPercent","Show percent","Display the percentage earned toward the next level.")
+            check("xpBarText","Always show progress text","Keep the label visible on the XP bar while leveling and the watched reputation bar at level cap.")
+            check("xpProgressValues","Show progress values","Display current XP and its level threshold, or watched reputation and its standing threshold.")
+            check("xpProgressPercent","Show percent","Display progress toward the next level or watched reputation standing.")
             number("xpProgressTextSize","XP text size","10 to 18 pixels.")
         elseif page=="Metrics" then
             for _,id in ipairs(ns.ExperienceDisplay.ids) do check("bar_"..id,ns.ExperienceDisplay.names[id],"Show this metric on the status bar.") end
@@ -101,8 +101,9 @@ function M.SettingsContent()
     elseif section=="Journey" then
         local page=subtabs(section,{"Tracker","Guide","Automation"})
         if page=="Tracker" then
-            check("questTrackerEnabled","ToonKit quest tracker","Show watched quests by zone and level. Right-click a quest for tracking controls.")
+            check("questTrackerEnabled","ToonKit quest tracker","Show ToonKit's watched quests and mask Blizzard's objective list. Right-click a quest for tracking controls.")
             check("questTrackerZone","Current-zone quests only","Use the native quest map association. Unmapped quests appear when this filter is off.")
+            check("questTrackerScroll","Scroll overflowing quests","Use the mouse wheel over the tracker when watched quests exceed its height.")
             check("trackerTransparent","Transparent quest tracker","Show quest text without an opaque window background.")
         elseif page=="Guide" then
             number("guideWidth","Guide width","Width of the floating current-action guide.")
@@ -172,7 +173,7 @@ function M.SettingsContent()
             control(entry[2],"Enable this feature in ToonKit.",function(row) return U.Check(row,"",ns.db.settings.modules[key],function(v) ns.db.settings.modules[key]=v;ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED") end) end)
         end
         check("rememberPage","Remember my page","Reopen the journal where you left it.")
-        local starts={};for _,page in ipairs({"Journey","Talents","Equipment","Farming","Dungeons","Books","Settings"}) do starts[#starts+1]={value=page,label=page} end
+        local starts={};for _,page in ipairs({"Journey","Talents","Equipment","Farming","Dungeons","Books","Professions","Settings"}) do starts[#starts+1]={value=page,label=page} end
         choice("startPage","Starting page","Used on login and when page memory is disabled.",starts)
     elseif section=="Maps" then
         check("minimap","Minimap button","Left-click: journal. Right-click: bags. Shift-click: guide.")

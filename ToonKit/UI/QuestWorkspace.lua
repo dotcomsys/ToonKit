@@ -1,4 +1,37 @@
 local addonName, ns = ...
+
+local partyTooltipHooks={}
+local function addNativePartyProgress(owner,quest)
+    if type(quest)~="number" then return end
+    for _,tooltip in pairs({GameTooltip,WorldMapTooltip}) do
+        if tooltip:IsOwned(owner) and ns.UI.AppendQuestParty(tooltip,quest) then tooltip:Show();return end
+    end
+end
+local function observeNativeQuestTooltips()
+    if type(hooksecurefunc)~="function" then return end
+    if not partyTooltipHooks.log and type(QuestMapLogTitleButton_OnEnter)=="function" then
+        hooksecurefunc("QuestMapLogTitleButton_OnEnter",function(button)
+            if not button then return end
+            local quest=ns.Safe(button.questID)
+            local index=ns.Safe(button.questLogIndex)
+            if type(quest)~="number" and type(index)=="number" then
+                quest=ns.Safe(ns.API.Call("C_QuestLog","GetQuestIDForLogIndex",index))
+            end
+            addNativePartyProgress(button,quest)
+        end)
+        partyTooltipHooks.log=true
+    end
+    if not partyTooltipHooks.map and type(TaskPOI_OnEnter)=="function" then
+        hooksecurefunc("TaskPOI_OnEnter",function(pin)
+            if pin then addNativePartyProgress(pin,ns.Safe(pin.questID)) end
+        end)
+        partyTooltipHooks.map=true
+    end
+end
+ns.On("PLAYER_LOGIN",observeNativeQuestTooltips)
+ns.On("ADDON_LOADED",function(name)
+    if name=="Blizzard_WorldMap" or name=="Blizzard_QuestLog" then observeNativeQuestTooltips() end
+end)
 local V={};ns.QuestWorkspace=V
 local U=ns.UI
 local function combat() return type(InCombatLockdown)=="function" and InCombatLockdown() end
@@ -106,6 +139,16 @@ function V.AnchorTracker(f)
     local left,top=f:GetLeft(),f:GetTop();if not left or not top then return end
     f:ClearAllPoints();f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",left,top)
 end
+local function setTrackerWheel(f,enabled)
+    for _,target in ipairs(f.wheelTargets) do target:EnableMouseWheel(enabled) end
+end
+local function trackerWheelToggle()
+    local enabled=ns.db.settings.questTrackerScroll==true
+    return {enabled and "Disable overflow scrolling" or "Enable overflow scrolling",function()
+        ns.SetSetting("questTrackerScroll",not enabled)
+        V.UpdateTracker()
+    end}
+end
 function V.CreateTracker()
     if V.tracker then return end
     local f=CreateFrame("Frame",nil,UIParent);V.tracker=f;f:SetSize(320,480);f:SetMovable(true);f:SetResizable(true);f:SetClampedToScreen(true)
@@ -118,48 +161,28 @@ function V.CreateTracker()
     header:SetScript("OnDragStop",function() f:StopMovingOrSizing();V.AnchorTracker(f);local a,_,b,x,y=f:GetPoint();ns.db.settings.positions.questTracker={point=a,relative=b,x=x,y=y} end)
     header:SetScript("OnClick",function(self,button)
         if button=="LeftButton" then ns.SetSetting("questTrackerCollapsed",not ns.db.settings.questTrackerCollapsed);return end
-        V.Menu(self,{{"Collapse objectives",function() collapse(true) end},{"Collapse zones",function() collapse(false) end},{"Expand all",function() ns.char.questTrackerCollapsed={};ns.char.questTrackerZones={};V.UpdateTracker() end},{"Overflow scrolling: "..(ns.db.settings.questTrackerScroll and "on" or "off"),function() ns.SetSetting("questTrackerScroll",not ns.db.settings.questTrackerScroll) end},{"Close menu",function() end}})
+        V.Menu(self,{{"Collapse objectives",function() collapse(true) end},{"Collapse zones",function() collapse(false) end},{"Expand all",function() ns.char.questTrackerCollapsed={};ns.char.questTrackerZones={};V.UpdateTracker() end},trackerWheelToggle(),{"Close menu",function() end}})
     end)
     f.title=U.Label(header,"Quests",0,-3,300,"GameFontNormal")
     f.viewport=CreateFrame("ScrollFrame",nil,f);f.viewport:SetPoint("TOPLEFT",0,-27);f.viewport:SetPoint("BOTTOMRIGHT",0,28)
     f.body=CreateFrame("Frame",nil,f.viewport);f.body._managed=true;f.viewport:SetScrollChild(f.body)
-    f.viewport:SetScript("OnMouseWheel",function(self,delta)
-        if ns.db.settings.questTrackerScroll then self:SetVerticalScroll(math.max(0,math.min(math.max(0,f.body:GetHeight()-self:GetHeight()),self:GetVerticalScroll()-delta*28))) end
-    end)
     f.notice=CreateFrame("Button",nil,f);f.notice:SetPoint("BOTTOMLEFT");f.notice:SetPoint("BOTTOMRIGHT");f.notice:SetHeight(24)
     f.notice.text=U.Label(f.notice,"",0,-2,300,"GameFontHighlightSmall")
-    f.notice:SetScript("OnClick",function() V.Menu(f.notice,{{"Collapse objectives",function() collapse(true) end},{"Collapse zones",function() collapse(false) end},{"Enable overflow scrolling",function() ns.SetSetting("questTrackerScroll",true) end}}) end)
+    f.notice:SetScript("OnClick",function() V.Menu(f.notice,{{"Collapse objectives",function() collapse(true) end},{"Collapse zones",function() collapse(false) end},trackerWheelToggle()}) end)
+    f.wheelTargets={header,f.viewport,f.body,f.notice}
+    f.fixedWheelTargets=#f.wheelTargets
+    f.scrollWheel=function(_,delta)
+        if ns.db.settings.questTrackerScroll~=true or not f.viewport:IsVisible() then return end
+        local viewport=f.viewport
+        viewport:SetVerticalScroll(math.max(0,math.min(viewport:GetVerticalScrollRange(),
+            viewport:GetVerticalScroll()-delta*28)))
+    end
+    for _,target in ipairs(f.wheelTargets) do target:SetScript("OnMouseWheel",f.scrollWheel) end
+    setTrackerWheel(f,false)
     local size=CreateFrame("Button",nil,f);size:SetPoint("BOTTOMRIGHT");size:SetSize(20,20);size:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     size:SetScript("OnMouseDown",function() if not combat() and IsControlKeyDown() then f:StartSizing("BOTTOMRIGHT") end end)
     size:SetScript("OnMouseUp",function() f:StopMovingOrSizing();ns.db.settings.questTrackerWidth=math.max(240,f:GetWidth());ns.db.settings.questTrackerHeight=math.max(140,f:GetHeight());V.UpdateTracker() end)
     U.Tooltip(size,"Resize tracker",{"Ctrl-drag. Header right-click: collapse and layout options."});V.AnchorTracker(f)
-end
-function V.SyncNativeTracker()
-    if not ns.db or combat() then return end
-    local manager=ObjectiveTrackerManager;local module=QuestObjectiveTracker
-    if type(manager)~="table" or not module or type(manager.GetContainerForModule)~="function"
-        or type(manager.SetModuleContainer)~="function" or type(manager.AddContainer)~="function" then return end
-    -- Restore containers owned by the preceding broad parent-hiding implementation.
-    for frame,saved in pairs(V.nativeParents or {}) do if saved.parent and frame.SetParent then frame:SetParent(saved.parent) end end
-    V.nativeParents={}
-    local replace=ns.db.settings.questTrackerEnabled~=false
-    local current=manager:GetContainerForModule(module)
-    if replace and current then
-        if not V.parking then
-            V.parkingRoot=CreateFrame("Frame",nil,UIParent);V.parkingRoot:Hide()
-            V.parking=CreateFrame("Frame",nil,V.parkingRoot,"ObjectiveTrackerContainerTemplate")
-            V.parking.modules={};V.parking.init=false;V.parking.needsSorting=false
-            V.parking:SetScript("OnShow",nil);V.parking:SetScript("OnSizeChanged",nil)
-            V.parking:OnLoad();V.parking:SetSize(320,480);V.parking:SetPoint("TOPLEFT");V.parking:Hide()
-            manager:AddContainer(V.parking)
-        end
-        if current~=V.parking then V.originalContainer=current;manager:SetModuleContainer(module,V.parking) end
-        V.parking:Hide()
-    elseif not replace and V.originalContainer and current==V.parking then manager:SetModuleContainer(module,V.originalContainer) end
-    if not V.managerHooked and type(hooksecurefunc)=="function" then
-        V.managerHooked=true
-        hooksecurefunc(manager,"SetModuleContainer",function(_,moved) if moved==module then ns.After("questModuleOwnership",V.SyncNativeTracker) end end)
-    end
 end
 function V.ShowTracker(resetPosition)
     ns.db.settings.questTrackerEnabled=true
@@ -174,15 +197,61 @@ function V.ShowTracker(resetPosition)
     end
     V.UpdateTracker()
 end
+local nativeMask
+local function syncNativeVisibility()
+    local frame=_G.ObjectiveTrackerFrame
+    if not frame or type(frame.GetAlpha)~="function" or type(frame.SetAlpha)~="function" then return end
+    if not nativeMask or nativeMask.frame~=frame then
+        local state={frame=frame}
+        nativeMask=state
+        if type(hooksecurefunc)=="function" then
+            hooksecurefunc(frame,"SetAlpha",function(_,value)
+                if nativeMask~=state or state.writing or state.restore==nil then return end
+                value=ns.Safe(value)
+                if type(value)=="number" and value~=0 then
+                    state.restore=value
+                    ns.After("questTrackerVisibility",syncNativeVisibility,0)
+                end
+            end)
+        end
+        if type(frame.HookScript)=="function" then
+            frame:HookScript("OnShow",function()
+                if nativeMask==state then ns.After("questTrackerVisibility",syncNativeVisibility,0) end
+            end)
+        end
+    end
+    local alpha=ns.Safe(frame:GetAlpha())
+    if type(alpha)~="number" then return end
+    local active=V.tracker and V.tracker:IsShown() and ns.db.settings.questTrackerEnabled~=false
+    local requested
+    if active then
+        if nativeMask.restore==nil then nativeMask.restore=alpha end
+        requested=0
+    elseif nativeMask.restore~=nil then
+        if alpha==0 then requested=nativeMask.restore end
+        nativeMask.restore=nil
+    end
+    -- Opacity does not move the tracker or change Blizzard's module layout.
+    if requested~=nil and alpha~=requested then
+        nativeMask.writing=true
+        local ok,err=pcall(frame.SetAlpha,frame,requested)
+        nativeMask.writing=false
+        if not ok then
+            V.nativeTrackerMasked=false
+            error(err)
+        end
+    end
+    V.nativeTrackerMasked=active and nativeMask.restore~=nil or false
+end
 function V.UpdateTracker()
     if not ns.db or not ns.char then return end
     if not combat() then
         V.CreateTracker()
-        ns.Invoke("questTrackerNativeSync",V.SyncNativeTracker)
     end
     local f=V.tracker
     if not f then return end
     f:SetShown(ns.db.settings.questTrackerEnabled~=false)
+    syncNativeVisibility()
     if not f:IsShown() then return end
     f.background:SetShown(ns.db.settings.trackerTransparent==false)
     local width=math.max(240,ns.db.settings.questTrackerWidth or 320);local height=math.max(140,ns.db.settings.questTrackerHeight or 480)
@@ -190,7 +259,9 @@ function V.UpdateTracker()
     f:SetScale((ns.db.settings.windowScales or {}).questTracker or ns.db.settings.scale or 1)
     local rows,known=records();f.title:SetText((ns.db.settings.questTrackerCollapsed and "+ " or "- ").."Quests ("..(known and #rows or "?")..")")
     f.viewport:SetShown(not ns.db.settings.questTrackerCollapsed)
-    if ns.db.settings.questTrackerCollapsed then f.notice:Hide();f.drawSignature=nil;return end
+    if ns.db.settings.questTrackerCollapsed then
+        setTrackerWheel(f,false);f.notice:Hide();f.drawSignature=nil;return
+    end
     ns.char.questTrackerCollapsed=ns.char.questTrackerCollapsed or {};ns.char.questTrackerZones=ns.char.questTrackerZones or {}
     local settings=ns.db.settings
     local signature={width,height,settings.textScale or 1,f:GetScale(),ns.State.level or 0,ns.char.questFocus or 0,
@@ -210,12 +281,18 @@ function V.UpdateTracker()
     if f.drawSignature==signature then return end
     f.drawSignature=nil
     f.notice:Hide();U.Release(f.body);f.body:SetWidth(width)
+    for i=#f.wheelTargets,f.fixedWheelTargets+1,-1 do f.wheelTargets[i]=nil end
+    local function wheelTarget(frame)
+        frame:SetScript("OnMouseWheel",f.scrollWheel)
+        f.wheelTargets[#f.wheelTargets+1]=frame
+    end
     local zones,order={},{}
     for _,entry in ipairs(rows) do if not zones[entry.zone] then zones[entry.zone]={};order[#order+1]=entry.zone end;table.insert(zones[entry.zone],entry) end
     local y=0
     for _,zone in ipairs(order) do local name=zone
         local closed=ns.char.questTrackerZones[name]
         local z=U.New("Button",f.body,nil,"zone");z:SetPoint("TOPLEFT",0,-y);z:SetSize(width,24)
+        wheelTarget(z)
         z.symbol=z.symbol or z:CreateTexture(nil,"ARTWORK");z.symbol:SetSize(12,12);z.symbol:SetPoint("TOPLEFT",0,-2)
         z.symbol:SetTexture(closed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
         local heading=U.Label(z,name.." ("..#zones[name]..")",17,0,width-20,"GameFontNormal");heading:SetTextColor(1,.82,.3);heading:SetShadowColor(0,0,0,1);heading:SetShadowOffset(1,-1)
@@ -231,6 +308,7 @@ function V.UpdateTracker()
             local chevron=U.New("Button",b,nil,"collapse");chevron:SetPoint("TOPLEFT",0,-2);chevron:SetSize(12,12)
             chevron:SetNormalTexture(expanded and "Interface\\Buttons\\UI-MinusButton-UP" or "Interface\\Buttons\\UI-PlusButton-UP")
             local focus=U.New("Button",b,nil,"focusQuest");focus:SetPoint("TOPLEFT",14,-1);focus:SetSize(15,15)
+            wheelTarget(b);wheelTarget(chevron);wheelTarget(focus)
             focus:SetNormalTexture("Interface\\Buttons\\UI-RadioButton")
             local focused=ns.char.questFocus==q.id
             focus:GetNormalTexture():SetTexCoord(focused and .5 or 0,focused and .75 or .25,0,1)
@@ -255,7 +333,7 @@ function V.UpdateTracker()
                     else V.Untrack(q) end
                 else V.Details(q) end
             end)
-            U.Tooltip(b,q.title,{"Click: native quest details. Right-click: options. Shift-click: Untrack / chat link."})
+            U.Tooltip(b,q.title,{"Click: native quest details. Right-click: options. Shift-click: Untrack / chat link."},nil,q.id)
             y=y+h+5
         end end
     end
@@ -263,12 +341,23 @@ function V.UpdateTracker()
         local empty=ns.db.settings.questTrackerZone and "No watched quests mapped to this area." or "No watched quests."
         U.Label(f.body,known and empty or "Native watched quests are unavailable.",0,0,width,"GameFontHighlightSmall");y=24
     end
-    f.body:SetHeight(math.max(1,y));f.viewport:EnableMouseWheel(ns.db.settings.questTrackerScroll==true)
-    if not ns.db.settings.questTrackerScroll then f.viewport:SetVerticalScroll(0) end
-    if y>f.viewport:GetHeight() then f.notice.text:SetWidth(width-24);f.notice.text:SetText(ns.db.settings.questTrackerScroll and "Mouse wheel: watched quests" or "Layout: collapse objectives / zones or resize");f.notice:Show() end
+    f.body:SetHeight(math.max(1,y))
+    f.viewport:UpdateScrollChildRect()
+    local range=f.viewport:GetVerticalScrollRange()
+    local scrollable=settings.questTrackerScroll==true and range>0
+    f.viewport:SetVerticalScroll(scrollable and math.min(f.viewport:GetVerticalScroll(),range) or 0)
+    setTrackerWheel(f,scrollable)
+    if range>0 then
+        f.notice.text:SetWidth(width-24)
+        f.notice.text:SetText(scrollable and "Mouse wheel: watched quests" or "Layout: collapse objectives / zones or resize")
+        f.notice:Show()
+    end
     f.drawSignature=signature
 end
-for _,event in ipairs({"PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","QUEST_WATCH_LIST_CHANGED","ADDON_LOADED","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do ns.On(event,function() ns.After("questTrackerRefresh",V.UpdateTracker) end) end
+for _,event in ipairs({"PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","QUEST_WATCH_LIST_CHANGED","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do ns.On(event,function() ns.After("questTrackerRefresh",V.UpdateTracker) end) end
+ns.On("ADDON_LOADED",function(loaded)
+    if loaded=="Blizzard_ObjectiveTracker" then ns.After("questTrackerRefresh",V.UpdateTracker) end
+end)
 local function refreshWatchedObjectives()
     if V.tracker and V.tracker:IsShown() then ns.After("questTrackerRefresh",V.UpdateTracker,.35) end
 end

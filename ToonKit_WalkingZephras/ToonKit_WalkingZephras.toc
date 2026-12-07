@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: ToonKit - Zephras Isle Terrain
+## LoadOnDemand: 1
+## Dependencies: ToonKit
+## Group: ToonKit
+## X-License: GPL-3.0-or-later
+Namespace.lua
+Nav2991.lua
+Nav2991_1.lua
+Nav2991_2.lua
+Region2991_4_6.lua
+Region2991_4_7.lua
+Region2991_5_6.lua
+Region2991_5_7.lua
+Region2991_6_6.lua
+Region2991_6_7.lua
+Region2991_7_6.lua
+Region2991_7_7.lua
+Region2991_7_8.lua
+Ready.lua

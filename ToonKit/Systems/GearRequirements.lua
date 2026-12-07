@@ -22,6 +22,44 @@ local function professionSkill(id)
     return name or source and source.name or "Skill #"..id,
         type(current)=="number" and current>0 and current<math.huge and current or nil
 end
+R.ProfessionSkill=professionSkill
+
+function R.ProfessionPlan(recipes,start)
+    local steps,shopping={},{}
+    local rank=start
+    while rank<300 do
+        local best,expected,bestCost
+        for _,recipe in ipairs(recipes) do
+            local _,required,yellow,gray=unpack(recipe)
+            if rank>=required and rank<gray then
+                local crafts=rank<yellow and 1 or math.max(1,(gray-yellow)/(gray-rank))
+                local units=0
+                for _,quantity in pairs(recipe[5]) do units=units+quantity end
+                local cost=crafts*units
+                if not bestCost or cost<bestCost or cost==bestCost and gray>best[4] then
+                    best,expected,bestCost=recipe,crafts,cost
+                end
+            end
+        end
+        if not best then break end
+        local step=steps[#steps]
+        if not step or step.recipe~=best then
+            step={recipe=best,spell=best[1],first=rank,expected=0}
+            steps[#steps+1]=step
+        end
+        step.expected=step.expected+expected
+        rank=rank+1
+        step.last=rank
+    end
+    for _,step in ipairs(steps) do
+        step.crafts=math.ceil(step.expected)
+        for id,perCraft in pairs(step.recipe[5]) do
+            shopping[id]=(shopping[id] or 0)+step.crafts*perCraft
+        end
+    end
+    return steps,shopping,rank
+end
+
 function R.Skill(packed)
     if type(packed)~="number" then return "Profession requirement unavailable" end
     local id,rank=math.floor(packed/10000),packed%10000
@@ -130,6 +168,28 @@ function R.RecipeName(spell)
     local name=ns.Safe(ns.API.Call("C_Spell","GetSpellName",spell))
     local index=ns.Data.reagentRecipeIndex
     return type(name)=="string" and name~="" and name or index and index.names[spell] or "Recipe #"..spell
+end
+local function factionKey(value)
+    if type(value)~="string" then return end
+    value=value:lower()
+    if value=="alliance" then return "Alliance" end
+    if value=="horde" then return "Horde" end
+end
+function R.Faction()
+    return factionKey(ns.State.faction) or factionKey(ns.Safe(UnitFactionGroup("player")))
+end
+function R.TrainerLocations(rows)
+    local faction=R.Faction()
+    local hubs=ns.Data.trainerRanks.factions or {}
+    local overrides=ns.Data.professionTrainerFactions
+    local trainers={}
+    for _,row in ipairs(rows) do
+        local side=overrides[row.id] or hubs[row.id]
+        if row.yourVisit or side=="Neutral" or faction and (side==faction or not side and row.visitedFaction==faction) then
+            trainers[#trainers+1]=row
+        end
+    end
+    return trainers
 end
 function R.RecipeSkillLines(spell,profession,currentRanks)
     local index=ns.Data.reagentRecipeIndex
@@ -260,7 +320,7 @@ local function questTeachesRecipe(quest,spell,build)
     if hasReadableReward and not unreadable then return false end
 end
 local function recipeQuestEvidence(record,spell)
-    local quest=record.verifyQuest[(ns.State.faction or ""):lower()]
+    local quest=record.verifyQuest[(R.Faction() or ""):lower()]
     if not quest or not ns.db then return end
     local _,build=GetBuildInfo()
     build=tostring(ns.Safe(build))
@@ -300,7 +360,7 @@ function R.RecipeReference(spell,profession)
                 or "A same-build native quest reward observation linked this recipe."
         end
         if record.quests then
-            local quest=record.quests[(ns.State.faction or ""):lower()]
+            local quest=record.quests[(R.Faction() or ""):lower()]
             if not quest then return record,"Forever quest source · Faction unresolved" end
             record=ns.Copy(record);record.quest=quest
         end
@@ -379,6 +439,7 @@ local function observeTrainer()
             if type(spell)=="number" and spell>0 and spell==math.floor(spell) then
                 local _,_,_,level=trainerValue(GetTrainerServiceInfo,i)
                 local observation={id=npc,name=name,native=true,profession=profession,skill=skill,rank=rank,
+                    visitedFaction=R.Faction(),
                     level=type(level)=="number" and level>0 and level<=ns.Rules.Cap() and level or 0,
                     build=build,observedAt=type(observedAt)=="number" and observedAt or nil}
                 save(spell,observation)

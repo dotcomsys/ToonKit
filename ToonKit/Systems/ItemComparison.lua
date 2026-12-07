@@ -21,48 +21,94 @@ end
 function I.Profile()
     return ns.SpecItemAdvice.Profile()
 end
-function I.Compare(id,link,wantedSlot)
+function I.Compare(id,link,wantedSlot,profile,preview)
     local info=ns.API.Item(link or id)
     if not info then return {kind="pending",text="Loading item data"} end
     local slots=ns.Data.equipSlots[info.equip]
     if not slots then return end
+    if preview then return ns.SpecItemAdvice.Compare(id,link,wantedSlot,profile or I.Profile(),true) end
     if type(info.required)=="number" and info.required>(ns.State.level or 0) then
         return {kind="unusable",text="Requires level "..info.required}
     end
     local eligible,eligibility=ns.API.ItemEligibility(id,info)
     if eligible~=true then return {kind=eligible==false and "unusable" or "pending",text=eligible==false and "Cannot equip now" or "Item usability unknown",reason=eligibility} end
-    return ns.SpecItemAdvice.Compare(id,link,wantedSlot,I.Profile())
+    return ns.SpecItemAdvice.Compare(id,link,wantedSlot,profile or I.Profile())
 end
 
 -- Tooltips and visible item badges cache exact variants
 -- within the current character/build/item revisions, including manual settings.
-function I.Cached(id,link,slot)
+function I.Cached(id,link,slot,profile,preview)
     if not id or not ns.char then return end
-    local revision=table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.State.revision or 0,ns.State.skillRevision or 0,ns.Talents.revision or 0,ns.State.spec or "",ns.char.playstyle or ""},":")
+    local revision=table.concat({ns.State.inventoryRevision or 0,ns.State.itemRevision or 0,ns.State.revision or 0,ns.State.skillRevision or 0,ns.Talents.revision or 0,ns.State.spec or "",ns.char.playstyle or "",ns.State.level or 0,ns.Rules.Cap()},":")
     if I.cacheRevision~=revision then I.cache={};I.cacheRevision=revision end
-    I.cache=I.cache or {};local key=tostring(link or id)..":"..tostring(slot or "")
+    profile=profile or I.Profile()
+    I.cache=I.cache or {};local key=table.concat({tostring(link or id),tostring(slot or ""),ns.Gear.ProfileKey(profile),
+        profile.gearSpec or "",profile.name or "",tostring(profile.fallback),preview and "preview" or "current"},":")
     if I.cache[key] then return I.cache[key] end
-    local advice=I.Compare(id,link,slot)
+    local advice=I.Compare(id,link,slot,profile,preview)
     if advice and advice.kind~="pending" and not advice.retry then I.cache[key]=advice end
     return advice
 end
 function I.StatusText(advice,upgrade)
     if not advice then return end
+    local estimated=advice.effectsUnresolved or advice.profileFallback
     if upgrade then
-        local label=advice.specName and "Upgrade for "..advice.specName or "Upgrade"
+        local label=estimated and "Estimated upgrade" or "Upgrade"
+        if advice.specName then label=label.." for "..advice.specName end
         return advice.equalWeaponSkill and label.." at equal weapon skill" or label
     end
     if advice.kind=="noUpgrade" then
-        local label=advice.text or "No upgrade for the active build"
+        if advice.healingGearForNonHealer then return "Healing-focused item for a non-healing build" end
+        if advice.effectsPending then return "Waiting for item effect data" end
+        if advice.effectsUnresolved and not advice.weaponEstimateOnly then return "Comparison incomplete: item effects or stats unresolved" end
+        if type(advice.delta)~="number" or not advice.specName then return advice.text end
+        local bestScore=advice.optimisticScore or math.max(advice.delta,advice.noHitScore or advice.delta)
+        local worstScore=advice.conservativeScore or math.min(advice.delta,advice.noHitScore or advice.delta)
+        local label
+        if bestScore<-.00001 then
+            label=(estimated and "Estimated downgrade for " or "Downgrade for ")..advice.specName
+        elseif worstScore<-.00001 then
+            label=estimated and "Estimated to tie at best with equipped gear" or "At best a tie with equipped gear"
+        else
+            label=estimated and "Estimated tie with equipped gear" or "Tie with equipped gear"
+        end
         return advice.equalWeaponSkill and label.." at equal weapon skill" or label
     end
     return advice.text
 end
-function I.ItemDecision(id,link,info,slot)
+function I.ItemDecision(id,link,info,slot,profile)
     if not info then return "Loading item data" end
     if not ns.Data.equipSlots[info.equip] then return end
-    local advice=I.Cached(id,link or info.link,slot)
+    local advice=I.Cached(id,link or info.link,slot,profile)
     return I.StatusText(advice,advice and advice.kind=="upgrade"),advice
+end
+function I.GearDecision(item,info,slot,profile)
+    if not info or not ns.Data.equipSlots[info.equip] then
+        return I.ItemDecision(item.id,item.link,info,slot,profile)
+    end
+    if not ns.Gear.SourceConditions(item) or not ns.Gear.ItemClassRaceAllowed(item.id) then
+        return "Restricted for this class or race"
+    end
+    local level=ns.State.level or 0
+    local trainer=ns.Gear.EquipmentProficiency(info)
+    local futureLevel=info.required>level
+    if trainer==false then
+        if futureLevel then return "Proficiency unavailable for your class and race" end
+        return I.ItemDecision(item.id,item.link,info,slot,profile)
+    end
+    local training=trainer and trainer.trainable and not trainer.learned
+        and (futureLevel or ns.API.ItemEligibility(item.id,info)~=true)
+    local dualWieldLevel=ns.Gear.DualWieldTraining(info,slot)
+    if not futureLevel and not training and not dualWieldLevel then return I.ItemDecision(item.id,item.link,info,slot,profile) end
+    local requirements={}
+    if futureLevel then requirements[#requirements+1]="Requires level "..info.required end
+    if training then
+        requirements[#requirements+1]="Requires "..trainer.name.." proficiency"..(trainer.minimum>level
+            and (" (level "..trainer.minimum..")") or "")
+    end
+    if dualWieldLevel then requirements[#requirements+1]="Requires dual wield (level "..dualWieldLevel..")" end
+    local advice=I.Cached(item.id,item.link or info.link,slot,profile,true)
+    return I.StatusText(advice,advice and advice.kind=="upgrade"),advice,table.concat(requirements," · ")
 end
 function I.VendorValue(info,quantity)
     local price=info and ns.Safe(info.sellPrice)

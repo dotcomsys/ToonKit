@@ -9,6 +9,18 @@ local slotNames={}
 for _,slot in ipairs(ns.Data.slots) do slotNames[slot[1]]=slotLabel(slot) end
 local sourceChoices={{"all","All sources"},{"owned","In your bags"},{"quest","Quest rewards"},
     {"dungeon","Dungeon and raid drops"},{"crafted","Crafted"},{"vendor","Vendors"},{"world","World drops"}}
+local scopes={{"prebis","Pre-BiS"},{"bis","BiS"},{"classSets","Class sets"},{"raidTiers","Raid tiers"},{"available","All gear"},
+    {"active","Tracked"},{"completed","Completed"},{"removed","Removed"},{"sets","Saved sets"}}
+local resultFilters={{"all","All results"},{"upgrade","Upgrades"},{"owned","Owned"}}
+local function choiceMenu(choices,current,width,title,choose)
+    local items={}
+    for _,choice in ipairs(choices) do
+        items[#items+1]={value=choice[1],label=choice[2]}
+    end
+    local button=U.Cycle(M.body,items,current,width,choose)
+    button.choiceTitle=title
+    return button
+end
 local function matchingSource(item,filter)
     if not filter or filter=="all" then return item end
     local function matches(source)
@@ -26,7 +38,7 @@ local function matchingSource(item,filter)
 end
 local function visible() return U.main and U.main:IsShown() and M.tab=="Character" and M.sub=="Equipment" end
 function E.CatalogScope()
-    return not E.scope or E.scope=="prebis" or E.scope=="classSets" or E.scope=="raidTiers" or E.scope=="available"
+    return not E.scope or E.scope=="prebis" or E.scope=="bis" or E.scope=="classSets" or E.scope=="raidTiers" or E.scope=="available"
 end
 local function available() return visible() and not M.gearRequirementRecord and not M.showWeights and E.CatalogScope() end
 local function refresh(immediate)
@@ -40,11 +52,14 @@ local function fresh(job)
     return job and not job.interrupted
         and job.class==ns.State.class and job.race==ns.State.raceToken and job.faction==ns.State.faction
         and job.focus==E.sourceFocus and job.inspection==E.inspection and job.role==ns.char.playstyle
+        and job.buildChoice==ns.char.equipmentSpec
         and job.weights==ns.db.settings.weights and job.weightRevision==E.weightRevision
 end
 local function needsRefresh(job)
     return not fresh(job) or not job.running and
-        (job.talents~=ns.Talents.revision or job.level~=ns.State.level)
+        (job.talents~=ns.Talents.revision or job.level~=ns.State.level
+            or job.inventory~=ns.State.inventoryRevision or job.skills~=(ns.State.skillRevision or 0)
+            or job.quests~=ns.State.questRevision)
 end
 local function sources()
     if E.sourceFocus then coroutine.yield(E.sourceFocus) end
@@ -54,8 +69,10 @@ local function sources()
         end
     end
     local support=ns.Data.questSupport
+    local activeQuests={}
     if support and support.quests then
         for _,active in ipairs(ns.State.quests) do
+            activeQuests[active.id]=true
             local quest=support.quests[active.id]
             for _,item in ipairs(quest and quest.rewards or {}) do
                 coroutine.yield({id=item,source=active.title.." · Active quest reward",sourceKind="quest",
@@ -64,19 +81,22 @@ local function sources()
         end
     end
     for _,item in ipairs(ns.Data.gearSources or {}) do coroutine.yield(item) end
+    for _,item in ipairs(ns.Data.gear or {}) do coroutine.yield(item) end
     local knownRewards={}
     for _,dungeon in ipairs(ns.Data.dungeons or {}) do
         for _,quest in ipairs(dungeon) do
             coroutine.yield(false)
             if ns.Rules.ForeverContent(dungeon) and quest.foreverLive and quest.id and quest.title and ns.Journal.QuestAccess(quest) then
                 local rewardIDs=knownRewards[quest.id] or {};knownRewards[quest.id]=rewardIDs
-                for _,reward in ipairs(quest.choice or {}) do
-                    if type(reward.id)=="number" then
-                        rewardIDs[reward.id]=true
-                        coroutine.yield({id=reward.id,source=quest.title.." · Quest reward",sourceKind="quest",
-                            quest=quest.id,faction=quest.side,classes=quest.class and {quest.class},
-                            required=quest.req,foreverLive=true,sourceKnown=true,provenance=quest.source,
-                            requirements=quest.rewardLayoutUnknown and "Check the quest panel for the reward choices." or nil})
+                for _,rewards in ipairs({quest.rewards or {},quest.choice or {}}) do
+                    for _,reward in ipairs(rewards) do
+                        if type(reward.id)=="number" and not rewardIDs[reward.id] then
+                            rewardIDs[reward.id]=true
+                            coroutine.yield({id=reward.id,source=quest.title.." · Quest reward",sourceKind="quest",
+                                quest=quest.id,faction=quest.side,classes=quest.class and {quest.class},
+                                required=quest.req,foreverLive=true,sourceKnown=true,provenance=quest.source,
+                                requirements=quest.rewardLayoutUnknown and "Check the quest panel for the reward choices." or nil})
+                        end
                     end
                 end
             end
@@ -86,7 +106,7 @@ local function sources()
         coroutine.yield(false)
         local meta=support.meta[id]
         if #(quest.rewards or {})>0 and ns.Journal.QuestAccess({id=id,req=meta and meta.min}) then
-            local active=ns.Journey.OnQuest(id)
+            local active=activeQuests[id]
             local title=quest.name or meta and meta.name or ("Quest #"..id)
             for _,item in ipairs(quest.rewards) do
                 if not knownRewards[id] or not knownRewards[id][item] then
@@ -97,22 +117,27 @@ local function sources()
             end
         end
     end
-    for _,d in ipairs(ns.Data.journals or {}) do if ns.Rules.ForeverContent(d) then
+    for _,d in ipairs(ns.Journal.Entries()) do if d.key and ns.Rules.ForeverContent(d) then
         coroutine.yield(false)
         local raid=d.kind=="raid" or d.isRaid==true or d.raid==true
-        for _,boss in ipairs(d.encounters or {}) do if ns.Rules.ForeverContent(boss) then
-            for _,item in ipairs(boss.loot or {}) do if ns.Rules.ForeverContent(item) then
-                coroutine.yield({id=item.id,source=d.name..": "..boss.name,dungeon=d.key,classes=item.classes,sourceKind=raid and "raid" or "dungeon",
-                    boss=boss.name,bossKey=boss.id,referenceOnly=item.referenceOnly,
-                    foreverLive=d.foreverLive==true,sourceKnown=d.foreverLive==true and not item.referenceOnly})
-            end end
-        end end
+        for index=0,#d.encounters do
+            local boss=ns.Journal.LootGroup(d,index)
+            if ns.Rules.ForeverContent(boss) then
+                for _,item in ipairs(boss.loot or {}) do if ns.Rules.ForeverContent(item) then
+                    local source=d.name..": "..boss.name
+                    if boss.trash and item.wing and item.wing~="" and item.wing~=d.name then source=source.." · "..item.wing end
+                    coroutine.yield({id=item.id,source=source,dungeon=d.key,classes=item.classes,sourceKind=raid and "raid" or "dungeon",
+                        boss=boss.name,bossKey=boss.id,trash=boss.trash,referenceOnly=item.referenceOnly,provenance=item.provenance,
+                        foreverLive=d.foreverLive==true,sourceKnown=d.foreverLive==true and not item.referenceOnly})
+                end end
+            end
+        end
     end end
 end
 local function sourcePriority(raw)
     if raw.source=="In your bags" and raw.owned then return 3 end
     if raw.referenceOnly or raw.sourceKnown==false or not G.SourceConditions(raw)
-        or raw.quest and ns.API.QuestDone(raw.quest) then return 0 end
+        or raw.quest and ns.API.QuestDone(raw.quest) and (ns.State.owned[raw.id] or 0)==0 then return 0 end
     return (raw.sourceKnown or raw.foreverLive or raw.capSourceKnown) and 2 or 1
 end
 local comparisonOrder={upgrade=3,noUpgrade=2,unusable=1,pending=0}
@@ -125,25 +150,85 @@ local function better(a,b)
     if (a.delta or -math.huge)~=(b.delta or -math.huge) then return (a.delta or -math.huge)>(b.delta or -math.huge) end
     return a.id<b.id
 end
-local function grouped(a,b)
-    if a.setName and b.setName and a.setName~=b.setName then return a.setName<b.setName end
-    if a.slot~=b.slot then return a.slot<b.slot end
-    return better(a,b)
-end
 local function fitsSlot(item,slot)
     for _,id in ipairs(ns.Data.equipSlots[item.info.equip] or {}) do if id==slot then return true end end
     return false
 end
+local function rankScore(row)
+    if row.usable and not row.referenceOnly and (row.comparisonKind=="upgrade" or row.comparisonKind=="noUpgrade" or row.comparisonKind=="conditional") then
+        return row.rankDelta or row.delta
+    end
+end
+local function rankOrder(a,b)
+    local first,second=rankScore(a) or -math.huge,rankScore(b) or -math.huge
+    local supportedA=a.upgrade and not a.estimated or false
+    local supportedB=b.upgrade and not b.estimated or false
+    if supportedA~=supportedB then return supportedA end
+    if first~=second then return first>second end
+    return better(a,b)
+end
+local function grouped(a,b)
+    if a.slot~=b.slot then return a.slot<b.slot end
+    return rankOrder(a,b)
+end
+local function catalogRanks(job,rows)
+    if job.rankedSource==rows then return job.rankedSlots,job.ranks end
+    local bySlot,ranks={},{}
+    for _,row in ipairs(rows) do
+        for _,slot in ipairs(ns.Data.equipSlots[row.info.equip] or {}) do
+            local candidate=row
+            if slot~=row.slot then
+                local alternate=row.slotAdvice and row.slotAdvice[slot]
+                local advice=alternate and alternate.advice
+                candidate={}
+                for key,value in pairs(row) do candidate[key]=value end
+                candidate.slot=slot;candidate.delta=advice and advice.delta
+                candidate.rankDelta=advice and advice.conservativeScore
+                candidate.noHitDelta=advice and advice.noHitScore
+                candidate.rankCeiling=advice and advice.optimisticScore
+                candidate.usable=alternate and alternate.usable==true or false
+                candidate.eligibilityReason=alternate and alternate.reason
+                candidate.comparisonKind=advice and advice.kind
+                candidate.futureRequirement=alternate and alternate.requirement
+                candidate.physicalOnlyForCaster=advice and advice.physicalOnlyForCaster
+                candidate.healingGearForNonHealer=advice and advice.healingGearForNonHealer
+                candidate.estimated=advice and (advice.effectsUnresolved or advice.profileFallback or advice.kind=="conditional")
+                candidate.upgrade=candidate.usable and not row.referenceOnly and advice and advice.kind=="upgrade"
+                candidate.decision=ns.ItemComparison.StatusText(advice,advice and advice.kind=="upgrade")
+            end
+            bySlot[slot]=bySlot[slot] or {}
+            bySlot[slot][#bySlot[slot]+1]=candidate
+        end
+    end
+    for slot,candidates in pairs(bySlot) do
+        table.sort(candidates,rankOrder)
+        local slotRanks,previous,position,eligible={},nil,nil,0
+        for _,row in ipairs(candidates) do
+            local score=rankScore(row)
+            if score and not row.estimated then
+                eligible=eligible+1
+                if score~=previous then position=eligible;previous=score end
+                slotRanks[row.id]=position
+            end
+        end
+        ranks[slot]=slotRanks
+    end
+    job.rankedSource,job.rankedSlots,job.ranks=rows,bySlot,ranks
+    return bySlot,ranks
+end
 local function score(job,raw,recheck)
     local inspection=raw.id==job.inspection
     if type(raw.id)~="number" or not ns.Rules.ForeverContent(raw) or not inspection and
-        (raw.required and raw.required>ns.State.level or not G.SourceConditions(raw)) then return end
+        not G.SourceConditions(raw) then return end
     local existing=job.byID[raw.id]
     local variant=existing and raw.source=="In your bags" and existing.source==raw.source and raw.link and raw.link~=existing.link
     if existing and not variant and not (recheck and raw.source==existing.source and (not raw.link or raw.link==existing.link))
         and sourcePriority(raw)<=existing.priority then
         if raw.source and existing.source~=raw.source then
-            existing.alternatives=existing.alternatives or {};existing.alternatives[raw.source]=raw
+            existing.alternatives=existing.alternatives or {}
+            if existing.alternatives[raw.source]~=raw then
+                existing.alternatives[raw.source]=raw;job.sortedRows=nil
+            end
         end
         return
     end
@@ -165,32 +250,58 @@ local function score(job,raw,recheck)
         return
     end
     local slots=ns.Data.equipSlots[info.equip]
-    if not slots or not inspection and type(info.required)=="number" and info.required>ns.State.level then return end
+    if not slots or not inspection and raw.required and raw.required>ns.State.level
+        and info.required<=ns.State.level then return end
     local record={}
     for key,value in pairs(raw) do if key~="alternatives" then record[key]=value end end
     record.info=info;record.link=raw.link or info.link
     record.priority=sourcePriority(raw)
     record.referenceOnly=record.priority<2
-    local comparison=ns.ItemComparison.Cached(record.id,record.link)
+    local decision,comparison,requirement=ns.ItemComparison.GearDecision(record,info,nil,job.profile)
     local slot=comparison and comparison.slot or slots[1]
     local eligible,reason=G.EquipCheck(record,slot)
     local usable=eligible==true
-    if not recheck and comparison and (comparison.kind=="pending" or comparison.retry and comparison.effectsUnresolved) then
-        job.rechecks[#job.rechecks+1]=raw
-    end
-    if not usable and not inspection and not raw.owned then return end
+    local retry=comparison and (comparison.kind=="pending" or comparison.retry and comparison.effectsUnresolved)
+    local preview=requirement and comparison and comparison.kind~="unusable"
+    if not usable and not preview and not inspection and not raw.owned then return end
     record.slot=slot;record.usable=usable;record.eligibilityReason=reason;record.delta=comparison and comparison.delta
+    record.rankDelta=comparison and comparison.conservativeScore
+    record.rankCeiling=comparison and comparison.optimisticScore
+    record.noHitDelta=comparison and comparison.noHitScore
     record.comparisonKind=comparison and comparison.kind
-    record.decision=ns.ItemComparison.StatusText(comparison,comparison and comparison.kind=="upgrade")
+    record.physicalOnlyForCaster=comparison and comparison.physicalOnlyForCaster
+    record.healingGearForNonHealer=comparison and comparison.healingGearForNonHealer
+    record.estimated=comparison and (comparison.effectsUnresolved or comparison.profileFallback or comparison.kind=="conditional")
+    record.decision=decision
+    record.futureRequirement=preview and requirement
     record.upgrade=usable and not record.referenceOnly and comparison and comparison.kind=="upgrade"
     record.owned=(ns.State.owned[raw.id] or 0)>0
+    if #slots>1 then
+        record.slotAdvice={}
+        for _,other in ipairs(slots) do
+            if other~=slot then
+                local canEquip,why=G.EquipCheck(record,other)
+                local advice,alternateRequirement
+                if canEquip or preview then
+                    local _,result,needed=ns.ItemComparison.GearDecision(record,info,other,job.profile)
+                    advice,alternateRequirement=result,needed
+                end
+                record.slotAdvice[other]={usable=canEquip,reason=why,requirement=alternateRequirement}
+                if advice and (not advice.slot or advice.slot==other) then
+                    record.slotAdvice[other].advice=advice
+                    retry=retry or advice.kind=="pending" or advice.retry and advice.effectsUnresolved
+                end
+            end
+        end
+    end
+    if not recheck and retry then job.rechecks[#job.rechecks+1]=raw end
     if variant and not better(record,existing) then return end
     if existing then
         record.rowIndex=existing.rowIndex;record.alternatives=existing.alternatives or {}
         if existing.source and existing.source~=record.source then record.alternatives[existing.source]=existing end
         if record.source then record.alternatives[record.source]=nil end
         existing.alternatives=nil
-    else record.rowIndex=#job.rows+1 end
+    else record.rowIndex=#job.rows+1;record.alternatives={} end
     job.rows[record.rowIndex]=record;job.byID[record.id]=record;job.sortedRows=nil
 end
 local function evaluate(job,raw,recheck)
@@ -207,9 +318,11 @@ function E.Start()
     E.job={rows={},pending={},unavailable={},byID={},rechecks={},iterator=coroutine.create(sources),running=true,
         inventory=ns.State.inventoryRevision,skills=ns.State.skillRevision or 0,talents=ns.Talents.revision,quests=ns.State.questRevision,level=ns.State.level,
         class=ns.State.class,race=ns.State.raceToken,faction=ns.State.faction,
-        focus=E.sourceFocus,inspection=E.inspection,role=ns.char.playstyle,weights=ns.db.settings.weights,weightRevision=E.weightRevision}
+        focus=E.sourceFocus,inspection=E.inspection,role=ns.char.playstyle,weights=ns.db.settings.weights,weightRevision=E.weightRevision,
+        buildChoice=ns.char.equipmentSpec,profile=ns.SpecItemAdvice.ProfileForSpec(ns.char.equipmentSpec)}
     local job=E.job
-    if previous and previous.focus==job.focus then
+    if previous and previous.focus==job.focus and previous.profile and previous.profile.name==job.profile.name
+        and previous.class==job.class and previous.role==job.role and previous.buildChoice==job.buildChoice then
         job.previousRows=previous.previousRows or (#previous.rows>0 and previous.rows or nil)
     end
     local firstTick=true
@@ -221,7 +334,7 @@ function E.Start()
         if not available() then job.suspended=true;return end
         local started=type(debugprofilestop)=="function" and debugprofilestop()
         local previousCount,previousSort=#job.rows,job.sortedRows
-        for index=1,12 do
+        for index=1,(started and 60 or 12) do
             local raw,recheck
             if not job.retryIndex then
                 local ok
@@ -236,10 +349,10 @@ function E.Start()
             if raw and not evaluate(job,raw,recheck) then break end
             if started and debugprofilestop()-started>=2 then break end
         end
-        if not job.running and not job.error and not next(job.pending) then job.previousRows=nil end
+        if not job.running and not job.error and (#job.rows>0 or not next(job.pending)) then job.previousRows=nil end
         if not job.previousRows and (firstTick or #job.rows~=previousCount or job.sortedRows~=previousSort) or not job.running then refresh(not job.running) end
         firstTick=false
-        if job.running then C_Timer.After(.03,tick) end
+        if job.running then C_Timer.After(0,tick) end
     end
     job.resume=tick
     tick()
@@ -259,7 +372,7 @@ local function resolveWaitingSlot()
 end
 local function itemReady()
     if visible() and M.gearRequirementRecord then
-        if not M.gearRequirementRecord.reagentLookup then refresh() end
+        refresh()
         return
     end
     if visible() and not E.CatalogScope() and E.scope~="raidTiers" then refresh() end
@@ -315,14 +428,19 @@ local function sourceRecord(selected)
     item.referenceOnly=sourcePriority(item)<2
     return item
 end
-local function progress(label,owned,total)
-    M.Line(("%s · %d/%d owned"):format(label,owned,total),"GameFontNormal")
-    local bar=U.New("StatusBar",M.body,nil,"gearSetProgress")
-    bar:SetPoint("TOPLEFT",8,M.y);bar:SetSize(M.width-16,12)
+local function ownershipBar(parent,role,width,height,owned,total)
+    local bar=U.New("StatusBar",parent,nil,role)
+    bar:SetSize(width,height)
     bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8");bar:SetStatusBarColor(.32,.68,.36)
     bar.back=bar.back or bar:CreateTexture(nil,"BACKGROUND")
     bar.back:SetAllPoints();bar.back:SetColorTexture(.16,.13,.08,1)
     bar:SetMinMaxValues(0,math.max(1,total));bar:SetValue(owned)
+    return bar
+end
+local function progress(label,owned,total)
+    M.Line(("%s · %d/%d owned"):format(label,owned,total),"GameFontNormal")
+    local bar=ownershipBar(M.body,"gearSetProgress",M.width-16,12,owned,total)
+    bar:SetPoint("TOPLEFT",8,M.y)
     M.y=M.y-23
 end
 local function ownedPieces(items)
@@ -333,34 +451,46 @@ local function ownedPieces(items)
     end
     return owned,total
 end
-local function automaticPreBis(rows)
-    local targets,bySlot={},{}
+local function progressionRows(rows,preRaid)
+    local targets,ranks,topBySlot={},{},{}
     for _,row in ipairs(rows) do
-        if row.usable and row.delta and not row.referenceOnly and not bySlot[row.slot] then
-            local origin=row
-            if origin.owned then
-                origin=nil
-                for _,source in pairs(row.alternatives or {}) do
-                    if sourcePriority(source)>=2 and source.sourceKind~="raid"
-                        and (not origin or source.source<origin.source) then origin=source end
-                end
+        if rankScore(row) and not row.physicalOnlyForCaster and not row.healingGearForNonHealer then
+            local origin
+            local function consider(source)
+                if (source.dungeon or source.quest or source.sourceKind)
+                    and (not preRaid or source.sourceKind~="raid") and sourcePriority(source)>=2
+                    and (not origin or source.source<origin.source) then origin=source end
             end
-            if origin and origin.sourceKind~="raid" and (origin.dungeon or origin.quest or origin.sourceKind) then
+            consider(row)
+            for _,source in pairs(row.alternatives or {}) do consider(source) end
+            if origin then
                 local candidate={}
                 for key,value in pairs(row) do candidate[key]=value end
                 candidate.source=origin.source
                 if origin~=row then candidate.progressionSource=origin end
-                bySlot[row.slot]=candidate
+                targets[#targets+1]=candidate
             end
         end
     end
-    local main=bySlot[16]
-    if main and main.info.equip=="INVTYPE_2HWEAPON" then bySlot[17]=nil end
-    for _,slot in ipairs(ns.Data.slots) do
-        local target=bySlot[slot[1]]
-        if target then targets[#targets+1]=target end
+    table.sort(targets,function(a,b)
+        if a.slot~=b.slot then return a.slot<b.slot end
+        if not a.estimated~=not b.estimated then return not a.estimated end
+        if rankScore(a)~=rankScore(b) then return rankScore(a)>rankScore(b) end
+        return a.id<b.id
+    end)
+    local slot,count,rank,previous,estimated
+    for _,row in ipairs(targets) do
+        if slot~=row.slot then
+            slot=row.slot;count=0;previous=nil;ranks[slot]={}
+        end
+        count=count+1
+        local score=rankScore(row)
+        if score~=previous or row.estimated~=estimated then rank=count end
+        ranks[slot][row.id]=rank
+        previous,estimated=score,row.estimated
+        if rank==1 and not row.estimated and not topBySlot[slot] then topBySlot[slot]=row.id end
     end
-    return targets
+    return targets,ranks,topBySlot
 end
 local function classSetRows(rows,raidOnly)
     local sets,items={},{}
@@ -435,56 +565,70 @@ function M.Equipment()
     resolveWaitingSlot()
     local C=ns.Connected
     local scope=E.scope or "prebis"
+    local progression=scope=="prebis" or scope=="bis"
     ns.char.gearRemovedTargets=ns.char.gearRemovedTargets or {}
     local slotName=slotNames[E.slot] or "All slots"
-    local profile=ns.ItemComparison.Profile()
+    local last,height=nil,0
+    local function control(widget)
+        if last then widget:SetPoint("LEFT",last,"RIGHT",8,0) else widget:SetPoint("TOPLEFT",8,M.y) end
+        last=widget;height=math.max(height,widget:GetHeight())
+        return widget
+    end
+    local scopeButton=control(choiceMenu(scopes,scope,128,"Choose a gear list",function(value)
+        E.scope=value;E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render()
+    end))
+    local profile=ns.SpecItemAdvice.ProfileForSpec(ns.char.equipmentSpec)
     local allocation=table.concat(ns.Talents.totals or {0,0,0}," / ")
-    M.Line((profile.manual and "Playstyle: " or "Auto: ")..(profile.valid and (profile.name.." ("..allocation..")") or (ns.Talents.readReason or ns.Talents.detected or "Waiting for native talents")),"GameFontNormal")
-    local find=U.Button(M.body,E.job and E.job.running and "Searching…" or "Refresh results",145,function()
+    local profileText=(profile.manual and "Playstyle: " or "Auto: ")..
+        (profile.valid and (profile.name.." ("..allocation..")") or (ns.Talents.readReason or ns.Talents.detected or "Waiting for native talents"))
+    local picker
+    if progression or scope=="available" then
+        local builds={{"auto",not ns.char.equipmentSpec and profile.valid and ("Auto · "..profile.name) or "Auto build"}}
+        for _,build in ipairs(ns.SpecItemAdvice.BuildChoices()) do builds[#builds+1]=build end
+        picker=choiceMenu(builds,ns.char.equipmentSpec or "auto",154,"Choose an Equipment build",function(value)
+            ns.char.equipmentSpec=value~="auto" and value or nil
+            E.selected=nil;E.selectedSlot=nil;E.sourceChoice=nil
+            E.Start();M.Render()
+        end)
+        U.Tooltip(picker,"Equipment build",{profileText,"A named build uses its stat preferences against your current equipment."})
+    end
+    if not progression then U.Tooltip(scopeButton,"Gear lists",{profileText}) end
+    if scope=="available" or progression then
+        local slots={{false,"All slots"}}
+        for _,slot in ipairs(ns.Data.slots) do slots[#slots+1]={slot[1],slotNames[slot[1]]} end
+        control(choiceMenu(slots,E.slot or false,128,"Choose an equipment slot",function(slot)
+            E.slot=slot or nil;E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render()
+        end))
+        if scope=="available" then
+            control(choiceMenu(sourceChoices,E.sourceFilter or "all",160,"Choose an acquisition source",function(filter)
+                E.sourceFilter=filter;E.selected=nil;E.sourceChoice=nil;M.Render()
+            end))
+            control(choiceMenu(resultFilters,E.gearFilter or "all",112,"Choose which results to show",function(filter)
+                E.gearFilter=filter;E.selected=nil;E.sourceChoice=nil;M.Render()
+            end))
+        end
+    end
+    local search=control(U.Edit(M.body,210,E.query or "",function(value) E.query=value:lower();M.Render() end))
+    U.Placeholder(search,"Filter gear by name or source")
+    search:SetScript("OnEscapePressed",function(self) self:ClearFocus();E.query="";M.Render() end)
+    local scanning=E.CatalogScope() and E.job and E.job.running
+    local find=control(U.Button(M.body,scanning and "Searching…" or "Refresh",94,function()
         for id in pairs(E.job and E.job.unavailable or {}) do ns.API.failed[id]=nil end
         if not E.CatalogScope() then E.scope="prebis" end
         E.Start();M.Render()
-    end)
-    find:SetPoint("TOPLEFT",8,M.y);find:SetEnabled(not E.job or not E.job.running)
-    local search=U.Edit(M.body,math.max(140,math.min(260,M.width-180)),E.query or "",function(value) E.query=value:lower();M.Render() end)
-    search:SetPoint("LEFT",find,"RIGHT",10,0);U.Placeholder(search,"Filter gear by name or source")
-    search:SetScript("OnEscapePressed",function(self) self:ClearFocus();E.query="";M.Render() end)
-    M.y=M.y-math.max(find:GetHeight(),search:GetHeight())-10
-    local tabs=U.Options(M.body,{{value="prebis",label="Pre-BiS"},{value="classSets",label="Class sets"},
-        {value="raidTiers",label="Raid tiers"},{value="available",label="All gear"},{value="active",label="Tracked"},
-        {value="completed",label="Completed"},{value="removed",label="Removed"},{value="sets",label="Saved sets"}},
-        scope,M.width-16,function(value) E.scope=value;E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render() end,4)
-    tabs:SetPoint("TOPLEFT",8,M.y);M.y=M.y-tabs:GetHeight()-8
-    if scope=="sets" then return E.RenderSets() end
-    if scope=="available" then
-        local function setSlot(slot)
-            E.slot=slot;E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render()
+    end))
+    find:SetEnabled(not scanning)
+    if picker then
+        if scope=="available" then
+            picker:SetPoint("TOPRIGHT",-18,M.y-height-5)
+            height=height+picker:GetHeight()+5
+        else
+            picker:SetPoint("TOPRIGHT",-18,M.y)
+            height=math.max(height,picker:GetHeight())
         end
-        local slots=U.Button(M.body,slotName,150,function(self)
-            local choices={{"All slots",function() setSlot(nil) end}}
-            for _,slot in ipairs(ns.Data.slots) do
-                local id=slot[1]
-                choices[#choices+1]={slotNames[id],function() setSlot(id) end}
-            end
-            ns.QuestWorkspace.Menu(self,choices,185)
-        end)
-        slots:SetPoint("TOPLEFT",8,M.y)
-        local sourceLabel="All sources"
-        for _,choice in ipairs(sourceChoices) do if choice[1]==E.sourceFilter then sourceLabel=choice[2];break end end
-        local sourcesButton=U.Button(M.body,sourceLabel,170,function(self)
-            local choices={}
-            for _,choice in ipairs(sourceChoices) do
-                local filter=choice[1]
-                choices[#choices+1]={choice[2],function() E.sourceFilter=filter;E.selected=nil;E.sourceChoice=nil;M.Render() end}
-            end
-            ns.QuestWorkspace.Menu(self,choices,215)
-        end)
-        sourcesButton:SetPoint("LEFT",slots,"RIGHT",8,0)
-        local display=U.Options(M.body,{{value="all",label="All gear"},{value="upgrade",label="Upgrades"},{value="owned",label="Owned"}},
-            E.gearFilter or "all",330,function(filter) E.gearFilter=filter;E.selected=nil;E.sourceChoice=nil;M.Render() end,3)
-        display:SetPoint("LEFT",sourcesButton,"RIGHT",12,0)
-        M.y=M.y-math.max(slots:GetHeight(),sourcesButton:GetHeight(),display:GetHeight())-9
     end
+    M.y=M.y-height-10
+    if scope=="sets" then return E.RenderSets() end
     if E.CatalogScope() and not E.waitingSlot then
         ns.After("equipmentAutoHunts",function()
             if not available() or E.waitingSlot then return end
@@ -504,7 +648,7 @@ function M.Equipment()
         for _ in pairs(job.pending) do pending=pending+1 end
         for _ in pairs(job.unavailable) do unavailable=unavailable+1 end
     end
-    local listKey=table.concat({scope,E.slot or 0,E.query or "",E.sourceFilter or "all",E.gearFilter or "all"},":")
+    local listKey=table.concat({scope,ns.char.equipmentSpec or "auto",E.slot or 0,E.query or "",E.sourceFilter or "all",E.gearFilter or "all"},":")
     if E.CatalogScope() and job then
         if job.previousRows then
             if not job.previousSorted then
@@ -521,12 +665,47 @@ function M.Equipment()
             rows=job.sortedRows
         end
     elseif not E.CatalogScope() then rows=targetRows(scope=="completed",scope=="removed") end
-    if scope=="prebis" then
-        rows=automaticPreBis(rows)
+    local ranks,bySlot={},{}
+    if E.CatalogScope() and job then
+        bySlot,ranks=catalogRanks(job,rows)
+        if scope=="available" and E.slot then rows=bySlot[E.slot] or {} end
+    end
+    if progression then
+        local ranking=job and job.progressionRanking
+        if not ranking or ranking.source~=bySlot or ranking.scope~=scope then
+            local candidates={}
+            for _,slotRows in pairs(bySlot) do
+                for _,item in ipairs(slotRows) do candidates[#candidates+1]=item end
+            end
+            local ranked,positions,topBySlot=progressionRows(candidates,scope=="prebis")
+            ranking={source=bySlot,scope=scope,rows=ranked,ranks=positions,topBySlot=topBySlot}
+            if job then job.progressionRanking=ranking end
+        end
+        rows,ranks=ranking.rows,ranking.ranks
         local ids={}
-        for _,row in ipairs(rows) do ids[#ids+1]=row.id end
+        for _,id in pairs(ranking.topBySlot) do ids[#ids+1]=id end
         local owned,total=ownedPieces(ids)
-        progress("Pre-BiS · eligible targets at level "..ns.State.level,owned,total)
+        local loading=not job or job.running or pending>0
+        local bar=ownershipBar(M.body,"preBisProgress",200,find:GetHeight(),owned,total)
+        bar:SetPoint("LEFT",find,"RIGHT",14,0)
+        bar:EnableMouse(loading==true)
+        local caption=total>0 and ("%d/%d top targets owned"):format(owned,total)
+            or (loading and "Finding gear targets…" or "No ranked gear targets")
+        local count=U.Label(bar,caption,0,0,190,"GameFontHighlightSmall")
+        count:ClearAllPoints();count:SetPoint("CENTER");count:SetJustifyH("CENTER")
+        if loading then
+            U.Tooltip(bar,"Pre-BiS progress",{"Counts can change as gear data loads."})
+        end
+        U.Tooltip(scopeButton,scope=="prebis" and "Pre-BiS" or "BiS",{profileText,
+            scope=="prebis" and "Confirmed pre-raid sources." or "Confirmed Forever sources, including available raid drops.",
+            "Per-slot ranks use the lower score with or without useful hit. Estimated ranks follow comparisons with complete coverage."})
+        if E.slot then
+            local filtered={}
+            for _,item in ipairs(rows) do
+                if item.slot==E.slot then filtered[#filtered+1]=item end
+            end
+            rows=filtered
+        end
     elseif scope=="classSets" or scope=="raidTiers" then
         rows=classSetRows(rows,scope=="raidTiers")
         if scope=="raidTiers" then
@@ -543,7 +722,8 @@ function M.Equipment()
         local filtered={}
         for _,item in ipairs(rows) do
             local slotMatch=not E.slot or fitsSlot(item,E.slot)
-            local gearMatch=E.gearFilter=="upgrade" and item.upgrade or E.gearFilter=="owned" and item.owned
+            local gearMatch=E.gearFilter=="upgrade" and (item.upgrade or item.futureRequirement and item.comparisonKind=="upgrade")
+                or E.gearFilter=="owned" and item.owned
                 or not E.gearFilter or E.gearFilter=="all"
             local source=scope=="available" and matchingSource(item,E.sourceFilter) or (scope~="available" and item)
             local nameMatch=not E.query or E.query=="" or source and
@@ -554,37 +734,60 @@ function M.Equipment()
         end
         rows=filtered
     end
-    local selected,list=nil,{}
+    local function rowKey(item)
+        return progression and (item.slot..":"..item.id) or item.id
+    end
+    local selected,list,selection=nil,{},{}
     for _,item in ipairs(rows) do
-        if item.id==(E.wanted or E.selected) then selected=item end
+        local key=rowKey(item)
+        selection[key]=item
+        if item.id==(E.wanted or E.selected) and (not progression or not E.selectedSlot or item.slot==E.selectedSlot) then
+            selected=item
+        end
         local ownership=item.owned and "Owned" or ns.char.farming[item.id] and "Tracked"
         local state=not fresh(job) and scope=="available" and "Updating"
             or item.usable==false and "Check requirements" or item.referenceOnly and "Source reference"
             or (not E.slot or E.slot==item.slot) and item.decision or ("Best fit: "..(slotNames[item.slot] or "Gear"))
+        if item.futureRequirement and (fresh(job) or scope~="available") then
+            state=(item.decision or "Comparison pending").." · "..item.futureRequirement
+        end
         if ownership then state=state and (state.." · "..ownership) or ownership end
         local section=item.setName or (scope=="available" and E.slot and slotNames[E.slot]) or slotNames[item.slot] or "Gear"
         local origin=scope=="available" and matchingSource(item,E.sourceFilter) or item
         local source=origin and origin.source or "Source unavailable"
-        list[#list+1]={value=item.id,label=item.info.name,icon=item.info.icon,iconSize=32,link=item.link,section=section,subtitle=state and (state.." · "..source) or source,subtitleLines=2}
+        local rank=(progression or not needsRefresh(job) and not job.previousRows) and ranks[item.slot] and ranks[item.slot][item.id]
+        local label=rank and ("#"..rank..(progression and item.estimated and " · Est.  " or "  ")..item.info.name) or item.info.name
+        if rankScore(item) then
+            local score=rankScore(item)
+            local high=item.rankCeiling or math.max(item.delta,item.noHitDelta or item.delta)
+            local points=score~=high and string.format("%+.1f to %+.1f points",score,high) or string.format("%+.1f points",score)
+            state=points..(state and (" · "..state) or "")
+        end
+        list[#list+1]={value=key,label=label,icon=item.info.icon,iconSize=32,link=item.link,section=section,subtitle=state and (state.." · "..source) or source,subtitleLines=2}
     end
-    if not selected and not E.wanted and not E.selected then selected=rows[1] end
-    if selected then E.selected=selected.id end
+    if not selected and not E.wanted and (progression or not E.selected) then selected=rows[1] end
+    if selected then E.selected=selected.id;E.selectedSlot=progression and selected.slot or nil end
     local reveal=selected and selected.id==E.wanted
     if reveal then E.wanted=nil end
-    if #list>0 then C.ScrollJournalList(candidates,list,E.selected,function(id) E.selected=id;E.wanted=nil;E.sourceChoice=nil;M.Render() end,reveal,2)
+    if #list>0 then C.ScrollJournalList(candidates,list,selected and rowKey(selected),function(key)
+        local item=selection[key]
+        E.selected=item.id;E.selectedSlot=progression and item.slot or nil
+        E.wanted=nil;E.sourceChoice=nil;M.Render()
+    end,reveal,2)
     else C.Read(candidates,function()
         M.Line(slotName,"GameFontNormal")
         if scope=="available" and E.waitingSlot then M.Line("Waiting for the requested item’s details.")
-        elseif E.CatalogScope() and job and job.error then M.Line("Search stopped. Use Refresh results to retry.")
+        elseif E.CatalogScope() and job and job.error then M.Line("Search stopped. Use Refresh to retry.")
         elseif E.CatalogScope() and (not fresh(job) or job.running) then
             M.Line("Loading available gear…")
         elseif E.CatalogScope() and pending>0 then M.Line("Waiting for "..pending.." item details from the client.")
         elseif total>0 then
             M.Line("No items match this filter.")
             M.Action("Clear filters",function() E.query="";E.slot=nil;E.gearFilter=nil;E.sourceFilter=nil;E.selected=nil;M.Render() end,140)
-        elseif scope=="available" and unavailable>0 then M.Line("No eligible results among the loaded items. Use Refresh results to retry missing item details.")
+        elseif scope=="available" and unavailable>0 then M.Line("No eligible results among the loaded items. Use Refresh to retry missing item details.")
         elseif scope=="available" then M.Line("No eligible items found for this slot.")
         elseif scope=="prebis" then M.Line("No sourced pre-raid targets found for your current build and level.")
+        elseif scope=="bis" then M.Line("No ranked gear with a confirmed source was found for your current build and level.")
         elseif scope=="classSets" then M.Line("No sourced set pieces are equippable at your current level.")
         elseif scope=="raidTiers" then M.Line("The installed Forever catalog has no confirmed equippable raid-tier pieces for this character.")
         else M.Line("No items in this list.") end
@@ -596,6 +799,9 @@ function M.Equipment()
             if pending>0 and not job.error then M.Line("Loading item details: "..pending,"GameFontHighlightSmall") end
             if unavailable>0 then M.Line("Item details unavailable: "..unavailable,"GameFontHighlightSmall") end
         end
+        if E.CatalogScope() and job and (job.running or pending>0) then
+            M.Line("Ranks may change as item data loads.","GameFontHighlightSmall")
+        end
         if not selected then
             if E.wanted then
                 local loading=E.waitingSlot or job and (job.running or job.pending[E.wanted])
@@ -606,13 +812,22 @@ function M.Equipment()
         local item=sourceRecord(selected)
         local itemSlot=scope=="available" and E.slot or selected.slot or 16;local itemSlotName=slotName
         for _,slot in ipairs(ns.Data.slots) do if slot[1]==itemSlot then itemSlotName=slotLabel(slot);break end end
-        M.Line(itemSlotName,"GameFontNormal")
+        local rank=(progression or not needsRefresh(job) and not job.previousRows) and ranks[itemSlot] and ranks[itemSlot][item.id]
+        local ranking=rank and ((progression and selected.estimated and " · Estimated rank #" or " · Rank #")..rank)
+            or selected.estimated and " · Unranked estimate" or ""
+        M.Line(itemSlotName..ranking,"GameFontNormal")
         C.ItemTiles({item},function(record) ns.ItemCompare.Show(record) end)
         local canEquip,eligibility
         if item.info then canEquip,eligibility=G.EquipCheck(item,itemSlot) end
-        local decision,advice=ns.ItemComparison.ItemDecision(item.id,item.link,item.info,itemSlot)
+        local decision,advice,requirement=ns.ItemComparison.GearDecision(item,item.info,itemSlot,profile)
         if decision then M.Line(decision,"GameFontNormal") end
-        if not canEquip and eligibility then M.Line(eligibility,"GameFontHighlightSmall") end
+        if advice and type(advice.hitDelta)=="number" and advice.hitDelta~=0 then
+            M.Line(string.format("%+.1f points with hit valued · %+.1f if it adds no value",advice.delta,advice.noHitScore),"GameFontHighlightSmall")
+        end
+        if advice and (advice.effectsUnresolved or advice.profileFallback or advice.kind=="conditional") then
+            M.Line("Check the comparison below before replacing your equipped gear.","GameFontHighlightSmall")
+        end
+        if requirement or not canEquip and eligibility then M.Line(requirement or eligibility,"GameFontHighlightSmall") end
         local value=ns.ItemComparison.VendorValue(item.info,1)
         if value~=nil then M.Line("Verified vendor value · "..ns.Gold.Format(value),"GameFontHighlightSmall") end
         M.Heading("Acquisition")
@@ -629,6 +844,11 @@ function M.Equipment()
         if advice then
             if advice.reason and advice.reason~=eligibility then M.Line(advice.reason,"GameFontHighlightSmall") end
         end
+        local offhand=itemSlot==16 and item.info and item.info.equip=="INVTYPE_2HWEAPON" and ns.State.equipment[17]
+        if offhand and offhand.id then
+            M.Line("Off-hand removed by this two-handed weapon","GameFontHighlightSmall")
+            C.ItemTiles({offhand},function(record) ns.ItemCompare.Show(record) end)
+        end
         if item.info and item.link then
             local changes,waiting=G.StatDeltas(item,itemSlot)
             if waiting then M.Line(waiting,"GameFontHighlightSmall") end
@@ -636,7 +856,7 @@ function M.Equipment()
                 M.Line(string.format("%s  %g to %g (%+g)",stat.name,stat.before,stat.after,stat.delta),"GameFontHighlightSmall")
             end
         end
-    end,"gear:"..tostring(E.selected)..":"..scope..":"..tostring(E.sourceChoice and E.sourceChoice.source))
+    end,"gear:"..tostring(selected and rowKey(selected))..":"..scope..":"..tostring(E.sourceChoice and E.sourceChoice.source))
     if selected then
         local item=sourceRecord(selected)
         local target=ns.char.farming[item.id]
@@ -670,18 +890,33 @@ function M.Equipment()
             if not dungeon then ns.Message("No matching Forever dungeon entry.");return end
             M.OpenDungeonSource(dungeon,item)
         end} end
-        if selected.alternatives then
-            sources[#sources+1]={selected.source or "Original source",function() E.sourceChoice=selected;M.Render() end}
+        if selected.alternatives and next(selected.alternatives) then
+            sources[#sources+1]={selected.source or "Original source",function() E.sourceChoice=nil;M.Render() end}
             local labels={}
-            for label in pairs(selected.alternatives) do labels[#labels+1]=label end
+            for label,alternate in pairs(selected.alternatives) do
+                if label~=selected.source and (scope~="prebis" or alternate.sourceKind~="raid") then
+                    labels[#labels+1]=label
+                end
+            end
             table.sort(labels)
             for _,label in ipairs(labels) do
                 local alternative=selected.alternatives[label]
                 sources[#sources+1]={label,function() E.sourceChoice=alternative;M.Render() end}
             end
         end
-        if #sources>0 then actions[#actions+1]={label="Source",run=function(self) ns.QuestWorkspace.Menu(self,sources,340) end} end
-        C.Footer(details,actions)
+        local footer={actions[1]}
+        local more={}
+        for index=2,#actions do
+            local action=actions[index]
+            if action.label=="Track" or action.label=="Restore" or action.label=="Start hunt" or action.label=="Return" then
+                footer[#footer+1]=action
+            else
+                more[#more+1]={action.label,action.run}
+            end
+        end
+        for _,source in ipairs(sources) do more[#more+1]=source end
+        if #more>0 then footer[#footer+1]={label="More",run=function(self) ns.QuestWorkspace.Menu(self,more,310) end} end
+        C.Footer(details,footer,nil,108)
     else C.Footer(details,{}) end
     M.y=top-height-8
 end

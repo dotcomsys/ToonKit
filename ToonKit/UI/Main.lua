@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local U=ns.UI
 local M={width=1180,tab="Journey",sub="Talents",query="",slot=16,tree=1}; ns.Main=M
-local journalPages={Journey={"Journey"},Talents={"Character","Talents"},Equipment={"Character","Equipment"},
+local journalPages={Journey={"Journey"},Talents={"Character","Talents"},Equipment={"Character","Equipment"},Professions={"Professions"},
     Farming={"Character","Farming"},Dungeons={"Adventure","Dungeons"},Books={"Books"},Settings={"Settings"}}
 local function at(widget,x,y) widget:SetPoint("TOPLEFT",x,y); return widget end
 function M.Choose(rows,key,caption,name)
@@ -622,7 +622,7 @@ function M.Render()
     for _,button in ipairs(U.main.nav) do navHeight=math.max(navHeight,button:GetHeight()) end
     M.scroll:SetPoint("TOPLEFT",18,-math.max(94,60+navHeight))
     U.Fit(U.main)
-    U.main.title:SetText(ns.Brand.displayName.."  ·  "..ns.State.name.."  ·  Level "..ns.State.level.." "..ns.State.className)
+    U.main.title:SetText(ns.Brand.displayName.."  ·  "..(ns.State.displayName or ns.State.name).."  ·  Level "..ns.State.level.." "..ns.State.className)
     if not U.main:IsShown() then return end
     if U.subpage and U.subpage:IsShown() then
         if U.subpage.pageTab==M.tab and U.subpage.pageSub==M.sub then return end
@@ -639,6 +639,8 @@ function M.Render()
         context=table.concat({dungeon.dungeon or "overview",dungeon.tab or "",dungeon.boss or "",dungeon.quest or "",dungeon.query or ""},":")
     elseif M.tab=="Books" then
         context=table.concat({M.bookQuery or "",M.bookZone or "",tostring(M.bookRewards)},":")
+    elseif M.tab=="Professions" then
+        context=M.professionPage or "leveling"
     elseif M.tab=="Settings" then
         local section=M.settingsPage or "Appearance"
         context=table.concat({tostring(M.helpOpen),tostring(M.advancedSettings),section,
@@ -664,6 +666,7 @@ function M.Render()
         M[M.sub]()
     elseif M.tab=="Adventure" then M.Dungeons()
     elseif M.tab=="Books" then M.Books()
+    elseif M.tab=="Professions" then M.Professions()
     else M.Settings() end
     local viewport=math.max(1,M.scroll:GetHeight()); local height=math.max(viewport,-M.y+20)
     M.body:SetHeight(height);M.scroll:UpdateScrollChildRect(); M.scroll:SetVerticalScroll(math.min(scroll,math.max(0,height-viewport)))
@@ -675,14 +678,14 @@ function M.Create()
     M.StartPage();U.main=U.Window(1240,800,ns.Brand.displayName,"main")
     local brand=U.main:CreateTexture(nil,"ARTWORK");brand:SetTexture(ns.Brand.icon);brand:SetSize(28,28);brand:SetPoint("TOPLEFT",16,-12)
     U.main.title:ClearAllPoints();U.main.title:SetPoint("TOPLEFT",U.main,"TOPLEFT",52,-18)
-    local navIcons={Journey="INV_Misc_Map_01",Talents="Ability_Marksmanship",Equipment="INV_Chest_Plate16",Farming="INV_Misc_Coin_01",Dungeons="INV_Misc_Key_14",Books="INV_Misc_Book_09",Settings="Trade_Engineering"}
-    local pages={{"Journey","Journey"},{"Dungeons","Adventure","Dungeons"},{"Books","Books"},{"Equipment","Character","Equipment"},{"Settings","Settings"}}
+    local navIcons={Journey="INV_Misc_Map_01",Talents="Ability_Marksmanship",Equipment="INV_Chest_Plate16",Farming="INV_Misc_Coin_01",Dungeons="INV_Misc_Key_14",Books="INV_Misc_Book_09",Professions="Trade_Alchemy",Settings="Trade_Engineering"}
+    local pages={{"Journey","Journey"},{"Dungeons","Adventure","Dungeons"},{"Books","Books"},{"Equipment","Character","Equipment"},{"Professions","Professions"},{"Settings","Settings"}}
     U.main.nav={}
     for i,page in ipairs(pages) do local choice=page
         local b=U.NavigationButton(U.main,page[1],function()
             U.CloseSubpage()
             M.OpenPage(choice[3] or choice[2])
-        end,"Interface\\Icons\\"..(navIcons[page[1]] or (page[1]=="Play" and navIcons.Journey or page[1]=="Character" and navIcons.Equipment or navIcons.Dungeons)));b:SetSize(150,32);b.text:SetWidth(110);b:SetPoint("TOPLEFT",14+(i-1)*160,-48);b.page=page;b.group=false;U.main.nav[#U.main.nav+1]=b
+        end,"Interface\\Icons\\"..navIcons[page[1]]);b:SetSize(122,32);b.text:SetWidth(87);b:SetPoint("TOPLEFT",14+(i-1)*130,-48);b.page=page;b.group=false;U.main.nav[#U.main.nav+1]=b
     end
     local bags=U.NavigationButton(U.main,"Open bags",function() ns.Inventory.Toggle() end,"Interface\\Icons\\INV_Misc_Bag_08");bags:SetSize(132,30);bags.text:SetWidth(90);bags:SetPoint("TOPRIGHT",-14,-48)
     local help=U.Button(U.main,"Help",65,function() M.OpenPage("Settings",function() M.helpOpen=true end) end);help:SetPoint("TOPLEFT",814,-49)
@@ -735,6 +738,12 @@ function M.Editing()
     end
     return false
 end
+function M.QueueJournalRefresh()
+    ns.After("journalStateRefresh",function()
+        if not U.main or not U.main:IsShown() then return end
+        if M.Editing() then M.pendingRefresh=true else M.Render() end
+    end,.25)
+end
 ns.Listen("STATE_CHANGED",function(kind)
     local visible=U.main and U.main:IsShown()
     local relevant=true
@@ -748,37 +757,31 @@ ns.Listen("STATE_CHANGED",function(kind)
         else relevant=ns.Changed(kind,"inventory","quests","identity","talents") end
         if M.dungeonPage=="History" then relevant=relevant or ns.Changed(kind,"encounters") end
     elseif M.tab=="Books" then relevant=ns.Changed(kind,"inventory","quests","identity","books") end
-    if visible and relevant then ns.After("journalStateRefresh",function()
-        if not U.main or not U.main:IsShown() then return end
-        if M.Editing() then M.pendingRefresh=true else M.Render() end
-    end,0.25) end
+    if M.tab=="Professions" then relevant=ns.Changed(kind,"inventory","identity") end
+    if visible and relevant then M.QueueJournalRefresh() end
     if M.UpdateGuide and ns.Changed(kind,"quests","identity","talents","journey","reputation","location") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
 end)
 
-local function refreshLoadedItems()
-    if not U.main or not U.main:IsShown() then return end
-    if M.Editing() then M.pendingRefresh=true else M.Render() end
-end
 -- Native item loads repaint only a visible surface that actually uses that ID.
 ns.Listen("ITEM_DATA_READY",function(ids)
     if type(ids)~="table" then return end
     if U.main and U.main:IsShown() and M.tab=="Books" and M.bookRewards then
         for _,milestone in ipairs(ns.Data.libraryGoals or {}) do
             for _,reward in ipairs(milestone.rewards or {}) do
-                if ids[reward.item] then ns.After("journalItemRefresh",refreshLoadedItems,.25);return end
+                if ids[reward.item] then M.QueueJournalRefresh();return end
             end
         end
     end
     local goal=ns.Navigation and ns.Navigation.goal
     if goal and goal.item and ids[goal.item] then
-        if ns.Guide and ns.Guide:IsShown() then ns.After("guideItemRefresh",M.UpdateGuide,0.25) end
-        if U.main and U.main:IsShown() and M.tab=="Journey" then ns.After("journalItemRefresh",refreshLoadedItems,0.25) end
+        if ns.Guide and ns.Guide:IsShown() then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
+        if U.main and U.main:IsShown() and M.tab=="Journey" then M.QueueJournalRefresh() end
     end
     if not U.main or not U.main:IsShown() or M.tab~="Adventure" or M.sub~="Dungeons" or not ns.DungeonView then return end
     local v=ns.DungeonView;if v.tab~="loot" and v.tab~="quests" then return end
     local d=ns.Journal.Get(v.dungeon);if not d then return end
     local items={}
-    if v.tab=="loot" then local boss=d.encounters[v.boss or 1];items=boss and boss.loot or {}
+    if v.tab=="loot" then local group=ns.Journal.LootGroup(d,v.boss);items=group and group.loot or {}
     else for _,quest in ipairs(d.questSource or {}) do if quest.id==v.quest then items=quest.choice or {};break end end end
-    for _,item in ipairs(items) do if ids[item.id] then ns.After("journalItemRefresh",refreshLoadedItems,0.25);break end end
+    for _,item in ipairs(items) do if ids[item.id] then M.QueueJournalRefresh();break end end
 end)

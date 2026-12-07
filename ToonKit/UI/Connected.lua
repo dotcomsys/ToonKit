@@ -9,10 +9,10 @@ function C.UpdateScroll(pane)
     local bar=pane.scroll.ScrollBar or pane.scroll.scrollBar
     if bar then bar:SetShown(range>1) end
 end
-function C.Footer(pane,actions,summary)
+function C.Footer(pane,actions,summary,minButtonWidth)
     local offset=16
     if #actions>0 then
-        local columns=math.max(1,math.min(#actions,math.floor((pane:GetWidth()-22)/134)))
+        local columns=math.max(1,math.min(#actions,math.floor((pane:GetWidth()-22)/(minButtonWidth or 134))))
         local width=(pane:GetWidth()-28-(columns-1)*6)/columns
         local buttons,heights={},{}
         for index,action in ipairs(actions) do
@@ -206,7 +206,7 @@ function C.ScrollJournalList(pane,rows,selected,callback,reveal,subtitleLines)
     if reveal then revealRow(pane,selectedTop,rowHeight) end
     pane.drawVisibleRows()
 end
-function C.ItemTiles(items,callback,secondary,showDecision)
+function C.ItemTiles(items,callback,secondary,showDecision,profile)
     local top=M.y;local columns=M.width>=400 and 2 or 1;local gap=8
     local width=(M.width-16-(columns-1)*gap)/columns;local y=0;local lineHeight=0;local line={}
     for index,entry in ipairs(items) do local item=entry
@@ -225,16 +225,36 @@ function C.ItemTiles(items,callback,secondary,showDecision)
         text:SetTextColor(.94,.87,.66)
         local height=text:GetStringHeight()+24
         if showDecision then
-            local status,advice=ns.ItemComparison.ItemDecision(item.id,item.link,info)
+            local dungeonGear=item.encounter or item.dungeon and profile
+            local status,advice,requirement
+            if dungeonGear then status,advice,requirement=ns.ItemComparison.GearDecision(item,info,nil,profile)
+            else status,advice=ns.ItemComparison.ItemDecision(item.id,item.link,info,nil,profile) end
             local price=ns.ItemComparison.VendorValue(info,1)
-            if item.referenceOnly then status="Source reference"
+            local sourceNote
+            if dungeonGear then
+                if not status then status="Non-equipment loot" end
+                if item.referenceOnly then sourceNote="Source reference"
+                elseif not requirement and item.actionable==false and item.reason~=status and (not advice or item.reason~=advice.reason) then
+                    sourceNote=item.reason
+                end
+                if requirement then sourceNote=requirement..(sourceNote and " · "..sourceNote or "") end
+            elseif item.referenceOnly then status="Source reference"
             elseif item.actionable==false and item.reason then status=item.reason;advice=nil end
             if status or price~=nil then
                 local detail=status or ""
                 if price~=nil then detail=detail..(status and " · " or "").."Vendor each "..ns.Gold.Format(price) end
                 local label=U.Label(b,detail,52,-height+7,width-62,"GameFontHighlightSmall")
                 if advice and advice.kind=="upgrade" and not item.referenceOnly then label:SetTextColor(.4,.95,.45) end
+                if dungeonGear and advice and advice.kind=="noUpgrade" and not advice.effectsUnresolved
+                    and not advice.effectsPending and not advice.profileFallback then
+                    label:SetTextColor(1,.68,.49)
+                end
                 height=height+label:GetStringHeight()+4
+            end
+            if sourceNote then
+                local note=U.Label(b,sourceNote,52,-height+7,width-62,"GameFontHighlightSmall")
+                note:SetTextColor(.74,.79,.86)
+                height=height+note:GetStringHeight()+4
             end
         end
         lineHeight=math.max(lineHeight,52,height);line[#line+1]=b

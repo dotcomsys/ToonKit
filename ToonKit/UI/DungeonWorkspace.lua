@@ -116,7 +116,7 @@ function M.DungeonWorkspace(renderContent)
             row:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
             row:SetBackdropColor(index==selected and .29 or .13,index==selected and .19 or .09,.055,1);row:SetBackdropBorderColor(.46,.34,.16,1)
             row.icon=row.icon or row:CreateTexture(nil,"ARTWORK");row.icon:SetSize(30,30);row.icon:SetPoint("TOPLEFT",7,-7);M.BossPortrait(row.icon,e);row.icon:Show()
-            local label=U.Label(row,e.name,44,-9,width-57,"GameFontNormal");local h=math.max(44,label:GetStringHeight()+18);row:SetHeight(h);rowHeight=math.max(rowHeight,h)
+            local label=U.Label(row,index..". "..e.name,44,-9,width-57,"GameFontNormal");local h=math.max(44,label:GetStringHeight()+18);row:SetHeight(h);rowHeight=math.max(rowHeight,h)
             row:SetScript("OnClick",function() M.SelectBoss(index) end)
             U.Tooltip(row,e.name,{e.level and "Level "..e.level or "Boss level not supplied",#e.loot.." source-listed drops"})
         end

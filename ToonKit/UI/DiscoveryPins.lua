@@ -60,8 +60,12 @@ function P.Rebuild()
         end
     end
     if ns.db.settings.journeyMinimap and map then
+        local filters=Enum and Enum.MinimapTrackingFilter
+        local taxiFilter=filters and filters.TaxiNode
+        local nativeFlights=type(taxiFilter)=="number"
+            and ns.Safe(ns.API.Call("C_Minimap","IsFilteredOut",taxiFilter))==false
         for _,marker in ipairs(ns.QuestMarkers.Markers(map,false,true)) do
-            if marker.point.map==map then
+            if marker.point.map==map and (marker.goal.t~="getfp" or not nativeFlights) then
                 P.points[#P.points+1]={record={name=marker.name,detail=marker.source},point=marker.point,icon=marker.icon,journey=true}
             end
         end
@@ -115,3 +119,4 @@ ns.Listen("STATE_CHANGED",function(kind)
 end)
 ns.Listen("SETTINGS_CHANGED",P.Refresh)
 ns.On("MINIMAP_UPDATE_ZOOM",P.Pulse)
+ns.On("MINIMAP_UPDATE_TRACKING",P.Refresh)

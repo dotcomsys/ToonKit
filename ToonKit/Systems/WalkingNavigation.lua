@@ -1,0 +1,277 @@
+local addonName, ns = ...
+local W={};ns.WalkingNavigation=W
+local loads={
+    [0]="ToonKit_WalkingEK",[1]="ToonKit_WalkingKalimdor",[2991]="ToonKit_WalkingZephras",
+}
+local readyEvent="ToonKit.WalkingTerrain.Ready"
+local terrain,unavailable=nil,{}
+local positions={}
+local terrainLoadAfter=GetTime()+4
+ns.On("PLAYER_ENTERING_WORLD",function(initial,reload)
+    if initial or reload then terrainLoadAfter=GetTime()+4 end
+end)
+
+local function number(value)
+    value=ns.Safe(value)
+    return type(value)=="number" and value==value and math.abs(value)<math.huge and value or nil
+end
+
+local function point(raw)
+    raw=ns.Safe(raw)
+    if type(raw)~="table" then return end
+    local map,x,y,z=number(raw.map),number(raw.x),number(raw.y),number(raw.z)
+    if map and map>0 and x and x>=0 and x<=1 and y and y>=0 and y<=1 then
+        return {map=map,x=x,y=y,z=z}
+    end
+end
+
+function W.BeginSample()
+    wipe(positions)
+end
+
+function W.Position(map)
+    local cached=positions[map]
+    if cached~=nil then return cached or nil end
+    local pos=ns.Safe(ns.API.Call("C_Map","GetPlayerMapPosition",map,"player"))
+    if not pos then positions[map]=false;return end
+    local x,y=pos:GetXY()
+    local value=point({map=map,x=x,y=y})
+    positions[map]=value or false
+    return value
+end
+
+local function loadPack(addon)
+    if unavailable[addon] then return end
+    local registry=EventRegistry
+    if not registry or not registry.RegisterCallback or not registry.UnregisterCallback or not registry.TriggerEvent
+        or not C_AddOns or type(C_AddOns.LoadAddOn)~="function" then return end
+    local payload
+    registry:RegisterCallback(readyEvent,function(_,name,data)
+        if name==addon and type(data)=="table" then payload=data end
+    end,W)
+    registry:TriggerEvent("ToonKit.WalkingTerrain.Request",addon)
+    if not payload then pcall(C_AddOns.LoadAddOn,addon) end
+    registry:UnregisterCallback(readyEvent,W)
+    if not payload then unavailable[addon]=true end
+    return payload
+end
+
+local function engineFor(map)
+    local pack=loads[map]
+    if not pack then return end
+    terrain=terrain or loadPack("ToonKit_WalkingEngine")
+    if not terrain or not terrain.Path then return end
+    if not terrain.data[map] then terrain.data[map]=loadPack(pack) end
+    if terrain.Path.Available(map) then return terrain.Path end
+end
+
+local sizes={}
+function W.Scale(map)
+    local size=sizes[map]
+    if type(size)=="table" then return size[1],size[2] end
+    local now=GetTime()
+    if size and now<size then return end
+    local w,h=ns.API.Call("C_Map","GetMapWorldSize",map)
+    w,h=number(w),number(h)
+    if w and h and w>0 and h>0 then sizes[map]={w,h};return w,h end
+    sizes[map]=now+1
+end
+
+function W.BearingPoint(target,current)
+    if not current or not ns.Travel then return end
+    local key=table.concat({current,target.map,target.x,target.y},":")
+    if W.bearingKey==key then return W.bearingPoint end
+    W.bearingKey=key;W.bearingPoint=nil
+    local map=current
+    for _=1,5 do
+        local projected=ns.Travel.Project(target,map)
+        if projected and W.Position(map) and W.Scale(map) then
+            W.bearingPoint=projected
+            return projected
+        end
+        local info=ns.Safe(ns.API.Call("C_Map","GetMapInfo",map))
+        local parent=type(info)=="table" and number(info.parentMapID)
+        if not parent or parent<=0 or parent==map then break end
+        map=parent
+    end
+end
+
+local function playerHeight()
+    if type(UnitPosition)~="function" then return end
+    local _,_,z=UnitPosition("player")
+    return number(z)
+end
+
+local function worldPoint(p)
+    if not CreateVector2D then return end
+    local map,pos=ns.API.Call("C_Map","GetWorldPosFromMapPos",p.map,CreateVector2D(p.x,p.y))
+    map,pos=number(map),ns.Safe(pos)
+    if not map or not pos then return end
+    local x,y=pos:GetXY()
+    x,y=number(x),number(y)
+    if x and y then return {map=map,x=x,y=y,z=number(p.z)} end
+end
+
+local function uiMaps(first,second)
+    local maps,seen={},{}
+    for _,start in ipairs({first,second}) do
+        local map=start
+        for _=1,6 do
+            if not map or seen[map] then break end
+            maps[#maps+1]=map;seen[map]=true
+            local info=ns.Safe(ns.API.Call("C_Map","GetMapInfo",map))
+            map=type(info)=="table" and number(info.parentMapID) or nil
+            if map and map<=0 then break end
+        end
+    end
+    return maps
+end
+
+local function mapBend(raw,maps)
+    local vector=CreateVector2D(raw.x,raw.y)
+    for _,uiMap in ipairs(maps) do
+        local map,pos=ns.API.Call("C_Map","GetMapPosFromWorldPos",raw.map,vector,uiMap)
+        pos=ns.Safe(pos)
+        if number(map)==uiMap and pos then
+            local x,y=pos:GetXY()
+            local bend=point({map=uiMap,x=x,y=y,z=raw.z})
+            if bend then return bend end
+        end
+    end
+end
+
+function W.HeightDelta(target)
+    local z=number(target.z)
+    local player=z and playerHeight()
+    if player then return z-player end
+end
+
+function W.Reset()
+    local old=W.route
+    W.route=nil
+    if old and old.cancel then old.cancel() end
+end
+
+local function startSearch(route,from,to,maps)
+    local engine=engineFor(from.map)
+    if not engine then route.pending=false;route.unsupported=true;return end
+    if type(UnitPosition)=="function" then
+        local x,y,z,map=UnitPosition("player")
+        x,y,z,map=number(x),number(y),number(z),number(map)
+        if map==from.map and x and y and z and (x-from.x)^2+(y-from.y)^2<60^2 then from.z=z end
+    end
+    local ok,job=pcall(engine.Find,from.map,from,to,function(result)
+        if W.route~=route then return end
+        route.cancel=nil
+        if type(result)~="table" or #result<2 then route.pending=false;return end
+        local path={}
+        local function projectBatch()
+            if W.route~=route then return end
+            for index=#path+1,math.min(#result,#path+24) do
+                local bend=mapBend(result[index],maps)
+                if not bend then route.pending=false;return end
+                path[index]=bend
+            end
+            if #path<#result then
+                C_Timer.After(0,projectBatch)
+            else
+                local last=result[#result]
+                route.path=path;route.index=2
+                route.lastStretch=(last.x-to.x)^2+(last.y-to.y)^2>16^2
+                route.pending=false
+            end
+        end
+        projectBatch()
+    end,{profile=ns.State.faction,style="roads",walkLevel=ns.State.level})
+    if ok and job and route.pending then
+        route.cancel=function() engine.Cancel(job) end
+    else
+        route.pending=false
+    end
+end
+
+local function request(route,origin,target,now)
+    route.requested=now;route.origin=origin
+    local from,to=worldPoint(origin),worldPoint(target)
+    if not from or not to or from.map~=to.map or not loads[from.map] then
+        route.unsupported=true
+        return
+    end
+    route.pending=true
+    local delay=terrain and terrain.data[from.map] and 0 or math.max(0,terrainLoadAfter-now)
+    C_Timer.After(delay,function()
+        ns.OutOfCombat("walkingTerrainRequest",function()
+            if W.route~=route then return end
+            W.BeginSample()
+            local latest=W.Position(origin.map)
+            local start=latest and worldPoint(latest)
+            if not start or start.map~=to.map then route.pending=false;return end
+            route.origin=latest
+            startSearch(route,start,to,uiMaps(target.map,origin.map))
+        end)
+    end)
+end
+
+local function distance(a,b,w,h)
+    return math.sqrt(((a.x-b.x)*w)^2+((a.y-b.y)*h)^2)
+end
+
+local function offSegment(pos,a,b,w,h)
+    local dx,dy=(b.x-a.x)*w,(b.y-a.y)*h
+    local px,py=(pos.x-a.x)*w,(pos.y-a.y)*h
+    local square=dx*dx+dy*dy
+    local along=square>0 and math.max(0,math.min(1,(px*dx+py*dy)/square)) or 0
+    return (px-along*dx)^2+(py-along*dy)^2>35^2
+end
+
+function W.Next(target,current,now)
+    if not current or type(UnitOnTaxi)=="function" and ns.Safe(UnitOnTaxi("player"))==true
+        or type(IsFlying)=="function" and ns.Safe(IsFlying())==true then
+        if W.route then W.Reset() end
+        return target
+    end
+    local route=W.route
+    if not route or route.map~=current or route.target.map~=target.map or route.target.x~=target.x
+        or route.target.y~=target.y or route.target.z~=target.z then
+        W.Reset()
+        route={map=current,target=target};W.route=route
+    end
+    if not route.requested then
+        local origin=W.Position(current)
+        if origin then request(route,origin,target,now) end
+    end
+    if route.path then
+        local next=route.path[route.index]
+        local pos=W.Position(next.map)
+        local w,h=W.Scale(next.map)
+        if pos and w and h then
+            -- Advance one bend at a time. A nearby later switchback can run on another floor.
+            local height=W.HeightDelta(next)
+            if route.index==#route.path and route.lastStretch and distance(pos,next,w,h)<7
+                and (not height or math.abs(height)<6) then
+                return target,"Last stretch · direct bearing"
+            end
+            if route.index<#route.path and distance(pos,next,w,h)<7 and (not height or math.abs(height)<6) then
+                route.index=route.index+1
+                next=route.path[route.index]
+            elseif not route.pending and now-route.requested>=5 then
+                local previous=route.path[route.index-1]
+                if previous.map==next.map and offSegment(pos,previous,next,w,h) then
+                    local origin=W.Position(current)
+                    if origin then request(route,origin,target,now) end
+                end
+            end
+        end
+        if route.index==#route.path and target.z and not route.lastStretch and not next.z then
+            next={map=next.map,x=next.x,y=next.y,z=target.z}
+        end
+        return next,route.index==#route.path and "Path destination" or "Follow the path"
+    end
+    if not route.unsupported and not route.pending and route.origin and route.origin.map==current and now-route.requested>=8 then
+        local origin=W.Position(current)
+        local w,h=W.Scale(current)
+        if origin and w and h and distance(origin,route.origin,w,h)>35 then request(route,origin,target,now) end
+    end
+    local waiting=route.pending and (InCombatLockdown() and "Walking path after combat" or "Finding a walking path")
+    return target,waiting or nil
+end

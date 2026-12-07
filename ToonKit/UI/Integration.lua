@@ -3,14 +3,14 @@ local M,U=ns.Main,ns.UI
 U.revision="forever-upgrade-filter-and-raid-audit-20261123"
 local openPage=M.OpenPage
 M.history={}
-local journalFields={"tab","sub","journeyPage","routePicker","routeQuery","routePreview","routeStep","campaignBand",
+local journalFields={"tab","sub","journeyPage","routePicker","routeQuery","routePreview","routeStep","campaignBand","guideCategory","guideSelection","guideQuery",
     "campaignSelection","campaignSelectionIdentity","journeyNotes","journeyGoalKey","preparationOpen",
     "tripPlanningSection","tripPriorityDungeon","tripPrepSelection","tripPrepSelectionIdentity",
     "helpOpen","advancedSettings","settingsPage","scaleWindow","bagSettingsPage","talentPage","farmingSelection",
     "farmingQuery","farmingFilter","farmingDungeon","timingSelection","timingAction","timingActionIdentity",
     "questHistorySelection","questHistorySelectionIdentity","wetlandsReviewChoice","wetlandsReviewChoiceIdentity",
     "bookQuery","zoneOnly","hideDone","bookZone","bookSelection","bookRewards","bookEvidence","recordDiscovery",
-    "showWeights","gearRequirementRecord","requirementQuest","requirementQuestIdentity","requirementRecipe","requirementRecipeIdentity",
+    "showWeights","gearRequirementRecord","professionPage","professionCategory","professionSelection","reagentRecord","requirementQuest","requirementQuestIdentity","requirementRecipe","requirementRecipeIdentity",
     "requirementGuideQuest","requirementGuideQuestIdentity","requirementMaterial","requirementMaterialIdentity",
     "requirementReagent","requirementReagentIdentity","requirementReagentProfession","requirementReagentProfessionIdentity",
     "requirementReagentRecipe","requirementReagentRecipeIdentity","requirementTrainer","requirementTrainerIdentity",

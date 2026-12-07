@@ -65,7 +65,8 @@ function A.ItemLoaded(id,success)
     A.itemVersions[id]=(A.itemVersions[id] or 0)+1
     if ns.Safe(success,false) then A.failed[id]=nil
     else A.failed[id]=true;ns.Emit("ITEM_DATA_UNAVAILABLE",id) end
-    ns.After("requestItems",A.PumpItems)
+    local equipmentCatalog=ns.Main and ns.Main.tab=="Character" and ns.Main.sub=="Equipment" and A.CatalogVisible()
+    ns.After("requestItems",A.PumpItems,equipmentCatalog and .03 or nil)
 end
 -- Capability guards handle API drift. pcall is not a workaround for protected actions.
 local questReads={IsOnQuest=true,GetQuestObjectives=true,IsQuestFlaggedCompleted=true,IsComplete=true,IsEliteQuest=true,GetSuggestedGroupSize=true}

@@ -161,15 +161,19 @@ function J.TaskBundle(step,current)
             end
         end
     end
-    if not contains then return end
-    if #run==1 and current.t=="complete" and not current.oi then
+    local questOnlyStep=not step.goals and step.quest==current.quest and current.t=="complete"
+    if not contains and not questOnlyStep then return end
+    if questOnlyStep or #run==1 and current.t=="complete" and not current.oi then
         local native=ns.API.Call("C_QuestLog","GetQuestObjectives",current.quest)
         if type(native)=="table" and #native>1 then
             run={}
             for oi,o in ipairs(native) do
-                local copy=ns.Copy(current);copy.oi=oi;copy.nativeText=true;copy.title=ns.Safe(o.text,"Quest objective")
-                -- These are presentation identities, never new saved progress keys.
-                copy.id=nil;copy.sourceGoal=nil;run[#run+1]=copy
+                o=ns.Safe(o)
+                if type(o)=="table" then
+                    local copy=ns.Copy(current);copy.oi=oi;copy.nativeText=true;copy.title=ns.Safe(o.text,"Quest objective")
+                    -- These are presentation identities, never new saved progress keys.
+                    copy.id=nil;copy.sourceGoal=nil;run[#run+1]=copy
+                end
             end
         end
     end
@@ -190,7 +194,7 @@ function J.TaskBundle(step,current)
     return {goal=current,current=true,text=(step.text or "Complete this stop").."\n"..table.concat(lines,"\n"),
         taskTitle=step.text or "Complete this stop",members=run,details=details,bundled=true,finished=finished,total=#run}
 end
-local function nearbyQuestWork(steps,index,current)
+local function nearbyQuestWork(steps,index,current,bundle)
     if not index or not current or not current.quest or not current.map
         or type(current.x)~="number" or type(current.y)~="number" then return end
     local function phase(g)
@@ -200,6 +204,8 @@ local function nearbyQuestWork(steps,index,current)
     local kind=phase(current)
     if not kind then return end
     local rows,seen,started={},{[current.quest]=true},false
+    local displayed={}
+    for _,member in ipairs(bundle and bundle.members or {}) do displayed[member]=true end
     for i=index,math.min(#steps,index+4) do
         local step=steps[i]
         if J.Applies(step.only) then
@@ -208,7 +214,7 @@ local function nearbyQuestWork(steps,index,current)
                 elseif started and J.Applies(g.only) and not J.OptionalDeferred(g) and not J.GoalDone(g) then
                     if phase(g)~=kind or not g.quest or g.map~=current.map or type(g.x)~="number" or type(g.y)~="number"
                         or (g.x-current.x)^2+(g.y-current.y)^2>.025^2 or J.Blocked(g) then return rows end
-                    if not seen[g.quest] then
+                    if not displayed[g] and not seen[g.quest] then
                         seen[g.quest]=true
                         rows[#rows+1]=J.GoalText(g)..(g.npcName and (" · "..g.npcName) or "")
                         if #rows==6 then return rows end
@@ -220,7 +226,20 @@ local function nearbyQuestWork(steps,index,current)
     return rows
 end
 function J.View(compact)
-    local route=J.Selected();local goal,step,index=J.Action();local steps=J.Steps()
+    local route=J.Selected()
+    local steps=J.Steps(route)
+    local goal,step,index=J.Action(route,steps)
+    -- A read can see a confirmed turn-in before the debounced quest refresh
+    -- has advanced the cursor. Reconcile the completed stop before drawing it.
+    if step and not goal and not route.live and not route.instanceHold and ns.db.settings.autoAdvance
+        and not ns.char.journeyPaused and J.StepDone(step) then
+        local revision=J.advanceRevision
+        J.Advance()
+        if J.advanceRevision~=revision or ns.char.route~=route.id then
+            route=J.Selected();steps=J.Steps(route)
+            goal,step,index=J.Action(route,steps)
+        end
+    end
     local view={route=route,goal=goal,step=step,index=index,total=#steps,paused=ns.char.journeyPaused,
         title=goal and (J.GoalText(goal)) or step and step.text or "Route complete",status="",hint="",nextTitle="",count=0,ordinal=0}
     view.context=(route.live and "Quest log" or route.planErrand and "Town errand" or (route.planHandoff or route.planContinuity) and "Journey handoff" or route.planSlug and "Dungeon preparation" or route.category=="Class" and "Class quest detour" or route.category=="Dungeon" and "Dungeon quest route" or ns.char.routeMode=="auto" and "Automatic leveling" or "Selected route").."  |  "..route.name
@@ -374,7 +393,6 @@ function J.View(compact)
         view.tripReminder=ns.TripPlanning and ns.TripPlanning.Reminder(route)
         view.serviceReminder=ns.Services and ns.Services.Reminder()
     end
-    view.stopPreview=nearbyQuestWork(steps,index,goal)
     -- Travel is a presentation phase of the real action, never a confirmation
     -- of its quest. Zone changes reveal the next leg without writing progress.
     if goal and not view.blocked and (not view.travel or goal.t=="getfp" or goal.t=="sethome") then
@@ -421,6 +439,7 @@ function J.View(compact)
         end
     end
     local bundle=not view.approach and J.TaskBundle(step,goal)
+    view.stopPreview=nearbyQuestWork(steps,index,goal,bundle)
     if bundle then
         view.bundle=bundle;view.title=step.text or "Complete this stop"
         view.stepObjectives={bundle};view.objectives={bundle}

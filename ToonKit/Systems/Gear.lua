@@ -101,12 +101,15 @@ function G.Weights(profile)
     if role=="melee" and (ns.State.class=="ROGUE" or ns.State.class=="DRUID" or ns.State.class=="HUNTER") then
         weights.ITEM_MOD_AGILITY_SHORT=2.4;weights.ITEM_MOD_STRENGTH_SHORT=1
     end
+    for stat,w in pairs(G.SpecializationWeights(profile) or {}) do weights[stat]=w end
     for stat,w in pairs(ns.db.settings.weights[ns.State.class..":"..role] or {}) do weights[stat]=w end
     local key=G.ProfileKey(profile)
     for stat,w in pairs(ns.db.settings.weights[key] or {}) do weights[stat]=w end
     if ns.char and ns.char.useCharacterGearWeights then
         for stat,w in pairs((ns.char.gearWeights or {})[key] or {}) do weights[stat]=w end
     end
+    if role~="healer" then weights.ITEM_MOD_SPELL_HEALING_DONE_SHORT=nil end
+    if role=="healer" then weights.ITEM_MOD_SPELL_DAMAGE_DONE_SHORT=nil end
     return weights
 end
 -- Expose optional native stats without assigning encounter-independent weights.
@@ -144,15 +147,16 @@ function G.Evaluate(link,profile,slot)
     if not (profile and profile.nativeOnly) and G.TalentAdjustments and (not profile or profile.live or profile.ranks and profile.valid) then adjusted,talentNotes=G.TalentAdjustments(stats,profile) end
     local role=profile and profile.role or ns.State.role or "unknown"
     local aliases=ratingAliases[role]
-    local score,parts=0,{}
+    local score,parts,hitScore=0,{},0
     for stat,weight in pairs(G.Weights(profile)) do
         local value=ns.Safe(adjusted[stat])
         if stat=="ITEM_MOD_SPELL_POWER_SHORT" then
-            value=G.PowerValue(adjusted,role)
+            value=G.PowerValue(adjusted,role=="healer" and "healer" or "caster")
         elseif aliases and aliases[stat] then
             value=math.max(value or 0,ns.Safe(adjusted[aliases[stat]],0))
         end
         value=value or 0
+        if stat=="ITEM_MOD_HIT_RATING_SHORT" then hitScore=value*weight end
         if value~=0 then score=score+value*weight; parts[#parts+1]=( _G[stat] or stat ).." "..value end
     end
     local effect=ns.Data.effects[tonumber(link:match("item:(%d+)"))]
@@ -167,7 +171,7 @@ function G.Evaluate(link,profile,slot)
         if modeled then score=score+modeled;parts[#parts+1]=string.format("Modeled effect contribution: %+.2f scenario points (standalone; use loadout simulation for shared cooldowns).",modeled) end
         if incomplete and incomplete>0 then parts[#parts+1]="Some effect models lack usable scenario inputs. Review effect coverage in loadout simulation." end
     end
-    return {score=score,stats=stats,adjusted=adjusted,notes=parts,effect=effect,personal=personal,simulationEffects=modeled,simulationIncomplete=incomplete or 0}
+    return {score=score,hitScore=hitScore,stats=stats,adjusted=adjusted,notes=parts,effect=effect,personal=personal,simulationEffects=modeled,simulationIncomplete=incomplete or 0}
 
 end
 function G.Candidates()
@@ -260,6 +264,7 @@ function G.Compare(candidate,slot,profile)
     local proposed=G.Evaluate(link,profile,slot); local baseline=G.Evaluate(current,profile,slot)
     if not proposed or not baseline then return nil end
     local delta=proposed.score-baseline.score; local notes={}
+    local hitDelta=(proposed.hitScore or 0)-(baseline.hitScore or 0)
     for _,p in ipairs(proposed.notes) do notes[#notes+1]=p end
     if info.classID==2 then
         local dps=ns.Safe(proposed.stats.ITEM_MOD_DAMAGE_PER_SECOND_SHORT)
@@ -273,6 +278,7 @@ function G.Compare(candidate,slot,profile)
         local off=G.Evaluate(ns.State.equipment[17].link,profile,17)
         if not off then return nil end
         delta=delta-off.score
+        hitDelta=hitDelta-(off.hitScore or 0)
         notes[#notes+1]="Two-handed comparison includes the off-hand stat loss."
     end
     if info.equip=="INVTYPE_2HWEAPON" and ns.State.equipment[17] and ns.State.equipment[17].id and not ns.State.equipment[17].link then return nil end
@@ -287,9 +293,9 @@ function G.Compare(candidate,slot,profile)
     if loadout then
         delta=loadout.delta
         table.insert(notes,1,loadout.partial and "Loadout comparison includes modeled sets/effects but has unresolved data; this is not verified BiS." or "Loadout comparison includes modeled set thresholds, shared cooldowns and effect scaling; base attributes still use advisory weights.")
-        return {delta=delta,notes=notes,score=baseline.score+delta,baseline=baseline.score,conditional=true,loadout=loadout}
+        return {delta=delta,hitDelta=hitDelta,notes=notes,score=baseline.score+delta,baseline=baseline.score,conditional=true,loadout=loadout}
     end
-    return {delta=delta,notes=notes,score=proposed.score,baseline=proposed.score-delta,conditional=info.classID==2 or not proposed.effect}
+    return {delta=delta,hitDelta=hitDelta,notes=notes,score=proposed.score,baseline=proposed.score-delta,conditional=info.classID==2 or not proposed.effect}
 end
 function G.ForSlot(slot,includeUnverified)
     local out={}

@@ -43,6 +43,7 @@ function I.MoveGroup(id,delta)
 end
 function I.Category(item)
     if I.IsReagentBag(item) then return "Reagent bag" end
+    if I.AttunementReason(item.id) then return "Quest items" end
     if item.recorded then return item.category or "Miscellaneous" end
     local category=originalCategory(item)
     if category==I.Basic(item) and not (ns.char.itemGroups or {})[item.id] then
@@ -79,7 +80,8 @@ function I.Recorded(key)
     local names={};for _,g in ipairs(snapshot.groups or {}) do names[g.id]=g.name end
     for _,item in ipairs(slots) do if item.id then item.info=ns.API.Item(item.link or item.id) or item.info end;item.categoryName=names[item.category] or item.category end
     return {bags=slots,capacity=snapshot.capacity or #slots,free=snapshot.free or 0,
-        name=character.identity and character.identity.name or "Recorded character",level=character.identity and character.identity.level,
+        name=character.identity and character.identity.name or "Recorded character",displayName=character.identity and character.identity.displayName,
+        level=character.identity and character.identity.level,
         money=snapshot.money or "Money not recorded",
         groups=snapshot.groups or originalGroups(),recorded=snapshot.recorded,offline=true}
 end

@@ -5,46 +5,84 @@ local settings=M.Settings
 local journey=M.Journey
 
 local function campaign(J)
-    M.Action("Current action",function() M.OpenJourneyPage("Now") end,200)
-    M.Line("Polestar Forever leveling guides","GameFontHighlightSmall")
-    local path=J.Campaign()
-    if #path==0 then
-        M.Line("No starting guide matches this character. You can still choose a zone guide.")
-        M.Action("Choose a guide",function() M.OpenJourneyPage("Routes") end,200)
-        return
-    end
-    local current=J.Selected()
-    if current.category~="Leveling" then current=J.Recommended() end
-    local band=M.campaignBand or math.max(1,math.min(6,math.floor((ns.State.level-1)/10)+1))
-    local choices={}
-    for i=1,6 do choices[i]={value=i,label=(i*10-9).."–"..(i*10)} end
-    local tabs=U.Options(M.body,choices,band,M.width-16,function(value) M.campaignBand=value;M.Render() end)
-    tabs:SetPoint("TOPLEFT",8,M.y);M.y=M.y-tabs:GetHeight()-12
-    local rows={}
-    for _,route in ipairs(path) do
-        if route.min<=band*10 and route.max>=band*10-9 then rows[#rows+1]=route end
-    end
-    local selected=M.Choose(rows,"campaignSelection","Choose a leveling segment",function(route)
-        return (route.id==current.id and "Current: " or "")..route.name
+    local C=ns.Connected
+    local categories={{value="Leveling",label="Leveling"},{value="Class",label="Class quests"},{value="Dungeon",label="Dungeons"}}
+    local category=M.guideCategory or "Leveling"
+    local current=J.Get(ns.char.route)
+    local back=U.Button(M.body,"Current action",124,function() M.OpenJourneyPage("Now") end)
+    back:SetPoint("TOPLEFT",8,M.y)
+    local tabs=U.Options(M.body,categories,category,330,function(value)
+        M.guideCategory=value;M.guideSelection=nil;M.Render()
+    end,3)
+    tabs:SetPoint("LEFT",back,"RIGHT",8,0)
+    local search=U.Edit(M.body,265,M.guideQuery or "",function(query)
+        M.guideQuery=query:lower():match("^%s*(.-)%s*$");M.guideSelection=nil;M.Render()
     end)
-    local route=rows[selected or 0]
-    if not route then M.Line("No linked segment covers this level range.");return end
-    M.Heading(route.name)
-    local following=J.CampaignNext(route)
-    if following then M.Line("Next guide: "..following.name,"GameFontHighlightSmall") end
-    if route.min>ns.State.level then
-        M.Line("Available at level "..route.min..".","GameFontHighlightSmall")
-    else
-        M.Action(route.original and "Follow this route" or "Follow campaign from here",function()
-            M.journeyPage="Now"
-            if not J.Automatic(route.id) then M.journeyPage="Campaign" end
-            M.Render()
-        end,250)
+    search:SetPoint("LEFT",tabs,"RIGHT",12,0)
+    U.Placeholder(search,"Find a guide by name or zone")
+    M.y=M.y-math.max(tabs:GetHeight(),back:GetHeight())-10
+
+    local rows,selected,recommended={},nil,nil
+    local source=category=="Leveling" and J.Campaign() or J.Routes()
+    local model={}
+    for _,route in ipairs(source) do if route.category==category then model[#model+1]=route end end
+    if category~="Leveling" then
+        table.sort(model,function(a,b)
+            if (a.min or 1)~=(b.min or 1) then return (a.min or 1)<(b.min or 1) end
+            if a.name~=b.name then return a.name<b.name end
+            return a.id<b.id
+        end)
     end
+    local query=M.guideQuery or ""
+    for _,route in ipairs(model) do
+        if query=="" or (route.name.." "..(route.zoneName or "")):lower():find(query,1,true) then
+            local active=current and route.id==current.id
+            local minimum,maximum=route.min or 1,route.max or 60
+            local label=minimum==maximum and ("Level "..minimum) or ("Levels "..minimum.."–"..maximum)
+            local section=category=="Leveling" and ("Levels "..(math.floor((minimum-1)/10)*10+1).."–"..(math.floor((minimum-1)/10)*10+10)) or category
+            rows[#rows+1]={value=route.id,label=route.name,section=section,subtitle=label..(active and " · Current guide" or ""),route=route}
+            if route.id==M.guideSelection then selected=route end
+            if active or not recommended and minimum<=ns.State.level and maximum>=ns.State.level then recommended=route end
+        end
+    end
+    if #rows==0 then M.Line("No guides match. Try another name or choose a different category.");return end
+    selected=selected or recommended or rows[1].route
+    local top=M.y
+    local height=math.max(240,M.scroll:GetHeight()+top-30)
+    local width=math.floor((M.width-24)*.52)
+    local list=C.Pane(M.body,width,height,8,top,"journeyBrowseList")
+    local preview=C.Pane(M.body,M.width-width-24,height,width+16,top,"journeyBrowsePreview",true)
+    local key=category..":"..query
+    local reveal=list.context~=key
+    if reveal then list.context=key;list.scroll:SetVerticalScroll(0) end
+    C.ScrollJournalList(list,rows,selected.id,function(id) M.guideSelection=id;M.Render() end,reveal,1)
+    local ready=ns.State.level>=(selected.min or 1)
+    C.Read(preview,function()
+        M.Heading(selected.name)
+        local minimum,maximum=selected.min or 1,selected.max or 60
+        M.Line(minimum==maximum and ("Level "..minimum) or ("Levels "..minimum.."–"..maximum),"GameFontNormal")
+        if selected.zoneName then M.Line(selected.zoneName) end
+        if selected.source then M.Line(selected.source,"GameFontHighlightSmall") end
+        local complete,total,turnedIn,quests=J.GuideProgress(selected)
+        M.Heading("Guide progress")
+        if quests>0 then M.Line(turnedIn.." / "..quests.." guide quests turned in") end
+        M.Line(complete.." / "..total.." guide steps complete")
+        local nextID=J.NextID(selected)
+        local nextRoute=nextID and J.Get(nextID)
+        if nextRoute then M.Line("Next guide · "..nextRoute.name,"GameFontHighlightSmall") end
+        if not ready then M.Line("Available at level "..selected.min..".","GameFontHighlightSmall") end
+    end,"journeyBrowse:"..selected.id)
+    C.Footer(preview,{{label="Follow guide",enabled=ready,run=function()
+        if J.Select(selected.id,"manual",true) then
+            M.OpenJourneyPage("Now")
+        end
+    end}})
+    M.y=top-height-8
 end
 
 function M.Journey()
     local J=ns.Journey
+    if M.journeyPage=="Campaign" and ns.db.settings.modules.journey then return campaign(J) end
     if ns.db.settings.modules.journey and (M.routePicker or not M.journeyPage or M.journeyPage=="Now" or M.journeyPage=="Campaign") then
         local withDungeons=(ns.char.dungeonJourney or {}).enabled==true
         local current=J.Speedrunning() and "speedrun" or withDungeons and "dungeons" or "questing"
@@ -52,7 +90,7 @@ function M.Journey()
             {value="questing",label="Questing",tooltip={"Follow the questing campaign. Individually included dungeon quests can still appear."}},
             {value="dungeons",label="Questing + dungeons",tooltip={"Keep your questing progress and include eligible dungeon quests by default."}},
             {value="speedrun",label="Outdoor only",tooltip={"Follow outdoor leveling without automatic dungeon detours."}},
-        },current,M.width-16,function(value)
+        },current,480,function(value)
             if value=="speedrun" then
                 J.SetGoal("speedrun")
             else
@@ -61,9 +99,12 @@ function M.Journey()
             end
             M.Render()
         end)
-        mode:SetPoint("TOPLEFT",8,M.y);M.y=M.y-mode:GetHeight()-10
+        local browse=U.Button(M.body,"Browse guides",136,function() M.OpenJourneyPage("Campaign") end)
+        browse:SetPoint("TOPLEFT",8,M.y)
+        local review=U.Button(M.body,"Route steps",112,function() M.OpenJourneyPage("Review") end)
+        review:SetPoint("LEFT",browse,"RIGHT",8,0)
+        mode:SetPoint("TOPRIGHT",-8,M.y);M.y=M.y-math.max(mode:GetHeight(),browse:GetHeight(),review:GetHeight())-10
     end
-    if M.journeyPage=="Campaign" and ns.db.settings.modules.journey then return campaign(J) end
     if M.routePicker or M.journeyPage and M.journeyPage~="Now" then
         return journey()
     end
@@ -82,11 +123,14 @@ function M.Journey()
     C.Read(task,function()
         local routeName=view.route.name or "Journey"
         M.Line(view.route.planSlug and routeName:match("^[^:]+") or routeName,"GameFontNormal")
+        M.DungeonPreparationLink(view.route,view.goal)
         local leveling=view.route.category=="Leveling"
-        local source=leveling and view.route.source and view.route.source:find("Polestar",1,true) and "Polestar"
-            or leveling and "ToonKit"
+        local source=leveling and (view.route.source or "ToonKit")
         local levels=leveling and view.route.min and view.route.max and " · Levels "..view.route.min.."–"..view.route.max or ""
-        if source then M.Line(source.." leveling guide"..levels,"GameFontHighlightSmall") end
+        if source then
+            local selection=ns.char.routeMode=="manual" and " · Manually selected" or ""
+            M.Line(source.." leveling guide"..levels..selection,"GameFontHighlightSmall")
+        end
         if view.step then M.Line(view.progress,"GameFontHighlightSmall") end
         M.y=M.y-14
         local row=U.New("Button",M.body,nil,"journeyCurrentAction");row:SetPoint("TOPLEFT",8,M.y);row:SetWidth(M.width-16)
@@ -95,7 +139,9 @@ function M.Journey()
         M.JourneyRowDetail(row,view.goal,false,nil,M.width-16,0,-2);row.source:Hide()
         local inset=detail.item and 54 or 28
         local title=U.Label(row,view.title,inset,-2,M.width-inset-26,"GameFontNormalLarge")
-        row:SetHeight(math.max(34,title:GetStringHeight()+10));M.y=M.y-row:GetHeight()-6
+        local headerHeight=math.max(34,title:GetStringHeight()+10)
+        local membersHeight=M.RenderTaskMembers(row,view.bundle, M.width-28,headerHeight)
+        row:SetHeight(headerHeight+membersHeight);M.y=M.y-row:GetHeight()-6
         row:SetScript("OnClick",function() J.Destination(J.View()) end)
         U.Tooltip(row,view.title,{view.actionNote or view.travelInstructions or view.hint})
         if view.amount then M.Line(M.JourneyObjectiveAmount(view.title,view.amount),"GameFontNormal") end
@@ -130,7 +176,7 @@ function M.Journey()
     for index,action in ipairs(buttons) do
         local b=U.Button(task,action.label,width,action.run);b:SetPoint("BOTTOMLEFT",12+(index-1)*(width+3),46);b:SetEnabled(action.enabled~=false)
     end
-    local play=U.Button(task,"Continue in guide",task:GetWidth()-24,function() ns.SetSetting("guide",true);U.main:Hide() end);play:SetPoint("BOTTOMLEFT",12,12)
+    local play=U.Button(task,"Show floating guide",task:GetWidth()-24,function() ns.SetSetting("guide",true);U.main:Hide() end);play:SetPoint("BOTTOMLEFT",12,12)
     if view.manual and not view.paused and not view.blocked then
         local done=U.Button(task,view.travel and "Arrived" or "Done",130,function() J.Confirm(J.View()) end)
         done:SetPoint("TOPRIGHT",-14,-12)
@@ -139,12 +185,7 @@ function M.Journey()
         task.scroll:SetPoint("TOPLEFT",14,-48);C.UpdateScroll(task)
     end
     C.Read(guide,function()
-        M.Heading("Route plan")
-        if view.nextTitle and view.nextTitle~="" then
-            M.Line("Up next","GameFontNormal")
-            M.Line(view.nextTitle,"GameFontHighlight")
-            M.y=M.y-12
-        end
+        M.Heading("Route ahead")
         if view.manualNext and not view.paused then M.Action("Continue to next guide",J.NextRoute,200) end
         if view.stopPreview and #view.stopPreview>0 then
             M.Line("At this stop","GameFontNormal")
@@ -157,23 +198,21 @@ function M.Journey()
         if view.route.live then
             M.Line("Quest log mode follows accepted quests. Resume automatic leveling for a route with ordered pickups and travel.","GameFontHighlightSmall")
         end
-        M.Heading("Manage guide")
-        local actions={
-            {label="Leveling campaign",run=function() M.OpenJourneyPage("Campaign") end},
-            {label="Review route",run=function() M.OpenJourneyPage("Review") end},
-            {label="Quest priorities",run=function() M.OpenJourneyPage("Planning",nil,"Priorities") end},
-            {label="Choose a guide",run=function() M.OpenJourneyPage("Routes") end},
-        }
-        local width=(M.width-29)/2
-        for i=1,#actions,2 do
-            local first,second=actions[i],actions[i+1]
-            local a=U.Button(M.body,first.label,width,first.run)
-            local b=U.Button(M.body,second.label,width,second.run)
-            a:SetPoint("TOPLEFT",8,M.y);b:SetPoint("TOPLEFT",width+15,M.y)
-            M.y=M.y-math.max(a:GetHeight(),b:GetHeight())-6
+        local shown=0
+        if view.index and view.route.steps then
+            for i=view.index+1,#view.route.steps do
+                local step=view.route.steps[i]
+                if not step.superseded and J.Applies(step.only) and not J.Status(view.route,i) then
+                    M.Line(step.text or step.title or "Continue guide")
+                    shown=shown+1
+                    if shown==4 then break end
+                end
+            end
         end
-        local automatic=U.Button(M.body,view.route.live and "Resume automatic leveling" or "Find my next route",width,J.Automatic)
-        local tools=M.JourneyTools(M.body,width)
+        if shown==0 and view.nextTitle and view.nextTitle~="" then M.Line(view.nextTitle,"GameFontNormal") end
+        local width=(M.width-29)/2
+        local automatic=U.Button(M.body,ns.char.routeMode=="manual" and "Resume automatic leveling" or "Find next guide",width,J.Automatic)
+        local tools=M.JourneyTools(M.body,width,true)
         automatic:SetPoint("TOPLEFT",8,M.y);tools:SetPoint("TOPLEFT",width+15,M.y)
         M.y=M.y-math.max(automatic:GetHeight(),tools:GetHeight())-8
         M.y=M.y-10
@@ -229,7 +268,11 @@ function M.Settings()
     toggle("minimap","Minimap button")
     toggle("locked","Lock window positions")
     M.Heading("Reading size")
-    local sizes=U.Options(M.body,{{value=1,label="Normal"},{value=1.15,label="Larger"},{value=1.3,label="Largest"}},ns.db.settings.textScale,M.width-16,function(value) ns.Preferences.Set("textScale",value) end)
+    local sizes=U.Options(M.body,{{value=1,label="Normal"},{value=1.15,label="Larger"},{value=1.3,label="Largest"}},
+        ns.db.settings.textScale,M.width-16,function(value)
+            if value==ns.db.settings.textScale then return end
+            if ns.Preferences.Set("textScale",value) then M.Render() end
+        end)
     sizes:SetPoint("TOPLEFT",8,M.y);M.y=M.y-sizes:GetHeight()-12
     M.Heading("My role")
     M.Line("Used for gear advice. This does not change your talents.","GameFontHighlightSmall")

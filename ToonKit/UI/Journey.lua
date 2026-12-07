@@ -30,6 +30,31 @@ function M.OpenJourneyPage(page,query,section)
     end)
 end
 
+function M.DungeonPreparationLink(route,goal)
+    local access,grouped=ns.TripPlanning.UpperPreparation(goal)
+    if access then
+        M.Heading("Prepare for Upper Blackrock Spire")
+        M.Line("One group member with a finished Seal of Ascension can open the door.","GameFontHighlightSmall")
+        for _,action in ipairs(access) do M.Line(action,"GameFontHighlightSmall") end
+        if grouped then M.Action("Our group can open UBRS",ns.TripPlanning.ConfirmUpperAccess,220) end
+        M.Action("View Blackrock Spire quest chains",function()
+            M.tripPriorityDungeon="blackrock-spire"
+            M.tripPrepSelection=nil;M.tripPrepSelectionIdentity=nil
+            M.OpenJourneyPage("Planning",nil,"Dungeon trips")
+        end,260)
+        return
+    end
+    local slug=ns.TripPlanning.DungeonRouteSlug(route)
+    local nextRow=ns.TripPlanning.DungeonNext(slug,route.planQuest or goal and goal.quest)
+    if nextRow then
+        M.Row("Dungeon prep · "..nextRow.action,"View quest chains",function()
+            M.tripPriorityDungeon=slug
+            M.tripPrepSelection=nil;M.tripPrepSelectionIdentity=nil
+            M.OpenJourneyPage("Planning",nil,"Dungeon trips")
+        end)
+    end
+end
+
 local function openJourney() M.OpenJourneyPage("Now") end
 
 function M.JourneyOptions(command)
@@ -63,8 +88,8 @@ end
 
 local commands={{value="timing",label="My route timings"},{value="planning",label="Plan class quests and dungeon trips"},{value="guide",label="Show floating guide"},{value="review",label="Review route steps"},{value="history",label="My recorded quest history"},{value="routes",label="Choose a different route"},{value="dungeons",label="Dungeon quest routes"},{value="automatic",label="Choose automatically for my character"},{value="skip",label="Skip this action"},{value="undo",label="Undo my last action"},{value="retrack",label="Retrack skipped actions in this guide"},{value="confirm",label="Confirm current action manually"},{value="refresh",label="Refresh game data"}}
 
-function M.JourneyTools(parent,width,floating)
-    return U.Button(parent,"Guide tools",width,function(button)
+function M.JourneyTools(parent,width,floating,icon)
+    local function openTools(button)
         local choices={}
         local function add(label,command)
             choices[#choices+1]={label,function() M.JourneyOptions(command) end}
@@ -80,7 +105,9 @@ function M.JourneyTools(parent,width,floating)
         add("Retrack skipped actions","retrack")
         choices[#choices+1]={"Guide settings",function() M.OpenSettings("Journey","Guide") end}
         ns.QuestWorkspace.Menu(button,choices,250)
-    end)
+    end
+    if icon then return U.IconButton(parent,icon,"Guide tools",openTools,width) end
+    return U.Button(parent,"Guide tools",width,openTools)
 end
 
 -- Share the same quest-state markers in the journal and floating guide.
@@ -151,7 +178,7 @@ function M.JourneyBranchChoices(view)
     for _,condition in ipairs(conditions) do
         if condition.k=="group" or condition.k=="dungeon" and not J.Speedrunning() then
             local key=condition.k..":"..tostring(condition.q or condition.map)
-            if (ns.char.sourceRouteChoices or {})[key]==nil then
+            if (ns.char.sourceRouteChoices or {})[key]==nil and ns.SoloRoutes.Condition(condition)==nil then
                 M.Line(condition.k=="group" and "This guide has an optional group quest (#"..condition.q..")." or "This guide offers an optional dungeon branch: "..(condition.name or "Dungeon #"..condition.map),"GameFontNormal")
                 M.Line("Choose whether to include it. Your choice does not complete any quests.","GameFontHighlightSmall")
                 local controls=U.Options(M.body,{{value=true,label="Include this branch"},{value=false,label="Leave it out"}},nil,M.width-16,function(value)
@@ -215,6 +242,7 @@ function M.Journey()
 
     M.Line(ns.State.className.."  |  "..view.progress.."  |  "..view.status,"GameFontHighlightSmall")
 
+    M.DungeonPreparationLink(view.route,view.goal)
 
     if M.journeyDetails then
     M.Line(view.route.live and "Live quest log" or "Source guide: "..(view.route.source or "Unrecorded source"),"GameFontHighlightSmall")
@@ -356,7 +384,11 @@ function M.Journey()
 
     M.Action(M.journeyDetails and "Hide route suggestions" or "Route suggestions and preparation",function() M.journeyDetails=not M.journeyDetails;M.Render() end,300)
     if not M.journeyDetails then return end
-    if not view.route.live then M.Action("Follow quests in my log",function() J.Select("live") end,240) end
+    if not view.route.live or ns.char.routeMode~="manual" then
+        M.Action("Follow quests in my log",function() J.Select("live") end,240)
+    elseif next(ns.char.liveHidden or {}) then
+        M.Action("Restore skipped quests",function() J.Select("live") end,240)
+    end
 
     if ns.char.routeReturn then M.Action("Return to leveling route",J.Return,240)
 
@@ -378,6 +410,18 @@ function M.Journey()
 
 end
 
+local guideActionSize=28
+local guideIcons={
+    map="Interface\\Icons\\INV_Misc_Map_01",
+    done="Interface\\Buttons\\UI-CheckBox-Check",
+    skip="Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up",
+    undo="Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up",
+    pause="Interface\\Icons\\INV_Misc_PocketWatch_01",
+    resume="Interface\\Minimap\\MinimapArrow",
+    details="Interface\\Icons\\INV_Misc_Book_09",
+    tools="Interface\\Icons\\INV_Misc_Gear_01",
+}
+
 function M.CreateGuide()
 
     local f=U.Window(ns.db.settings.guideWidth,210,"Journey","guide");ns.Guide=f;U.CompactChrome(f);f:SetFrameStrata("MEDIUM")
@@ -386,7 +430,9 @@ function M.CreateGuide()
 
     if not ns.db.settings.positions.guide then f:ClearAllPoints();f:SetPoint("RIGHT",UIParent,"RIGHT",-35,20) end
 
-    f.titleRightInset=70;f.title:SetWidth(f:GetWidth()-70);f.title:SetText("Journey");f.title:SetWordWrap(false)
+    f.titleRightInset=76;f.title:SetWidth(f:GetWidth()-f.titleRightInset);f.title:SetText("Journey");f.title:SetWordWrap(false)
+    f.close:ClearAllPoints();f.close:SetPoint("RIGHT",f.header,"RIGHT",-3,0)
+    U.Tooltip(f.close,"Hide Journey guide")
 
     f.scroll=CreateFrame("ScrollFrame",nil,f)
 
@@ -414,17 +460,21 @@ function M.CreateGuide()
 
     f.stepHeading=U.Label(f.content,"",0,-50,280,"GameFontNormal")
 
-    f.status=U.Label(f.content,"",0,-70,280,"GameFontNormalSmall")
-
     f.rows={}
 
     for i=1,5 do
 
         local row=CreateFrame("Button",nil,f.content);row:SetSize(280,28)
 
-        row.icon=row:CreateTexture(nil,"ARTWORK");row.icon:SetSize(16,16);row.icon:SetPoint("TOPLEFT",0,-3)
+        row.icon=row:CreateTexture(nil,"ARTWORK");row.icon:SetSize(20,20);row.icon:SetPoint("TOPLEFT",0,-3)
+        row.iconWell=row:CreateTexture(nil,"ARTWORK",nil,-1);row.iconWell:SetSize(28,28)
+        row.iconWell:SetColorTexture(.16,.105,.055,.94)
+        row.state=U.Label(row,"",0,0,120,"GameFontNormalSmall")
 
         row.text=U.Label(row,"",24,-2,250,"GameFontHighlight");row.text:SetWordWrap(true);row.text:SetJustifyV("TOP")
+        row.counter=U.Label(row,"",0,0,52,"GameFontNormal");row.counter:SetJustifyH("RIGHT")
+        row.counter:SetWordWrap(false);row.counter:SetNonSpaceWrap(false)
+        if row.counter.SetMaxLines then row.counter:SetMaxLines(1) end
 
         row:SetScript("OnClick",function(self) local view=J.View();if self.goal then J.GoalWaypoint(self.goal) else J.Destination(view) end end)
 
@@ -449,6 +499,8 @@ function M.CreateGuide()
     f.note=U.Label(f.content,"",0,-95,280,"GameFontHighlightSmall")
 
     f.noteHit=CreateFrame("Frame",nil,f.content);f.noteHit:SetAllPoints(f.note);f.noteHit:EnableMouse(true)
+    f.nearby=U.Label(f.content,"",0,0,280,"GameFontHighlightSmall")
+    f.nearbyHit=CreateFrame("Frame",nil,f.content);f.nearbyHit:SetAllPoints(f.nearby);f.nearbyHit:EnableMouse(true)
 
     f.serviceReminder=U.Label(f.content,"",0,0,280,"GameFontNormalSmall")
     f.talent=U.Label(f.content,"",0,0,280,"GameFontNormalSmall")
@@ -464,42 +516,41 @@ function M.CreateGuide()
 
     f.arrowCaption=U.Label(f.content,"",0,0,1,"GameFontHighlightSmall");f.arrowCaption:Hide()
 
-    f.map=U.Button(f,"Map",90,function() J.Destination(J.View()) end)
+    f.map=U.IconButton(f,guideIcons.map,"Map",function() J.Destination(J.View()) end,guideActionSize)
 
-    f.done=U.Button(f,"Next",100,function() local view=J.View();if view.paused then J.Pause() else J.Confirm(view) end end)
+    f.done=U.IconButton(f,guideIcons.done,"Continue",function() J.Confirm(J.View()) end,guideActionSize)
 
-    f.more=U.Button(f,"Details",80,openJourney)
-    f.skipTask=U.Button(f,"Skip task",90,function() local view=J.View();if view.goal and not view.paused then J.Skip(view) end end)
+    f.more=U.IconButton(f,guideIcons.details,"Open Journey details",openJourney,guideActionSize)
+    f.skipTask=U.IconButton(f,guideIcons.skip,"Skip task",function() local view=J.View();if view.goal and not view.paused then J.Skip(view) end end,guideActionSize)
 
     f.next=U.Label(f.content,"",0,-155,280,"GameFontHighlightSmall")
 
     f.nextHit=CreateFrame("Frame",nil,f.content);f.nextHit:SetAllPoints(f.next);f.nextHit:EnableMouse(true)
 
-    f.pause=CreateFrame("Button",nil,f);f.pause:SetSize(64,24)
-
-    f.pause.caption=U.Label(f.pause,"Pause",0,-3,64,"GameFontHighlightSmall");f.pause.caption:SetJustifyH("CENTER")
-
-    f.pause:SetScript("OnClick",J.Pause);U.Tooltip(f.pause,"Pause / resume Journey")
+    f.pause=U.IconButton(f,guideIcons.pause,"Pause Journey",J.Pause,guideActionSize)
+    f.undo=U.IconButton(f,guideIcons.undo,"Undo Journey action",J.Undo,guideActionSize)
 
     f.progressTrack=f.content:CreateTexture(nil,"BACKGROUND");f.progressTrack:SetColorTexture(.34,.29,.20,.5)
 
-    f.progressFill=f.content:CreateTexture(nil,"ARTWORK");f.progressFill:SetColorTexture(.88,.68,.29,1)
+    f.progressFill=f.content:CreateTexture(nil,"ARTWORK")
+    f.progressFill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    f.progressFill:SetVertexColor(.92,.70,.30)
+    f.footerRule=f:CreateTexture(nil,"ARTWORK")
+    f.footerRule:SetColorTexture(.59,.43,.22,.7)
 
-    for _,button in ipairs({f.map,f.done,f.more}) do
-
-        for _,getter in ipairs({"GetNormalTexture","GetPushedTexture","GetDisabledTexture"}) do local texture=button[getter](button);if texture then texture:SetAlpha(0) end end
-
-        button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight");button:GetHighlightTexture():SetAlpha(.2)
-
+    f.options=M.JourneyTools(f,guideActionSize,true,guideIcons.tools)
+    for _,button in ipairs({f.map,f.done,f.more,f.skipTask,f.pause,f.undo,f.options}) do
+        if button.SetMotionScriptsWhileDisabled then button:SetMotionScriptsWhileDisabled(true) end
+        button:HookScript("OnEnable",function(self) self.icon:SetDesaturated(false);self.icon:SetAlpha(1) end)
+        button:HookScript("OnDisable",function(self) self.icon:SetDesaturated(true);self.icon:SetAlpha(.45) end)
     end
 
-    f.options=M.JourneyTools(f,120,true);f.options:SetPoint("BOTTOMLEFT",12,42)
-
-    f.collapse=CreateFrame("Button",nil,f);f.collapse:SetSize(22,22);f.collapse:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-UP");f.collapse:SetPoint("TOPRIGHT",-32,-6)
+    f.collapse=CreateFrame("Button",nil,f);f.collapse:SetSize(22,22);f.collapse:SetNormalTexture("Interface\\Buttons\\UI-MinusButton-UP")
+    f.collapse:SetPoint("RIGHT",f.close,"LEFT",-2,0)
 
     f.collapse:SetScript("OnClick",function() ns.SetSetting("guideCollapsed",not ns.db.settings.guideCollapsed) end);U.Tooltip(f.collapse,"Collapse / expand tracker")
 
-    f:SetScript("OnHide",function() ns.Navigation.Stop();if ns.Navigation.frame then ns.Navigation.frame:Hide() end end)
+    f:SetScript("OnHide",function() ns.Navigation.Pulse(true);ns.Navigation.UpdateTicker() end)
 
 end
 
@@ -515,7 +566,7 @@ local function layoutGuide()
 
     f:SetShown(ns.db.settings.guide and ns.db.settings.modules.journey and not M.GuideObstructed())
 
-    if not f:IsShown() then ns.Navigation.Stop();return end
+    if not f:IsShown() then ns.Navigation.UpdateTicker();return end
     local view=J.View(true);f.view=view;f.goal=view.goal
 
     local collapsed=ns.db.settings.guideCollapsed;local width=ns.db.settings.guideWidth;local cw=width-28
@@ -526,8 +577,9 @@ local function layoutGuide()
     end
 
     local heading=view.goal and view.goal.title or view.step and view.step.text or "Journey"
-    local titleWidth=collapsed and width-75 or math.max(80,cw-112)
-    f:SetWidth(width);f.title:ClearAllPoints();f.title:SetPoint("TOPLEFT",14,-10)
+    local titleWidth=width-f.titleRightInset
+    f:SetWidth(width);f.title:ClearAllPoints();f.title:SetPoint("LEFT",f.header,"LEFT",6,0)
+    f.title:SetJustifyV("MIDDLE")
     f.title:SetWidth(titleWidth);f.title:SetHeight(0);f.title:SetWordWrap(true)
     local routeTitle=view.route.name or "Journey"
     if view.route.planSlug then routeTitle=routeTitle:match("^[^:]+") or routeTitle end
@@ -540,26 +592,26 @@ local function layoutGuide()
         f.routeHit:SetScript("OnDragStop",function() local handler=f:GetScript("OnDragStop");if handler then handler(f) end end)
         f.routeHit:SetScript("OnClick",function() M.OpenJourneyPage("Routes") end)
     end
-    f.routeHit:ClearAllPoints();f.routeHit:SetPoint("TOPLEFT",14,-7);f.routeHit:SetSize(titleWidth,headerHeight-7);f.routeHit:SetShown(not collapsed)
+    f.routeHit:ClearAllPoints();f.routeHit:SetPoint("LEFT",f.header,"LEFT",6,0);f.routeHit:SetSize(titleWidth,headerHeight);f.routeHit:SetShown(not collapsed)
     U.Tooltip(f.routeHit,view.route.name or "Journey",{"Choose a guide",view.progress})
 
-    f.header:ClearAllPoints();f.header:SetPoint("TOPLEFT",8,-3);f.header:SetPoint("TOPRIGHT",-8,-3);f.header:SetHeight(headerHeight)
+    f.header:ClearAllPoints();f.header:SetPoint("TOPLEFT",8,-6);f.header:SetPoint("TOPRIGHT",-8,-6);f.header:SetHeight(headerHeight)
 
-    f.divider:ClearAllPoints();f.divider:SetPoint("TOPLEFT",9,-headerHeight-3);f.divider:SetPoint("TOPRIGHT",-9,-headerHeight-3)
+    f.divider:ClearAllPoints();f.divider:SetPoint("TOPLEFT",f.header,"BOTTOMLEFT",0,0);f.divider:SetPoint("TOPRIGHT",f.header,"BOTTOMRIGHT",0,0)
 
     f:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
 
-    f:SetBackdropBorderColor(.43,.35,.22,.8)
+    f:SetBackdropBorderColor(.60,.46,.26,1)
 
     if f.solid then f.solid:SetColorTexture(.045,.038,.027,.90) end
 
-    if f.paper then f.paper:SetAlpha(.06) end
+    if f.paper then f.paper:SetAlpha(.15) end
 
-    f.header:SetColorTexture(.16,.12,.065,.65);f.divider:SetColorTexture(.48,.37,.18,.6)
+    f.header:SetColorTexture(.26,.18,.086,.95);f.divider:SetColorTexture(.61,.45,.23,.8)
+    f.title:SetTextColor(1,.85,.54)
 
-    f.pause:ClearAllPoints();f.pause:SetPoint("TOPRIGHT",-57,-6);f.pause:SetShown(not collapsed)
-
-    f.pause.caption:SetText(view.paused and "Resume" or "Pause")
+    U.ClientTexture(f.pause.icon,view.paused and guideIcons.resume or guideIcons.pause)
+    U.Tooltip(f.pause,view.paused and "Resume Journey" or "Pause Journey")
 
     f.collapse:SetNormalTexture(collapsed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
 
@@ -567,9 +619,10 @@ local function layoutGuide()
 
     local y=3
 
-    local function measure(label,text,w)
+    local function measure(label,text,w,singleLine)
 
-        label:SetWidth(w);label:SetHeight(0);label:SetWordWrap(true)
+        label:SetWidth(w);label:SetHeight(0);label:SetWordWrap(not singleLine)
+        if label.SetMaxLines then label:SetMaxLines(singleLine and 1 or 0) end
 
         if label.SetNonSpaceWrap then label:SetNonSpaceWrap(true) end
 
@@ -579,13 +632,13 @@ local function layoutGuide()
 
     end
 
-    local function place(label,text,font,availableWidth)
+    local function place(label,text,font,availableWidth,singleLine)
 
         if font then label.baseFont=font;U.StyleLabel(label) end
 
         label:ClearAllPoints();label:SetPoint("TOPLEFT",0,-y)
 
-        y=y+measure(label,text,availableWidth or cw)+2;label:SetShown(not collapsed)
+        y=y+measure(label,text,availableWidth or cw,singleLine)+2;label:SetShown(not collapsed)
 
     end
 
@@ -599,7 +652,7 @@ local function layoutGuide()
 
         place(f.progress,view.paused and "Paused" or view.route.planSlug and "Preparation" or view.progress,"GameFontHighlightSmall")
 
-        f.progressTrack:ClearAllPoints();f.progressTrack:SetPoint("TOPLEFT",0,-y);f.progressTrack:SetSize(cw,2)
+        f.progressTrack:ClearAllPoints();f.progressTrack:SetPoint("TOPLEFT",0,-y);f.progressTrack:SetSize(cw,5)
 
         f.progressFill:ClearAllPoints();f.progressFill:SetPoint("TOPLEFT",0,-y)
 
@@ -607,9 +660,10 @@ local function layoutGuide()
 
         local fraction=total>0 and math.max(0,math.min(1,((index or total)-1)/total)) or 0
 
-        f.progressFill:SetSize(math.max(1,cw*fraction),2)
+        f.progressFill:SetSize(math.max(1,cw*fraction),5)
 
-        f.progressTrack:SetShown(not collapsed and not view.route.planSlug);f.progressFill:SetShown(not collapsed and not view.route.planSlug)
+        f.progressTrack:SetShown(not collapsed and not view.route.planSlug)
+        f.progressFill:SetShown(not collapsed and not view.route.planSlug and fraction>0)
 
         if not view.route.planSlug then y=y+10 end
 
@@ -617,13 +671,11 @@ local function layoutGuide()
 
     f.stepHeading:Hide()
 
-    if view.paused or view.blocked or not view.step then place(f.status,view.status,"GameFontNormal") else f.status:Hide() end
-
     local objectives=view.stepObjectives or view.objectives or {};local first=1
 
     for i,o in ipairs(objectives) do if o.current then first=math.max(1,i-1);break end end
 
-    local limit=1
+    local limit=view.bundle and 1 or ns.db.settings.guideObjectives or 1
 
     if limit==1 then for i,o in ipairs(objectives) do if o.current then first=i;break end end end
 
@@ -642,35 +694,54 @@ local function layoutGuide()
             local title=o and (o.taskTitle or o.text) or view.title
 
             local amount=M.JourneyObjectiveAmount(title,o and o.amount or row.current and view.amount)
-            local text=(o and o.evidence=="skipped" and "Skipped: " or "")..title..(amount and "  "..amount or "")
+            local counter=type(amount)=="string" and amount:match("^%s*(%d+%s*/%s*%d+)%s*$") or nil
+            local text=(o and o.evidence=="skipped" and "Skipped: " or "")..title..(amount and not counter and "  "..amount or "")
 
             row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-y);row:SetWidth(cw)
 
-            row.fill=row.fill or row:CreateTexture(nil,"BACKGROUND");row.fill:SetAllPoints();row.fill:SetColorTexture(.27,.21,.09,row.current and .23 or 0)
+            row.fill=row.fill or row:CreateTexture(nil,"BACKGROUND");row.fill:SetAllPoints()
+            if row.current then row.fill:SetColorTexture(.26,.19,.105,1)
+            else row.fill:SetColorTexture(.18,.14,.08,.55) end
 
-            row.stripe=row.stripe or row:CreateTexture(nil,"ARTWORK");row.stripe:ClearAllPoints();row.stripe:SetPoint("TOPLEFT",-6,0);row.stripe:SetPoint("BOTTOMLEFT",-6,0);row.stripe:SetWidth(2);row.stripe:SetColorTexture(.94,.72,.3,row.current and 1 or 0)
+            row.stripe=row.stripe or row:CreateTexture(nil,"ARTWORK");row.stripe:ClearAllPoints();row.stripe:SetPoint("TOPLEFT",0,0);row.stripe:SetPoint("BOTTOMLEFT",0,0);row.stripe:SetWidth(2)
+            if view.approach then row.stripe:SetColorTexture(.50,.72,.94,row.current and 1 or 0)
+            else row.stripe:SetColorTexture(.96,view.blocked and .53 or .75,.30,row.current and 1 or 0) end
 
-            row.icon:ClearAllPoints();row.icon:SetPoint("TOPLEFT",3,-4);row.icon:SetSize(18,18)
+            row.iconWell:ClearAllPoints();row.iconWell:SetPoint("TOPLEFT",9,-10);row.iconWell:SetShown(row.current)
+            row.icon:ClearAllPoints();row.icon:SetPoint("TOPLEFT",row.current and 13 or 8,row.current and -14 or -8);row.icon:SetSize(20,20)
 
-            M.JourneyRowDetail(row,row.goal,o and o.done,o and o.evidence,cw,3,-2)
+            M.JourneyRowDetail(row,row.goal,o and o.done,o and o.evidence,cw,9,-10)
 
-            row.itemButton:ClearAllPoints();row.itemButton:SetPoint("TOPLEFT",25,-3);row.itemButton:SetSize(24,24)
+            row.itemButton:ClearAllPoints();row.itemButton:SetPoint("TOPLEFT",row.current and 43 or 32,-9);row.itemButton:SetSize(24,24)
 
-            local inset=detail.item and 56 or 28
+            local inset=detail.item and (row.current and 74 or 63) or (row.current and 46 or 36)
 
-            if o and o.bundled then row.itemButton:Hide();inset=28 end
+            local bundled=o and o.bundled
+            if bundled then row.itemButton:Hide();inset=43 end
 
-            row.text.baseFont="GameFontHighlight";U.StyleLabel(row.text)
+            row.text.baseFont=row.current and not bundled and "GameFontNormalLarge" or "GameFontHighlight";U.StyleLabel(row.text)
 
-            local font,size,flags=row.text:GetFont()
+            if row.current then row.text:SetTextColor(1,.87,.60)
+            elseif o and o.done then row.text:SetTextColor(.56,.58,.53)
+            else row.text:SetTextColor(.90,.85,.73) end
 
-            if font then row.text:SetFont(font,math.max(size,13*(ns.db.settings.textScale or 1)),flags) end
+            local showState=row.current and (view.paused or view.blocked or view.approach or not view.step)
+            local textTop=bundled and 7 or 9
+            row.state:SetShown(showState==true)
+            if showState then
+                row.state:ClearAllPoints();row.state:SetPoint("TOPLEFT",inset,-7)
+                textTop=textTop+measure(row.state,view.status,cw-inset-12)
+                if view.blocked then row.state:SetTextColor(1,.66,.39)
+                elseif view.approach then row.state:SetTextColor(.65,.83,1)
+                else row.state:SetTextColor(.84,.76,.62) end
+            end
+            row.text:ClearAllPoints();row.text:SetPoint("TOPLEFT",inset,-textTop)
 
-            row.text:SetTextColor(o and o.done and .56 or row.current and 1 or .78,o and o.done and .58 or row.current and .91 or .78,o and o.done and .53 or row.current and .72 or .72,1)
-
-            row.text:ClearAllPoints();row.text:SetPoint("TOPLEFT",inset,-3)
-
-            local h=measure(row.text,text,cw-inset-29)
+            local h=measure(row.text,text,cw-inset-(counter and 66 or 12))
+            row.counter:ClearAllPoints();row.counter:SetPoint("TOPRIGHT",-8,-textTop)
+            row.counter:SetText(counter or "")
+            row.counter:SetTextColor(1,.83,.46)
+            row.counter:SetShown(counter~=nil)
 
             row.source:Hide() -- Extended source text stays in the tooltip and journal.
 
@@ -682,15 +753,15 @@ local function layoutGuide()
 
             row.skip.mark:SetShown(o and o.done and true or false)
 
-            local members=0
-
-            row:SetHeight(math.max(28,h+5+members))
+            local headingHeight=math.max(bundled and 33 or row.current and 49 or 34,textTop+h+(bundled and 3 or 7))
+            local members=M.RenderTaskMembers(row,bundled and o or nil,cw-8,headingHeight,true)
+            row:SetHeight(headingHeight+members+(members>0 and 3 or 0))
 
             local lines={detail.source or "",row.current and (view.travelInstructions or view.actionNote or view.hint) or "Another action in this route group.","Click to show the destination. Skip task leaves it unfinished."}
 
             if o and o.bundled then
 
-                lines={"All objectives at this route stop are tracked together. Each keeps its own native completion evidence.",view.hint}
+                lines={view.actionNote or view.hint}
 
                 for _,detail in ipairs(o.details or {}) do lines[#lines+1]=detail end
 
@@ -698,7 +769,7 @@ local function layoutGuide()
 
             if o and o.done then lines={o.evidence=="skipped" and "Skipped manually, not completed." or o.evidence=="manual" and "Acknowledged manually." or "Recorded from existing quest evidence."} end
 
-            U.Tooltip(row,title,lines)
+            U.Tooltip(row,title,lines,nil,row.goal and row.goal.quest)
 
             row.skip:Hide()
             y=y+row:GetHeight()+2
@@ -713,32 +784,37 @@ local function layoutGuide()
     local note=not view.paused and view.approachCaption or (showDirections and fullNote) or ""
     local notesEnabled=showDirections or view.approachCaption or view.contact
 
-    -- Full directions remain available in the hover and journal.
-
-    if not view.blocked and not view.paused then
-        local first=note:match("^[^\n]+") or ""
-        if #first>180 then
-            local short=first:sub(1,180):match("^(.*)%s+%S*$")
-            note=(short or "See full instructions").."..."
-        else note=first~=view.title and first or "" end
-    end
-
-    if notesEnabled and view.contact and view.contact~="" and not note:find(view.contact,1,true) then
-        note=view.contact..(note~="" and "\n"..note or "")
-    end
+    -- Keep the direction preview on one line. The hover retains the complete text.
+    note=note:match("^[^\r\n]+") or ""
+    if note==view.title then note="" end
+    if note=="" and notesEnabled then note=view.contact or "" end
 
     if notesEnabled and note~="" then
 
-        place(f.note,note,"GameFontHighlightSmall")
+        place(f.note,note,"GameFontHighlightSmall",nil,true)
 
-        local stop=view.stopPreview and #view.stopPreview>0 and ("At this stop:\n"..table.concat(view.stopPreview,"\n"))
-        f.noteHit:SetShown(not collapsed);U.Tooltip(f.noteHit,"Current instructions",{fullNote or view.hint,stop or view.tripChecklist or "Open Journey for the full current instructions."})
+        f.noteHit:SetShown(not collapsed);U.Tooltip(f.noteHit,"Current instructions",{view.contact or "",fullNote or view.hint,view.tripChecklist or ""})
 
     else f.note:Hide();f.noteHit:Hide() end
 
-    -- Planning summaries are useful in the journal, not permanent HUD rows.
+    if not view.paused and view.stopPreview and #view.stopPreview>0 then
+        local lines={}
+        for index=1,math.min(3,#view.stopPreview) do lines[#lines+1]=view.stopPreview[index] end
+        place(f.nearby,"|cffffd58aAt this stop|r\n"..table.concat(lines,"\n"),"GameFontHighlightSmall")
+        f.nearbyHit:SetShown(not collapsed)
+        U.Tooltip(f.nearbyHit,"At this stop",view.stopPreview)
+    else f.nearby:Hide();f.nearbyHit:Hide() end
 
     f.scheduled:Hide();f.scheduledHit:Hide();f.unrouted:Hide();f.serviceReminder:Hide()
+    if not collapsed and not view.paused then
+        local slug=ns.TripPlanning.DungeonRouteSlug(view.route)
+        local nextRow=ns.TripPlanning.DungeonNext(slug,view.route.planQuest or view.goal and view.goal.quest)
+        if nextRow then
+            place(f.scheduled,"Dungeon prep · "..nextRow.action,"GameFontHighlightSmall")
+            f.scheduledHit:Show()
+            U.Tooltip(f.scheduledHit,"Dungeon preparation",{nextRow.blocked or nextRow.note or nextRow.action,"Open Journey for the full quest chain."})
+        end
+    end
 
     local focus=ns.char.questFocus
     if focus then
@@ -765,40 +841,40 @@ local function layoutGuide()
 
     local manual=not view.paused and not view.atCap and not view.waitingForLevel and (view.manual and not view.blocked or not view.step)
 
-    local buttons={f.map,f.options};if view.goal and not view.paused then buttons[#buttons+1]=f.skipTask else f.skipTask:Hide() end
-    if view.blocked or view.travel and not notesEnabled then buttons[#buttons+1]=f.more else f.more:Hide() end
-    if manual then buttons[#buttons+1]=f.done end
-    f.options:SetShown(not collapsed)
+    local primary=manual and not focus and f.done or f.map
+    local buttons={primary,f.skipTask,f.undo,f.pause,f.more,f.options}
+    f.map:SetShown(false);f.done:SetShown(false)
+    f.skipTask:SetEnabled(view.goal~=nil and not view.paused)
+    local history=ns.char.journeyUndo or {}
+    local last=history[#history]
+    f.undo:SetEnabled(last~=nil)
+    U.Tooltip(f.undo,"Undo Journey action",{last and last.title or "No manual Journey actions to undo."})
 
-    f.map:SetText(focus and "Resume route" or view.pickup and "Prerequisite" or view.point and "Map" or "Quest")
+    local upperPrep=view.blocked and ns.TripPlanning.UpperPreparation(view.goal)
+    U.ClientTexture(f.map.icon,focus and guideIcons.resume or guideIcons.map)
+    U.Tooltip(f.map,focus and "Resume route" or upperPrep and "UBRS preparation" or view.pickup and "Show prerequisite" or view.point and "Show map destination" or "Open quest")
     f.map:SetScript("OnClick",function()
-        if ns.char.questFocus then ns.QuestWorkspace.ClearFocus(ns.char.questFocus) else J.Destination() end
+        if ns.char.questFocus then ns.QuestWorkspace.ClearFocus(ns.char.questFocus)
+        elseif upperPrep then M.OpenJourneyPage("Now")
+        else J.Destination() end
     end)
     f.map:SetEnabled(focus~=nil or not view.paused and (view.point~=nil or view.pickup~=nil or view.goal and view.goal.quest~=nil))
 
-    f.done:SetText(view.paused and "Resume" or view.manualNext and "Next guide" or not view.step and "Find route" or view.travel and "Arrived" or "Done")
+    U.Tooltip(f.done,view.manualNext and "Next guide" or not view.step and "Find route" or view.travel and "Confirm arrival" or "Mark action done")
 
-    local columns=math.min(#buttons,math.max(1,math.floor((cw+6)/92)))
-    local footerRows=math.ceil(#buttons/columns)
-    local bw=(cw-(columns-1)*6)/columns
-    local bh=24
-
-    for _,b in ipairs(buttons) do
-        b:SetWidth(bw);bh=math.max(bh,b:GetHeight())
-    end
+    local gap=6
+    local stripWidth=#buttons*guideActionSize+(#buttons-1)*gap
     for i,b in ipairs(buttons) do
-        local column=(i-1)%columns
-        local row=footerRows-1-math.floor((i-1)/columns)
         b:ClearAllPoints()
-        b:SetPoint("BOTTOMLEFT",14+column*(bw+6),9+row*(bh+4))
+        b:SetPoint("BOTTOMLEFT",(width-stripWidth)/2+(i-1)*(guideActionSize+gap),9)
         b:SetShown(not collapsed)
     end
 
-    f.done:SetShown(not collapsed and manual)
-
     f.done:SetEnabled(view.paused or not view.atCap and not view.blocked and (view.manual or not view.step))
 
-    local footerHeight=footerRows*bh+(footerRows-1)*4
+    local footerHeight=guideActionSize
+    f.footerRule:ClearAllPoints();f.footerRule:SetPoint("BOTTOMLEFT",14,footerHeight+14)
+    f.footerRule:SetSize(cw,1);f.footerRule:SetShown(not collapsed)
     local chromeHeight=headerHeight+27
     local viewHeight=math.min(y,math.max(48,(ns.db.settings.guideMaxHeight or 420)-chromeHeight-footerHeight))
     local taskKey=view.goal and view.goal.id or view.title
@@ -810,7 +886,7 @@ local function layoutGuide()
     f.scroll:EnableMouseWheel(not collapsed and y>viewHeight)
     f.scroll:SetShown(not collapsed)
 
-    f:SetHeight(collapsed and headerHeight+3 or viewHeight+chromeHeight+footerHeight)
+    f:SetHeight(collapsed and headerHeight+12 or viewHeight+chromeHeight+footerHeight)
 
     -- Preserve readable configured scale. Do not shrink fonts to fit a tall note.
 
@@ -846,6 +922,8 @@ function M.UpdateGuide()
     f.map:Hide()
     f.done:Hide()
     f.skipTask:Hide()
+    f.undo:Hide()
+    f.pause:Hide()
     f:SetHeight(128)
     f.title:SetText("Journey")
     f.title:Show()
@@ -856,7 +934,7 @@ function M.UpdateGuide()
 
     f.failure:SetWidth(f:GetWidth()-30);f.failure:SetText("Tracker layout unavailable. Open Journal or /tk diagnostics.");f.failure:Show()
 
-    f.more:ClearAllPoints();f.more:SetPoint("BOTTOMRIGHT",-12,12);f.more:SetWidth(100);f.more:Show();U.Fit(f)
+    f.more:ClearAllPoints();f.more:SetPoint("BOTTOMRIGHT",-12,12);f.more:Show();U.Fit(f)
 
 end
 
@@ -910,7 +988,10 @@ ns.On("PLAYER_ENTERING_WORLD",function() guideInteractions={};M.UpdateGuide() en
 
 
 
-ns.Listen("SERVICES_CHANGED",function() M.UpdateGuide();if U.main and U.main:IsShown() and M.tab=="Journey" then M.Render() end end)
+ns.Listen("SERVICES_CHANGED",function()
+    ns.After("guideStateRefresh",M.UpdateGuide,.25)
+    if U.main and U.main:IsShown() and M.tab=="Journey" then M.QueueJournalRefresh() end
+end)
 
 
 
@@ -920,30 +1001,58 @@ function M.DungeonPreparation(d)
 
     M.Heading("Before you go: "..d.name)
 
-    local rows=ns.TripPlanning.Dungeon(d.slug)
+    local nextAction=ns.TripPlanning.DungeonNext(d.slug)
+    if nextAction then
+        M.Line("Next before the run · "..nextAction.action,"GameFontNormal")
+        if nextAction.blocked then M.Line(nextAction.blocked,"GameFontHighlightSmall") end
+    end
+
+    local rows=ns.TripPlanning.Dungeon(d.slug,true)
+    if nextAction then
+        for index,row in ipairs(rows) do
+            if row.quest==nextAction.targetQuest then
+                table.insert(rows,1,table.remove(rows,index))
+                break
+            end
+        end
+    end
 
 
     for _,part in ipairs(ns.TripPlanning.CollectionGoals(d.slug)) do M.Line(part.text..". "..part.note,"GameFontNormal") end
 
     local selected=M.Choose(rows,"tripPrepSelection","Quest preparation",function(row) return row.text end)
 
-    if not selected then M.Line("No unfinished eligible quests are listed in the bundled preparation data.");return end
+    if not selected then M.Line("The bundled data has no quest preparation for this dungeon and character.");return end
 
     local row=rows[selected]
 
     M.Heading(row.name);M.Line(row.text);M.Line(row.note)
 
-    if row.quest and not row.ready then
-
-        local route=J.Prerequisite({t="complete",quest=row.quest})
-
-        if route then M.Action("Follow the pickup route",function() J.Select(route.id);M.tab="Journey";M.journeyPage="Now" end,240)
-
-        else M.Line("No pickup route is documented. Check the native quest giver before departure.") end
-
+    if row.quest then
+        local chain,nextRow=ns.TripPlanning.QuestChain(row.quest)
+        M.Heading("Quest chain")
+        for _,step in ipairs(chain) do
+            local status=step==nextRow and "Next" or step.status
+            local label=step.label and (step.label.." · ") or ""
+            M.Line(string.rep("  ",math.min(step.depth,6))..label..step.title..(status and (" · "..status) or ""))
+        end
+        if nextRow then
+            M.Line(nextRow.action,"GameFontNormal")
+            if nextRow.blocked then M.Line(nextRow.blocked,"GameFontHighlightSmall") end
+            if nextRow.note then M.Line(nextRow.note,"GameFontHighlightSmall") end
+            local goal=nextRow.goal
+            if goal.map and goal.x and goal.y and not nextRow.blocked then
+                M.Action("Map next stop",function() J.GoalWaypoint(goal) end,160)
+            elseif goal.t~="accept" and J.OnQuest(goal.quest) then
+                M.Action("Open quest in log",function() J.GoalWaypoint(goal) end,160)
+            end
+        elseif row.ready then
+            M.Line("This dungeon quest is already in your log.","GameFontHighlightSmall")
+        end
+        if row.quest==3528 and not row.ready and not row.done then
+            M.Line("Pick up The God Hakkar before entering Sunken Temple so you have the Egg of Hakkar for the event.","GameFontHighlightSmall")
+        end
     end
-
-    M.Line("This checklist does not confirm objectives or promise that a dungeon run is sufficient.","GameFontHighlightSmall")
 
 end
 
@@ -1075,9 +1184,7 @@ function M.RoutePlanning()
             end
         end
 
-        local choices={}
-
-        for _,d in ipairs(ns.Journal.Entries()) do if #ns.TripPlanning.Dungeon(d.slug)>0 then choices[#choices+1]=d end end
+        local choices=ns.Journal.Entries()
 
         local picked=M.Choose(choices,"tripDungeonSelection","Prepare a dungeon trip",function(d) return d.name end)
 
