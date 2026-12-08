@@ -119,10 +119,10 @@ local function gatheringMap(area,fishing,top,x,width,height)
     local heading=U.Label(frame,area.name.." · "..area.zone,14,-12,width-28,"GameFontNormalLarge")
     local inset=math.max(42,heading:GetStringHeight()+22)
     if #points==0 then
-        U.Label(frame,"No sourced map points for this location.",14,-inset,width-28,"GameFontHighlight")
+        U.Label(frame,"No mapped route for this location.",14,-inset,width-28,"GameFontHighlight")
         return
     end
-    local mapPanel=U.LocationMap(frame,map,width-20,height-inset-44,nil,bounds)
+    local mapPanel=U.LocationMap(frame,map,width-20,height-inset-12,nil,bounds,true)
     mapPanel:ClearAllPoints();mapPanel:SetPoint("TOPLEFT",10,-inset)
     local rect=mapPanel.mapArea
     if rect then
@@ -130,37 +130,37 @@ local function gatheringMap(area,fishing,top,x,width,height)
         overlay:SetAllPoints()
         overlay:SetFrameLevel(mapPanel:GetFrameLevel()+3)
         local lines=overlay.lines or {};overlay.lines=lines
+        local outlines=overlay.outlines or {};overlay.outlines=outlines
         for _,line in pairs(lines) do line:Hide() end
+        for _,line in pairs(outlines) do line:Hide() end
         local previousX,previousY
         for index,point in ipairs(points) do
             local px,py=rect.x+rect.width*point.x,-rect.y-rect.height*point.y
             if previousX and not fishing then
+                local outline=outlines[index] or overlay:CreateLine(nil,"BACKGROUND")
+                outlines[index]=outline
+                outline:SetStartPoint("TOPLEFT",overlay,previousX,previousY)
+                outline:SetEndPoint("TOPLEFT",overlay,px,py)
+                outline:SetThickness(7);outline:SetColorTexture(.08,.035,.012,1);outline:Show()
                 local line=lines[index] or overlay:CreateLine(nil,"ARTWORK")
                 lines[index]=line
                 line:SetStartPoint("TOPLEFT",overlay,previousX,previousY)
                 line:SetEndPoint("TOPLEFT",overlay,px,py)
-                line:SetThickness(3);line:SetColorTexture(1,.75,.31,.95);line:Show()
+                line:SetThickness(4);line:SetColorTexture(1,.82,.36,1);line:Show()
             end
             previousX,previousY=px,py
-            local pin=U.New("Button",overlay,"BackdropTemplate","gatheringPoint")
-            pin:SetSize(19,19);pin:SetPoint("CENTER",overlay,"TOPLEFT",px,py)
-            pin:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=7})
-            pin:SetBackdropColor(.12,.086,.04,1);pin:SetBackdropBorderColor(1,.78,.37,1)
-            local number=U.Label(pin,tostring(index),0,0,18,"GameFontHighlightSmall")
-            number:ClearAllPoints();number:SetPoint("CENTER");number:SetJustifyH("CENTER")
-            pin:SetScript("OnClick",function() ns.Navigation.SetCustomWaypoint(point) end)
-            U.Tooltip(pin,fishing and "Fishing spot "..index or "Route stop "..index,
-                {string.format("%.1f, %.1f · Start waypoint",point.x*100,point.y*100)})
+            if fishing or #points==1 then
+                local spot=U.New("Frame",overlay,nil,"gatheringSpot")
+                spot:SetSize(14,14);spot:SetPoint("CENTER",overlay,"TOPLEFT",px,py)
+                if not spot.dot then
+                    spot.dot=spot:CreateTexture(nil,"ARTWORK")
+                    spot.dot:SetAllPoints()
+                end
+                spot.dot:SetTexture(fishing and "Interface\\Icons\\INV_Misc_Fish_02"
+                    or "Interface\\Minimap\\Tracking\\Object")
+            end
         end
     end
-    local start=U.Button(frame,fishing and "Waypoint to first spot" or "Waypoint to route start",186,function()
-        ns.Navigation.SetCustomWaypoint(points[1])
-    end)
-    start:SetPoint("BOTTOMLEFT",12,10)
-    local world=U.Button(frame,"Open zone map",136,function()
-        if ns.Navigation.SetCustomWaypoint(points[1],true) and WorldMapFrame and WorldMapFrame:IsShown() then U.main:Hide() end
-    end)
-    world:SetPoint("LEFT",start,"RIGHT",8,0)
 end
 
 local function gatheringAreas(step,key,fishing,recommended)
@@ -187,7 +187,7 @@ local function gatheringAreas(step,key,fishing,recommended)
     for name in (recommended or ""):gmatch("[^,]+") do order[name:match("^%s*(.-)%s*$")]=true end
     for _,zone in ipairs(zones) do
         local map=ns.World.MapForZone(zone.name)
-        zone.priority=map and current==map and 2 or order[zone.name] and 1 or 0
+        zone.priority=(order[zone.name] and 2 or 0)+(map and current==map and 1 or 0)
         table.sort(zone.areas,function(a,b)
             if a.level~=b.level then return a.level<b.level end
             return a.name<b.name
@@ -205,8 +205,13 @@ local function gatheringAreas(step,key,fishing,recommended)
         M.Line(fishing and "Fishing waters" or "Gathering areas","GameFontNormalLarge"):SetTextColor(unpack(haveColor))
         local zone=zones[M.Choose(zones,key.."Zone","Zone",function(row) return row.name end,true)]
         area=zone.areas[M.Choose(zone.areas,key..zone.name,"Spot",function(row) return row.name end,true)]
+        if recommended then M.Line("Wowhead suggests "..recommended..".","GameFontHighlightSmall") end
+        M.Line(fishing and "Fishing locations from Polestar Forever." or "Mapped routes from Polestar Forever.","GameFontHighlightSmall")
         M.Line("Suggested character level "..area.level,"GameFontHighlightSmall")
-        if area.beasts then M.Line("Skin beasts around level "..area.beasts..".") end
+        if area.beasts then
+            local low,high=area.beasts:match("^(%d+)%-(%d+)$")
+            M.Line("Skin beasts around level "..(low and low==high and low or area.beasts)..".")
+        end
         if area.skill then M.Line("Suggested Fishing skill "..area.skill,"GameFontHighlightSmall") end
         if area.nodes then M.Line(area.nodes) end
         for _,note in ipairs(step.notes) do M.Line(note,"GameFontHighlightSmall") end
@@ -708,16 +713,19 @@ local function reagentLookup(record)
     trainerDetails(recipe.id,profession.name,record)
 end
 
-local function professionCards(gathering)
-    M.Heading(gathering and "Gathering" or "Tradeskills"):SetTextColor(unpack(gathering and haveColor or skillColor))
-    local top,index,gap=M.y,0,8
-    local width=(M.width-16-3*gap)/4
+local function professionCards(title,ids,color)
+    M.Heading(title):SetTextColor(unpack(color))
+    local top,gap=M.y,8
+    local columns=#ids<=3 and 3 or 4
+    local width=(M.width-16-(columns-1)*gap)/columns
     local height=math.max(84,76*(ns.db.settings.textScale or 1))
-    for _,guide in ipairs(professionGuides) do
-        if (ns.Data.professionGathering[guide.id]~=nil)==gathering then
+    for index,id in ipairs(ids) do
+        local guide
+        for _,entry in ipairs(professionGuides) do if entry.id==id then guide=entry;break end end
+        if guide then
             local card=U.New("Button",M.body,nil,"professionCardBanner")
             card:SetSize(width,height)
-            card:SetPoint("TOPLEFT",8+(index%4)*(width+gap),top-math.floor(index/4)*(height+gap))
+            card:SetPoint("TOPLEFT",8+((index-1)%columns)*(width+gap),top-math.floor((index-1)/columns)*(height+gap))
             local accent=professionBanner(card,guide)
             local label=U.Label(card,guide.name,62,-13,width-74,"GameFontNormalLarge")
             label:SetTextColor(unpack(accent));label:SetShadowColor(0,0,0,1);label:SetShadowOffset(1,-1)
@@ -742,12 +750,10 @@ local function professionCards(gathering)
                 card.hover:SetAllPoints()
                 card.hover:SetColorTexture(.68,.80,1,.13)
             end
-            local id=guide.id
             card:SetScript("OnClick",function() M.professionSelection=id;M.Render() end)
-            index=index+1
         end
     end
-    M.y=top-math.ceil(index/4)*(height+gap)-4
+    M.y=top-math.ceil(#ids/columns)*(height+gap)-4
 end
 
 function M.Professions()
@@ -768,8 +774,9 @@ function M.Professions()
     local selected
     for _,guide in ipairs(professionGuides) do if guide.id==M.professionSelection then selected=guide;break end end
     if not selected then
-        professionCards(false)
-        professionCards(true)
+        professionCards("Secondary professions",{129,185,356},skillColor)
+        professionCards("Gathering",{186,182,393},haveColor)
+        professionCards("Crafting",{164,165,171,202,197,333},skillColor)
         return
     end
     M.Action("All professions",function() M.professionSelection=nil;M.Render() end,142)

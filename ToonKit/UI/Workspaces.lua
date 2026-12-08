@@ -38,7 +38,7 @@ function U.MapArtwork(mapID)
         end
     end
 end
-function U.LocationMap(parent,mapID,width,height,point,bounds)
+function U.LocationMap(parent,mapID,width,height,point,bounds,showTerrain)
     local panel=U.Panel(parent,width,height,0,0,"nativeLocationMap")
     panel.mapArea=nil;panel.mapAvailable=false
     local art=U.MapArtwork(mapID)
@@ -49,8 +49,10 @@ function U.LocationMap(parent,mapID,width,height,point,bounds)
     local cx,cy,cw,ch=0,0,w,h
     if bounds then
         local centerX,centerY=(bounds[1]+bounds[3])*w/2,(bounds[2]+bounds[4])*h/2
-        cw=math.min(w,math.max(.16,bounds[3]-bounds[1]+.10)*w)
-        ch=math.min(h,math.max(.16,bounds[4]-bounds[2]+.10)*h)
+        local minimum,padding=.16,.10
+        if showTerrain then minimum,padding=.36,.16 end
+        cw=math.min(w,math.max(minimum,bounds[3]-bounds[1]+padding)*w)
+        ch=math.min(h,math.max(minimum,bounds[4]-bounds[2]+padding)*h)
         local aspect=(width-12)/(height-12)
         cw=math.min(w,math.max(cw,ch*aspect));ch=math.min(h,math.max(ch,cw/aspect))
         cx=math.max(0,math.min(w-cw,centerX-cw/2))
@@ -75,6 +77,37 @@ function U.LocationMap(parent,mapID,width,height,point,bounds)
             tile.art:SetTexCoord((left-tileX)/tw,(right-tileX)/tw,(top-tileY)/th,(bottom-tileY)/th)
         end
     end end
+    local artID=showTerrain and ns.Safe(ns.API.Call("C_Map","GetMapArtID",mapID))
+    local overlays=artID and ns.Data.mapReveal and ns.Data.mapReveal[artID]
+    if overlays then
+        for key,files in pairs(overlays) do
+            local ow,oh,x,y=key:match("^(%d+):(%d+):(%-?%d+):(%-?%d+)$")
+            if ow then
+                ow,oh,x,y=tonumber(ow),tonumber(oh),tonumber(x),tonumber(y)
+                local columns,index=math.ceil(ow/tw),0
+                for file in files:gmatch("%d+") do
+                    local dx,dy=index%columns*tw,math.floor(index/columns)*th
+                    local sw,sh=math.min(tw,ow-dx),math.min(th,oh-dy)
+                    local tx,ty=x+dx,y+dy
+                    local left,top=math.max(cx,tx),math.max(cy,ty)
+                    local right,bottom=math.min(cx+cw,tx+sw),math.min(cy+ch,ty+sh)
+                    if right>left and bottom>top then
+                        local tile=U.New("Frame",panel,nil,"mapTerrain")
+                        tile:SetFrameLevel(panel:GetFrameLevel()+2)
+                        tile:SetSize((right-left)*scale,(bottom-top)*scale)
+                        tile:SetPoint("TOPLEFT",ox+left*scale,-oy-top*scale)
+                        tile.art=tile.art or tile:CreateTexture(nil,"ARTWORK")
+                        tile.art:SetAllPoints();tile.art:SetTexture(tonumber(file),nil,nil,"TRILINEAR")
+                        local textureWidth=math.min(tw,2^math.ceil(math.log(math.max(16,sw))/math.log(2)))
+                        local textureHeight=math.min(th,2^math.ceil(math.log(math.max(16,sh))/math.log(2)))
+                        tile.art:SetTexCoord((left-tx)/textureWidth,(right-tx)/textureWidth,
+                            (top-ty)/textureHeight,(bottom-ty)/textureHeight)
+                    end
+                    index=index+1
+                end
+            end
+        end
+    end
     if point and point.map==mapID and type(point.x)=="number" and type(point.y)=="number" and point.x>=0 and point.x<=1 and point.y>=0 and point.y<=1 then
         local pin=U.IconButton(panel,"Interface\\Minimap\\Tracking\\Door","Sourced entrance - show waypoint",function() ns.API.MapPoint(mapID,point.x,point.y) end,24)
         pin:SetPoint("CENTER",panel,"TOPLEFT",ox+point.x*w*scale,-oy-point.y*h*scale)

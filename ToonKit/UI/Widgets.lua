@@ -165,9 +165,13 @@ function U.Skin(frame)
     U.FinishChrome(frame)
     U.ResizeSkin(frame)
 end
-function U.NavigationButton(parent,text,callback,icon)
-    local b=U.New("Button",parent,"UIPanelButtonTemplate","navigation");b:SetSize(150,34)
-    b:SetText("")
+function U.NavigationButton(parent,text,callback,icon,journalTab)
+    local b=U.New("Button",parent,journalTab and "BackdropTemplate" or "UIPanelButtonTemplate","navigation");b:SetSize(150,34)
+    if journalTab then
+        b:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
+        b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+    else b:SetText("") end
     b.text=U.Label(b,text,12,-9,132,"GameFontNormal")
     if icon then
         b.icon=b.icon or b:CreateTexture(nil,"OVERLAY");b.icon:SetSize(20,20);b.icon:SetPoint("LEFT",8,0);b.icon:SetTexture(icon)
@@ -185,8 +189,14 @@ function U.NavigationButton(parent,text,callback,icon)
     if not b.navigationFit then b.navigationFit=true;b:HookScript("OnSizeChanged",fitNavigation) end;fitNavigation(b)
     b:SetScript("OnClick",callback)
     b.SetSelected=function(self,selected)
-        if selected then self:LockHighlight() else self:UnlockHighlight() end
-        self.text:SetTextColor(GameFontNormal:GetTextColor())
+        if journalTab then
+            self:SetBackdropColor(selected and .25 or .085,selected and .15 or .063,selected and .048 or .036,1)
+            self:SetBackdropBorderColor(selected and .79 or .36,selected and .58 or .27,selected and .25 or .13,1)
+            self.text:SetTextColor(1,selected and .83 or .91,selected and .45 or .73)
+        else
+            if selected then self:LockHighlight() else self:UnlockHighlight() end
+            self.text:SetTextColor(GameFontNormal:GetTextColor())
+        end
     end
     b:SetSelected(false);return b
 end

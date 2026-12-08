@@ -147,9 +147,7 @@ function B.Show()
 
     end
 
-    local wasNative=B.nativeSession
     B.nativeSession=false;B.offlineKey=nil
-    if wasNative and B.PrepareCombat then B.PrepareCombat() end
 
     if not B.frame then B.Create() end
 
@@ -1013,20 +1011,18 @@ end
 local function releaseNativeSession()
     if B.nativeSession and not B.AnyNativePlayerBagShown() then
         B.nativeSession=nil
-        if B.PrepareCombat then ns.OutOfCombat("prepareCombatBags",B.PrepareCombat) end
     end
 end
 function B.OpenNative()
 
     if InCombatLockdown() then
-        ns.Message("Use the backpack keybind or the backpack button to open bags in combat.")
+        if OpenBackpack then OpenBackpack() end
         return
     end
 
     -- Keep native ownership until the last native player bag closes.
 
     B.nativeSession=true;B.Hide()
-    if B.PrepareCombat then B.PrepareCombat() end
 
     local ok,err=pcall(function()
 
@@ -1269,7 +1265,6 @@ function B.Create()
     B.frame:SetScript("OnShow",B.Render)
 
     B.InstallHooks()
-    if B.PrepareCombat then ns.After("prepareCombatBags",B.PrepareCombat) end
 
 end
 

@@ -689,9 +689,9 @@ function M.Create()
         local b=U.NavigationButton(U.main,page[1],function()
             U.CloseSubpage()
             M.OpenPage(choice[3] or choice[2])
-        end,"Interface\\Icons\\"..navIcons[page[1]]);b:SetSize(122,32);b.text:SetWidth(87);b:SetPoint("TOPLEFT",14+(i-1)*130,-48);b.page=page;b.group=false;U.main.nav[#U.main.nav+1]=b
+        end,"Interface\\Icons\\"..navIcons[page[1]],true);b:SetSize(122,32);b.text:SetWidth(87);b:SetPoint("TOPLEFT",14+(i-1)*130,-48);b.page=page;b.group=false;U.main.nav[#U.main.nav+1]=b
     end
-    local bags=U.NavigationButton(U.main,"Open bags",function() ns.Inventory.Toggle() end,"Interface\\Icons\\INV_Misc_Bag_08");bags:SetSize(132,30);bags.text:SetWidth(90);bags:SetPoint("TOPRIGHT",-14,-48)
+    local bags=U.NavigationButton(U.main,"Open bags",function() ns.Inventory.Toggle() end,"Interface\\Icons\\INV_Misc_Bag_08",true);bags:SetSize(132,30);bags.text:SetWidth(90);bags:SetPoint("TOPRIGHT",-14,-48)
     local help=U.Button(U.main,"Help",65,function() M.OpenPage("Settings",function() M.helpOpen=true end) end);help:SetPoint("TOPLEFT",814,-49)
     U.main.help=help;U.main.bags=bags
     local version=U.Label(U.main,ns.Brand.version,0,0,130,"GameFontHighlightSmall")
