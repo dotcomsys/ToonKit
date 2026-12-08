@@ -539,7 +539,6 @@ function M.CreateGuide()
 
     f.next=U.Label(f.content,"",0,-155,280,"GameFontHighlightSmall")
 
-    f.nextHit=CreateFrame("Frame",nil,f.content);f.nextHit:SetAllPoints(f.next);f.nextHit:EnableMouse(true)
 
     f.pause=U.IconButton(f,guideIcons.pause,"Pause Journey",J.Pause,guideActionSize)
     f.undo=U.IconButton(f,guideIcons.undo,"Undo Journey action",J.Undo,guideActionSize)
@@ -791,7 +790,15 @@ local function layoutGuide()
 
         place(f.note,note,"GameFontHighlightSmall")
 
-        f.noteHit:SetShown(not collapsed);U.Tooltip(f.noteHit,"Current instructions",{view.contact or "",fullNote or view.hint,view.tripChecklist or ""})
+        local extra,seen={}, {[note]=true,[view.title or ""]=true,[""]=true}
+        for _,line in ipairs({view.contact or "",fullNote or view.hint or "",view.tripChecklist or ""}) do
+            if not seen[line] then
+                extra[#extra+1]=line
+                seen[line]=true
+            end
+        end
+        f.noteHit:SetShown(not collapsed and #extra>0)
+        if #extra>0 then U.Tooltip(f.noteHit,"More about this step",extra) end
 
     else f.note:Hide();f.noteHit:Hide() end
 
@@ -799,8 +806,10 @@ local function layoutGuide()
         local lines={}
         for index=1,math.min(3,#view.stopPreview) do lines[#lines+1]=view.stopPreview[index] end
         place(f.nearby,"|cffffd58aAt this stop|r\n"..table.concat(lines,"\n"),"GameFontHighlightSmall")
-        f.nearbyHit:SetShown(not collapsed)
-        U.Tooltip(f.nearbyHit,"At this stop",view.stopPreview)
+        local more={}
+        for index=4,#view.stopPreview do more[#more+1]=view.stopPreview[index] end
+        f.nearbyHit:SetShown(not collapsed and #more>0)
+        if #more>0 then U.Tooltip(f.nearbyHit,"More at this stop",more) end
     else f.nearby:Hide();f.nearbyHit:Hide() end
 
     f.scheduled:Hide();f.scheduledHit:Hide();f.unrouted:Hide();f.serviceReminder:Hide()
@@ -826,9 +835,7 @@ local function layoutGuide()
 
         place(f.next,"Then: "..upcoming,"GameFontHighlightSmall")
 
-        f.nextHit:SetShown(not collapsed);U.Tooltip(f.nextHit,"Next action",{upcoming})
-
-    else f.next:Hide();f.nextHit:Hide() end
+    else f.next:Hide() end
 
     local talent=false
     if talent then
