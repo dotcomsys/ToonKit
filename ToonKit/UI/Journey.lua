@@ -589,7 +589,11 @@ local function layoutGuide()
         if left and top then f:ClearAllPoints();f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",left,top) end
     end
 
-    local heading=view.goal and view.goal.title or view.step and view.step.text or "Journey"
+    local destination
+    if not view.paused and not view.blocked then
+        destination=view.bundle and view.bundle.place or J.GoalPlace(view.pickup or view.goal,view.step)
+    end
+    local heading=destination or view.title or "Journey"
     local titleWidth=width-f.titleRightInset
     f:SetWidth(width);f.title:ClearAllPoints();f.title:SetPoint("LEFT",f.header,"LEFT",6,0)
     f.title:SetJustifyV("MIDDLE")
@@ -673,7 +677,10 @@ local function layoutGuide()
 
     else f.progress:Hide();f.progressTrack:Hide();f.progressFill:Hide() end
 
-    f.stepHeading:Hide()
+    if destination and (not view.bundle or view.bundle.mixedStops) and destination~=view.title then
+        place(f.stepHeading,"Destination · "..destination,"GameFontNormalSmall")
+        f.stepHeading:SetTextColor(.91,.78,.55)
+    else f.stepHeading:Hide() end
 
     local objectives=view.stepObjectives or view.objectives or {};local first=1
 
@@ -716,7 +723,12 @@ local function layoutGuide()
             local inset=detail.item and (row.current and 74 or 63) or (row.current and 46 or 36)
 
             local bundled=o and o.bundled
-            if bundled then row.itemButton:Hide();inset=43 end
+            if bundled then
+                row.itemButton:Hide()
+                row.iconWell:Hide()
+                row.icon:ClearAllPoints();row.icon:SetPoint("TOPLEFT",11,-8);row.icon:SetSize(16,16)
+                inset=36
+            end
 
             row.text.baseFont=row.current and not bundled and "GameFontNormalLarge" or "GameFontHighlight";U.StyleLabel(row.text)
 
@@ -725,7 +737,7 @@ local function layoutGuide()
             else row.text:SetTextColor(.90,.85,.73) end
 
             local showState=row.current and (view.paused or view.blocked or view.approach or not view.step)
-            local textTop=bundled and 7 or 9
+            local textTop=8
             row.state:SetShown(showState==true)
             if showState then
                 row.state:ClearAllPoints();row.state:SetPoint("TOPLEFT",inset,-7)
@@ -752,7 +764,7 @@ local function layoutGuide()
 
             row.skip.mark:SetShown(o and o.done and true or false)
 
-            local headingHeight=math.max(bundled and 33 or row.current and 49 or 34,textTop+h+(bundled and 3 or 7))
+            local headingHeight=math.max(bundled and 32 or row.current and 49 or 34,textTop+h+7)
             local members=M.RenderTaskMembers(row,bundled and o or nil,cw-8,headingHeight,true)
             row:SetHeight(headingHeight+members+(members>0 and 3 or 0))
 

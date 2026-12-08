@@ -24,7 +24,13 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact)
             row.rule=row:CreateTexture(nil,"BACKGROUND")
             row.rule:SetPoint("TOPLEFT",0,0);row.rule:SetPoint("TOPRIGHT",0,0);row.rule:SetHeight(1)
             row.rule:SetColorTexture(.68,.48,.24,.30)
-            row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+            if compact then
+                local hover=row:CreateTexture(nil,"HIGHLIGHT")
+                hover:SetAllPoints();hover:SetColorTexture(.91,.69,.32,.18)
+                row:SetHighlightTexture(hover)
+            else
+                row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+            end
             row.label=U.Label(row,"",23,-3,width-60,"GameFontHighlight")
             row.counter=U.Label(row,"",0,0,48,"GameFontHighlight")
             row.counter:SetJustifyH("RIGHT");row.counter:SetWordWrap(false)
@@ -48,18 +54,24 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact)
         local rowWidth=width-(compact and 8 or 12)
         local checkSize=compact and 18 or 22
         row.skip:SetSize(checkSize,checkSize)
-        row.counter:ClearAllPoints();row.counter:SetPoint("TOPRIGHT",-checkSize-4,-3)
+        local top=compact and 5 or 3
+        local labelInset=compact and 28 or 23
+        row.counter:ClearAllPoints();row.counter:SetPoint("TOPRIGHT",-checkSize-4,-top)
         row.counter:SetWidth(0);row.counter:SetText(counter or "");row.counter:SetShown(counter~=nil)
         local counterWidth=counter and math.ceil(row.counter:GetStringWidth())+7 or 0
         row.counter:SetWidth(counterWidth)
         row.counter:SetTextColor(done and .65 or 1,done and .65 or .84,done and .61 or .47,1)
         row.label:SetWordWrap(true);row.label:SetNonSpaceWrap(false)
         if row.label.SetMaxLines then row.label:SetMaxLines(0) end
-        row.label:SetWidth(math.max(1,rowWidth-23-checkSize-8-counterWidth))
+        row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",labelInset,-top)
+        row.label:SetWidth(math.max(1,rowWidth-labelInset-checkSize-8-counterWidth))
         row.label:SetHeight(0);row.label:SetText(text..(progress and not counter and not compact and "  "..progress or ""))
         row.label:SetTextColor(done and .52 or .92,done and .55 or .86,done and .49 or .71,1)
         local textHeight=math.max(row.label:GetStringHeight(),counter and row.counter:GetStringHeight() or 0)
-        row.icon:SetTexture(M.JourneyIcon(goal,done,evidence));row:SetSize(rowWidth,math.max(compact and 19 or 23,math.ceil(textHeight)+(compact and 4 or 7)))
+        row.icon:ClearAllPoints();row.icon:SetPoint("TOPLEFT",3,-top)
+        row.icon:SetTexture(M.JourneyIcon(goal,done,evidence))
+        row:SetSize(rowWidth,math.max(compact and 24 or 23,math.ceil(textHeight)+(compact and 9 or 7)))
+        row.skip:ClearAllPoints();row.skip:SetPoint("TOPRIGHT",0,compact and -3 or 0)
         row:ClearAllPoints();row:SetPoint("TOPLEFT",compact and 8 or 12,-y)
         row.mark:SetTexture(evidence=="skipped" and "Interface\\Buttons\\UI-GroupLoot-Pass-Up" or "Interface\\Buttons\\UI-CheckBox-Check");row.mark:SetShown(done==true)
         row.skip:SetShown(goal.id~=nil);row.skip:SetEnabled(not done and not ns.char.journeyPaused)

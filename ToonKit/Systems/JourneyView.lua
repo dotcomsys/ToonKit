@@ -144,6 +144,33 @@ end
 -- A route stop is one task with independent native counters. Group only the
 -- uninterrupted objective run containing the current action; travel, pickups,
 -- turn-ins and explicit instructions remain ordered boundaries.
+-- The adjacent Polestar pickup and turn-in steps name this same stop.
+local bundleLocations={
+    ["polestar:forever/alliance/dwarf/01-dun-morogh:73"]="Gol'Bolar Quarry",
+    ["polestar:forever/alliance/gnome/01-dun-morogh:70"]="Gol'Bolar Quarry",
+    ["solo:forever/alliance/dwarf/01-dun-morogh:73"]="Gol'Bolar Quarry",
+    ["solo:forever/alliance/gnome/01-dun-morogh:70"]="Gol'Bolar Quarry",
+}
+
+function J.GoalPlace(goal,step)
+    if not goal then return end
+    local point=ns.Navigation.Destination(goal)
+    if not point or point==goal then
+        local location=goal.location or (step and bundleLocations[step.id])
+        if type(location)=="string" and location~="" then return location end
+        if type(goal.area)=="number" then
+            local name=ns.Safe(ns.API.Call("C_Map","GetAreaInfo",goal.area))
+            if type(name)=="string" and name~="" then return name end
+        end
+    end
+    local map=point and point.map or goal.map
+    if type(map)=="number" then
+        local info=ns.Safe(ns.API.Call("C_Map","GetMapInfo",map))
+        local name=type(info)=="table" and ns.Safe(info.name)
+        if type(name)=="string" and name~="" then return name end
+    end
+end
+
 function J.TaskBundle(step,current)
     if not step or not current then return end
     local function objective(g)
@@ -179,13 +206,16 @@ function J.TaskBundle(step,current)
     end
     if #run<2 then return end
     local lines,details={},{};local finished=0
-    local taskTitle=step.text or "Complete this stop"
+    local place=J.GoalPlace(current,step)
+    local taskTitle=place or J.GoalText(current)
+    local mixedStops=false
     for _,g in ipairs(run) do
         -- A route group can carry objectives across several stops. The heading
         -- should follow the selected objective when the locations differ.
         if g.map and current.map and (g.map~=current.map
             or type(g.x)=="number" and type(g.y)=="number" and type(current.x)=="number" and type(current.y)=="number"
             and (g.x-current.x)^2+(g.y-current.y)^2>.025^2) then
+            mixedStops=true
             taskTitle=J.GoalText(current)
         end
         local done,evidence=J.GoalDone(g)
@@ -200,7 +230,7 @@ function J.TaskBundle(step,current)
         lines[#lines+1]=(done and (evidence=="skipped" and "Skipped: " or "Done: ") or "")..caption..(progress and "  "..progress or "")
     end
     return {goal=current,current=true,text=taskTitle.."\n"..table.concat(lines,"\n"),
-        taskTitle=taskTitle,members=run,details=details,bundled=true,finished=finished,total=#run}
+        taskTitle=taskTitle,place=place,mixedStops=mixedStops,members=run,details=details,bundled=true,finished=finished,total=#run}
 end
 local function nearbyQuestWork(steps,index,current,bundle)
     if not index or not current or not current.quest or not current.map
