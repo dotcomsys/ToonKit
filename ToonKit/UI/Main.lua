@@ -4,7 +4,7 @@ local M={width=1180,tab="Journey",sub="Talents",query="",slot=16,tree=1}; ns.Mai
 local journalPages={Journey={"Journey"},Talents={"Character","Talents"},Equipment={"Character","Equipment"},Professions={"Professions"},
     Farming={"Character","Farming"},Dungeons={"Adventure","Dungeons"},Books={"Books"},Settings={"Settings"}}
 local function at(widget,x,y) widget:SetPoint("TOPLEFT",x,y); return widget end
-function M.Choose(rows,key,caption,name)
+function M.Choose(rows,key,caption,name,compact)
     if #rows==0 then M[key]=nil;M[key.."Identity"]=nil;return nil end
     local choices,identities={},{};local selected
     for i,row in ipairs(rows) do
@@ -16,7 +16,11 @@ function M.Choose(rows,key,caption,name)
     selected=selected or math.max(1,math.min(M[key] or 1,#rows));M[key]=selected;M[key.."Identity"]=identities[selected]
     local callback=function(value) M[key]=value;M[key.."Identity"]=identities[value];M.Render() end
     local pick
-    if #choices<=6 then pick=U.Options(M.body,choices,selected,M.width-24,callback)
+    if compact then
+        if #choices==1 then M.Line(choices[1].label,"GameFontNormal");return selected end
+        pick=U.Cycle(M.body,choices,selected,math.min(310,M.width-24),callback,caption.." · ")
+        pick.choiceTitle=caption
+    elseif #choices<=6 then pick=U.Options(M.body,choices,selected,M.width-24,callback)
     else pick=U.Roster(M.body,choices,selected,M.width-24,180,callback,key) end
     pick:SetPoint("TOPLEFT",10,M.y);M.y=M.y-pick:GetHeight()-12
     return selected
@@ -710,7 +714,7 @@ function M.OpenPage(page)
     local selected=journalPages[page];if not selected or not U.main then return false end
     U.CloseSubpage();M.tab=selected[1];M.sub=selected[2] or M.sub
     M.lastPageKey=nil
-    if U.main:IsShown() then M.Render() else U.main:Show() end
+    if U.main:IsShown() then U.RaisePlayWindow(U.main);M.Render() else U.main:Show() end
     return true
 end
 function M.OpenHunt(id)

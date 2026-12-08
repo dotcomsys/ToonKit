@@ -244,6 +244,18 @@ function M.Journey()
 
     M.DungeonPreparationLink(view.route,view.goal)
 
+    if ns.SoloRoutes then
+        for _,route in ipairs(J.Routes()) do
+            if route.id~=view.route.id then
+                local pickup=ns.SoloRoutes.CampingPickup(route)
+                if pickup then
+                    M.Row(pickup.title.." · "..route.name,"Open guide",function() J.Select(route.id,"manual") end)
+                    break
+                end
+            end
+        end
+    end
+
     if M.journeyDetails then
     M.Line(view.route.live and "Live quest log" or "Source guide: "..(view.route.source or "Unrecorded source"),"GameFontHighlightSmall")
     if view.classRoute then local detour=view.classRoute
@@ -278,7 +290,7 @@ function M.Journey()
     end
 
     end -- Optional route suggestions
-    if view.step and view.step.text and view.step.text~=view.title then M.Line(view.step.text,"GameFontNormalLarge") end
+    if not view.bundle and view.step and view.step.text and view.step.text~=view.title then M.Line(view.step.text,"GameFontNormalLarge") end
 
     local objectives={};for i,objective in ipairs(view.objectives or {}) do if i<=3 then objectives[#objectives+1]=objective end end
 
@@ -464,7 +476,9 @@ function M.CreateGuide()
 
     for i=1,5 do
 
-        local row=CreateFrame("Button",nil,f.content);row:SetSize(280,28)
+        local row=CreateFrame("Button",nil,f.content,"BackdropTemplate");row:SetSize(280,28)
+        row:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
 
         row.icon=row:CreateTexture(nil,"ARTWORK");row.icon:SetSize(20,20);row.icon:SetPoint("TOPLEFT",0,-3)
         row.iconWell=row:CreateTexture(nil,"ARTWORK",nil,-1);row.iconWell:SetSize(28,28)
@@ -599,16 +613,7 @@ local function layoutGuide()
 
     f.divider:ClearAllPoints();f.divider:SetPoint("TOPLEFT",f.header,"BOTTOMLEFT",0,0);f.divider:SetPoint("TOPRIGHT",f.header,"BOTTOMRIGHT",0,0)
 
-    f:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
-
-    f:SetBackdropBorderColor(.60,.46,.26,1)
-
-    if f.solid then f.solid:SetColorTexture(.045,.038,.027,.90) end
-
-    if f.paper then f.paper:SetAlpha(.15) end
-
-    f.header:SetColorTexture(.26,.18,.086,.95);f.divider:SetColorTexture(.61,.45,.23,.8)
-    f.title:SetTextColor(1,.85,.54)
+    U.FinishChrome(f)
 
     U.ClientTexture(f.pause.icon,view.paused and guideIcons.resume or guideIcons.pause)
     U.Tooltip(f.pause,view.paused and "Resume Journey" or "Pause Journey")
@@ -624,7 +629,7 @@ local function layoutGuide()
         label:SetWidth(w);label:SetHeight(0);label:SetWordWrap(not singleLine)
         if label.SetMaxLines then label:SetMaxLines(singleLine and 1 or 0) end
 
-        if label.SetNonSpaceWrap then label:SetNonSpaceWrap(true) end
+        if label.SetNonSpaceWrap then label:SetNonSpaceWrap(false) end
 
         label:SetJustifyV("TOP");label:SetText(text or "")
 
@@ -699,13 +704,8 @@ local function layoutGuide()
 
             row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-y);row:SetWidth(cw)
 
-            row.fill=row.fill or row:CreateTexture(nil,"BACKGROUND");row.fill:SetAllPoints()
-            if row.current then row.fill:SetColorTexture(.26,.19,.105,1)
-            else row.fill:SetColorTexture(.18,.14,.08,.55) end
-
-            row.stripe=row.stripe or row:CreateTexture(nil,"ARTWORK");row.stripe:ClearAllPoints();row.stripe:SetPoint("TOPLEFT",0,0);row.stripe:SetPoint("BOTTOMLEFT",0,0);row.stripe:SetWidth(2)
-            if view.approach then row.stripe:SetColorTexture(.50,.72,.94,row.current and 1 or 0)
-            else row.stripe:SetColorTexture(.96,view.blocked and .53 or .75,.30,row.current and 1 or 0) end
+            row:SetBackdropColor(.16,.11,.063,row.current and 1 or .3)
+            row:SetBackdropBorderColor(.68,.49,.24,row.current and .85 or 0)
 
             row.iconWell:ClearAllPoints();row.iconWell:SetPoint("TOPLEFT",9,-10);row.iconWell:SetShown(row.current)
             row.icon:ClearAllPoints();row.icon:SetPoint("TOPLEFT",row.current and 13 or 8,row.current and -14 or -8);row.icon:SetSize(20,20)
@@ -784,14 +784,12 @@ local function layoutGuide()
     local note=not view.paused and view.approachCaption or (showDirections and fullNote) or ""
     local notesEnabled=showDirections or view.approachCaption or view.contact
 
-    -- Keep the direction preview on one line. The hover retains the complete text.
-    note=note:match("^[^\r\n]+") or ""
     if note==view.title then note="" end
     if note=="" and notesEnabled then note=view.contact or "" end
 
     if notesEnabled and note~="" then
 
-        place(f.note,note,"GameFontHighlightSmall",nil,true)
+        place(f.note,note,"GameFontHighlightSmall")
 
         f.noteHit:SetShown(not collapsed);U.Tooltip(f.noteHit,"Current instructions",{view.contact or "",fullNote or view.hint,view.tripChecklist or ""})
 
@@ -826,7 +824,7 @@ local function layoutGuide()
 
     if ns.db.settings.guideNext and upcoming and upcoming~="" and count<2 then
 
-        place(f.next,#upcoming<=100 and "Then: "..upcoming or "Next action: hover to preview","GameFontHighlightSmall")
+        place(f.next,"Then: "..upcoming,"GameFontHighlightSmall")
 
         f.nextHit:SetShown(not collapsed);U.Tooltip(f.nextHit,"Next action",{upcoming})
 
@@ -1082,7 +1080,7 @@ local function questPriorities()
         end
     end
     M.Heading("Before your next dungeon")
-    if J.Speedrunning() then M.Line("Outdoor only mode is active. Switch to Questing + dungeons to plan a trip.","GameFontHighlightSmall") end
+    if J.Speedrunning() then M.Line("Speedrun mode is active. Switch to Questing + dungeons to plan a trip.","GameFontHighlightSmall") end
     local choices=ns.TripPlanning.RelevantDungeons()
     for i=1,math.min(4,#choices) do
         local entry=choices[i];local d=entry.dungeon;local pickup,active,locked=0,0,0

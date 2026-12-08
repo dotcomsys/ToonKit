@@ -53,8 +53,8 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact)
         local counterWidth=counter and math.ceil(row.counter:GetStringWidth())+7 or 0
         row.counter:SetWidth(counterWidth)
         row.counter:SetTextColor(done and .65 or 1,done and .65 or .84,done and .61 or .47,1)
-        row.label:SetWordWrap(not compact);row.label:SetNonSpaceWrap(not compact)
-        if row.label.SetMaxLines then row.label:SetMaxLines(compact and 1 or 0) end
+        row.label:SetWordWrap(true);row.label:SetNonSpaceWrap(false)
+        if row.label.SetMaxLines then row.label:SetMaxLines(0) end
         row.label:SetWidth(math.max(1,rowWidth-23-checkSize-8-counterWidth))
         row.label:SetHeight(0);row.label:SetText(text..(progress and not counter and not compact and "  "..progress or ""))
         row.label:SetTextColor(done and .52 or .92,done and .55 or .86,done and .49 or .71,1)

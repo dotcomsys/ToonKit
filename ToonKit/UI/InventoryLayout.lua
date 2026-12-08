@@ -5,7 +5,10 @@ local L={};ns.InventoryLayout=L
 -- Every source slot has exactly one entry and item cells retain natural size.
 function L.Single(groups,categories,o)
     local best
-    local visible=0;for _,category in ipairs(categories) do if #(groups[category.id] or {})>0 and o.visible(category.id) then visible=visible+1 end end
+    local function show(id)
+        return o.visible(id) and (#(groups[id] or {})>0 or id==o.emptyCategory)
+    end
+    local visible=0;for _,category in ipairs(categories) do if show(category.id) then visible=visible+1 end end
     local maxLanes=o.grouped and math.max(1,math.min(6,visible)) or 1
     if o.grouped and not o.packed then maxLanes=math.max(1,math.min(visible,o.lanes or 2)) end
     local minLanes=o.grouped and not o.packed and maxLanes or 1
@@ -21,7 +24,7 @@ function L.Single(groups,categories,o)
         local entries={};local height=1
         for categoryIndex,category in ipairs(categories) do
             local items=groups[category.id] or {}
-            if #items>0 and o.visible(category.id) then
+            if show(category.id) then
                 local lane=1
                 if o.stable and o.assignments and type(o.assignments[category.id])=="number" and o.assignments[category.id]>=1 and o.assignments[category.id]<=lanes then lane=o.assignments[category.id]
                 else

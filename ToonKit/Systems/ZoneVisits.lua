@@ -1,6 +1,7 @@
 local addonName, ns = ...
 local J=ns.Journey
 local zones={[1433]="Redridge",[1431]="Duskwood",[1437]="Wetlands"}
+local westfallQuests={9,12,13,22,38,64,102,151,153,92742,92744,92745}
 local function liveQuest(id)
     for _,q in ipairs(ns.State.quests or {}) do if q.id==id then return q end end
 end
@@ -72,9 +73,23 @@ function J.Selected()
     if ns.char.routeMode~="auto" then return r end
     local visit=ns.char.zoneVisit
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
+    local westfall=J.Get((J.Speedrunning() and "solo:" or "polestar:").."forever/alliance/02-westfall")
+    if westfall and ns.State.level>=westfall.min and ns.State.level<=westfall.max then
+        local localWork=map==1436 or r.id==westfall.id
+        for _,quest in ipairs(westfallQuests) do if J.OnQuest(quest) then localWork=true;break end end
+        if localWork then
+            J.ReconcileRoute(westfall)
+            if not J.Finished(westfall) then
+                ns.char.zoneVisit=nil
+                if r.id~=westfall.id then ns.char.route=westfall.id;J.Join(westfall,true) end
+                return westfall
+            end
+        end
+    end
     -- Finish accepted manageable Redridge work before the authored Darkshore
     -- link. Once it is exhausted, choose logged work in the current/next zone.
     local area=visit and visit.map
+    if area==1433 and map~=1433 and r.zone~=1433 then area=nil end
     local choice=area and J.ZoneVisitChoice(area)
     -- At 23-24, take the Wetlands interlude before later Duskwood combat.
     -- Re-evaluate saved visits too; this changes selection, never quest progress.
@@ -86,7 +101,8 @@ function J.Selected()
         if not choice then area=1437;choice=J.ZoneVisitChoice(area) end
     end
     if not choice then
-        area=1433;choice=J.ZoneVisitChoice(area)
+        area=(map==1433 or r.zone==1433) and 1433 or nil
+        choice=area and J.ZoneVisitChoice(area)
         if not choice then area=zones[map] and map;choice=area and J.ZoneVisitChoice(area) end
         if not choice then area=1431;choice=J.ZoneVisitChoice(area) end
         if not choice then area=1437;choice=J.ZoneVisitChoice(area) end

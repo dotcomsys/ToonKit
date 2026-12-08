@@ -19,12 +19,44 @@ function J.SetGoal(goal)
     end
     J.Automatic()
 end
+local function westfallCircuit(route)
+    if route.id~="polestar:forever/alliance/02-westfall" and route.id~="solo:forever/alliance/02-westfall" then return route end
+    local order={37,38,39,35,34,36}
+    local original=route.steps
+    for _,index in ipairs(order) do
+        if not original[index] or original[index].id~=route.id..":"..index then return route end
+    end
+    local revised={}
+    for key,value in pairs(route) do revised[key]=value end
+    revised.steps={};for index,step in ipairs(original) do revised.steps[index]=step end
+    revised.westfallStart=34
+    revised.westfallRevision="coast-and-wells-1"
+    revised.westfallOriginalGoals={}
+    for offset,sourceIndex in ipairs(order) do
+        local index=revised.westfallStart+offset-1
+        local ids={}
+        for _,goal in ipairs(original[index].goals or {}) do if goal.id then ids[#ids+1]=goal.id end end
+        revised.westfallOriginalGoals[index]=ids
+        local step=original[sourceIndex]
+        if sourceIndex==34 then
+            step=ns.Copy(step)
+            for _,goal in ipairs(step.goals or {}) do
+                if goal.quest==12 then
+                    goal.note=(goal.note and goal.note.."\n" or "").."Loot Red Leather Bandanas from these same Defias while working on The People's Militia."
+                end
+            end
+        end
+        revised.steps[index]=step
+    end
+    return revised
+end
 function J.RouteSource()
     local source=J.Speedrunning() and ns.SoloRoutes and ns.SoloRoutes.Routes() or ns.Data.polestarRoutes
     local faction=ns.State.faction
     if J.factionSource==source and J.sourceFaction==faction then return J.factionRoutes end
     local routes={}
-    for _,segment in ipairs(source or {}) do
+    for _,original in ipairs(source or {}) do
+        local segment=westfallCircuit(original)
         local levels=segment.factionLevels and segment.factionLevels[faction]
         if levels then
             local route={}
@@ -164,7 +196,9 @@ end
 function J.Finished(route)
     local saved=ns.char.routes[route.id] or {}; local entry=(ns.char.routeEntries or {})[route.id]
     for i=entry and entry.index or 1,#(route.steps or {}) do
-        if ns.Rules.ForeverContent(route.steps[i]) and J.Applies(route.steps[i].only) and not saved[i] then return false end
+        local step=route.steps[i]
+        if not saved[i] and ns.Rules.ForeverContent(step) and J.Applies(step.only)
+            and not (ns.SoloRoutes and ns.SoloRoutes.CampingStepDeferred(step)) then return false end
     end
     return #(route.steps or {})>0
 end
@@ -380,6 +414,7 @@ function J.Join(route, catchUp)
         end
     end
     if entry and entry>1 then
+        if route.westfallStart then entry=math.min(entry,route.westfallStart) end
         -- Include known, unfinished prerequisite pickups before that anchor.
         for i=1,entry do for _,g in ipairs(route.steps[i].goals or {}) do if J.Applies(g.only) and g.pre then
             for _,id in pairs(g.pre) do if not J.QuestDone(id) and not J.OnQuest(id) then
@@ -388,7 +423,7 @@ function J.Join(route, catchUp)
         end end end
         -- An active quest is not evidence that parallel pickups were accepted.
         -- Keep level-relevant mandatory pickups before the join anchor in view.
-        if route.original or not catchUp then for i=1,entry do if J.Applies(route.steps[i].only) then
+        if route.original or not catchUp or route.westfallStart then for i=route.westfallStart and math.min(16,entry) or 1,entry do if J.Applies(route.steps[i].only) then
             for _,g in ipairs(route.steps[i].goals or {}) do
                 if g.t=="accept" and J.Applies(g.only) and not g.optional
                     and (not g.minLevel or g.minLevel<=ns.State.level) and (not g.qlvl or g.qlvl+5>=ns.State.level)
@@ -570,6 +605,9 @@ function J.Selected()
     local route=J.Get(ns.char.route)
     local catchUp
     if route and ns.State.level<(route.min or 1) then route=nil end
+    if route and ns.SoloRoutes and (ns.char.routeMode=="manual" or ns.State.level<=(route.max or 0)) then
+        ns.SoloRoutes.CampingPickup(route,true)
+    end
     if not ns.char.routeMode then ns.char.routeMode=route and not route.live and route.category~="Leveling" and "manual" or "auto" end
     if ns.char.routeMode=="auto" then
         if ns.char.autoClassRoute then
@@ -1402,7 +1440,8 @@ function J.Current(route,steps)
     for index,step in ipairs(steps or J.Steps(route)) do
         local status=not route.live and J.Status(route,index)
         local hidden=route.live and ns.char.liveHidden and ns.char.liveHidden[step.quest]
-        if index>=(entry and entry.index or 1) and ns.Rules.ForeverContent(step) and J.Applies(step.only) and not status and not hidden then return step,index end
+        if index>=(entry and entry.index or 1) and ns.Rules.ForeverContent(step) and J.Applies(step.only) and not status and not hidden
+            and not (ns.SoloRoutes and ns.SoloRoutes.CampingStepDeferred(step)) then return step,index end
     end
 end
 function J.Mark(index,status)

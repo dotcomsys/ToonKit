@@ -86,8 +86,10 @@ function D.NativeMapEncounters(map)
     local rows={};local data=ns.API.Call("C_EncounterJournal","GetEncountersOnMap",map)
     for _,entry in ipairs(type(data)=="table" and data or {}) do
         local id=integer(entry.encounterID);local x,y=ns.Safe(entry.mapX),ns.Safe(entry.mapY)
-        local record=id and encounter(id)
-        if record and type(x)=="number" and type(y)=="number" and x>=0 and x<=1 and y>=0 and y<=1 then record.x=x;record.y=y;rows[#rows+1]=record end
+        if id and type(x)=="number" and type(y)=="number" and x>=0 and x<=1 and y>=0 and y<=1 then
+            local record=encounter(id) or {id=id}
+            record.x=x;record.y=y;rows[#rows+1]=record
+        end
     end
     return rows
 end

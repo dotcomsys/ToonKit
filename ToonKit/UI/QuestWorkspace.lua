@@ -163,7 +163,11 @@ function V.CreateTracker()
         if button=="LeftButton" then ns.SetSetting("questTrackerCollapsed",not ns.db.settings.questTrackerCollapsed);return end
         V.Menu(self,{{"Collapse objectives",function() collapse(true) end},{"Collapse zones",function() collapse(false) end},{"Expand all",function() ns.char.questTrackerCollapsed={};ns.char.questTrackerZones={};V.UpdateTracker() end},trackerWheelToggle(),{"Close menu",function() end}})
     end)
+    local trim=header:CreateTexture(nil,"BACKGROUND")
+    trim:SetPoint("BOTTOMLEFT",0,1);trim:SetPoint("BOTTOMRIGHT",0,1);trim:SetHeight(1)
+    trim:SetColorTexture(.68,.50,.27,.8)
     f.title=U.Label(header,"Quests",0,-3,300,"GameFontNormal")
+    f.title:SetTextColor(1,.88,.65);f.title:SetShadowColor(0,0,0,1);f.title:SetShadowOffset(1,-1)
     f.viewport=CreateFrame("ScrollFrame",nil,f);f.viewport:SetPoint("TOPLEFT",0,-27);f.viewport:SetPoint("BOTTOMRIGHT",0,28)
     f.body=CreateFrame("Frame",nil,f.viewport);f.body._managed=true;f.viewport:SetScrollChild(f.body)
     f.notice=CreateFrame("Button",nil,f);f.notice:SetPoint("BOTTOMLEFT");f.notice:SetPoint("BOTTOMRIGHT");f.notice:SetHeight(24)
@@ -243,6 +247,27 @@ local function syncNativeVisibility()
     end
     V.nativeTrackerMasked=active and nativeMask.restore~=nil or false
 end
+local function stopQuestTimers(frame)
+    if frame.questTimerTicker then frame.questTimerTicker:Cancel();frame.questTimerTicker=nil end
+end
+local function updateQuestTimers(frame)
+    if not frame:IsVisible() or not frame.viewport:IsShown() then stopQuestTimers(frame);return end
+    local now,active=GetTime(),false
+    for quest,label in pairs(frame.questTimerLabels or {}) do
+        local deadline=frame.questDeadlines[quest]
+        if deadline then
+            local left=math.max(0,math.ceil(deadline-now))
+            label:SetText(left>=3600 and string.format("%d:%02d:%02d",math.floor(left/3600),math.floor(left/60)%60,left%60)
+                or string.format("%d:%02d",math.floor(left/60),left%60))
+            if left<=30 then label:SetTextColor(1,.35,.25) else label:SetTextColor(1,.78,.35) end
+            active=active or left>0
+        end
+    end
+    if active and not frame.questTimerTicker then
+        frame.questTimerTicker=C_Timer.NewTicker(1,function() updateQuestTimers(frame) end)
+    elseif not active then stopQuestTimers(frame) end
+end
+
 function V.UpdateTracker()
     if not ns.db or not ns.char then return end
     if not combat() then
@@ -252,7 +277,7 @@ function V.UpdateTracker()
     if not f then return end
     f:SetShown(ns.db.settings.questTrackerEnabled~=false)
     syncNativeVisibility()
-    if not f:IsShown() then return end
+    if not f:IsShown() then stopQuestTimers(f);return end
     f.background:SetShown(ns.db.settings.trackerTransparent==false)
     local width=math.max(240,ns.db.settings.questTrackerWidth or 320);local height=math.max(140,ns.db.settings.questTrackerHeight or 480)
     f:SetWidth(width);f:SetHeight(ns.db.settings.questTrackerCollapsed and 24 or height);f.title:SetWidth(width-20)
@@ -260,17 +285,26 @@ function V.UpdateTracker()
     local rows,known=records();f.title:SetText((ns.db.settings.questTrackerCollapsed and "+ " or "- ").."Quests ("..(known and #rows or "?")..")")
     f.viewport:SetShown(not ns.db.settings.questTrackerCollapsed)
     if ns.db.settings.questTrackerCollapsed then
-        setTrackerWheel(f,false);f.notice:Hide();f.drawSignature=nil;return
+        setTrackerWheel(f,false);f.notice:Hide();f.drawSignature=nil;stopQuestTimers(f);return
     end
     ns.char.questTrackerCollapsed=ns.char.questTrackerCollapsed or {};ns.char.questTrackerZones=ns.char.questTrackerZones or {}
     local settings=ns.db.settings
     local signature={width,height,settings.textScale or 1,f:GetScale(),ns.State.level or 0,ns.char.questFocus or 0,
         tostring(settings.questTrackerScroll),tostring(settings.questTrackerZone),tostring(known)}
+    f.questDeadlines={}
+    local now=GetTime()
     for _,entry in ipairs(rows) do
         local q=entry.quest
         local zoneClosed=ns.char.questTrackerZones[entry.zone]
         local questClosed=ns.char.questTrackerCollapsed[q.id]
-        signature[#signature+1]=table.concat({q.id,q.title,entry.zone,entry.level,tostring(entry.complete),tostring(zoneClosed),tostring(questClosed)},"\030")
+        if not zoneClosed then
+            local total,elapsed=ns.API.Call("C_QuestLog","GetTimeAllowed",q.id)
+            total,elapsed=ns.Safe(total),ns.Safe(elapsed)
+            if type(total)=="number" and total>0 and total<math.huge and type(elapsed)=="number" and elapsed>=0 and elapsed<math.huge then
+                f.questDeadlines[q.id]=now+math.max(0,total-elapsed)
+            end
+        end
+        signature[#signature+1]=table.concat({q.id,q.title,entry.zone,entry.level,tostring(entry.complete),tostring(zoneClosed),tostring(questClosed),tostring(f.questDeadlines[q.id]~=nil)},"\030")
         if not zoneClosed and not questClosed and not entry.complete then
             for _,objective in ipairs(entry.objectives or {}) do
                 signature[#signature+1]=tostring(ns.Safe(objective.finished))..":"..ns.Safe(objective.text,"")
@@ -278,9 +312,10 @@ function V.UpdateTracker()
         end
     end
     signature=table.concat(signature,"\031")
-    if f.drawSignature==signature then return end
+    if f.drawSignature==signature then updateQuestTimers(f);return end
     f.drawSignature=nil
     f.notice:Hide();U.Release(f.body);f.body:SetWidth(width)
+    f.questTimerLabels={}
     for i=#f.wheelTargets,f.fixedWheelTargets+1,-1 do f.wheelTargets[i]=nil end
     local function wheelTarget(frame)
         frame:SetScript("OnMouseWheel",f.scrollWheel)
@@ -302,8 +337,16 @@ function V.UpdateTracker()
         if not closed then for _,entry in ipairs(zones[name]) do
             local q=entry.quest;local expanded=not ns.char.questTrackerCollapsed[q.id]
             local b=U.New("Button",f.body,nil,"quest");b:SetPoint("TOPLEFT",15,-y);b:SetWidth(width-15);b:RegisterForClicks("LeftButtonUp","RightButtonUp")
-            local title=U.Label(b,"["..(entry.level>0 and entry.level or "?").."] "..q.title..(entry.complete and " (Complete)" or ""),32,0,width-62,"GameFontNormal")
+            local timerWidth=f.questDeadlines[q.id] and math.min(width/3,64*(settings.textScale or 1)) or 0
+            local title=U.Label(b,"["..(entry.level>0 and entry.level or "?").."] "..q.title..(entry.complete and " (Complete)" or ""),32,0,width-62-timerWidth,"GameFontNormal")
             title:SetTextColor(difficulty(q));title:SetShadowColor(0,0,0,1);title:SetShadowOffset(1,-1)
+            if timerWidth>0 then
+                local timer=U.Label(b,"",0,0,timerWidth,"GameFontHighlightSmall")
+                timer:ClearAllPoints();timer:SetPoint("TOPRIGHT",-5,0)
+                timer:SetJustifyH("RIGHT");timer:SetWordWrap(false)
+                timer:SetShadowColor(0,0,0,1);timer:SetShadowOffset(1,-1)
+                f.questTimerLabels[q.id]=timer
+            end
             local h=title:GetStringHeight()+4
             local chevron=U.New("Button",b,nil,"collapse");chevron:SetPoint("TOPLEFT",0,-2);chevron:SetSize(12,12)
             chevron:SetNormalTexture(expanded and "Interface\\Buttons\\UI-MinusButton-UP" or "Interface\\Buttons\\UI-PlusButton-UP")
@@ -353,8 +396,9 @@ function V.UpdateTracker()
         f.notice:Show()
     end
     f.drawSignature=signature
+    updateQuestTimers(f)
 end
-for _,event in ipairs({"PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","QUEST_WATCH_LIST_CHANGED","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do ns.On(event,function() ns.After("questTrackerRefresh",V.UpdateTracker) end) end
+for _,event in ipairs({"PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","QUEST_LOG_UPDATE","QUEST_WATCH_LIST_CHANGED","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do ns.On(event,function() ns.After("questTrackerRefresh",V.UpdateTracker) end) end
 ns.On("ADDON_LOADED",function(loaded)
     if loaded=="Blizzard_ObjectiveTracker" then ns.After("questTrackerRefresh",V.UpdateTracker) end
 end)

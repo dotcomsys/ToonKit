@@ -2,6 +2,18 @@ local addonName, ns = ...
 local N={}; ns.Navigation=N
 local Walking=ns.WalkingNavigation
 local directions={"N","NE","E","SE","S","SW","W","NW"}
+local fullTurn=2*math.pi
+local function arrowTexture(texture,useNativeSize)
+    local atlas="UI-HUD-Minimap-Arrow-Player"
+    if ns.API.Call("C_Texture","GetAtlasInfo",atlas) then
+        texture:SetAtlas(atlas,useNativeSize)
+    else
+        texture:SetTexture("Interface\\Minimap\\Rotating-MinimapArrow")
+        if useNativeSize then texture:SetSize(24,24) end
+    end
+    texture:SetSnapToPixelGrid(false)
+    texture:SetTexelSnappingBias(0)
+end
 local function validPoint(p)
     return type(p)=="table" and type(ns.Safe(p.map))=="number" and p.map>0 and type(ns.Safe(p.x))=="number" and type(ns.Safe(p.y))=="number"
         and p.x>=0 and p.x<=1 and p.y>=0 and p.y<=1
@@ -101,6 +113,51 @@ local function activePoint()
     if ns.Guide and ns.Guide:IsShown() and ns.db.settings.guide and ns.db.settings.guideArrow
         and ns.db.settings.modules.journey then return N.point end
 end
+local plateTokens,plateMarkers={},{}
+local function markContact(unit)
+    local marker=plateMarkers[unit]
+    local guid=N.contactID and ns.Safe(UnitGUID(unit))
+    local kind,id
+    if type(guid)=="string" then kind,id=guid:match("^([^-]+)%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)%-") end
+    local match=(kind=="Creature" or kind=="Vehicle") and tonumber(id)==N.contactID
+    local plate=match and ns.Safe(ns.API.Call("C_NamePlate","GetNamePlateForUnit",unit))
+    if not plate or plate.IsForbidden and plate:IsForbidden() then
+        if marker then marker:Hide() end
+        return
+    end
+    if not marker or marker:GetParent()~=plate then
+        if marker then marker:Hide() end
+        if InCombatLockdown() then return end
+        marker=plate.toonKitJourneyMarker
+        if not marker then
+            marker=CreateFrame("Frame",nil,plate)
+            marker:SetSize(23,23);marker:SetPoint("BOTTOM",plate,"TOP",0,5)
+            marker:SetFrameLevel(plate:GetFrameLevel()+10)
+            local icon=marker:CreateTexture(nil,"OVERLAY")
+            icon:SetAllPoints();arrowTexture(icon)
+            icon:SetRotation(math.pi);icon:SetVertexColor(1,.8,.22,1)
+            plate.toonKitJourneyMarker=marker
+        end
+        plateMarkers[unit]=marker
+    end
+    marker:Show()
+end
+local function refreshContacts()
+    local goal=N.goal
+    local point=activePoint()
+    local contact=goal and point==N.point and point
+        and (goal.t=="accept" or goal.t=="turnin" or goal.t=="train" or goal.t=="turninitem")
+    local custom=point and point==ns.char.customWaypoint and point
+    N.contactID=custom and custom.npc or contact and (point.npc or goal.npc) or nil
+    N.contactName=custom and custom.npcName or contact and (point.npcName or goal.npcName) or nil
+    for unit in pairs(plateTokens) do markContact(unit) end
+end
+ns.On("NAME_PLATE_UNIT_ADDED",function(unit) plateTokens[unit]=true;markContact(unit) end)
+ns.On("NAME_PLATE_UNIT_REMOVED",function(unit)
+    plateTokens[unit]=nil
+    if plateMarkers[unit] then plateMarkers[unit]:Hide();plateMarkers[unit]=nil end
+end)
+ns.On("PLAYER_REGEN_ENABLED",refreshContacts)
 local function navigationText(f,text)
     if f.lastNavigationText==text then return end
     f.lastNavigationText=text
@@ -117,7 +174,18 @@ function N.Display()
     if p then f:ClearAllPoints();f:SetPoint(p.point,UIParent,p.relative,p.x,p.y) end
     f:SetScript("OnDragStart",function(self) if not ns.db.settings.locked then self:StartMoving() end end)
     f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing();local point,_,relative,x,y=self:GetPoint();ns.db.settings.positions.navigation={point=point,relative=relative,x=x,y=y} end)
-    f.arrow=f:CreateTexture(nil,"ARTWORK");f.arrow:SetSize(48,48);f.arrow:SetPoint("TOP",0,0);f.arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
+    f.arrow=f:CreateTexture(nil,"ARTWORK");f.arrow:SetPoint("CENTER",f,"TOP",0,-24);arrowTexture(f.arrow,true)
+    f:SetScript("OnUpdate",function(self,elapsed)
+        if not self.targetRotation or not self.arrow:IsShown() then return end
+        local angle=self.drawnRotation or self.targetRotation
+        local remaining=(self.targetRotation-angle+math.pi)%fullTurn-math.pi
+        if math.abs(remaining)<.002 then
+            if self.drawnRotation==self.targetRotation then return end
+            angle=self.targetRotation
+        else angle=(angle+remaining*math.min(1,elapsed*18))%fullTurn end
+        self.drawnRotation=angle
+        self.arrow:SetRotation(angle)
+    end)
     f.elevation=f:CreateFontString(nil,"OVERLAY","GameFontNormalLarge");f.elevation:SetPoint("CENTER",f,"TOP",0,-24)
     f.arrowCaption=ns.UI.Label(f,"",0,0,320,"GameFontHighlightSmall");f.arrowCaption:ClearAllPoints();f.arrowCaption:SetPoint("TOP",0,-51);f.arrowCaption:SetJustifyH("CENTER")
     f.navigation=ns.UI.Label(f,"",0,0,320,"GameFontNormal");f.navigation:ClearAllPoints();f.navigation:SetPoint("TOP",0,-72);f.navigation:SetJustifyH("CENTER")
@@ -178,12 +246,13 @@ function N.Pulse(arrowOnly)
     local w,h=Walking.Scale(metric.map)
     if f.map==p.map and f.targetX==p.x and f.targetY==p.y and f.x==x and f.y==y
         and f.facing==facing and f.w==w and f.h==h and f.prefix==prefix and f.mapName==name
-        and f.pathCaption==pathCaption and f.rise==rise and f.metricMap==metric.map then return end
+        and f.pathCaption==pathCaption and f.rise==rise and f.metricMap==metric.map and f.contactName==N.contactName then return end
     f.map,f.targetX,f.targetY,f.x,f.y=p.map,p.x,p.y,x,y
     f.facing,f.w,f.h,f.prefix,f.mapName=facing,w,h,prefix,name
     f.pathCaption,f.rise=pathCaption,rise
     f.metricMap=metric.map
-    local text=prefix..name..string.format("  %.1f, %.1f",p.x*100,p.y*100)
+    f.contactName=N.contactName
+    local text=(N.contactName and N.contactName.."  |  " or "")..prefix..name..string.format("  %.1f, %.1f",p.x*100,p.y*100)
     local rotation,close,elevation,caption=nil,false,nil,pathCaption or "Open the map for this destination"
     if x and y and x>=0 and x<=1 and y>=0 and y<=1 then
         local dx,dy=metric.x-x,metric.y-y
@@ -216,9 +285,8 @@ function N.Pulse(arrowOnly)
     f.arrow:SetShown(rotation~=nil)
     f.elevation:SetText(elevation or "")
     f.elevation:SetShown(elevation~=nil)
-    if rotation and f.lastRotation~=rotation then
-        f.arrow:SetRotation(rotation);f.lastRotation=rotation
-    end
+    f.targetRotation=rotation and rotation%fullTurn
+    if not rotation then f.drawnRotation=nil end
     if rotation and f.lastClose~=close then
         f.arrow:SetVertexColor(close and .25 or 1,close and 1 or .8,.25,1)
         f.lastClose=close
@@ -233,6 +301,7 @@ function N.Stop()
     Walking.Reset()
 end
 function N.UpdateTicker()
+    refreshContacts()
     if not activePoint() then
         if N.frame then N.frame:Hide() end
         N.Stop()
@@ -257,6 +326,29 @@ function N.ShowDestination(point)
         end
     end
     return ns.API.OpenMap(point.map)
+end
+function N.SetCustomWaypoint(point,openMap)
+    if not ns.char or not validPoint(point) then return false end
+    if N.customMapPin and matchesWaypoint(ns.Safe(ns.API.Call("C_Map","GetUserWaypoint")),N.customMapPin) then
+        ns.API.Call("C_Map","ClearUserWaypoint")
+    end
+    N.customMapPin=nil
+    ns.char.questFocus=nil;ns.char.customWaypoint=point
+    N.UpdateTicker();N.Pulse(true)
+    if openMap then
+        if ns.API.MapPoint(point.map,point.x,point.y,true) then
+            N.customMapPin=point
+            N.guidePin=nil
+        else ns.API.OpenMap(point.map) end
+    end
+    return true
+end
+function N.ClearCustomWaypoint()
+    if N.customMapPin and matchesWaypoint(ns.Safe(ns.API.Call("C_Map","GetUserWaypoint")),N.customMapPin) then
+        ns.API.Call("C_Map","ClearUserWaypoint")
+    end
+    N.customMapPin=nil;ns.char.customWaypoint=nil
+    N.UpdateTicker();N.Pulse(true)
 end
 function N.Refresh()
     if not ns.char then return end
@@ -283,8 +375,7 @@ local function waypointCommand(message)
     if not ns.char then return end
     message=message:match("^%s*(.-)%s*$")
     if message:lower()=="clear" or message:lower()=="reset" then
-        ns.char.customWaypoint=nil
-        N.Pulse(true);N.UpdateTicker()
+        N.ClearCustomWaypoint()
         ns.Message("Waypoint cleared.")
         return
     end
@@ -313,8 +404,7 @@ local function waypointCommand(message)
         ns.Message("No map found for that waypoint.")
         return
     end
-    ns.char.questFocus=nil;ns.char.customWaypoint=point
-    N.Pulse(true);N.UpdateTicker()
+    N.SetCustomWaypoint(point)
     ns.Message(string.format("Waypoint set in %s at %.1f, %.1f.",ns.Safe(info.name,"Map #"..map),point.x*100,point.y*100))
 end
 local function registerWaypointCommand()

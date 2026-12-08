@@ -137,7 +137,7 @@ end
 function B.Show()
 
     if InCombatLockdown() then
-        ns.Message("Use the backpack keybind or the backpack button to open bags in combat.")
+        if OpenBackpack then OpenBackpack() end
         return
     end
 
@@ -161,7 +161,8 @@ function B.Show()
 
         if ok then ns.errors.inventoryRefresh=nil else ns.errors.inventoryRefresh=tostring(err) end
 
-        B.SuppressNative();B.frame:Show()
+        B.SuppressNative()
+        if B.frame:IsShown() then U.RaisePlayWindow(B.frame) else B.frame:Show() end
 
     end)
 
@@ -172,7 +173,11 @@ function B.Hide()
     ns.OutOfCombat("bags",function() if B.frame then B.frame:Hide() end end)
 end
 
-function B.Toggle() if B.frame and B.frame:IsShown() then B.Hide() else B.Show() end end
+function B.Toggle()
+    if InCombatLockdown() then
+        if ToggleBackpack then ToggleBackpack() end
+    elseif B.frame and B.frame:IsShown() then B.Hide() else B.Show() end
+end
 
 function B.Button(item)
 
@@ -204,11 +209,11 @@ function B.Button(item)
     -- Each button stays with one bag parent and one live slot. The native
     -- GetBagID already falls back to that parent's ID.
     b:SetID(item.slot)
+    b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    b:RegisterForDrag("LeftButton")
     b:EnableMouse(true)
 
     -- Leave the native XML OnClick, drag and modified-click handlers untouched.
-
-    -- Calling a saved native click function from addon Lua taints protected use.
 
     b:HookScript("OnEnter",function(self)
 
@@ -222,6 +227,7 @@ function B.Button(item)
         end
 
         if item and item.id and GameTooltip:IsShown() then
+            if not InCombatLockdown() then GameTooltip:AddLine("Alt-left-click to lock in ToonKit.",.9,.9,.9) end
 
             local sellable,reason=I.SellableGear(item)
 
@@ -261,6 +267,60 @@ function B.GroupItem(item)
 
 end
 
+local function lockModifier()
+    return IsAltKeyDown() and not IsControlKeyDown() and not IsShiftKeyDown()
+end
+
+local function toggleItemLock(item)
+    if not item or not ns.char or InCombatLockdown() or B.offlineKey or not lockModifier() then return false end
+    local id=ns.Safe(ns.API.Call("C_Container","GetContainerItemID",item.bag,item.slot))
+    if type(id)~="number" or item.id~=id then return false end
+    ns.char.itemGroups=ns.char.itemGroups or {}
+    if I.IsUserLocked(id) then ns.char.itemGroups[id]=nil else ns.char.itemGroups[id]="Locked" end
+    B.saleJob=nil
+    ns.Emit("STATE_CHANGED")
+    B.Render()
+    return true
+end
+
+function B.PaintLockShield(button,id,bag,slot)
+    local shield=button.tkLockShield
+    if not shield and not InCombatLockdown() then
+        shield=CreateFrame("Button",nil,button)
+        button.tkLockShield=shield
+        shield:SetAllPoints()
+        shield:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        local icon=shield:CreateTexture(nil,"OVERLAY")
+        shield.lockIcon=icon
+        icon:SetTexture("Interface\\Buttons\\LockButton-Locked-Up")
+        icon:SetSize(17,17);icon:SetPoint("TOPRIGHT",1,1)
+        shield:SetScript("OnEnter",function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_LEFT")
+            GameTooltip:SetBagItem(self.bag,self.slot)
+            if self.userLocked then GameTooltip:AddLine("Locked in ToonKit",1,.79,.28) end
+            if not InCombatLockdown() then
+                GameTooltip:AddLine(self.userLocked and "Alt-left-click to unlock." or "Alt-left-click to lock.",.9,.9,.9)
+            end
+            GameTooltip:Show()
+        end)
+        shield:SetScript("OnLeave",function() GameTooltip:Hide() end)
+        shield:SetScript("OnClick",function(self,mouse)
+            if mouse=="LeftButton" then toggleItemLock(button.item);return end
+            if InCombatLockdown() or B.offlineKey then return end
+            local current=ns.Safe(ns.API.Call("C_Container","GetContainerItemID",self.bag,self.slot))
+            local item=button.item
+            if item and item.id==current and I.IsUserLocked(current) then B.GroupItem(item) end
+        end)
+    end
+    if shield then
+        shield.bag,shield.slot=bag,slot
+        if not InCombatLockdown() then shield:SetFrameLevel(button:GetFrameLevel()+1) end
+        shield.userLocked=I.IsUserLocked(id)==true
+        shield.lockIcon:SetShown(shield.userLocked)
+        shield:SetShown(shield.userLocked or type(id)=="number" and button.item~=nil and not InCombatLockdown() and lockModifier())
+    end
+end
+
 function B.Paint(item,size,px,py)
 
     local b=B.Button(item); b.item=item
@@ -288,11 +348,12 @@ function B.Paint(item,size,px,py)
 
     b.tkIcon:SetTexture(texture);b.tkIcon:SetShown(texture~=nil);b.tkIcon:SetDesaturated(item.locked or false)
 
-    if b.SetHasItem then b:SetHasItem(texture) end
+    if b.SetHasItem then b:SetHasItem(occupied) end
 
     if b.SetReadable then b:SetReadable(item.readable or false) end
 
     b:Show()
+    B.PaintLockShield(b,item.id,item.bag,item.slot)
     ns.Invoke("bagCellDecorations",B.Decorate,b,item,size,texture)
     ns.Invoke("bagCellAssignment",B.PaintAssignment,b,item,size,px,py)
 end
@@ -342,13 +403,15 @@ function B.PaintAssignment(b,item,size,px,py)
 
     local key=item.bag..":"..item.slot;local assign=B.assignButtons[key]
 
-    if B.assignMode and item.id and not I.IsReagentBag(item) and not assign then
+    if B.assignMode and item.id and not assign then
 
         assign=CreateFrame("Button",nil,B.content,"BackdropTemplate");B.assignButtons[key]=assign
 
         assign:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8});assign:SetBackdropColor(.45,.28,.06,.5)
 
-        assign:SetScript("OnClick",function(self) B.GroupItem(self.item) end)
+        assign:SetScript("OnClick",function(self)
+            if not toggleItemLock(self.item) then B.GroupItem(self.item) end
+        end)
 
         U.Tooltip(assign,"Assign category",{"Category editing mode. Choose Done assigning to restore normal item interaction."})
 
@@ -358,7 +421,7 @@ function B.PaintAssignment(b,item,size,px,py)
 
         assign.item=item;assign:SetSize(size,size);assign:ClearAllPoints();assign:SetPoint("TOPLEFT",B.content,"TOPLEFT",px,py)
 
-        assign:SetFrameStrata(B.frame:GetFrameStrata());assign:SetFrameLevel(b:GetFrameLevel()+2);assign:SetShown(B.assignMode and item.id~=nil and not I.IsReagentBag(item))
+        assign:SetFrameStrata(B.frame:GetFrameStrata());assign:SetFrameLevel(b:GetFrameLevel()+2);assign:SetShown(B.assignMode and item.id~=nil)
 
     end
 
@@ -372,7 +435,10 @@ function B.FailedCell(item,size,x,y,reason)
 
         cell=CreateFrame("Button",nil,B.content);cell.icon=cell:CreateTexture(nil,"ARTWORK");cell.icon:SetAllPoints();cell.count=U.Label(cell,"",2,-2,50,"GameFontHighlightSmall")
 
-        cell:SetScript("OnClick",B.OpenNative);B.fallbacks[key]=cell
+        cell:SetScript("OnClick",function()
+            if not toggleItemLock(item) then B.OpenNative() end
+        end)
+        B.fallbacks[key]=cell
 
     end
 
@@ -454,9 +520,6 @@ function B.Draw()
     -- ToonKit materials on the shared category-column layout.
 
     U.Skin(B.frame)
-    local theme=U.themes[ns.db.settings.theme] or U.themes.forever
-    B.frame.header:SetColorTexture(theme[1]*1.5,theme[2]*1.5,theme[3]*1.5,1)
-    B.frame.divider:SetColorTexture(.45,.34,.16,1)
 
     local characterLabel=view.name..(type(view.level)=="number" and " · Level "..view.level or "")
     if view.offline then
@@ -486,6 +549,8 @@ function B.Draw()
 
     B.frame.title:SetText(B.assignMode and "Assign categories" or (view.displayName or view.name)..(view.offline and " · Recorded bags" or " · Bags"))
     B.frame.title:SetTextColor(.94,.82,.57,1)
+    B.frame.title:SetHeight(0)
+    B.frame.header:SetHeight(math.max(29,B.frame.title:GetStringHeight()+12))
 
     B.search:SetWidth(math.max(100,B.frame:GetWidth()-34));B.space:SetWidth(B.frame:GetWidth()-40)
 
@@ -545,7 +610,7 @@ function B.Draw()
             if (match or ns.db.settings.bagSearchMode=="dim") and shown then
 
                 local group=saleFilter and "Sellable Gear" or
-                    (ns.db.settings.bagGrouped or category=="Reagent bag") and category or "Miscellaneous"
+                    (ns.db.settings.bagGrouped or category=="Reagent bag" or category=="Locked") and category or "Miscellaneous"
 
                 if not groups[group] then group="Miscellaneous" end
 
@@ -594,7 +659,7 @@ function B.Draw()
     local function title(category,count,continued,collapsed)
         if category=="Reagent bag" then return (collapsed and "+ " or "").."Reagent bag ("..B.reagentUsed.." used, "..B.reagentFree.." free)" end
 
-        return (ns.db.settings.bagGrouped and (collapsed and "+ " or "")..B.CategoryName(category) or "Your bags")..(ns.db.settings.bagCategoryCounts~=false and " ("..(category=="Empty" and B.visibleFree or count)..")" or "")..(continued and " - continued" or "")
+        return ((category=="Locked" or ns.db.settings.bagGrouped) and (collapsed and "+ " or "")..B.CategoryName(category) or "Your bags")..(ns.db.settings.bagCategoryCounts~=false and " ("..(category=="Empty" and B.visibleFree or count)..")" or "")..(continued and " - continued" or "")
 
     end
 
@@ -642,16 +707,18 @@ function B.Draw()
 
     local controls=B.QuickControls()
     B.DrawBagBar()
-    local chrome=146+controls
+    local extraHeader=B.frame.header:GetHeight()-29
+    local chrome=146+controls+extraHeader
     local available=B.height-chrome
 
-    B.scroll:ClearAllPoints();B.scroll:SetPoint("TOPLEFT",14,-80-controls);B.scroll:SetPoint("BOTTOMRIGHT",-14,66)
+    B.scroll:ClearAllPoints();B.scroll:SetPoint("TOPLEFT",14,-80-controls-extraHeader);B.scroll:SetPoint("BOTTOMRIGHT",-14,66)
 
     local order={};for _,category in ipairs(categories) do order[#order+1]=tostring(category.id) end
     local laneKey=(B.offlineKey or "current")..":"..tostring(ns.db.settings.bagCategoryColumns)..":"..tostring(ns.db.settings.bagGrouped)..":"..table.concat(order,",")
     if B.laneKey~=laneKey then B.laneKey=laneKey;B.laneAssignments={} end
     local measurements={}
     local options={assignments=B.laneAssignments,width=B.width-32,height=available,step=step,preferredColumns=ns.db.settings.bagColumns,grouped=ns.db.settings.bagGrouped,packed=ns.db.settings.bagPacked,stable=ns.db.settings.bagStableLayout,lanes=ns.db.settings.bagCategoryColumns,
+        emptyCategory=not view.offline and (B.filter=="Locked" or (B.filter=="All" and B.query=="")) and "Locked" or nil,
 
         title=title,measure=function(text,width)
             local key=width..":"..text
@@ -705,7 +772,7 @@ function B.Draw()
 
             h=CreateFrame("Button",nil,B.content);h.text=U.Label(h,"",2,-2,300,"GameFontNormal")
 
-            h.line=h:CreateTexture(nil,"BACKGROUND");h.line:SetColorTexture(.45,.34,.16,.7);h.line:SetPoint("BOTTOMLEFT",0,0);h.line:SetPoint("BOTTOMRIGHT",0,0);h.line:SetHeight(1)
+            h.line=h:CreateTexture(nil,"BACKGROUND");h.line:SetColorTexture(.57,.43,.24,.8);h.line:SetPoint("BOTTOMLEFT",0,0);h.line:SetPoint("BOTTOMRIGHT",0,0);h.line:SetHeight(1)
 
             B.headers[index]=h
 
@@ -741,7 +808,7 @@ function B.Draw()
 
         end)
 
-        U.Tooltip(h,I.Name(entry.category),entry.category=="Reagent bag" and {"Items physically stored in your reagent bag. Use normal item dragging to move them; category rules do not move items."} or {"Drop an item here to assign its category. Click to collapse or expand. Right-click to customize."})
+        U.Tooltip(h,I.Name(entry.category),entry.category=="Locked" and {"Drop an item here to protect every copy in ToonKit. Right-click a locked item to change its category."} or entry.category=="Reagent bag" and {"Items physically stored in your reagent bag. Use normal item dragging to move them; category rules do not move items."} or {"Drop an item here to assign its category. Click to collapse or expand. Right-click to customize."})
 
         if not entry.collapsed then for i=entry.first,entry.last do
 
@@ -1139,8 +1206,7 @@ function B.Create()
     B.frame.titleRightInset=158
     title:ClearAllPoints();title:SetPoint("LEFT",B.character,"RIGHT",5,0)
     title:SetWidth(B.frame:GetWidth()-B.frame.titleRightInset)
-    title:SetJustifyV("MIDDLE");title:SetWordWrap(false)
-    if title.SetMaxLines then title:SetMaxLines(1) end
+    title:SetJustifyV("MIDDLE");title:SetWordWrap(true)
     local filters={{"Equipment","INV_Chest_Plate16"},{"Consumables","INV_Potion_51"},{"Quest items","INV_Misc_Note_01"}}
 
     B.filterButtons={}
@@ -1158,7 +1224,7 @@ function B.Create()
     local tidy=U.IconButton(B.frame,"Interface\\Icons\\INV_Misc_Bag_10","Clean up physical bags",function() if B.offlineKey then ns.Message("Select your live bags to clean up.") elseif InCombatLockdown() then ns.Message("Clean up after combat.") else ns.API.Call("C_Container","SortBags") end end,22);tidy:SetPoint("RIGHT",organize,"LEFT",-2,0)
 
 
-    B.search=U.Edit(B.frame,230,"",nil);B.search:SetPoint("TOPLEFT",17,-41);B.search:SetMaxLetters(200);U.Placeholder(B.search,"Search your bags")
+    B.search=U.Edit(B.frame,230,"",nil);B.search:SetPoint("TOPLEFT",header,"BOTTOMLEFT",9,-7);B.search:SetMaxLetters(200);U.Placeholder(B.search,"Search your bags")
 
     B.search:SetScript("OnTextChanged",function(self) B.query=self:GetText():lower();ns.After("bagSearch",B.Render) end)
     B.search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
@@ -1274,24 +1340,31 @@ end
 
 
 
--- Advisory only: keep deletion on the native item interaction path.
+local function generalBag(bag)
+    if I.IsReagentBag({bag=bag}) then return end
+    local free,family=ns.API.Call("C_Container","GetContainerNumFreeSlots",bag)
+    free=ns.Safe(free)
+    if ns.Safe(family)==0 and type(free)=="number" then return free end
+end
 function B.RoomCandidates()
-    local candidates={}
+    local candidates,generalBags={},{}
+    for _,bag in ipairs(ns.API.Bags()) do generalBags[bag]=generalBag(bag)~=nil end
     for _,item in ipairs(ns.State.bags or {}) do
         local info=item.info;local q=item.quest
         local questKnown=type(q)=="table" and ns.Safe(q.isQuestItem)==false and ns.Safe(q.questID)==nil
         local recipes=ns.Data.reagentRecipeIndex
-        if item.id and info and item.quality==0 and info.quality==0 and not item.locked
+        if item.id and info and item.quality==0 and not item.locked and generalBags[item.bag]
             and questKnown and info.equip=="" and info.reagent==false
             and not (recipes and recipes.items[item.id])
             and type(info.classID)=="number" and info.classID==15
             and info.sellPriceKnown==true and type(info.sellPrice)=="number" and info.sellPrice>0
             and type(item.count)=="number" and item.count>0
             and not ns.InventoryActions.KeepReason(item) then
-            candidates[#candidates+1]={item=item,value=info.sellPrice*item.count}
+            candidates[#candidates+1]={item=item,unitValue=info.sellPrice,value=info.sellPrice*item.count}
         end
     end
     table.sort(candidates,function(a,b)
+        if a.unitValue~=b.unitValue then return a.unitValue<b.unitValue end
         if a.value~=b.value then return a.value<b.value end
         if a.item.bag~=b.item.bag then return a.item.bag<b.item.bag end
         return a.item.slot<b.item.slot
@@ -1303,14 +1376,34 @@ function B.MakeRoom()
     if not B.room then B.room=U.Window(700,330,"Make room","makeRoom");B.room.body=CreateFrame("Frame",nil,B.room);B.room.body._managed=true;B.room.body:SetPoint("TOPLEFT",22,-66) end
     local page=B.room;U.Release(page.body)
     local candidates=B.RoomCandidates();local candidate=candidates[1]
-    U.Label(page.body,"Lowest vendor value among review candidates",0,0,640,"GameFontNormalLarge")
+    local actions=ns.InventoryActions
+    local plan,why
+    if actions.merchantOpen then
+        for _,entry in ipairs(candidates) do
+            local reviewed,reason=actions.Preview("sell",{bag=entry.item.bag,stack=entry.item})
+            if reviewed and #reviewed.items==1 then candidate,plan=entry,reviewed;break end
+            why=why or reason or reviewed and reviewed.skipped[1] and reviewed.skipped[1].reason
+        end
+    end
+    U.Label(page.body,"Lowest vendor price per item",0,0,640,"GameFontNormalLarge")
     if candidate then
         local item=candidate.item
         U.Item(page.body,item.id,0,-40,40,item.link)
         U.Label(page.body,(item.link or item.info.name).."  x"..item.count,54,-42,560,"GameFontNormal")
-        U.Label(page.body,"Verified vendor value "..ns.Gold.Format(candidate.value).." · Bag "..item.bag..", slot "..item.slot,0,-96,640,"GameFontHighlight")
-        U.Label(page.body,"Review this stack in your bags. Its future use is unknown. To make room, use the native item controls and review the game's confirmation.",0,-133,640,"GameFontHighlight")
+        U.Label(page.body,ns.Gold.Format(candidate.unitValue).." each · "..ns.Gold.Format(candidate.value).." for this stack",0,-96,640,"GameFontHighlight")
+        U.Label(page.body,"Selling this stack at a merchant frees one general bag slot.",0,-133,640,"GameFontHighlight")
         local show=U.Button(page.body,"Find this item in bags",230,function() B.query=item.info.name:lower();B.Show();if B.search then B.search:SetText(item.info.name) end;B.Render() end);show:SetPoint("TOPLEFT",0,-212)
+        if actions.merchantOpen then
+            if plan then
+                local sell=U.Button(page.body,"Sell this stack",165,function(self)
+                    local ok,reason=actions.Start(plan)
+                    if ok then self:Disable() else ns.Message(reason) end
+                end)
+                sell:SetPoint("TOPLEFT",475,-212)
+            else
+                U.Label(page.body,why or "No stack passed the merchant safety checks.",0,-158,640,"GameFontHighlightSmall")
+            end
+        end
     else
         U.Label(page.body,"No poor-quality stacks with confirmed vendor value passed the review filters.",0,-44,640,"GameFontHighlight")
     end
@@ -1318,9 +1411,38 @@ function B.MakeRoom()
     page:Show()
 end
 ns.On("LOOT_OPENED",function()
-    if not ns.char or not ns.db.settings.inventory or (ns.State.free or 1)>0 then return end
+    if not ns.char or not ns.db.settings.inventory or not ns.db.settings.bagLootPriority
+        or not GetNumLootItems or not GetLootSlotInfo or not GetLootSlotLink then return end
+    local general=false
+    for _,bag in ipairs(ns.API.Bags()) do
+        local free=generalBag(bag)
+        if free and free>0 then return end
+        if free==0 then general=true end
+    end
+    if not general then return end
+    local best
+    local slots=ns.Safe(GetNumLootItems())
+    if type(slots)~="number" then return end
+    for slot=1,slots do
+        local _,name,count,_,_,locked,isQuest,questID=GetLootSlotInfo(slot)
+        name,count=ns.Safe(name),ns.Safe(count)
+        local link=ns.Safe(GetLootSlotLink(slot))
+        if type(link)=="string" and ns.Safe(locked)==false then
+            questID=ns.Safe(questID)
+            local quest=ns.Safe(isQuest)==true or type(questID)=="number" and questID>0
+            local info=ns.API.Item(link)
+            local value=info and info.sellPriceKnown and type(count)=="number" and info.sellPrice*count or 0
+            if not best or quest and not best.quest or quest==best.quest and value>best.value then
+                best={name=type(name)=="string" and name or link,quest=quest,value=value}
+            end
+        end
+    end
+    if not best then return end
     local lowest=B.RoomCandidates()[1]
-    if lowest then ns.Message("Bags full. Review "..(lowest.item.info.name or "item").." x"..lowest.item.count.." in Bags > Options > Make room.") end
+    if best.quest or lowest and best.value>lowest.value then
+        local advice=lowest and (" Review "..lowest.item.info.name.." x"..lowest.item.count.." in Bags > Options > Make room.") or ""
+        ns.Message("General bags full. "..(best.quest and "Quest loot: " or "Higher vendor value: ")..best.name.."."..advice)
+    end
 end)
 
 function B.MoreTools()
@@ -1392,7 +1514,7 @@ function B.AssignmentMenu(item)
 end
 function B.QuickControls()
     if not B.quick then B.quick=CreateFrame("Frame",nil,B.frame);B.quick._managed=true end
-    B.quick:ClearAllPoints();B.quick:SetPoint("TOPLEFT",14,-64);B.quick:SetSize(B.frame:GetWidth()-28,16);U.Release(B.quick)
+    B.quick:ClearAllPoints();B.quick:SetPoint("TOPLEFT",14,-64-(B.frame.header:GetHeight()-29));B.quick:SetSize(B.frame:GetWidth()-28,16);U.Release(B.quick)
     B.optionsOpen=false;B.categoriesOpen=false;B.sortOpen=false;B.characterOpen=false;B.editCategory=nil
     local parts={}
     if B.filter~="All" then parts[#parts+1]=B.CategoryName(B.filter) else parts[#parts+1]="All categories" end
@@ -1402,8 +1524,8 @@ function B.QuickControls()
     local quickHeight=0
     if not B.offlineKey then
         local selected=B.filter
-        local views=U.Options(B.quick,{{value="All",label="All items"},{value="Sellable Gear",label="Sellable Gear"},{value="New",label="New items"}},
-            selected,B.quick:GetWidth(),function(filter) B.filter=filter;B.Render() end,3)
+        local views=U.Options(B.quick,{{value="All",label="All items"},{value="Sellable Gear",label="Sellable Gear"},{value="New",label="New items"},{value="Locked",label="Locked"}},
+            selected,B.quick:GetWidth(),function(filter) B.filter=filter;B.Render() end,4)
         views:SetPoint("TOPLEFT",0,0)
         quickHeight=views:GetHeight()+5
     end
@@ -1420,5 +1542,27 @@ ns.Listen("BAG_LOCK_CHANGED",function(bag,slot,locked)
     if button then
         if button.tkIcon then button.tkIcon:SetDesaturated(locked) end
         if SetItemButtonDesaturated then SetItemButtonDesaturated(button,locked) end
+    end
+end)
+
+ns.On("BAG_UPDATE",function(bag)
+    bag=ns.Safe(bag)
+    if not B.IsPlayerBag(bag) or B.offlineKey or not B.frame or not B.frame:IsShown() then return end
+    for _,button in pairs(B.buttons) do
+        local item=button.item
+        if item and item.bag==bag and button:IsVisible() then
+            local id=ns.Safe(ns.API.Call("C_Container","GetContainerItemID",bag,item.slot))
+            B.PaintLockShield(button,id,bag,item.slot)
+        end
+    end
+end)
+
+ns.On("MODIFIER_STATE_CHANGED",function()
+    if InCombatLockdown() or B.offlineKey or not B.frame or not B.frame:IsShown() then return end
+    for _,button in pairs(B.buttons) do
+        if button:IsVisible() and button.tkLockShield and button.item then
+            local item=button.item
+            B.PaintLockShield(button,item.id,item.bag,item.slot)
+        end
     end
 end)

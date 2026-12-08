@@ -29,12 +29,14 @@ $floorArt = foreach ($match in [regex]::Matches($floors, '(?m)^\s*\[(\d+)\] = \{
     [void]$floorIDs.Add($floor)
 }
 $instances = [ordered]@{}
+$knownFloors = [Collections.Generic.HashSet[int]]::new()
 foreach ($match in [regex]::Matches($dungeons, 'instanceID = (\d+), floors = \{ ([\d, ]*) \}')) {
     $instance = $match.Groups[1].Value
     if (-not $instances.Contains($instance)) { $instances[$instance] = [Collections.Generic.List[int]]::new() }
     foreach ($floor in ($match.Groups[2].Value -split ',\s*')) {
-        if ($floor -and $floorIDs.Contains([int]$floor) -and -not $instances[$instance].Contains([int]$floor)) {
+        if ($floor -and -not $instances[$instance].Contains([int]$floor)) {
             $instances[$instance].Add([int]$floor)
+            [void]$knownFloors.Add([int]$floor)
         }
     }
 }
@@ -51,16 +53,25 @@ $mapping = foreach ($instance in $instances.Keys) {
 $bosses = [ordered]@{}
 foreach ($match in [regex]::Matches($routes, '(?m)^\s*\{kind="(boss|optional|rare)", floor=(\d+), x=(0(?:\.\d+)?|1), y=(0(?:\.\d+)?|1), name=("[^"\r\n]+")([^\r\n]*)')) {
     $floor = $match.Groups[2].Value
-    if (-not $floorIDs.Contains([int]$floor)) { continue }
+    if (-not $knownFloors.Contains([int]$floor)) { continue }
     if (-not $bosses.Contains($floor)) { $bosses[$floor] = [Collections.Generic.List[string]]::new() }
     $encounters = [regex]::Match($match.Groups[6].Value, ', encounters=\{([\d, ]+)\}')
     $ids = if ($encounters.Success) { ',ids={' + ($encounters.Groups[1].Value -replace ' ', '') + '}' } else { '' }
     $bosses[$floor].Add("{name=$($match.Groups[5].Value),x=$($match.Groups[3].Value),y=$($match.Groups[4].Value)$ids}")
 }
 $pins = foreach ($floor in $bosses.Keys) { "    [$floor] = {" + ($bosses[$floor] -join ',') + "}," }
+$sketches = [ordered]@{}
+foreach ($match in [regex]::Matches($routes, '(?m)^\s*\{kind="(?:main|side)", floor=(\d+), [^\r\n]*?\bpts=\{([0-9.,]+)\}')) {
+    $floor = $match.Groups[1].Value
+    if (-not $knownFloors.Contains([int]$floor) -or $floorIDs.Contains([int]$floor)) { continue }
+    if (-not $sketches.Contains($floor)) { $sketches[$floor] = [Collections.Generic.List[string]]::new() }
+    $sketches[$floor].Add('{' + $match.Groups[2].Value + '}')
+}
+$paths = foreach ($floor in $sketches.Keys) { "    [$floor] = {" + ($sketches[$floor] -join ',') + "}," }
 $tiles = $minimaps.Substring($minimaps.IndexOf('DR.MinimapArt = {')).Replace('DR.MinimapArt', 'ns.Data.dungeonMinimapTiles').TrimEnd()
 $output = @($header,'ns.Data.dungeonMinimapFloors = {',($mapping -join "`n"),'}',
     'ns.Data.dungeonFloorArt = {',($floorArt -join "`n"),'}',
-    'ns.Data.dungeonBossPins = {',($pins -join "`n"),'}',$tiles) -join "`n"
+    'ns.Data.dungeonBossPins = {',($pins -join "`n"),'}',
+    'ns.Data.dungeonFloorRoutes = {',($paths -join "`n"),'}',$tiles) -join "`n"
 [IO.File]::WriteAllText((Join-Path $root 'ToonKit/Data/DungeonMinimaps.lua'), $output + "`n", [Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath (Join-Path $source 'LICENSE') -Destination (Join-Path $root 'ToonKit/Licenses/ForeverDungeonRoutes-MIT.txt')

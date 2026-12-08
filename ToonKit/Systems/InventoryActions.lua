@@ -61,6 +61,7 @@ function A.Row(bag,slot)
 end
 function A.KeepReason(row)
     local id=row.id;local quest=row.quest
+    if ns.InventoryRules.IsUserLocked(id) then return "In the Locked category." end
     local attunement=ns.InventoryRules.AttunementReason(id)
     if attunement then return attunement end
     if type(quest)~="table" or ns.Safe(quest.isQuestItem)~=false or ns.Safe(quest.questID)~=nil then return "Quest-item status is unknown or protected." end
@@ -81,6 +82,7 @@ function A.SaleProtection(row,location)
 end
 function A.Allowed(plan,row)
     if row.empty then return false,"The slot is empty." end
+    if plan.action~="withdraw" and ns.InventoryRules.IsUserLocked(row.id) then return false,"In the Locked category." end
     if row.locked then return false,"The item is locked." end
     if plan.action=="withdraw" then
         local tabs,reason=A.BankBags(plan.bankType);if not tabs then return false,reason end
@@ -125,6 +127,9 @@ end
 function A.Preview(action,options)
     if A.running then return nil,"Finish or cancel the current item action first." end
     options=options or {};if options.recorded then return nil,"Recorded inventories cannot move or sell items." end
+    if options.stack and (action~="sell" or options.bag~=options.stack.bag or not integer(options.stack.slot)) then
+        return nil,"Choose a single player-bag stack to sell."
+    end
     local query=options.query or "";if type(query)~="string" or #query>512 then return nil,"Use a search of at most 512 characters." end
     ns.InventoryRules.Search({recorded=true},query,"");if ns.InventoryRules.searchError then return nil,ns.InventoryRules.searchError end
     local plan={action=action,bankType=options.bankType,session=A.session,merchant=action=="sell" and read("UnitGUID","npc") or nil,
@@ -135,8 +140,9 @@ function A.Preview(action,options)
     for _,bag in ipairs(bags) do if not options.bag or options.bag==bag then
         local count=ns.Safe(ns.API.Call("C_Container","GetContainerNumSlots",bag))
         if not integer(count) or count>200 then return nil,"Container capacity is unreadable." end
-        for slot=1,count do
+        for slot=options.stack and options.stack.slot or 1,options.stack and options.stack.slot or count do
             local row,why=A.Row(bag,slot)
+            if options.stack and not same(row,options.stack) then return nil,"The reviewed stack moved or changed. Refresh the recommendation." end
             if row and not row.empty then
                 local category=action=="withdraw" and "Bank" or ns.InventoryRules.Category(row)
                 if (not options.group or options.group=="All" or options.group==category) and ns.InventoryRules.Search(row,query,category) then

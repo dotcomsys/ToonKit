@@ -84,61 +84,119 @@ function V.MapPages(d)
     if V.maps[d.slug] then return V.maps[d.slug] end
     local pages,seen={},{}
     local function add(id,name)
-        id=ns.Safe(id);if type(id)~="number" or id<=0 or seen[id] then return end
-        seen[id]=true;local info=ns.API.Call("C_Map","GetMapInfo",id)
-        pages[#pages+1]={id=id,name=type(name)=="string" and name or info and ns.Safe(info.name) or d.name}
-    end
-    local roots={}
-    for _,id in ipairs(D.NativeMaps(d)) do roots[#roots+1]={id=id} end
-    for _,root in ipairs(roots) do
-        if type(ns.Safe(root.id))=="number" then
-        add(root.id,root.name)
-        local group=ns.Safe(ns.API.Call("C_Map","GetMapGroupID",root.id))
-        local members=group and ns.API.Call("C_Map","GetMapGroupMembersInfo",group)
-        if type(members)=="table" and #members>0 then
-            local ordered={};for _,member in ipairs(members) do ordered[#ordered+1]=member end
-            table.sort(ordered,function(a,b) return (ns.Safe(a.relativeHeightIndex,0))<(ns.Safe(b.relativeHeightIndex,0)) end)
-            for _,member in ipairs(ordered) do add(member.mapID,ns.Safe(member.name)) end
+        id=ns.Safe(id);if type(id)~="number" or id<=0 then return end
+        if seen[id] then
+            if type(name)=="string" and name~="" then seen[id].name=name end
+            return
         end
-        local types=Enum and Enum.UIMapType
-        local children=types and ns.API.Call("C_Map","GetMapChildrenInfo",root.id,nil,false)
-        if type(children)=="table" then for _,child in ipairs(children) do
-            local kind=ns.Safe(child.mapType)
-            if #pages<64 and kind and (kind==types.Dungeon or kind==types.Micro) then add(child.mapID,ns.Safe(child.name)) end
-        end end
-        end
+        if #pages>=64 then return end
+        local info=ns.API.Call("C_Map","GetMapInfo",id)
+        local page={id=id,name=type(name)=="string" and name or info and ns.Safe(info.name) or d.name}
+        seen[id]=page;pages[#pages+1]=page
     end
+    for _,id in ipairs(D.NativeMaps(d)) do add(id) end
     local minimapFloors=ns.Data.dungeonMinimapFloors
     local mappedInstances={}
+    local sourceOrder=0
     local function addMinimapFloors(id,wingName)
         if type(id)~="number" or mappedInstances[id] then return end
         mappedInstances[id]=true
         local floors=minimapFloors[id] or {}
         for index,floor in ipairs(floors) do
+            sourceOrder=sourceOrder+1
             local uiMapID=floor<1000000 and floor or nil
             local floorArt=ns.Data.dungeonFloorArt[floor]
             if uiMapID and U.MapArtwork(uiMapID) then
                 add(uiMapID)
+                if seen[uiMapID] then seen[uiMapID].sourceOrder=sourceOrder end
             else
                 local label=floorArt and floorArt.name or (#floors>1 and (wingName.." · Floor "..index) or wingName)
                 local minimap=ns.Data.dungeonMinimapTiles[floor]
                 local tiles=minimap or floorArt and floorArt.tiles
-                if tiles then
-                    local key="client:"..floor
-                    if not seen[key] then
-                        seen[key]=true
-                        pages[#pages+1]={id=key,name=label,tiles=tiles,floor=floor,
-                            minimap=minimap~=nil,nativeFloor=not minimap and uiMapID or nil}
-                    end
-                elseif uiMapID and ns.API.Call("C_Map","GetMapInfo",uiMapID) then add(uiMapID) end
+                local key=uiMapID or "client:"..floor
+                local page=seen[key]
+                if not page then
+                    page={id=key,name=label};seen[key]=page;pages[#pages+1]=page
+                end
+                page.tiles=tiles;page.floor=floor;page.sourceOrder=sourceOrder
+                page.route=not tiles and ns.Data.dungeonFloorRoutes[floor] or nil
+                page.nativeFloor=not minimap and uiMapID or nil
             end
         end
     end
     for _,wing in ipairs(d.maps or {}) do addMinimapFloors(wing.instanceID,wing.name or d.name) end
     addMinimapFloors(d.instanceID,d.name)
     for _,boss in ipairs(d.encounters or {}) do addMinimapFloors(boss.instanceID,d.name) end
+    local groups={}
+    local types=Enum and Enum.UIMapType
+    for _,page in ipairs(pages) do
+        if type(page.id)=="number" then
+            local group=ns.Safe(ns.API.Call("C_Map","GetMapGroupID",page.id))
+            if type(group)=="number" and group>0 and not groups[group] then
+                groups[group]=true
+                local members=ns.API.Call("C_Map","GetMapGroupMembersInfo",group)
+                local ordered={}
+                for _,member in ipairs(type(members)=="table" and members or {}) do ordered[#ordered+1]=member end
+                table.sort(ordered,function(a,b) return ns.Safe(a.relativeHeightIndex,0)<ns.Safe(b.relativeHeightIndex,0) end)
+                for _,member in ipairs(ordered) do
+                    local id=ns.Safe(member.mapID)
+                    add(id,ns.Safe(member.name))
+                    if id and seen[id] then seen[id].heightIndex=ns.Safe(member.relativeHeightIndex,0) end
+                end
+            end
+            local children=types and ns.API.Call("C_Map","GetMapChildrenInfo",page.id,nil,true)
+            for _,child in ipairs(type(children)=="table" and children or {}) do
+                local kind=ns.Safe(child.mapType)
+                if kind and (kind==types.Dungeon or kind==types.Micro) then add(child.mapID) end
+            end
+        end
+    end
+    table.sort(pages,function(a,b)
+        local orderA,orderB=a.sourceOrder or math.huge,b.sourceOrder or math.huge
+        if orderA~=orderB then return orderA<orderB end
+        local heightA,heightB=a.heightIndex or 0,b.heightIndex or 0
+        if heightA~=heightB then return heightA<heightB end
+        return tostring(a.id)<tostring(b.id)
+    end)
+    local counts,ordinal={},{}
+    for _,page in ipairs(pages) do counts[page.name]=(counts[page.name] or 0)+1 end
+    for _,page in ipairs(pages) do
+        local name=page.name
+        if counts[name]>1 then
+            ordinal[name]=(ordinal[name] or 0)+1
+            page.name=name.." · Floor "..ordinal[name]
+        end
+    end
     if #pages>0 then V.maps[d.slug]=pages end
     return pages
+end
+local function routeSketch(parent,page,width,height)
+    local panel=U.Panel(parent,width,height,0,0,"dungeonRouteSketch")
+    panel.mapArea=nil
+    if not page.route or type(panel.CreateLine)~="function" then
+        U.Label(panel,"No floor artwork is available for this level.",16,-20,width-32,"GameFontHighlight")
+        return panel
+    end
+    local scale=math.min((width-12)/1002,(height-12)/668)
+    local w,h=1002*scale,668*scale
+    local x,y=(width-w)/2,(height-h)/2
+    panel.mapArea={x=x,y=y,width=w,height=h}
+    panel.routeLines=panel.routeLines or {}
+    local count=0
+    for _,path in ipairs(page.route) do
+        for i=1,#path-3,2 do
+            count=count+1
+            local line=panel.routeLines[count] or panel:CreateLine(nil,"ARTWORK")
+            panel.routeLines[count]=line
+            line:SetThickness(3)
+            line:SetColorTexture(.9,.72,.36,1)
+            line:SetStartPoint("TOPLEFT",panel,x+path[i]*w,-y-path[i+1]*h)
+            line:SetEndPoint("TOPLEFT",panel,x+path[i+2]*w,-y-path[i+3]*h)
+            line:Show()
+        end
+    end
+    for i=count+1,#panel.routeLines do panel.routeLines[i]:Hide() end
+    return panel
 end
 local function clientTiles(parent,tiles,width,height)
     local panel=U.Panel(parent,width,height,0,0,"dungeonClientTiles")
@@ -166,52 +224,93 @@ local function clientTiles(parent,tiles,width,height)
     return panel
 end
 local function bossMapPins(d,page)
-    local byID,available={},{}
+    local nativeByID,nativeByName,routeByID,routeByName={},{},{},{}
     local function nameKey(name)
-        return name:lower():gsub("[^%w]","")
+        return type(name)=="string" and name:lower():gsub("^the ",""):gsub("[^%w]","") or ""
     end
-    local native=page.nativeFloor or (not page.tiles and page.id)
-    for _,pin in ipairs(native and D.NativeMapEncounters(native) or {}) do
-        byID[pin.id]=pin;available[nameKey(pin.name)]=pin
+    local nativeFloor=page.nativeFloor or (not page.tiles and page.id)
+    local native=nativeFloor and D.NativeMapEncounters(nativeFloor) or {}
+    for _,pin in ipairs(native) do
+        nativeByID[pin.id]=pin
+        if pin.name then nativeByName[nameKey(pin.name)]=pin end
     end
     local floor=page.floor or page.id
-    for _,pin in ipairs((ns.Data.dungeonBossPins or {})[floor] or {}) do
-        local name=nameKey(pin.name)
-        local position={x=pin.x,y=pin.y,approximate=true}
-        available[name]=available[name] or position
-        for _,id in ipairs(pin.ids or {}) do byID[id]=byID[id] or position end
+    local route=(ns.Data.dungeonBossPins or {})[floor] or {}
+    for _,pin in ipairs(route) do
+        routeByName[nameKey(pin.name)]=pin
+        for _,id in ipairs(pin.ids or {}) do routeByID[id]=routeByID[id] or pin end
     end
-    local rows={}
+    local rows,seen={},{}
+    local function add(pin,name,index,approximate)
+        if not name or name=="" then return end
+        rows[#rows+1]={index=index,name=name,x=pin.x,y=pin.y,approximate=approximate}
+        seen[nameKey(name)]=true
+    end
     for index,boss in ipairs(d.encounters or {}) do
         local key=nameKey(boss.name)
-        local pin=byID[boss.id] or available[key]
-        if pin then rows[#rows+1]={index=index,name=boss.name,x=pin.x,y=pin.y,approximate=pin.approximate} end
+        local nativePin=nativeByID[boss.id] or nativeByName[key]
+        local routePin=routeByID[boss.id] or routeByName[key]
+        local position=nativePin or routePin
+        if position then
+            add(position,boss.name,index,not nativePin)
+            if nativePin then seen[nameKey(nativePin.name)]=true end
+            if routePin then seen[nameKey(routePin.name)]=true end
+        end
+    end
+    for _,pin in ipairs(native) do
+        if not seen[nameKey(pin.name)] then add(pin,pin.name) end
+    end
+    for _,pin in ipairs(route) do
+        local duplicate=seen[nameKey(pin.name)]
+        for _,id in ipairs(pin.ids or {}) do if nativeByID[id] and nativeByID[id].name then duplicate=true;break end end
+        if not duplicate then add(pin,pin.name,nil,true) end
     end
     return rows
 end
 local function mapView(d,top,height)
     local pages=V.MapPages(d);local lookup,rows={},{}
-    for _,page in ipairs(pages) do
-        lookup[page.id]=page;rows[#rows+1]={value=page.id,label=page.name,icon="Interface\\Icons\\INV_Misc_Map_01"}
+    for index,page in ipairs(pages) do
+        lookup[page.id]=page;page.listIndex=index
+        rows[#rows+1]={value=page.id,label=page.name,subtitle=page.id==V.mapFloor and "Your current floor" or nil,
+            icon="Interface\\Icons\\INV_Misc_Map_01"}
     end
     local selected=lookup[V.mapID] or pages[1]
     if selected and not V.mapChosen and not V.artChecked then
         V.artChecked=true
-        if not selected.tiles and not U.MapArtwork(selected.id) then
-            for _,page in ipairs(pages) do if page.tiles or U.MapArtwork(page.id) then selected=page;break end end
+        local current=selected.id==V.mapFloor
+        local hasArt=selected.tiles or U.MapArtwork(selected.id)
+        if not hasArt or not current and #bossMapPins(d,selected)==0 then
+            local firstWithArt
+            for _,page in ipairs(pages) do
+                if page.tiles or U.MapArtwork(page.id) then
+                    firstWithArt=firstWithArt or page
+                    if #bossMapPins(d,page)>0 then firstWithArt=page;break end
+                end
+            end
+            selected=firstWithArt or selected
         end
     end
     V.mapID=selected and selected.id
     local leftWidth=214
     local left=C.Pane(M.body,leftWidth,height,8,top,"dungeonFloors")
     left.scroll:ClearAllPoints();left.scroll:SetPoint("TOPLEFT",12,-42);left.scroll:SetPoint("BOTTOMRIGHT",-30,12)
-    U.Label(left,"Dungeon maps",12,-12,leftWidth-40,"GameFontNormal")
+    U.Label(left,#pages>1 and ("Floors & wings ("..#pages..")") or "Dungeon map",12,-12,leftWidth-32,"GameFontNormal")
     if left.context~=d.slug then left.scroll:SetVerticalScroll(0);left.context=d.slug end
-    C.JournalList(left,rows,V.mapID,function(id) V.mapID=id;V.mapChosen=true;V.zoom=1;V.panX=0;V.panY=0;M.Render() end)
+    local function chooseFloor(id)
+        V.mapID=id;V.mapChosen=true;V.zoom=1;V.panX=0;V.panY=0;M.Render()
+    end
+    C.JournalList(left,rows,V.mapID,chooseFloor,true)
     local panel=U.Panel(M.body,M.width-leftWidth-24,height,leftWidth+16,top,"dungeonMapPanel")
     U.Label(panel,selected and selected.name or d.name,16,-14,panel:GetWidth()-225,"GameFontNormalLarge")
-    local function zoom(delta)
-        V.zoom=math.max(1,math.min(3,(V.zoom or 1)+delta));M.Render()
+    local vw,vh=panel:GetWidth()-24,height-97
+    local function zoom(delta,x,y)
+        local old=V.zoom or 1
+        local new=math.max(1,math.min(3,old+delta))
+        if new==old then return end
+        x,y=x or vw/2,y or vh/2
+        V.panX=math.max(0,math.min(vw*(new-1),((V.panX or 0)+x)*new/old-x))
+        V.panY=math.max(0,math.min(vh*(new-1),((V.panY or 0)+y)*new/old-y))
+        V.zoom=new;M.Render()
     end
     local minus=U.Button(panel,"-",28,function() zoom(-.25) end);minus:SetPoint("TOPRIGHT",-111,-10)
     local plus=U.Button(panel,"+",28,function() zoom(.25) end);plus:SetPoint("TOPRIGHT",-77,-10)
@@ -219,34 +318,46 @@ local function mapView(d,top,height)
     local viewport=U.New("ScrollFrame",panel,nil,"dungeonMapViewport")
     viewport:SetPoint("TOPLEFT",12,-47);viewport:SetPoint("BOTTOMRIGHT",-12,50)
     viewport:EnableMouse(true);viewport:EnableMouseWheel(true)
-    local vw,vh=panel:GetWidth()-24,height-97
     local factor=V.zoom or 1
     if selected then
-        if not selected.tiles and not V.preloaded[selected.id] then
+        if type(selected.id)=="number" and not V.preloaded[selected.id] then
             V.preloaded[selected.id]=true;ns.API.Call("C_Map","RequestPreloadMap",selected.id)
             for attempt=1,2 do local expected=selected.id
                 C_Timer.After(attempt*.4,function()
-                    if U.main and U.main:IsShown() and M.tab=="Adventure" and M.sub=="Dungeons" and (V.tab or "map")=="map" and V.mapID==expected then V.maps[d.slug]=nil;V.artChecked=false;M.Render() end
+                    if U.main and U.main:IsShown() and M.tab=="Adventure" and M.sub=="Dungeons"
+                        and V.dungeon==d.slug and V.tab=="map" and V.mapID==expected then
+                        V.maps[d.slug]=nil;M.Render()
+                    end
                 end)
             end
         end
-        local art=selected.tiles and clientTiles(viewport,selected.tiles,vw*factor,vh*factor) or U.LocationMap(viewport,selected.id,vw*factor,vh*factor)
+        local art
+        if selected.tiles then art=clientTiles(viewport,selected.tiles,vw*factor,vh*factor)
+        elseif type(selected.id)=="number" and U.MapArtwork(selected.id) then art=U.LocationMap(viewport,selected.id,vw*factor,vh*factor)
+        else art=routeSketch(viewport,selected,vw*factor,vh*factor) end
         art:ClearAllPoints();viewport:SetScrollChild(art);art:SetPoint("TOPLEFT",0,0)
         local area=art.mapArea
         local pins=bossMapPins(d,selected)
         if area then
             for _,boss in ipairs(pins) do
                 local pin=U.IconButton(art,"Interface\\TargetingFrame\\UI-TargetingFrame-Skull",boss.name,function()
+                    if not boss.index then return end
                     V.boss=boss.index;V.item=nil;V.requestedItem=nil;V.reveal=true;V.tab="loot";M.Render()
                 end,26)
                 pin:SetFrameLevel(art:GetFrameLevel()+5)
-                U.Tooltip(pin,boss.name,{boss.approximate and "Approximate location from Forever Dungeon Routes" or "Native encounter location","Click to see loot."})
+                U.Tooltip(pin,boss.name,{boss.approximate and "Approximate location from Forever Dungeon Routes" or "Native encounter location",
+                    boss.index and "Click to see loot." or "Loot entry unavailable."})
                 pin:SetPoint("CENTER",art,"TOPLEFT",area.x+boss.x*area.width,-area.y-boss.y*area.height)
             end
         end
+        if #pins==0 then U.Label(panel,"No sourced boss positions for this floor.",16,-height+43,panel:GetWidth()-220,"GameFontHighlightSmall") end
         viewport:SetHorizontalScroll(math.max(0,math.min(V.panX or 0,vw*(factor-1))))
         viewport:SetVerticalScroll(math.max(0,math.min(V.panY or 0,vh*(factor-1))))
-        viewport:SetScript("OnMouseWheel",function(_,delta) zoom(delta>0 and .25 or -.25) end)
+        viewport:SetScript("OnMouseWheel",function(self,delta)
+            local x,y=GetCursorPosition()
+            local scale=self:GetEffectiveScale()
+            zoom(delta>0 and .25 or -.25,x/scale-self:GetLeft(),self:GetTop()-y/scale)
+        end)
         viewport:SetScript("OnMouseDown",function(self,button)
             if button~="LeftButton" or (V.zoom or 1)<=1 then return end
             local x,y=GetCursorPosition();local sx,sy=self:GetHorizontalScroll(),self:GetVerticalScroll();local scale=self:GetEffectiveScale()
@@ -260,13 +371,22 @@ local function mapView(d,top,height)
         end)
         viewport:SetScript("OnMouseUp",function(self) self:SetScript("OnUpdate",nil) end)
         viewport:SetScript("OnHide",function(self) self:SetScript("OnUpdate",nil) end)
-        if selected.tiles then
-            U.Label(panel,"Forever client map tiles",16,-height+30,panel:GetWidth()-190,"GameFontHighlightSmall")
-        else
+        if #pages>1 then
+            local index=selected.listIndex
+            local previous=U.Button(panel,"<",30,function() chooseFloor(pages[index-1].id) end)
+            local following=U.Button(panel,">",30,function() chooseFloor(pages[index+1].id) end)
+            previous:SetPoint("BOTTOMLEFT",14,12);following:SetPoint("LEFT",previous,"RIGHT",52,0)
+            previous:SetEnabled(index>1);following:SetEnabled(index<#pages)
+            U.Tooltip(previous,"Previous floor or wing");U.Tooltip(following,"Next floor or wing")
+            U.Label(panel,index.." / "..#pages,48,-height+30,48,"GameFontHighlightSmall"):SetJustifyH("CENTER")
+        elseif type(selected.id)=="number" and not selected.tiles then
             local open=U.Button(panel,"Open full map",155,function()
                 if not ns.API.OpenMap(selected.id) then ns.Message("The client could not open this dungeon map.") end
             end)
             open:SetPoint("BOTTOMLEFT",14,12)
+        elseif selected.route then
+            U.Label(panel,"Approximate route sketch · floor artwork unavailable",16,-height+30,
+                panel:GetWidth()-190,"GameFontHighlightSmall")
         end
     else
         minus:Disable();plus:Disable();fit:Disable()
@@ -311,25 +431,43 @@ local function questView(d,left,right)
     local rows,lookup={},{}
     local grouped={{},{},{},{},{},{}}
     local states,reasons={},{}
+    local filter=V.questFilter or "character"
     for _,q in ipairs(d.questSource or {}) do if not q.classic then
         local state,reason=questState(q)
         lookup[q.id]=q;states[q.id]=state;reasons[q.id]=reason
         grouped[state][#grouped[state]+1]=q
     end end
+    if V.reveal and states[V.quest] and (states[V.quest]==6 or filter=="ready" and states[V.quest]>3) then
+        V.questFilter="all";filter="all"
+    end
     for state,quests in ipairs(grouped) do
         local group=questGroups[state]
+        table.sort(quests,function(a,b)
+            if (a.req or 0)~=(b.req or 0) then return (a.req or 0)<(b.req or 0) end
+            return a.title<b.title
+        end)
+        if filter=="all" or filter=="ready" and state<=3 or filter=="character" and state<6 then
         for _,q in ipairs(quests) do
             local badges,restrictions=questBadges(q)
             local subtitle=restrictions~="" and (restrictions..(reasons[q.id] and " · "..reasons[q.id] or "")) or reasons[q.id]
-            rows[#rows+1]={value=q.id,label=q.title,badges=badges,subtitle=subtitle,section=group.name,icon=group.icon}
-        end
+            rows[#rows+1]={value=q.id,label=q.title,badges=badges,subtitle=subtitle,section=group.name.." ("..#quests..")",icon=group.icon}
+        end end
     end
-    local q=lookup[V.quest] or rows[1] and lookup[rows[1].value];V.quest=q and q.id
-    U.Label(left,#rows.." quests",12,-12,left:GetWidth()-40,"GameFontNormal")
+    local q=rows[1] and lookup[rows[1].value]
+    for _,row in ipairs(rows) do if row.value==V.quest then q=lookup[row.value];break end end
+    V.quest=q and q.id
+    local filters=U.Options(left,{{value="character",label="For you"},{value="ready",label="Do now"},{value="all",label="All"}},filter,left:GetWidth()-24,function(value)
+        V.questFilter=value;left.scroll:SetVerticalScroll(0);M.Render()
+    end,3)
+    filters:SetPoint("TOPLEFT",12,-10)
+    left.scroll:SetPoint("TOPLEFT",12,-filters:GetHeight()-17)
     C.JournalList(left,rows,V.quest,function(id) V.quest=id;M.Render() end,V.reveal)
     V.reveal=nil
     C.Read(right,function()
-        if not q then M.Line("No sourced Forever quests for this dungeon.");return end
+        if not q then
+            M.Line(filter=="all" and "No sourced Forever quests for this dungeon." or "No quests match this filter.")
+            return
+        end
         local state=states[q.id]
         M.Line(q.title,"GameFontNormalLarge")
         local badges,restrictions=questBadges(q)
@@ -418,9 +556,14 @@ local function questView(d,left,right)
 end
 local function bossView(d,left,right)
     local trash=D.Trash(d)
-    local rows={{value=0,label=trash.name,subtitle=#trash.loot.." listed",
+    local rows={{value=0,label=trash.name,subtitle=#trash.loot.." drops",section="Zone-wide loot",
         icon="Interface\\Icons\\INV_Misc_Bag_10"}}
-    for index,boss in ipairs(d.encounters or {}) do rows[#rows+1]={value=index,label=index..". "..boss.name,section=boss.wing~=d.name and boss.wing or nil,icon="Interface\\TargetingFrame\\UI-TargetingFrame-Skull"} end
+    for index,boss in ipairs(d.encounters or {}) do
+        local wing=boss.wing and boss.wing~="" and boss.wing~=d.name and boss.wing or "Encounters"
+        local count=#(boss.loot or {})
+        rows[#rows+1]={value=index,label=index..". "..boss.name,subtitle=count>0 and count.." drops" or nil,
+            section=wing,icon="Interface\\TargetingFrame\\UI-TargetingFrame-Skull"}
+    end
     if V.boss~=0 and not (d.encounters or {})[V.boss or 1] then V.boss=#rows>1 and 1 or 0 end
     V.boss=V.boss or 1
     U.Label(left,"Bosses & Loot",12,-12,left:GetWidth()-40,"GameFontNormal")
@@ -432,14 +575,24 @@ local function bossView(d,left,right)
         if not boss then M.Line("No sourced encounters for this dungeon.");return end
         M.Line(boss.name,"GameFontNormalLarge")
         if boss.wing and boss.wing~=d.name then M.Line(boss.wing,"GameFontHighlightSmall") end
-        if not boss.trash then section("Loot") end
         local drops=D.Drops(d,"",boss)
+        local categories={{"Equipment",{}},{"Recipes",{}},{"Consumables",{}},{"Quest items",{}},{"Other drops",{}},{"Loading item details",{}}}
         for _,item in ipairs(drops) do
             if V.requestedItem==item.id or V.item and V.item.id==item.id then selected=item end
+            local info=item.info
+            local kind=not info and 6 or ns.Data.equipSlots[info.equip] and 1
+                or info.classID==9 and 2 or info.classID==0 and 3 or info.classID==12 and 4 or 5
+            local group=categories[kind][2];group[#group+1]=item
         end
         if selected then V.item=selected end
         V.requestedItem=nil
-        C.ItemTiles(drops,function(item) V.item=item;M.Render() end,function(item) ns.ItemCompare.Show(item) end,true,profile)
+        for _,category in ipairs(categories) do
+            local label,items=unpack(category)
+            if #items>0 then
+                section(label.." ("..#items..")")
+                C.ItemTiles(items,function(item) V.item=item;M.Render() end,function(item) ns.ItemCompare.Show(item) end,true,profile)
+            end
+        end
         if #drops==0 then M.Line(boss.trash and "No sourced trash drops for this dungeon." or "No source-listed drops.") end
     end,d.slug..":boss:"..V.boss)
     local actions,summary={}
@@ -518,12 +671,16 @@ local function detail(d,entries,position)
     local following=U.Button(M.body,">",32,function() openDungeon(entries[position+1].slug,tab) end)
     following:SetPoint("LEFT",choose,"RIGHT",4,0);following:SetEnabled(position<#entries)
     U.Tooltip(following,"Next dungeon")
-    local tabs=U.Options(M.body,{{value="quests",label="Quests"},{value="loot",label="Bosses & Loot"},{value="map",label="Map"}},tab,360,function(value)
+    local tabs=U.Options(M.body,{
+        {value="quests",label="Quests",icon="Interface\\Icons\\INV_Misc_Book_09"},
+        {value="loot",label="Bosses & Loot",icon="Interface\\Icons\\INV_Misc_Bag_10"},
+        {value="map",label="Map",icon="Interface\\Icons\\INV_Misc_Map_01"},
+    },tab,450,function(value)
         if value~=V.tab then M.OpenPage("Dungeons",function() V.tab=value end) end
     end,3)
     local tabsTop=heading-math.max(back:GetHeight(),choose:GetHeight())-8
     tabs:SetPoint("TOPLEFT",8,tabsTop)
-    local level=U.Label(M.body,D.LevelText(d),382,tabsTop-7,M.width-396,"GameFontHighlightSmall")
+    local level=U.Label(M.body,D.LevelText(d),472,tabsTop-10,M.width-486,"GameFontHighlightSmall")
     local top=tabsTop-math.max(tabs:GetHeight(),level:GetStringHeight()+8)-8
     local height=math.max(200,M.scroll:GetHeight()+top-32)
     if tab=="map" then

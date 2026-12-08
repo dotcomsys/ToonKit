@@ -42,9 +42,10 @@ function I.MoveGroup(id,delta)
     ns.Emit("STATE_CHANGED")
 end
 function I.Category(item)
+    if item.recorded then return item.category or "Miscellaneous" end
+    if I.IsUserLocked(item.id) then return "Locked" end
     if I.IsReagentBag(item) then return "Reagent bag" end
     if I.AttunementReason(item.id) then return "Quest items" end
-    if item.recorded then return item.category or "Miscellaneous" end
     local category=originalCategory(item)
     if category==I.Basic(item) and not (ns.char.itemGroups or {})[item.id] then
         -- Explicit matching rules retain priority over equipment sets.

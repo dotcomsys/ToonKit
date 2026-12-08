@@ -12,7 +12,7 @@ ns.Data.dungeonMinimapFloors = {
     [2998] = {1029981},
     [48] = {221, 222, 223},
     [34] = {225},
-    [2959] = {1029591},
+    [2959] = {1029591, 1029592},
     [47] = {301},
     [90] = {226, 227, 228, 229},
     [189] = {302, 303, 304, 305},
@@ -1052,6 +1052,7 @@ ns.Data.dungeonBossPins = {
     [287] = {{name="Razorgore the Untamed",x=0.4193,y=0.6024,ids={610}},{name="Vaelastrasz the Corrupt",x=0.3328,y=0.2754,ids={611}}},
     [289] = {{name="Broodlord Lashlayer",x=0.5058,y=0.6175,ids={612}},{name="Firemaw",x=0.4644,y=0.4295,ids={613}},{name="Ebonroc",x=0.3491,y=0.2096,ids={614}}},
     [290] = {{name="Flamegor",x=0.3554,y=0.3712,ids={615}},{name="Chromaggus",x=0.3942,y=0.7265,ids={616}},{name="Nefarian",x=0.7037,y=0.7246,ids={617}}},
+    [1029592] = {{name="Atrexis the Grave Knight",x=0.5371,y=0.5124,ids={3311}},{name="Lyn the Ignored",x=0.6855,y=0.1757,ids={3310}}},
     [1029591] = {{name="Arcane Anomaly",x=0.5322,y=0.8375,ids={3298}},{name="Mana Devourer",x=0.4141,y=0.7262,ids={3300}},{name="Fel Ancient",x=0.5186,y=0.5534,ids={3299}},{name="Mana Elemental",x=0.6738,y=0.5051,ids={3301}},{name="Unstable Sentinel",x=0.6152,y=0.4187,ids={3302}},{name="Shade of the Archmage",x=0.5127,y=0.2196,ids={3303}}},
     [291] = {{name="Rhahk'Zor",x=0.3653,y=0.6173,ids={2741}},{name="Miner Johnson",x=0.5266,y=0.5019,ids={3676}},{name="Sneed's Shredder",x=0.5025,y=0.8664,ids={2742}},{name="Gilnid",x=0.6121,y=0.5957,ids={2743}}},
     [292] = {{name="Mr. Smite",x=0.5527,y=0.2548,ids={2745}},{name="Captain Greenskin",x=0.6055,y=0.3765,ids={2744}},{name="Cookie",x=0.6758,y=0.4012,ids={2746}},{name="Edwin VanCleef",x=0.6067,y=0.4487,ids={2747}}},
@@ -1116,6 +1117,9 @@ ns.Data.dungeonBossPins = {
     [279] = {{name="Lady Anacondra",x=0.3116,y=0.4421,ids={585}},{name="Lord Cobrahn",x=0.1612,y=0.5681,ids={586}},{name="Kresh",x=0.3057,y=0.3558,ids={587}},{name="Deviate Faerie Dragon",x=0.6729,y=0.3704},{name="Lord Pythas",x=0.8594,y=0.2855,ids={588}},{name="Skum",x=0.9278,y=0.7863,ids={589}},{name="Lord Serpentis",x=0.6153,y=0.5359,ids={590}},{name="Verdan the Everliving",x=0.5547,y=0.4729,ids={591}},{name="Mutanus the Devourer",x=0.3418,y=0.1332,ids={592}}},
     [219] = {{name="Zerillis",x=0.5215,y=0.4231},{name="Theka the Martyr",x=0.5429,y=0.2664,ids={596}},{name="Antu'sul",x=0.6445,y=0.2738,ids={595}},{name="Witch Doctor Zum'rah",x=0.4424,y=0.1757,ids={597}},{name="Nekrum Gutchewer",x=0.2969,y=0.1625,ids={598}},{name="Shadowpriest Sezz'ziz",x=0.315,y=0.178,ids={599}},{name="Sergeant Bly",x=0.2207,y=0.1596},{name="Hydromancer Velratha",x=0.2949,y=0.3807,ids={593}},{name="Gahz'rilla",x=0.3125,y=0.407,ids={594}},{name="Dustwraith",x=0.2959,y=0.4304},{name="Sandarr Dunereaver",x=0.456,y=0.549},{name="Chief Ukorz Sandscalp",x=0.4248,y=0.3338,ids={600}}},
     [233] = {{name="High Priestess Jeklik",x=0.3984,y=0.7057,ids={785}},{name="High Priest Venoxis",x=0.5078,y=0.5417,ids={784}},{name="High Priestess Mar'li",x=0.5098,y=0.7789,ids={786}},{name="Bloodlord Mandokir",x=0.6006,y=0.7936,ids={787}},{name="Edge of Madness",x=0.5977,y=0.4568,ids={788}},{name="High Priest Thekal",x=0.6445,y=0.3133,ids={789}},{name="Gahz'ranka",x=0.5713,y=0.3133,ids={790}},{name="High Priestess Arlokk",x=0.4688,y=0.2006,ids={791}},{name="Jin'do the Hexxer",x=0.3145,y=0.2445,ids={792}},{name="Hakkar",x=0.498,y=0.3953,ids={793}},{name="High Priestess Jeklik",x=0.3984,y=0.7057,ids={785}},{name="High Priest Venoxis",x=0.5078,y=0.5417,ids={784}},{name="High Priestess Mar'li",x=0.5098,y=0.7789,ids={786}},{name="High Priest Thekal",x=0.6445,y=0.3133,ids={789}},{name="High Priestess Arlokk",x=0.4688,y=0.2006,ids={791}},{name="Hakkar",x=0.498,y=0.3953,ids={793}}},
+}
+ns.Data.dungeonFloorRoutes = {
+    [1029592] = {{0.1875,0.8375,0.307,0.6404,0.319,0.6583,0.3229,0.6589,0.3361,0.6428,0.3551,0.6413,0.3607,0.634,0.41,0.6339,0.4159,0.6255,0.4193,0.6246,0.4276,0.6123,0.4371,0.612,0.4403,0.6105,0.4462,0.602,0.4486,0.6012,0.4502,0.5983,0.4503,0.5844,0.4543,0.5694,0.4757,0.5374,0.4852,0.5374,0.493,0.5473,0.4972,0.5504,0.5114,0.5505,0.5138,0.5533,0.5175,0.5535,0.5216,0.5577,0.5272,0.5577,0.5331,0.5489,0.5332,0.5189,0.5367,0.513,0.5664,0.5509,0.5814,0.5622,0.5997,0.5695,0.6213,0.5728,0.6462,0.5721,0.6871,0.5665,0.703,0.5617,0.7354,0.5461},{0.5371,0.5124,0.5358,0.5139,0.5199,0.5139,0.5165,0.5096,0.5084,0.509,0.5078,0.4793,0.509,0.4742,0.537,0.4307,0.5441,0.4302,0.5533,0.4164,0.5575,0.4157,0.5614,0.4103,0.5665,0.4172,0.5704,0.417,0.5973,0.3768,0.5995,0.3702,0.6006,0.3611,0.6006,0.3227,0.6029,0.3142,0.6083,0.3063,0.6107,0.3045,0.6154,0.3043,0.6207,0.2963,0.6251,0.2929,0.641,0.2923,0.6715,0.2451,0.6752,0.2322,0.6881,0.2128,0.6945,0.2106,0.7,0.2022,0.7,0.1945,0.6918,0.1821,0.6859,0.1801,0.6836,0.183}},
 }
 ns.Data.dungeonMinimapTiles = {
 	[213] = { -- ragefire: Ragefire Chasm

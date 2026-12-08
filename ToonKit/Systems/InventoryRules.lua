@@ -1,5 +1,8 @@
 local addonName, ns = ...
-local I={base={"Equipment","Consumables","Quest items","Materials","Trade goods","Miscellaneous","Sellable Gear","Junk","Reagent bag","Empty"},facts={}};ns.InventoryRules=I
+local I={base={"Equipment","Locked","Consumables","Quest items","Materials","Trade goods","Miscellaneous","Sellable Gear","Junk","Reagent bag","Empty"},facts={}};ns.InventoryRules=I
+function I.IsUserLocked(id)
+    return type(id)=="number" and ns.char and (ns.char.itemGroups or {})[id]=="Locked"
+end
 local names={["Junk"]="Poor quality"}
 local sealGem="Don't delete: Turn in to Vaelan with the other two gemstones and the Unadorned Seal of Ascension for Upper Blackrock Spire attunement."
 local attunementItems={
@@ -94,7 +97,7 @@ function I.Category(item)
     if not item.id then return "Empty" end
     local manual=(ns.char.itemGroups or {})[item.id]
     if manual and manual~="Reagent bag" and I.Exists(manual) then return manual end
-    for _,rule in ipairs(ns.db.settings.bagRules) do if rule.group~="Reagent bag" and I.Exists(rule.group) and I.RuleMatches(rule,item) then return rule.group end end
+    for _,rule in ipairs(ns.db.settings.bagRules) do if rule.group~="Reagent bag" and rule.group~="Locked" and I.Exists(rule.group) and I.RuleMatches(rule,item) then return rule.group end end
     return I.Basic(item)
 end
 function I.CreateGroup(name)
@@ -115,6 +118,7 @@ function I.DeleteGroup(id)
     ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED")
 end
 function I.AddRule(group,kind,value)
+    if group=="Locked" then return false,"Assign items to Locked individually from your bags." end
     local known={search=true,item=true,quality=true,class=true,name=true,equipment=true,quest=true,reagent=true,upgrade=true,unusable=true,new=true,tracked=true,required=true}
     if not I.Exists(group) or not known[kind] then return false,"Choose a group and rule type." end
     if #ns.db.settings.bagRules>=64 then return false,"The maximum is 64 rules." end

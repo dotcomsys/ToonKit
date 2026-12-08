@@ -131,6 +131,7 @@ function M.SettingsContent()
             number("bagSpacing","Space between cells","0 to 12 pixels; default 2.")
         elseif page=="Items" then
             check("inventory","Replace player bags","Native mode remains active until ToonKit inventory is reopened.")
+            check("bagLootPriority","Full-bag loot alerts","Flag quest items and higher vendor-value loot when your bags are full. Make room shows the cheapest junk per item and sells a stack only when you click Sell this stack at a merchant.")
             check("bagEquipmentSets","Equipment-set categories","Use named native equipment sets as automatic categories.")
             check("bagCategoryCounts","Category counts","Show the item-slot count beside category names.")
             check("showEmpty","Expand free slots","Off: one native empty drop slot with a free-space count. On: show every free slot.")

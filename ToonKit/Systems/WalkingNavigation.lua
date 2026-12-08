@@ -265,7 +265,17 @@ function W.Next(target,current,now)
         if route.index==#route.path and target.z and not route.lastStretch and not next.z then
             next={map=next.map,x=next.x,y=next.y,z=target.z}
         end
-        return next,route.index==#route.path and "Path destination" or "Follow the path"
+        local instruction=route.index==#route.path and "Path destination" or "Follow the path"
+        local previous,following=route.path[route.index-1],route.path[route.index+1]
+        if previous and following and w and h and previous.map==next.map and following.map==next.map then
+            local ax,ay=(next.x-previous.x)*w,(next.y-previous.y)*h
+            local bx,by=(following.x-next.x)*w,(following.y-next.y)*h
+            local angle=math.atan2(ax*by-ay*bx,ax*bx+ay*by)
+            if math.abs(angle)>=math.pi/6 then
+                instruction=math.abs(angle)>math.pi*.8 and "Switchback ahead" or angle>0 and "Right turn ahead" or "Left turn ahead"
+            end
+        end
+        return next,instruction
     end
     if not route.unsupported and not route.pending and route.origin and route.origin.map==current and now-route.requested>=8 then
         local origin=W.Position(current)

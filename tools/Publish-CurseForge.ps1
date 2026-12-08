@@ -100,8 +100,11 @@ function Publish-Source($file) {
 }
 
 $sourceUrl = Publish-Source $files[1]
+$notesPath = Join-Path $PSScriptRoot "../release-notes/$Version.md"
+$notes = if (Test-Path -LiteralPath $notesPath) { (Get-Content -LiteralPath $notesPath -Raw).Trim() }
+    else { "ToonKit $Version for WoW Forever." }
 $changelog = @"
-ToonKit $Version for WoW Forever.
+$notes
 
 [Download the matching source ZIP]($sourceUrl)
 "@

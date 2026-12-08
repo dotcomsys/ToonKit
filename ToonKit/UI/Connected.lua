@@ -43,7 +43,8 @@ function C.Pane(parent,width,height,x,y,role,parchment)
     f:SetPoint("TOPLEFT",x,y);f:SetSize(width,height)
     f.parchment=parchment==true
     f:SetBackdrop({bgFile=parchment and "Interface\\Buttons\\WHITE8X8" or "Interface\\DialogFrame\\UI-DialogBox-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=not parchment,tileSize=32,edgeSize=12,insets={left=5,right=5,top=5,bottom=5}})
-    f:SetBackdropColor(parchment and .87 or 1,parchment and .76 or 1,parchment and .54 or 1,1)
+    f:SetBackdropColor(parchment and .84 or .66,parchment and .75 or .61,parchment and .59 or .51,1)
+    f:SetBackdropBorderColor(.57,.43,.26,1)
     if parchment then
         -- Use a separately anchored texture: this client does not stretch the
         -- QuestBG backdrop to the full pane, leaving text over dark space.
@@ -53,8 +54,10 @@ function C.Pane(parent,width,height,x,y,role,parchment)
         local nativeAtlas=atlas and ns.API.Call("C_Texture","GetAtlasInfo",atlas)
         if nativeAtlas then f.paper:SetAtlas(atlas,false)
         else f.paper:SetTexture("Interface\\QuestFrame\\QuestBG");f.paper:SetTexCoord(0,1,0,1) end
-        f.paper:SetVertexColor(1,1,1,1);f.paper:Show()
         f.lightText=nativeAtlas and QuestTextContrast and type(QuestTextContrast.UseLightText)=="function" and QuestTextContrast.UseLightText() or false
+        if f.lightText then f.paper:SetVertexColor(1,1,1,1)
+        else f.paper:SetVertexColor(.94,.90,.80,1) end
+        f.paper:Show()
     elseif f.paper then f.paper:Hide();f.lightText=false end
     if not f.scroll then
         f.scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate");f.scroll:SetPoint("TOPLEFT",12,-12);f.scroll:SetPoint("BOTTOMRIGHT",-30,12)
@@ -100,26 +103,30 @@ function C.Badges(parent,badges,x,y,width)
     for i=(badges and #badges or 0)+1,#parent.journalBadges do parent.journalBadges[i]:Hide() end
     return badges and math.ceil(#badges/columns)*21 or 0
 end
-local function journalRow(pane,row,selected,callback,y,width,fixedHeight)
+local function journalRow(pane,row,selected,callback,y,width)
         local b=U.New("Button",pane.content,"BackdropTemplate","journalSelection")
         b:SetPoint("TOPLEFT",0,-y);b:SetWidth(width)
         b:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
-        b:SetBackdropColor(row.value==selected and .29 or .16,.105,.035,1)
-        b:SetBackdropBorderColor(row.value==selected and .9 or .42,row.value==selected and .69 or .30,.13,1)
+        local active=row.value==selected
+        b:SetBackdropColor(active and .29 or .12,active and .18 or .088,active and .069 or .052,1)
+        b:SetBackdropBorderColor(active and .83 or .27,active and .64 or .21,active and .32 or .14,1)
         b.symbol=b.symbol or b:CreateTexture(nil,"ARTWORK");b.symbol:SetSize(row.iconSize or 19,row.iconSize or 19);b.symbol:SetPoint("TOPLEFT",8,-10)
         b.symbol:SetTexture(row.icon or "Interface\\GossipFrame\\AvailableQuestIcon")
         local inset=(row.iconSize or 19)+15
-        local title=U.Label(b,row.label,inset,-9,width-inset-10,"GameFontNormal");title:SetTextColor(1,.82,.33)
-        if title.SetMaxLines then title:SetMaxLines(fixedHeight and 2 or 0) end
+        local title=U.Label(b,row.label,inset,-9,width-inset-10,"GameFontNormal")
+        title:SetTextColor(1,active and .85 or .91,active and .48 or .74)
         local h=title:GetStringHeight()+18
         h=h+C.Badges(b,row.badges,inset,-h+3,width-inset-10)
         if row.subtitle then
-            local note=U.Label(b,row.subtitle,inset,-h+3,width-inset-10,"GameFontHighlightSmall");note:SetTextColor(.83,.75,.57)
-            if note.SetMaxLines then note:SetMaxLines(fixedHeight and (row.subtitleLines or 1) or 0) end
-            if fixedHeight then note:SetHeight(math.max(1,fixedHeight-h)) end
+            local note=U.Label(b,row.subtitle,inset,-h+3,width-inset-10,"GameFontHighlightSmall");note:SetTextColor(.87,.82,.72)
             h=h+note:GetStringHeight()+7
         end
-        b:SetHeight(fixedHeight or math.max(45,h));b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+        b:SetHeight(math.max(45,h))
+        if not b.rowHover then
+            b.rowHover=b:CreateTexture(nil,"HIGHLIGHT")
+            b.rowHover:SetPoint("TOPLEFT",3,-3);b.rowHover:SetPoint("BOTTOMRIGHT",-3,3)
+            b.rowHover:SetColorTexture(1,.76,.42,.12);b:SetHighlightTexture(b.rowHover)
+        end
         b:RegisterForClicks("LeftButtonUp","RightButtonUp")
         b:SetScript("OnClick",function(_,mouse)
             if row.link and mouse=="RightButton" then ns.ItemCompare.Show(row.link);return end
@@ -140,7 +147,7 @@ end
 local function revealRow(pane,top,height)
     if not top then return end
     local scroll=pane.scroll:GetVerticalScroll();local viewport=pane.scroll:GetHeight()
-    if top<scroll then pane.scroll:SetVerticalScroll(top)
+    if top<scroll or height>=viewport then pane.scroll:SetVerticalScroll(top)
     elseif top+height>scroll+viewport then pane.scroll:SetVerticalScroll(math.max(top+height-viewport,0)) end
 end
 function C.JournalList(pane,rows,selected,callback,reveal)
@@ -158,32 +165,61 @@ function C.JournalList(pane,rows,selected,callback,reveal)
     pane.content:SetHeight(math.max(1,y));C.UpdateScroll(pane)
     if reveal then revealRow(pane,selectedTop,selectedHeight) end
 end
-function C.ScrollJournalList(pane,rows,selected,callback,reveal,subtitleLines)
+function C.ScrollJournalList(pane,rows,selected,callback,reveal)
     if #rows==0 then return C.JournalList(pane,rows,selected,callback) end
     local width=pane.content:GetWidth()
     local scale=ns.db.settings.textScale or 1
-    local rowHeight=math.ceil((64+((subtitleLines or 1)-1)*18)*scale)
-    local entries={};local section;local y,selectedTop=0,nil
+    local function measureLabel(field,font)
+        local label=pane[field]
+        if not label then
+            label=pane:CreateFontString(nil,"OVERLAY",font);pane[field]=label
+            label.baseFont=font;label:SetWordWrap(true);label:SetNonSpaceWrap(false);label:Hide()
+        end
+        U.StyleLabel(label)
+        return label
+    end
+    local title=measureLabel("measureTitle","GameFontNormal")
+    local subtitle=measureLabel("measureSubtitle","GameFontHighlightSmall")
+    if pane.measureWidth~=width or pane.measureScale~=scale or (pane.measureCount or 0)>8000 then
+        pane.measureWidth,pane.measureScale=width,scale
+        pane.measureCache={};pane.measureCount=0
+    end
+    local function textHeight(label,text,available)
+        local key=label.baseFont.."\030"..available.."\030"..text
+        local height=pane.measureCache[key]
+        if not height then
+            label:SetWidth(available);label:SetText(text);height=label:GetStringHeight()
+            pane.measureCache[key]=height;pane.measureCount=pane.measureCount+1
+        end
+        return height
+    end
+    local entries={};local section;local y,selectedTop,selectedHeight=0,nil,nil
     for _,row in ipairs(rows) do
         if row.section and row.section~=section then
             section=row.section
-            local height=math.ceil(27*scale)
+            local height=textHeight(title,section,width-8)+12
             entries[#entries+1]={section=section,y=y,height=height}
             y=y+height
         end
+        local available=math.max(1,width-(row.iconSize or 19)-25)
+        local rowHeight=textHeight(title,row.label,available)+18
+        if row.badges then rowHeight=rowHeight+math.ceil(#row.badges/math.max(1,math.floor(available/21)))*21 end
+        if row.subtitle then rowHeight=rowHeight+textHeight(subtitle,row.subtitle,available)+7 end
+        rowHeight=math.max(45,rowHeight)
         entries[#entries+1]={row=row,y=y,height=rowHeight+6}
-        if row.value==selected then selectedTop=y end
+        if row.value==selected then selectedTop,selectedHeight=y,rowHeight end
         y=y+rowHeight+6
     end
     local previousFirst,previousLast
     pane.drawVisibleRows=function()
         local top=pane.scroll:GetVerticalScroll()
-        local bottom=top+pane.scroll:GetHeight()+rowHeight
+        local overscan=96
+        local bottom=top+pane.scroll:GetHeight()+overscan
         local first,last=1,#entries
         while first<last do
             local middle=math.floor((first+last)/2)
             local entry=entries[middle]
-            if entry.y+entry.height<top-rowHeight then first=middle+1 else last=middle end
+            if entry.y+entry.height<top-overscan then first=middle+1 else last=middle end
         end
         last=first
         while entries[last+1] and entries[last+1].y<=bottom do last=last+1 end
@@ -193,7 +229,7 @@ function C.ScrollJournalList(pane,rows,selected,callback,reveal,subtitleLines)
         for i=first,last do
             local entry=entries[i]
             if entry.section then sectionLabel(pane,entry.section,entry.y,width)
-            else journalRow(pane,entry.row,selected,callback,entry.y,width,rowHeight) end
+            else journalRow(pane,entry.row,selected,callback,entry.y,width) end
         end
     end
     if not pane.scrollObserved then
@@ -203,7 +239,7 @@ function C.ScrollJournalList(pane,rows,selected,callback,reveal,subtitleLines)
         end)
     end
     pane.content:SetHeight(math.max(1,y));C.UpdateScroll(pane)
-    if reveal then revealRow(pane,selectedTop,rowHeight) end
+    if reveal then revealRow(pane,selectedTop,selectedHeight) end
     pane.drawVisibleRows()
 end
 function C.ItemTiles(items,callback,secondary,showDecision,profile)

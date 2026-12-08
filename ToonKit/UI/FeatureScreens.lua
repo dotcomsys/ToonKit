@@ -18,11 +18,13 @@ function U.Panel(parent,width,height,x,y,role)
 
     panel:SetBackdropColor(theme[1]*.75,theme[2]*.75,theme[3]*.75,1);panel:SetBackdropBorderColor(.55,.43,.20,1)
 
-    panel.paper=panel.paper or panel:CreateTexture(nil,"BACKGROUND",nil,1);panel.paper:SetAllPoints()
+    panel.paper=panel.paper or panel:CreateTexture(nil,"BACKGROUND",nil,1)
+    panel.paper:ClearAllPoints()
+    panel.paper:SetPoint("TOPLEFT",2,-2);panel.paper:SetPoint("BOTTOMRIGHT",-2,2)
 
     if not U.ClientTexture(panel.paper,"Interface\\FrameGeneral\\UI-Background-Marble") then panel.paper:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background") end
 
-    panel.paper:SetHorizTile(true);panel.paper:SetVertTile(true);panel.paper:SetTexCoord(0,width/256,0,height/256);panel.paper:SetVertexColor(theme[4],theme[5],theme[6],.16)
+    panel.paper:SetHorizTile(true);panel.paper:SetVertTile(true);panel.paper:SetTexCoord(0,math.max(1,width-4)/256,0,math.max(1,height-4)/256);panel.paper:SetVertexColor(theme[4],theme[5],theme[6],.16)
 
     return panel
 

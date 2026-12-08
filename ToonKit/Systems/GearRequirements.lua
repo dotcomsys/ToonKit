@@ -191,6 +191,28 @@ function R.TrainerLocations(rows)
     end
     return trainers
 end
+function R.TrainerPoint(name,id)
+    local positions=ns.Data.trainerRanks.positions or {}
+    if not id then
+        for npc,position in pairs(positions) do
+            if position[4]==name then
+                if id then return end
+                id=npc
+            end
+        end
+    end
+    local point=positions[id]
+    if point then return {map=point[1],x=point[2],y=point[3],npc=id,npcName=point[4]} end
+    local listed=ns.Data.professionTrainerPoints[name]
+    if listed then return {map=listed[1],x=listed[2],y=listed[3],npc=id or listed[4],npcName=name} end
+    if name=="Annora" then
+        local dungeon=ns.Journal.Get("uldaman")
+        local entrance=dungeon and dungeon.entrance
+        if entrance then
+            return {map=entrance.map,x=entrance.x,y=entrance.y,entrance=true,npcName="Uldaman entrance"}
+        end
+    end
+end
 function R.RecipeSkillLines(spell,profession,currentRanks)
     local index=ns.Data.reagentRecipeIndex
     currentRanks=currentRanks or {}

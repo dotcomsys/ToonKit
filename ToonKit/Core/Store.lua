@@ -2,7 +2,7 @@ local addonName, ns = ...
 ns.Defaults = {
     scale=1, locked=false, guide=true, guideCollapsed=false, autoAdvance=true,
     notifications=true, collections=true, mapPins=true, nearby=false, inventory=true,
-    bagColumns=12, bagSpacing=2, bagSort="category", showEmpty=false, showOwned=false,
+    bagColumns=12, bagSpacing=2, bagSort="category", showEmpty=false, showOwned=false, bagLootPriority=false,
     modules={ journey=true, talents=true, gear=true, dungeons=true, world=true },
     guideHideInteraction=true,questKeepAdvice=true, bagGrouped=true, minimap=true, minimapAngle=225,discoveryMinimap=true,
     weights={}, positions={},effectOverrides={},

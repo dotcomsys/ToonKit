@@ -1,6 +1,8 @@
 local addonName, ns = ...
 local J=ns.Journey
 local S={};ns.SoloRoutes=S
+local addCampingGoals
+local professionRank
 function S.Routes()
     local faction,race=ns.State.faction,ns.State.raceToken or ns.State.race
     local key=tostring(faction)..":"..tostring(race)
@@ -10,7 +12,11 @@ function S.Routes()
     for _,factory in ipairs(ns.Data.soloRouteFactories or {}) do
         local matches=not factory.races
         for _,allowed in ipairs(factory.races or {}) do if token(allowed)==token(race) then matches=true;break end end
-        if (not factory.faction or factory.faction==faction) and matches then rows[#rows+1]=factory.build() end
+        if (not factory.faction or factory.faction==faction) and matches then
+            local route=factory.build()
+            addCampingGoals(route)
+            rows[#rows+1]=route
+        end
     end
     S.routeKey,S.routes=key,rows
     return rows
@@ -72,6 +78,9 @@ function S.Condition(c)
     elseif c.k=="skill" then
         local info=c.skillLine and ns.Safe(ns.API.Call("C_SkillInfo","GetSkillLineInfoByID",c.skillLine))
         local rank=type(info)=="table" and ns.Safe(info.rank)
+        if c.skillLine and type(rank)~="number" then
+            rank=professionRank(c.skillLine)
+        end
         if type(rank)=="number" and rank>=0 then result=rank>=c.n end
     elseif c.k=="rep" then
         local info=ns.Safe(ns.API.Call("C_Reputation","GetFactionDataByID",c.faction))
@@ -122,9 +131,128 @@ function S.ResetChoices()
     if #history>5 then table.remove(history,1) end
     ns.char.sourceRouteChoices={};ns.Emit("STATE_CHANGED")
 end
+local professionRanks,professionRevision,professionCharacter={},nil,nil
+professionRank=function(id)
+    local revision=ns.State.skillRevision
+    if professionRevision~=revision or professionCharacter~=ns.char then
+        professionRanks,professionRevision,professionCharacter={},revision,ns.char
+    end
+    if professionRanks[id]==nil then
+        local skill=ns.Safe(ns.API.Call("C_SkillInfo","GetSkillLineInfoByID",id))
+        local rank=type(skill)=="table" and ns.Safe(skill.rank)
+        if type(GetProfessions)=="function" and type(GetProfessionInfo)=="function" then
+            local first,second,_,fishing,cooking,firstAid=GetProfessions()
+            local learnedRank
+            for _,index in pairs({first,second,fishing,cooking,firstAid}) do
+                index=ns.Safe(index)
+                if type(index)=="number" then
+                    local _,_,value,_,_,_,line=GetProfessionInfo(index)
+                    if ns.Safe(line)==id then learnedRank=ns.Safe(value);break end
+                end
+            end
+            if type(learnedRank)=="number" then rank=learnedRank
+            elseif type(rank)~="number" then rank=nil end
+        end
+        professionRanks[id]=type(rank)=="number" and rank>0 and rank or false
+    end
+    return professionRanks[id] or nil
+end
+ns.On("SPELLS_CHANGED",function() professionRanks={} end)
+
+local campingSkillLines={
+    Alchemy=171,Blacksmithing=164,Cooking=185,Enchanting=333,Engineering=202,
+    ["First Aid"]=129,Fishing=356,Herbalism=182,Leatherworking=165,Mining=186,Skinning=393,Tailoring=197,
+}
+local function campingProfession(goal)
+    local name=goal.title and goal.title:match("^Camping 101:%s*(.+)$")
+    if name then
+        return goal.profLine or campingSkillLines[name]
+    elseif goal.t=="train" and goal.skillLine and goal.note and goal.note:find("Camping 101",1,true) then
+        return goal.skillLine
+    end
+end
+local function requiresUnlearnedCampingProfession(goal)
+    local line=campingProfession(goal)
+    return line~=nil and not professionRank(line)
+end
+
+local function campingDeferred(goal)
+    if not campingProfession(goal) then return false end
+    if requiresUnlearnedCampingProfession(goal) then return true end
+    return S.Conditions(goal.soloWhen)~=true
+end
+
+function S.CampingStepDeferred(step)
+    if not (step.soloSpeedrun or step.sourceRouteConditions) then return false end
+    local hasCamping=false
+    for _,goal in ipairs(step.goals or {}) do
+        if ns.Rules.ForeverContent(goal) and J.Applies(goal.only) then
+            if not campingDeferred(goal) then return false end
+            hasCamping=true
+        end
+    end
+    return hasCamping
+end
+
+addCampingGoals=function(route)
+    if not route.races then return end
+    local sourceID=route.id:gsub("^solo:","polestar:")
+    for _,source in ipairs(ns.Data.polestarRoutes or {}) do
+        if source.id==sourceID then
+            local steps,existing={},{}
+            for _,step in ipairs(route.steps) do
+                steps[step.id]=step
+                for _,g in ipairs(step.goals or {}) do if g.id then existing[g.id]=true end end
+            end
+            for _,step in ipairs(source.steps) do
+                local target=steps[step.id:gsub("^polestar:","solo:")]
+                if target then
+                    for _,goal in ipairs(step.goals or {}) do
+                        if goal.quest and campingProfession(goal) then
+                            local id=goal.id:gsub(":polestar:",":solo:",1)
+                            if not existing[id] then
+                                local copy=ns.Copy(goal)
+                                copy.id=id;copy.soloSpeedrun=true;copy.restoredCampingGoal=true;copy.optional=true
+                                target.goals[#target.goals+1]=copy
+                                target.superseded=nil
+                                existing[id]=true
+                            end
+                        end
+                    end
+                end
+            end
+            return
+        end
+    end
+end
+
+function S.CampingPickup(route,restore)
+    local saved=ns.char.routes[route.id]
+    if not saved or not route.source or not route.source:match("^Polestar") then return end
+    local entry=(ns.char.routeEntries or {})[route.id]
+    for index,step in ipairs(route.steps or {}) do
+        local status=saved[index]
+        if status and status~="skipped" and J.Applies(step.only) then
+            for _,goal in ipairs(step.goals or {}) do
+                if (status=="optional omitted" or status=="source condition absent"
+                    or goal.restoredCampingGoal and (status=="confirmed" or status=="rebatched"))
+                    and goal.t=="accept" and goal.quest and campingProfession(goal)
+                    and J.Applies(goal.only) and not J.OptionalDeferred(goal)
+                    and not J.GoalDone(goal) and not J.Blocked(goal) then
+                    if not restore then return goal end
+                    saved[index]=nil
+                    if entry and entry.index>index then entry.index=index end
+                    break
+                end
+            end
+        end
+    end
+end
+
 local optional=J.OptionalDeferred
 function J.OptionalDeferred(g)
     if g.soloSpeedrun or g.sourceRouteConditions then
+        if campingDeferred(g) then return true end
         local applies=S.Conditions(g.soloWhen)
         if applies~=true then return applies==false end
     end
@@ -133,6 +261,7 @@ end
 local stepDone=J.StepDone
 function J.StepDone(step)
     if not ns.Rules.ForeverContent(step) then return stepDone(step) end
+    if S.CampingStepDeferred(step) then return true,"optional omitted" end
     if (step.soloSpeedrun or step.sourceRouteConditions) and not step.superseded then
         local applies=S.Conditions(step.soloWhen)
         if applies==false then return true,"source condition absent" end
@@ -144,6 +273,7 @@ local blocked=J.Blocked
 function J.Blocked(g)
     if not ns.Rules.ForeverContent(g) then return blocked(g) end
     if (g.soloSpeedrun or g.sourceRouteConditions) then
+        if requiresUnlearnedCampingProfession(g) then return "This Camping 101 branch requires a learned profession." end
         if S.Conditions(g.soloWhen)==nil then
             for _,condition in ipairs(g.soloWhen or {}) do
                 if condition.k=="group" or condition.k=="dungeon" then

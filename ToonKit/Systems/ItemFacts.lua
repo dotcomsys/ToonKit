@@ -39,6 +39,7 @@ local function localizedPattern(template,first,second)
     return "^%s*"..pattern.."%s*$"
 end
 local weaponNumberPatterns
+local armorNumberPattern
 local function weaponNumbers(facts,left,right,english)
     if not weaponNumberPatterns then
         weaponNumberPatterns={
@@ -79,6 +80,7 @@ function G.Facts(link)
     local facts={lines={},effects={},gems={},setID=info.setID}
     local locale=type(GetLocale)=="function" and GetLocale() or "enUS"
     local english=locale=="enUS" or locale=="enGB"
+    armorNumberPattern=armorNumberPattern or localizedPattern(_G.ARMOR_TEMPLATE,314159)
     local lines=type(data)=="table" and ns.Safe(data.lines)
     for index,line in ipairs(type(lines)=="table" and lines or {}) do
         local left=plain(ns.Safe(line.leftText));local right=plain(ns.Safe(line.rightText))
@@ -89,12 +91,19 @@ function G.Facts(link)
             red,green=ns.Safe(red),ns.Safe(green)
         end
         if info.classID==2 then weaponNumbers(facts,left,right,english) end
+        if info.classID==4 and not facts.armor then
+            local amount=armorNumberPattern and left:match(armorNumberPattern)
+            if not amount and english then amount=left:match("^%s*(%d+)%s+Armor%s*$") end
+            facts.armor=amount and tonumber(amount)
+        end
         -- Item quality colors the title green too; the title is never an effect.
         if index>1 and ((english and (left:match("^Equip:") or left:match("^Use:") or left:match("^Chance on hit:") or left:find("Set:",1,true))) or (red and green and green>.7 and green>red*1.3)) then
             facts.effects[#facts.effects+1]=left..(right~="" and "  "..right or "")
         end
     end
     local stats=ns.Safe(ns.API.Call("C_Item","GetItemStats",link))
+    local nativeArmor=type(stats)=="table" and ns.Safe(stats.RESISTANCE0_NAME)
+    if type(nativeArmor)=="number" and nativeArmor>0 then facts.armor=nativeArmor end
     local nativeDPS=type(stats)=="table" and ns.Safe(stats.ITEM_MOD_DAMAGE_PER_SECOND_SHORT)
     if type(nativeDPS)=="number" and nativeDPS>0 then facts.dps=nativeDPS end
     if not facts.dps and facts.minimum and facts.maximum and facts.speed and facts.speed>0 then
@@ -221,7 +230,14 @@ function G.StatDeltas(candidate,slot)
     local function stats(item)
         if not item or not (item.id or item.link) then return {} end
         local link=item.link or item.info and item.info.link
-        return link and ns.Safe(ns.API.Call("C_Item","GetItemStats",link))
+        local values=link and ns.Safe(ns.API.Call("C_Item","GetItemStats",link))
+        local info=item.info
+        if type(values)=="table" and info and info.classID==4 and type(info.quality)=="number" and info.quality<=1
+            and ns.Safe(values.RESISTANCE0_NAME,0)==0 then
+            local armor=G.Facts(link).armor
+            if armor then values=ns.Copy(values);values.RESISTANCE0_NAME=armor end
+        end
+        return values
     end
     local before,after=stats(ns.State.equipment[slot]),stats(candidate)
     local off=candidate.info.equip=="INVTYPE_2HWEAPON" and ns.State.equipment[17]

@@ -101,6 +101,68 @@ local gatheringZones={
     [356]={{1,"Starter zones"},{75,"Darnassus, Ironforge, Stormwind City, Orgrimmar, Thunder Bluff, Undercity"},
         {150,"Dustwallow Marsh, Stranglethorn Vale"},{225,"Tanaris, Dustwallow Marsh"}},
 }
+local function gatheringMap(area,fishing,top,x,width,height)
+    local map=ns.World.MapForZone(area.zone)
+    local points={}
+    local bounds={1,1,0,0}
+    if map and area.points then
+        for x,y in area.points:gmatch("(%d+%.?%d*)%s*,%s*(%d+%.?%d*)") do
+            x,y=tonumber(x)/100,tonumber(y)/100
+            if x<=1 and y<=1 then
+                points[#points+1]={map=map,x=x,y=y}
+                bounds[1],bounds[2]=math.min(bounds[1],x),math.min(bounds[2],y)
+                bounds[3],bounds[4]=math.max(bounds[3],x),math.max(bounds[4],y)
+            end
+        end
+    end
+    local frame=U.Panel(M.body,width,height,x,top,"professionRoute")
+    local heading=U.Label(frame,area.name.." · "..area.zone,14,-12,width-28,"GameFontNormalLarge")
+    local inset=math.max(42,heading:GetStringHeight()+22)
+    if #points==0 then
+        U.Label(frame,"No sourced map points for this location.",14,-inset,width-28,"GameFontHighlight")
+        return
+    end
+    local mapPanel=U.LocationMap(frame,map,width-20,height-inset-44,nil,bounds)
+    mapPanel:ClearAllPoints();mapPanel:SetPoint("TOPLEFT",10,-inset)
+    local rect=mapPanel.mapArea
+    if rect then
+        local overlay=U.New("Frame",mapPanel,nil,"professionRouteOverlay")
+        overlay:SetAllPoints()
+        overlay:SetFrameLevel(mapPanel:GetFrameLevel()+3)
+        local lines=overlay.lines or {};overlay.lines=lines
+        for _,line in pairs(lines) do line:Hide() end
+        local previousX,previousY
+        for index,point in ipairs(points) do
+            local px,py=rect.x+rect.width*point.x,-rect.y-rect.height*point.y
+            if previousX and not fishing then
+                local line=lines[index] or overlay:CreateLine(nil,"ARTWORK")
+                lines[index]=line
+                line:SetStartPoint("TOPLEFT",overlay,previousX,previousY)
+                line:SetEndPoint("TOPLEFT",overlay,px,py)
+                line:SetThickness(3);line:SetColorTexture(1,.75,.31,.95);line:Show()
+            end
+            previousX,previousY=px,py
+            local pin=U.New("Button",overlay,"BackdropTemplate","gatheringPoint")
+            pin:SetSize(19,19);pin:SetPoint("CENTER",overlay,"TOPLEFT",px,py)
+            pin:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=7})
+            pin:SetBackdropColor(.12,.086,.04,1);pin:SetBackdropBorderColor(1,.78,.37,1)
+            local number=U.Label(pin,tostring(index),0,0,18,"GameFontHighlightSmall")
+            number:ClearAllPoints();number:SetPoint("CENTER");number:SetJustifyH("CENTER")
+            pin:SetScript("OnClick",function() ns.Navigation.SetCustomWaypoint(point) end)
+            U.Tooltip(pin,fishing and "Fishing spot "..index or "Route stop "..index,
+                {string.format("%.1f, %.1f · Start waypoint",point.x*100,point.y*100)})
+        end
+    end
+    local start=U.Button(frame,fishing and "Waypoint to first spot" or "Waypoint to route start",186,function()
+        ns.Navigation.SetCustomWaypoint(points[1])
+    end)
+    start:SetPoint("BOTTOMLEFT",12,10)
+    local world=U.Button(frame,"Open zone map",136,function()
+        if ns.Navigation.SetCustomWaypoint(points[1],true) and WorldMapFrame and WorldMapFrame:IsShown() then U.main:Hide() end
+    end)
+    world:SetPoint("LEFT",start,"RIGHT",8,0)
+end
+
 local function gatheringAreas(step,key,fishing,recommended)
     local zones,byZone={},{}
     for _,area in ipairs(step.areas) do
@@ -120,27 +182,37 @@ local function gatheringAreas(step,key,fishing,recommended)
         end
     end
     if #zones==0 then M.Line("This step has no mapped locations for your character.");return end
-    if recommended then
-        local order={}
-        for name in recommended:gmatch("[^,]+") do order[name:match("^%s*(.-)%s*$")]=true end
-        table.sort(zones,function(a,b)
-            if order[a.name]~=order[b.name] then return order[a.name]==true end
+    local current=select(1,ns.API.Position())
+    local order={}
+    for name in (recommended or ""):gmatch("[^,]+") do order[name:match("^%s*(.-)%s*$")]=true end
+    for _,zone in ipairs(zones) do
+        local map=ns.World.MapForZone(zone.name)
+        zone.priority=map and current==map and 2 or order[zone.name] and 1 or 0
+        table.sort(zone.areas,function(a,b)
+            if a.level~=b.level then return a.level<b.level end
             return a.name<b.name
         end)
     end
-    M.Heading(fishing and "Fishing waters" or "Gathering areas"):SetTextColor(unpack(fishing and skillColor or haveColor))
-    local zone=zones[M.Choose(zones,key.."Zone","Zones",function(row) return row.name end)]
-    local area=zone.areas[M.Choose(zone.areas,key..zone.name,"Locations",function(row) return row.name end)]
-    M.Line(area.name.." · "..area.zone,"GameFontNormal")
-    M.Line("Suggested character level "..area.level,"GameFontHighlightSmall")
-    if area.beasts then M.Line("Skin beasts around level "..area.beasts..".") end
-    if area.skill then M.Line("Suggested effective Fishing skill for this water · "..area.skill,"GameFontHighlightSmall") end
-    if fishing then
-        M.Line(area.nodes and "Look for "..area.nodes.."." or "Fish the open water here. The source lists no named pool at this spot.")
-    elseif area.nodes then
-        M.Line("Look for "..area.nodes..".")
-    end
-    if area.points then M.Line((fishing and "Shore positions · " or "Circuit coordinates · ")..area.points,"GameFontHighlightSmall") end
+    table.sort(zones,function(a,b)
+        if a.priority~=b.priority then return a.priority>b.priority end
+        return a.name<b.name
+    end)
+    local top,height=M.y,math.max(340,M.scroll:GetHeight()+M.y-26)
+    local width=math.min(360,math.floor(M.width*.34))
+    local left=ns.Connected.Pane(M.body,width,height,8,top,"professionLocations")
+    local area
+    ns.Connected.Read(left,function()
+        M.Line(fishing and "Fishing waters" or "Gathering areas","GameFontNormalLarge"):SetTextColor(unpack(haveColor))
+        local zone=zones[M.Choose(zones,key.."Zone","Zone",function(row) return row.name end,true)]
+        area=zone.areas[M.Choose(zone.areas,key..zone.name,"Spot",function(row) return row.name end,true)]
+        M.Line("Suggested character level "..area.level,"GameFontHighlightSmall")
+        if area.beasts then M.Line("Skin beasts around level "..area.beasts..".") end
+        if area.skill then M.Line("Suggested Fishing skill "..area.skill,"GameFontHighlightSmall") end
+        if area.nodes then M.Line(area.nodes) end
+        for _,note in ipairs(step.notes) do M.Line(note,"GameFontHighlightSmall") end
+    end,key)
+    gatheringMap(area,fishing,top,width+16,M.width-width-24,height)
+    M.y=top-height-8
 end
 
 local function gatheringGuide(guide,bands,start,record)
@@ -153,27 +225,18 @@ local function gatheringGuide(guide,bands,start,record)
         end
         record.gatheringStart[guide.id]=start
     end
-    local band=bands[M.Choose(bands,key,"Skill ranges",function(row) return row.first.."–"..row.last end)]
+    local band=bands[M.Choose(bands,key,"Skill range",function(row) return row.first.."–"..row.last end,true)]
     local recommended
     local skill=math.max(band.first,math.min(start,band.last-1))
     if guide.id==356 or skill<225 then
         for _,range in ipairs(gatheringZones[guide.id]) do
             if skill>=range[1] then recommended=range[2] end
         end
-        if recommended then M.Line("Wowhead's suggested zones · "..recommended,"GameFontHighlightSmall") end
     end
-    M.Line("Local circuits and fishing spots · Polestar Forever","GameFontHighlightSmall")
     local activities={}
     for _,step in ipairs(band.steps) do
-        M.Line(step.title,"GameFontNormal")
-        for _,note in ipairs(step.notes) do
-            if guide.id~=356 or not note:lower():find("every catch",1,true) and not note:find("these waters lose no fish",1,true) then
-                M.Line(note,"GameFontHighlightSmall")
-            end
-        end
         if #step.areas>0 then activities[#activities+1]=step end
     end
-    if #activities==0 then return end
     key=key..":"..band.first
     local stepKey=key.."Step"
     if startChanged then
@@ -183,8 +246,21 @@ local function gatheringGuide(guide,bands,start,record)
             end
         end
     end
-    local activity=activities[M.Choose(activities,stepKey,"Route steps",function(row) return row.title end)]
-    gatheringAreas(activity,key..":"..activity.title,guide.id==356,recommended)
+    if #activities>0 then
+        local activity=activities[M.Choose(activities,stepKey,"Activity",function(row) return row.title end,true)]
+        gatheringAreas(activity,key..":"..activity.title,guide.id==356,recommended)
+    end
+    M.Action(record.showGatheringSetup and "Hide training and setup" or "Show training and setup",function()
+        record.showGatheringSetup=not record.showGatheringSetup;M.Render()
+    end,190)
+    if record.showGatheringSetup or #activities==0 then
+        for _,step in ipairs(band.steps) do
+            if #step.areas==0 then
+                M.Line(step.title,"GameFontNormal")
+                for _,note in ipairs(step.notes) do M.Line(note,"GameFontHighlightSmall") end
+            end
+        end
+    end
 end
 
 local miningSmelts={
@@ -277,6 +353,18 @@ local function factionLocation(location)
     end
     return location
 end
+local function locateTrainer(parent,point,width)
+    local label=point and point.entrance and "Locate entrance" or "Locate on map"
+    local button=U.Button(parent,label,width,function()
+        if ns.Navigation.SetCustomWaypoint(point,true) then
+            if U.main and WorldMapFrame and WorldMapFrame:IsShown() then U.main:Hide() end
+            ns.Message("Waypoint set for "..point.npcName..".")
+        end
+    end)
+    button:SetEnabled(point~=nil)
+    if not point then U.Tooltip(button,"Locate on map",{"Coordinates unavailable for this trainer."}) end
+    return button
+end
 
 local function professionTraining(guide)
     local training=ns.Data.professionTraining[guide.id]
@@ -318,10 +406,16 @@ local function professionTraining(guide)
         local amount=U.Label(card,fee,11,-y,width-22,"GameFontHighlightSmall")
         amount:SetTextColor(1,.83,.47)
         y=y+amount:GetStringHeight()+5
-        local trainer=U.Label(card,factionLocation(location) or "Trainer location unavailable for your faction",11,-y,width-22,"GameFontHighlight")
-        local name,place=trainer:GetText():match("^(.-) · (.+)$")
+        local text=factionLocation(location)
+        local trainer=U.Label(card,text or "Trainer location unavailable for your faction",11,-y,width-22,"GameFontHighlight")
+        local name,place
+        if text then name,place=text:match("^(.-) · (.+)$") end
         if place then trainer:SetText(name.."\n|cffb7c9df"..place.."|r") end
-        height=math.max(height,y+trainer:GetStringHeight()+9)
+        local point=R.TrainerPoint(name)
+        if not point and place then point=R.TrainerPoint(place:match("^[^,]+")) end
+        local locate=locateTrainer(card,point,math.min(130,width-22))
+        locate:SetPoint("TOPLEFT",11,-(y+trainer:GetStringHeight()+8))
+        height=math.max(height,y+trainer:GetStringHeight()+locate:GetHeight()+16)
         cards[index]=card
     end
     for _,card in ipairs(cards) do card:SetHeight(height) end
@@ -348,6 +442,18 @@ local function professionGuideView(guide)
     U.Label(banner,current and ("Skill "..current.." / 300") or "Leveling guide 1-300",
         65,-14-title:GetStringHeight(),M.width-90,"GameFontHighlightSmall"):SetTextColor(.86,.92,.98)
     M.y=M.y-bannerHeight-9
+    local tab=record.trainingGuide==guide.id and "training" or "plan"
+    local pages=U.Options(M.body,{
+        {value="plan",label=gathering and "Leveling & Routes" or "Leveling plan",icon="Interface\\Icons\\INV_Misc_Map_01"},
+        {value="training",label="Trainers",icon="Interface\\Icons\\INV_Misc_Book_09"},
+    },tab,346,function(value)
+        record.trainingGuide=value=="training" and guide.id or nil
+        M.scroll:SetVerticalScroll(0)
+        M.Render()
+    end,2)
+    pages:SetPoint("TOPLEFT",8,M.y)
+    M.y=M.y-pages:GetHeight()-10
+    if tab=="training" then return professionTraining(guide) end
     local skill=U.Label(M.body,"Starting skill",8,M.y-4,94,"GameFontNormal")
     local field=U.Edit(M.body,70,tostring(start),function(value)
         local rank=tonumber(value)
@@ -361,7 +467,6 @@ local function professionGuideView(guide)
     field:SetPoint("LEFT",skill,"RIGHT",5,0)
     U.Tooltip(field,"Starting skill",{"Enter a rank from 1 to 300 and press Enter to update the guide."})
     M.y=M.y-math.max(field:GetHeight(),skill:GetStringHeight())-10
-    professionTraining(guide)
     if gathering then
         if not recipes then return gatheringGuide(guide,gathering,start,record) end
         local method=M.Choose({{name="Gather ore"},{name="Smelt ore"}},"miningLevelingMethod","Mining route",function(row) return row.name end)
@@ -471,6 +576,8 @@ local function trainerDetails(spell,profession,reagentRecord)
         M.Line(row.name.." · Profession skill "..row.rank..(row.level>0 and " · Character level "..row.level or ""))
         M.Line("Observed on Forever build "..row.build..(row.yourVisit and " · This character's visit"
             or row.native and " · Another character's visit. Check your trainer access." or " · Efficient Games"),"GameFontHighlightSmall")
+        local locate=locateTrainer(M.body,R.TrainerPoint(row.name,row.id),145)
+        locate:SetPoint("TOPLEFT",8,M.y);M.y=M.y-locate:GetHeight()-7
         if row.teachingSpell then
             local name=ns.Safe(ns.API.Call("C_Spell","GetSpellName",row.teachingSpell))
             M.Line("Learned through "..(name or "teaching spell #"..row.teachingSpell),"GameFontHighlightSmall")
@@ -648,23 +755,10 @@ function M.Professions()
     local height=0
     for index,entry in ipairs({{"leveling","Leveling guides"},{"reagents","Reagent uses"}}) do
         local value=entry[1]
-        local active=page==value
-        local tab=U.New("Button",M.body,nil,"professionSubtab")
+        local tab=U.Button(M.body,entry[2],156,function() M.professionPage=value;M.Render() end,"professionSubtab")
         tab:SetPoint("TOPLEFT",8+(index-1)*164,M.y)
-        tab:SetWidth(156)
-        tab.fill=tab.fill or tab:CreateTexture(nil,"BACKGROUND")
-        tab.fill:SetAllPoints()
-        if active then tab.fill:SetColorTexture(.16,.30,.39,1)
-        else tab.fill:SetColorTexture(.09,.13,.17,1) end
-        tab.rule=tab.rule or tab:CreateTexture(nil,"ARTWORK")
-        tab.rule:SetPoint("BOTTOMLEFT");tab.rule:SetPoint("BOTTOMRIGHT");tab.rule:SetHeight(2)
-        if active then tab.rule:SetColorTexture(.48,.80,1,1)
-        else tab.rule:SetColorTexture(.28,.37,.47,1) end
-        local label=U.Label(tab,entry[2],10,-8,136,"GameFontHighlight")
-        label:SetTextColor(unpack(active and skillColor or {.82,.86,.92}))
-        tab:SetHeight(math.max(32,label:GetStringHeight()+16))
+        if page==value then tab:LockHighlight() end
         height=math.max(height,tab:GetHeight())
-        tab:SetScript("OnClick",function() M.professionPage=value;M.Render() end)
     end
     M.y=M.y-height-12
     if page=="reagents" then

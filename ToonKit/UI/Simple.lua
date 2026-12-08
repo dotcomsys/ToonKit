@@ -55,7 +55,7 @@ local function campaign(J)
     local key=category..":"..query
     local reveal=list.context~=key
     if reveal then list.context=key;list.scroll:SetVerticalScroll(0) end
-    C.ScrollJournalList(list,rows,selected.id,function(id) M.guideSelection=id;M.Render() end,reveal,1)
+    C.ScrollJournalList(list,rows,selected.id,function(id) M.guideSelection=id;M.Render() end,reveal)
     local ready=ns.State.level>=(selected.min or 1)
     C.Read(preview,function()
         M.Heading(selected.name)
@@ -85,20 +85,33 @@ function M.Journey()
     if M.journeyPage=="Campaign" and ns.db.settings.modules.journey then return campaign(J) end
     if ns.db.settings.modules.journey and (M.routePicker or not M.journeyPage or M.journeyPage=="Now" or M.journeyPage=="Campaign") then
         local withDungeons=(ns.char.dungeonJourney or {}).enabled==true
-        local current=J.Speedrunning() and "speedrun" or withDungeons and "dungeons" or "questing"
+        local free=ns.char.route=="live" and ns.char.routeMode=="manual"
+        local current=free and "free" or J.Speedrunning() and "speedrun" or withDungeons and "dungeons" or "questing"
         local mode=U.Options(M.body,{
             {value="questing",label="Questing",tooltip={"Follow the questing campaign. Individually included dungeon quests can still appear."}},
             {value="dungeons",label="Questing + dungeons",tooltip={"Keep your questing progress and include eligible dungeon quests by default."}},
-            {value="speedrun",label="Outdoor only",tooltip={"Follow outdoor leveling without automatic dungeon detours."}},
-        },current,480,function(value)
+            {value="speedrun",label="Speedrun",tooltip={"Follow outdoor leveling without automatic dungeon detours."}},
+            {value="free",label="Free Questing",tooltip={"Choose work from your quest log without following a campaign route."}},
+        },current,600,function(value)
+            if value=="free" then
+                ns.char.journeyFreeReturn={id=ns.char.route,mode=ns.char.routeMode}
+                J.Select("live","manual");M.Render();return
+            end
+            if free then
+                local previous=ns.char.journeyFreeReturn
+                ns.char.journeyFreeReturn=nil
+                ns.char.route,ns.char.routeMode=previous and previous.id,previous and previous.mode
+            end
             if value=="speedrun" then
+                local sameMode=J.Speedrunning()
                 J.SetGoal("speedrun")
+                if free and sameMode and not ns.char.route then J.Automatic() end
             else
                 ns.DungeonJourney.Configure(value=="dungeons",true)
                 if J.Speedrunning() then J.SetGoal("casual") else J.Advance();ns.Emit("STATE_CHANGED") end
             end
             M.Render()
-        end)
+        end,4)
         local browse=U.Button(M.body,"Browse guides",136,function() M.OpenJourneyPage("Campaign") end)
         browse:SetPoint("TOPLEFT",8,M.y)
         local review=U.Button(M.body,"Route steps",112,function() M.OpenJourneyPage("Review") end)
@@ -159,13 +172,11 @@ function M.Journey()
             note=view.approach and view.actionNote or (not view.approach and (view.travelInstructions or view.actionNote or view.hint))
         end
         if note and note~="" and note~=view.title and note~=view.contact then
-            local brief=note:match("^[^\n]+") or note
-            if #brief>180 then brief=(brief:sub(1,180):match("^(.*)%s+%S*$") or brief:sub(1,180)).."..." end
-            M.Line(brief,"GameFontHighlightSmall")
+            M.Line(note,"GameFontHighlightSmall")
         end
         if view.paused then M.Line("Paused","GameFontNormal") end
         if ns.char.customWaypoint then
-            M.Action("Resume guide destination",function() ns.char.customWaypoint=nil;ns.char.questFocus=nil;ns.Navigation.Refresh();ns.Emit("STATE_CHANGED") end,230)
+            M.Action("Resume guide destination",function() ns.Navigation.ClearCustomWaypoint();ns.char.questFocus=nil;ns.Navigation.Refresh();ns.Emit("STATE_CHANGED") end,230)
         end
     end,"task:"..tostring(goalKey))
     task.scroll:ClearAllPoints();task.scroll:SetPoint("TOPLEFT",14,-14);task.scroll:SetPoint("BOTTOMRIGHT",-32,87);C.UpdateScroll(task)

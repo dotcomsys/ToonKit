@@ -53,6 +53,26 @@ ns.Data.professionTraining={
     },
 }
 
+-- Forever NPC and quest locations, keyed by the displayed trainer or vendor name.
+-- https://azeroth.wiki/forever/professions/trainers and linked NPC/quest maps.
+-- Deneb Walker: https://www.warcrafttavern.com/forever/guides/profession-trainers/
+ns.Data.professionTrainerPoints={
+    ["Ainethil"]={1457,.549,.240}, ["Arnold Leland"]={1453,.551,.694},
+    ["Balai Lok'Wein"]={1445,.365,.304}, ["Bengus Deepforge"]={1455,.522,.416},
+    ["Buzzek Bracketswing"]={1446,.523,.277}, ["Deneb Walker"]={1417,.270,.588},
+    ["Dirge Quikcleave"]={1446,.526,.281}, ["Doctor Gregory Victor"]={1417,.734,.368},
+    ["Doctor Gustaf VanHowzen"]={1445,.678,.490}, ["Drakk Stonehand"]={1425,.134,.435},
+    ["Georgio Bolero"]={1453,.531,.813}, ["Hgarth"]={1442,.492,.572},
+    ["Kitta Firewind"]={1429,.649,.707}, ["Kylanna Windwhisper"]={1444,.326,.438},
+    ["Lilyssia Nightbreeze"]={1453,.557,.861,5499}, ["Lucan Cordell"]={1453,.529,.745},
+    ["Lumak"]={1454,.697,.294}, ["Nat Pagle"]={1445,.585,.600},
+    ["Old Man Heming"]={1434,.275,.771}, ["Roxxik"]={1454,.756,.250},
+    ["Shaina Fuller"]={1453,.529,.449}, ["Shandrina"]={1440,.495,.671},
+    ["Springspindle Fizzlegear"]={1455,.685,.435}, ["Tannysa"]={1453,.544,.842},
+    ["Therum Deepforge"]={1453,.636,.372}, ["Timothy Worthington"]={1445,.662,.518},
+    ["Wulan"]={1443,.262,.697},
+}
+
 -- Copper prices observed in Efficient Games' pinned Forever trainer samples (CC BY 4.0).
 -- A pair is the observed range across trainers and discounts. "quest" denotes a quest unlock.
 -- Expert books 16072, 16084 and 16083 use ItemSparse.BuyPrice from 1.60.1.71139.

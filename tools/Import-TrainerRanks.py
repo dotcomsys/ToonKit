@@ -45,6 +45,7 @@ def main():
     observations = {}
     trainer_names = {}
     trainer_hubs = {}
+    trainer_positions = {}
     sources = [manifest_entry(RELATIVE / "LICENSE", f"{BASE}/LICENSE")]
     for build in BUILDS:
         path = RELATIVE / f"{build}.json"
@@ -54,6 +55,14 @@ def main():
         if (meta["product"], meta["schemaVersion"], meta["clientBuild"]) != ("wowf", 1, f"1.60.1.{build}"):
             raise ValueError(f"Unexpected trainer data: {path}")
         for trainer_id, trainer in payload["trainers"].items():
+            npc = int(trainer_id)
+            for point in trainer.get("positions", []):
+                map_id, x, y = point.get("uiMap"), point.get("mapX"), point.get("mapY")
+                if (type(map_id) is int and map_id > 0 and type(x) in (int, float)
+                        and type(y) in (int, float) and 0 <= x <= 1 and 0 <= y <= 1
+                        and (x != 0 or y != 0) and trainer.get("name")):
+                    trainer_positions[npc] = (map_id, x, y, trainer["name"])
+                    break
             for service in trainer.get("services", {}).values():
                 spell, skill, rank = service.get("spellId"), skills.get(service.get("skill")), service.get("skillRank")
                 if not (type(spell) is int and spell > 0 and skill and type(rank) is int and 0 < rank <= 300):
@@ -86,6 +95,9 @@ def main():
     for npc, factions in sorted(trainer_hubs.items()):
         if len(factions) == 1:
             lines.append(f"    [{npc}]={quote(next(iter(factions)))},")
+    lines.append("}, positions={")
+    for npc, (map_id, x, y, name) in sorted(trainer_positions.items()):
+        lines.append(f"    [{npc}]={{{map_id},{x},{y},{quote(name)}}},")
     lines.append("}}")
     (ROOT / "ToonKit/Data/TrainerRanks.lua").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

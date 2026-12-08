@@ -58,6 +58,7 @@ function I.StatusText(advice,upgrade)
         return advice.equalWeaponSkill and label.." at equal weapon skill" or label
     end
     if advice.kind=="noUpgrade" then
+        if advice.preferredArmor then return "Downgrade for "..advice.specName.." · Prefer "..advice.preferredArmor end
         if advice.healingGearForNonHealer then return "Healing-focused item for a non-healing build" end
         if advice.effectsPending then return "Waiting for item effect data" end
         if advice.effectsUnresolved and not advice.weaponEstimateOnly then return "Comparison incomplete: item effects or stats unresolved" end

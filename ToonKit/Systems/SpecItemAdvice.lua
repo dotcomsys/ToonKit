@@ -515,6 +515,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
     local fitting=ns.Data.equipSlots[info.equip]
     local selectedSlot=wantedSlot or fitting and #fitting==1 and fitting[1]
     local checkSlot=preview and ns.Gear.SlotCheck or ns.Gear.EquipCheck
+    local preferredArmor=ns.Gear.LighterArmorPreference(info,profile,preview)
     local equipped=selectedSlot and ns.State.equipment[selectedSlot]
     if equipped and equipped.id==id and equipped.link==link then
         return {kind="noUpgrade",text="This exact item variant is already equipped",delta=0,slot=selectedSlot,info=info}
@@ -541,6 +542,24 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                 end
                 local setChange=A.SetDelta(info,slot,profile,removedOffhand)
                 local delta=base.delta+proposed.stat-prior.stat+setChange.points
+                local currentInfo=current and (current.info or currentLink and ns.API.Item(currentLink))
+                local basicPair=type(info.quality)=="number" and info.quality<=1
+                    and (not (current and current.id) or currentInfo and type(currentInfo.quality)=="number" and currentInfo.quality<=1)
+                local starterArmorDelta
+                if basicPair and info.classID==4 then
+                    local new=ns.Gear.Facts(link)
+                    local old=currentLink and ns.Gear.Facts(currentLink)
+                    local gained,lost=new.armor,old and old.armor or not currentLink and 0
+                    if type(gained)=="number" and type(lost)=="number" then
+                        starterArmorDelta=gained-lost
+                        local newStats=ns.API.Call("C_Item","GetItemStats",link)
+                        local oldStats=currentLink and ns.API.Call("C_Item","GetItemStats",currentLink)
+                        local newArmor=type(newStats)=="table" and ns.Safe(newStats.RESISTANCE0_NAME,0) or 0
+                        local oldArmor=type(oldStats)=="table" and ns.Safe(oldStats.RESISTANCE0_NAME,0) or 0
+                        local weight=ns.Gear.Weights(profile).RESISTANCE0_NAME or 0
+                        delta=delta+starterArmorDelta*(weight>0 and weight or .08)-(newArmor-oldArmor)*weight
+                    end
+                end
                 local low,high=delta,delta;local schoolNotes={}
                 local schoolUnknown=false
                 if profile.role=="caster" and #profile.schools>0 then
@@ -607,6 +626,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                 local feralWeapon=ns.State.class=="DRUID" and slot==16 and (profile.role=="melee" or profile.role=="tank")
                 local weaponInRole=slot==18 and profile.role=="ranged"
                     or (slot==16 or slot==17) and (profile.role=="melee" or profile.role=="tank")
+                    or basicPair and (ns.State.level or 0)<10 and (slot==16 or slot==18)
                 if info.classID==2 and weaponInRole then
                     local new=ns.Gear.Facts(link);local old=currentLink and ns.Gear.Facts(currentLink)
                     comparableWeapon=type(new.dps)=="number" and (not currentLink or old and type(old.dps)=="number")
@@ -695,11 +715,12 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                 local hitConditional=conditional and (
                     ((score-schoolSpread>.00001)~=(noHitScore-schoolSpread>.00001))
                     or ((score+schoolSpread>.00001)~=(noHitScore+schoolSpread>.00001)))
-                local kind=conditional and "conditional" or conservativeScore>.00001 and not healingGear and "upgrade" or "noUpgrade"
+                local kind=preferredArmor and "noUpgrade" or conditional and "conditional" or conservativeScore>.00001 and not healingGear and "upgrade" or "noUpgrade"
                 local text=(schoolConditional and "Damage-school-dependent comparison for "
                     or hitConditional and "Hit-dependent comparison for "
                     or kind=="upgrade" and "Upgrade for " or "No upgrade for ")..profile.name
                 local reason=string.format("%s (%s). %+.1f to %+.1f build-weighted points. %s",profile.name,profile.role,low,high,table.concat(schoolNotes,", "))
+                if starterArmorDelta and starterArmorDelta~=0 then reason=reason..string.format(" Starter armor %+.0f.",starterArmorDelta) end
                 if weaponDelta~=0 then reason=reason..string.format(" Base weapon DPS %+.2f in the selected slot.",weaponDelta) end
                 if feralWeapon and weaponDelta~=0 then reason=reason.." Shapeshifted attack speed follows the form." end
                 if stormstrikeDelta~=0 then
@@ -753,6 +774,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                     reason=reason..string.format(" With no value for the hit change: %+.2f points. Actual hit value depends on your target and remaining miss chance.",noHitScore)
                 end
                 if healingGear then reason=reason.." This item's healing bonus exceeds its spell damage bonus. Upgrade advice is reserved for healer builds." end
+                if preferredArmor then reason=reason.." This armor is below your build's "..preferredArmor.." preference." end
                 if profile.fallback then reason=reason.." Used the class or leading-tree default profile." end
                 if enhancementWeaponDelta then reason=reason.." The Stormstrike comparison uses base weapon damage." end
                 local result={kind=kind,text=text,reason=reason,retry=replacedBuffActive or proposed.pending or prior.pending or proposed.volatile or prior.volatile,delta=score,weaponDelta=weaponDelta,effectDamageDelta=dps,slot=slot,info=info,
@@ -762,7 +784,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                     weaponEstimateOnly=preview and comparableWeapon and weaponUnknown and unknown==1
                         and not (profile.enhancement and profile.stormstrikeKnown==nil),
                     comparisonLimit=warnings[1],profileFallback=profile.fallback,physicalOnlyForCaster=physicalOnlyForCaster,
-                    healingGearForNonHealer=healingGear,
+                    healingGearForNonHealer=healingGear,preferredArmor=preferredArmor,
                     specName=profile.name,equalWeaponSkill=equalWeaponSkill,
                     stormstrikeDelta=stormstrikeDelta,enhancementWeaponDelta=enhancementWeaponDelta,
                     removesOffhandWeapon=removesOffhandWeapon}

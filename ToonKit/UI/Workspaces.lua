@@ -38,7 +38,7 @@ function U.MapArtwork(mapID)
         end
     end
 end
-function U.LocationMap(parent,mapID,width,height,point)
+function U.LocationMap(parent,mapID,width,height,point,bounds)
     local panel=U.Panel(parent,width,height,0,0,"nativeLocationMap")
     panel.mapArea=nil;panel.mapAvailable=false
     local art=U.MapArtwork(mapID)
@@ -46,16 +46,33 @@ function U.LocationMap(parent,mapID,width,height,point)
         U.Label(panel,"The client has no readable map artwork for this location.",16,-20,width-32,"GameFontHighlight");return panel
     end
     local w,h,tw,th,textures=art.width,art.height,art.tileWidth,art.tileHeight,art.textures
-    local scale=math.min((width-12)/w,(height-12)/h);local ox=(width-w*scale)/2;local oy=(height-h*scale)/2
+    local cx,cy,cw,ch=0,0,w,h
+    if bounds then
+        local centerX,centerY=(bounds[1]+bounds[3])*w/2,(bounds[2]+bounds[4])*h/2
+        cw=math.min(w,math.max(.16,bounds[3]-bounds[1]+.10)*w)
+        ch=math.min(h,math.max(.16,bounds[4]-bounds[2]+.10)*h)
+        local aspect=(width-12)/(height-12)
+        cw=math.min(w,math.max(cw,ch*aspect));ch=math.min(h,math.max(ch,cw/aspect))
+        cx=math.max(0,math.min(w-cw,centerX-cw/2))
+        cy=math.max(0,math.min(h-ch,centerY-ch/2))
+    end
+    local scale=math.min((width-12)/cw,(height-12)/ch)
+    local ox=(width-cw*scale)/2-cx*scale
+    local oy=(height-ch*scale)/2-cy*scale
     panel.mapArea={x=ox,y=oy,width=w*scale,height=h*scale}
     panel.mapAvailable=true
     local columns,rows=math.ceil(w/tw),math.ceil(h/th)
     for row=1,rows do for column=1,columns do
         local id=ns.Safe(textures[(row-1)*columns+column])
-        if type(id)=="number" and id>0 then
-            local pw,ph=math.min(tw,w-(column-1)*tw),math.min(th,h-(row-1)*th)
-            local tile=U.New("Frame",panel,nil,"mapTile");tile:SetSize(pw*scale,ph*scale);tile:SetPoint("TOPLEFT",ox+(column-1)*tw*scale,-oy-(row-1)*th*scale)
-            tile.art=tile.art or tile:CreateTexture(nil,"ARTWORK");tile.art:SetAllPoints();tile.art:SetTexture(id,nil,nil,"TRILINEAR");tile.art:SetTexCoord(0,pw/tw,0,ph/th)
+        local tileX,tileY=(column-1)*tw,(row-1)*th
+        local left,top=math.max(cx,tileX),math.max(cy,tileY)
+        local right,bottom=math.min(cx+cw,tileX+tw),math.min(cy+ch,tileY+th)
+        if type(id)=="number" and id>0 and right>left and bottom>top then
+            local tile=U.New("Frame",panel,nil,"mapTile")
+            tile:SetSize((right-left)*scale,(bottom-top)*scale)
+            tile:SetPoint("TOPLEFT",ox+left*scale,-oy-top*scale)
+            tile.art=tile.art or tile:CreateTexture(nil,"ARTWORK");tile.art:SetAllPoints();tile.art:SetTexture(id,nil,nil,"TRILINEAR")
+            tile.art:SetTexCoord((left-tileX)/tw,(right-tileX)/tw,(top-tileY)/th,(bottom-tileY)/th)
         end
     end end
     if point and point.map==mapID and type(point.x)=="number" and type(point.y)=="number" and point.x>=0 and point.x<=1 and point.y>=0 and point.y<=1 then

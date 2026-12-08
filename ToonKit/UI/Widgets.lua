@@ -41,7 +41,9 @@ function U.Label(parent,text,x,y,width,font)
     else label=parent:CreateFontString(nil,"OVERLAY",font) end
     if not label.baseFont then U.labels[#U.labels+1]=label end;label.baseFont=font;label:SetAlpha(1);U.StyleLabel(label)
     if label.SetMaxLines then label:SetMaxLines(0) end
-    label:SetPoint("TOPLEFT",x,y); label:SetWidth(width or 700); label:SetWordWrap(true);if label.SetNonSpaceWrap then label:SetNonSpaceWrap(true) end;label:SetJustifyH("LEFT"); label:SetText(text)
+    label:SetPoint("TOPLEFT",x,y);label:SetWidth(width or 700);label:SetWordWrap(true)
+    if label.SetNonSpaceWrap then label:SetNonSpaceWrap(false) end
+    label:SetJustifyH("LEFT");label:SetText(text)
     return label
 end
 -- Fit captions against the actual native font, including later menu caption changes.
@@ -52,7 +54,8 @@ function U.FitCaption(button)
     local path,size,flags=text:GetFont()
     if path and size then
         text:SetFont(path,12*(ns.db and ns.db.settings.textScale or 1),flags)
-        text:SetWidth(math.max(20,button:GetWidth()-(button.menuArrow and 34 or 16)));text:SetWordWrap(true);if text.SetNonSpaceWrap then text:SetNonSpaceWrap(true) end
+        text:SetWidth(math.max(20,button:GetWidth()-(button.menuArrow and 34 or 16)));text:SetWordWrap(true)
+        if text.SetNonSpaceWrap then text:SetNonSpaceWrap(false) end
         local height=math.max(28,text:GetStringHeight()+10)
         if button:GetHeight()~=height then button:SetHeight(height) end
     end
@@ -60,11 +63,13 @@ function U.FitCaption(button)
 end
 
 function U.Button(parent,text,width,callback,role)
-    local b=U.New("Button",parent,"UIPanelButtonTemplate",role); b:SetSize(width or 110,26); b:SetText(text)
+    local b=U.New("Button",parent,"UIPanelButtonTemplate","action:"..(role or ""))
     if not b.captionHooks then
-        b.captionHooks=true;b:HookScript("OnSizeChanged",U.FitCaption);b:HookScript("OnShow",U.FitCaption)
+        b.captionHooks=true
+        b:HookScript("OnSizeChanged",U.FitCaption);b:HookScript("OnShow",U.FitCaption)
         if hooksecurefunc then hooksecurefunc(b,"SetText",U.FitCaption) end
     end
+    b:SetSize(width or 110,26);b:SetText(text)
     b:Enable();b:UnlockHighlight();b:SetAlpha(1)
     U.FitCaption(b);b:SetScript("OnClick",callback); return b
 end
@@ -101,17 +106,40 @@ function U.Edit(parent,width,text,callback)
 end
 function U.ResizeSkin(frame)
     if not frame.solid then return end
-    -- Anchor both corners explicitly. Only the edge uses BackdropTemplate; its
-    -- generated background must never cover or constrain this full-size surface.
-    frame.solid:ClearAllPoints();frame.solid:SetPoint("TOPLEFT",frame,"TOPLEFT",0,0);frame.solid:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",0,0)
-    frame.paper:ClearAllPoints();frame.paper:SetPoint("TOPLEFT",frame,"TOPLEFT",0,0);frame.paper:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",0,0)
-    local width,height=math.max(1,frame:GetWidth()),math.max(1,frame:GetHeight())
-    if frame.preferenceKey=="bags" then
+    -- Leave the outer transparent pixels of the gold frame clear.
+    local inset=3
+    frame.solid:ClearAllPoints()
+    frame.solid:SetPoint("TOPLEFT",frame,"TOPLEFT",inset,-inset)
+    frame.solid:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-inset,inset)
+    frame.paper:ClearAllPoints();frame.paper:SetAllPoints(frame.solid)
+    local width,height=math.max(1,frame:GetWidth()-inset*2),math.max(1,frame:GetHeight()-inset*2)
+    if frame.preferenceKey=="bags" or frame.preferenceKey=="guide" then
         -- Crop the square background proportionally; never repeat marble
         -- veins or use tiled UVs on this independently sized bag surface.
         local x,y=math.min(1,width/height),math.min(1,height/width)
         frame.paper:SetTexCoord((1-x)/2,(1+x)/2,(1-y)/2,(1+y)/2)
     else frame.paper:SetTexCoord(0,width/256,0,height/256) end
+end
+function U.FinishChrome(frame)
+    if not frame.header then return end
+    local theme=U.themes[ns.db.settings.theme] or U.themes.forever
+    local accent=U.accents[ns.db.settings.accent] or U.accents.gold
+    local r,g,b=theme[1],theme[2],theme[3]
+    local header=frame.header
+    header:SetColorTexture(1,1,1,1)
+    header:SetGradient("VERTICAL",CreateColor(r*.72,g*.7,b*.68,1),CreateColor(r*2.5,g*2.25,b*1.85,1))
+    if not frame.headerRim then
+        frame.headerRim=frame:CreateTexture(nil,"ARTWORK",nil,1)
+        frame.headerRim:SetPoint("TOPLEFT",header,"TOPLEFT",0,0)
+        frame.headerRim:SetPoint("TOPRIGHT",header,"TOPRIGHT",0,0)
+        frame.headerRim:SetHeight(1)
+    end
+    frame.headerRim:SetColorTexture(accent[1]*.57,accent[2]*.52,accent[3]*.43,.85)
+    frame.divider:SetColorTexture(accent[1]*.56,accent[2]*.49,accent[3]*.40,1)
+    if frame.title then
+        frame.title:SetTextColor(1,.88,.65)
+        frame.title:SetShadowColor(0,0,0,1);frame.title:SetShadowOffset(1,-1)
+    end
 end
 function U.Skin(frame)
     if not frame.solid then
@@ -126,36 +154,39 @@ function U.Skin(frame)
     local accent=U.accents[ns.db.settings.accent] or U.accents.gold
     frame.solid:SetColorTexture(theme[1],theme[2],theme[3],1)
     local art=ns.db.settings.theme=="forever" and "Interface\\FrameGeneral\\UI-Background-Marble" or "Interface\\DialogFrame\\UI-DialogBox-Background"
-    if frame.preferenceKey=="bags" then art="Interface\\DialogFrame\\UI-DialogBox-Background" end
-    frame.paper:SetHorizTile(frame.preferenceKey~="bags");frame.paper:SetVertTile(frame.preferenceKey~="bags")
+    local compactSurface=frame.preferenceKey=="bags" or frame.preferenceKey=="guide"
+    if compactSurface then art="Interface\\DialogFrame\\UI-DialogBox-Background" end
+    frame.paper:SetHorizTile(not compactSurface);frame.paper:SetVertTile(not compactSurface)
     if not U.ClientTexture(frame.paper,art) then frame.paper:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background") end
     frame.paper:SetVertexColor(theme[4],theme[5],theme[6],1)
-    frame.paper:SetAlpha(frame.preferenceKey=="bags" and .18 or .35)
-    frame:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Gold-Border",edgeSize=20,insets={left=0,right=0,top=0,bottom=0}})
-    frame:SetBackdropBorderColor(accent[1]*.72,accent[2]*.72,accent[3]*.72,1);frame:SetAlpha(1)
+    frame.paper:SetAlpha(compactSurface and .13 or .24)
+    frame:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Gold-Border",edgeSize=frame.preferenceKey=="main" and 22 or 16})
+    frame:SetBackdropBorderColor(accent[1]*.87,accent[2]*.83,accent[3]*.76,1);frame:SetAlpha(1)
+    U.FinishChrome(frame)
     U.ResizeSkin(frame)
 end
 function U.NavigationButton(parent,text,callback,icon)
-    local b=U.New("Button",parent);b:SetSize(150,34)
-    b.fill=b.fill or b:CreateTexture(nil,"BACKGROUND");b.fill:SetAllPoints()
+    local b=U.New("Button",parent,"UIPanelButtonTemplate","navigation");b:SetSize(150,34)
+    b:SetText("")
     b.text=U.Label(b,text,12,-9,132,"GameFontNormal")
     if icon then
-        b.icon=b.icon or b:CreateTexture(nil,"ARTWORK");b.icon:SetSize(20,20);b.icon:SetPoint("LEFT",7,0);b.icon:SetTexture(icon)
+        b.icon=b.icon or b:CreateTexture(nil,"OVERLAY");b.icon:SetSize(20,20);b.icon:SetPoint("LEFT",8,0);b.icon:SetTexture(icon)
+        b.icon:Show()
         b.text:ClearAllPoints();b.text:SetPoint("LEFT",33,0)
+    elseif b.icon then
+        b.icon:Hide()
     end
     local function fitNavigation(self)
-        local inset=self.icon and 39 or 18
+        local inset=self.icon and self.icon:IsShown() and 43 or 24
         self.text:SetWidth(math.max(20,self:GetWidth()-inset));self.text:SetWordWrap(true)
         local height=math.max(34,self.text:GetStringHeight()+12)
         if self:GetHeight()~=height then self:SetHeight(height) end
     end
     if not b.navigationFit then b.navigationFit=true;b:HookScript("OnSizeChanged",fitNavigation) end;fitNavigation(b)
-    b.line=b.line or b:CreateTexture(nil,"ARTWORK");b.line:SetColorTexture(.32,.25,.13,1);b.line:SetHeight(1);b.line:SetPoint("BOTTOMLEFT",6,0);b.line:SetPoint("BOTTOMRIGHT",-6,0)
     b:SetScript("OnClick",callback)
     b.SetSelected=function(self,selected)
-        self.fill:SetColorTexture(selected and .25 or .10,selected and .17 or .075,selected and .07 or .045,1)
-        local accent=U.accents[ns.db.settings.accent] or U.accents.gold
-        self.text:SetTextColor(selected and accent[1] or .78,selected and accent[2] or .72,selected and accent[3] or .57,1)
+        if selected then self:LockHighlight() else self:UnlockHighlight() end
+        self.text:SetTextColor(GameFontNormal:GetTextColor())
     end
     b:SetSelected(false);return b
 end
@@ -190,8 +221,16 @@ function U.FitWindows()
     if U.openMenu then U.Fit(U.openMenu) end
     U.ArrangePlayWindows(U.main)
 end
+function U.RaisePlayWindow(frame)
+    if frame.Raise and (not InCombatLockdown() or not frame:IsProtected()) then frame:Raise() end
+end
 function U.Window(width,height,title,key)
-    local f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate"); f:SetSize(width,height); f:SetPoint("CENTER"); f:SetFrameStrata(key=="bags" and "HIGH" or "MEDIUM");f:SetFrameLevel(key=="bags" and 50 or 10)
+    local playWindow=key=="main" or key=="bags"
+    local f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate"); f:SetSize(width,height); f:SetPoint("CENTER"); f:SetFrameStrata(playWindow and "HIGH" or "MEDIUM");f:SetFrameLevel(10)
+    if playWindow then
+        f:SetToplevel(true)
+        f:HookScript("OnShow",U.RaisePlayWindow)
+    end
     f.preferenceKey=key;U.Skin(f); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
     f.header=f:CreateTexture(nil,"ARTWORK");f.header:SetColorTexture(.18,.115,.055,1)
     f.header:SetPoint("TOPLEFT",12,-10);f.header:SetPoint("TOPRIGHT",-12,-10);f.header:SetHeight(32)
@@ -207,12 +246,13 @@ function U.Window(width,height,title,key)
     U.Fit(f)
     U.windows=U.windows or {};U.windows[#U.windows+1]=f
     f.title=U.Label(f,title,22,-18,width-65,"GameFontNormalLarge")
+    U.FinishChrome(f)
     f:HookScript("OnSizeChanged",function(self) if self.title then self.title:SetWidth(math.max(1,self:GetWidth()-(self.titleRightInset or 65))) end end)
     local close=CreateFrame("Button",nil,f,"UIPanelCloseButton"); close:SetPoint("TOPRIGHT",-5,-5)
     f.close=close
     local embeddedKeys={inventoryActions=true,makeRoom=true,choiceWorkspace=true,organizer=true,bagDestinations=true,assignGroup=true,itemCompare=true,diagnostics=true,confirmation=true,buildCode=true,encounterNotes=true}
     if U.main and embeddedKeys[key] then
-        f.embedded=true;f:SetParent(U.main);f:SetFrameStrata("MEDIUM");f:SetFrameLevel(U.main:GetFrameLevel()+30)
+        f.embedded=true;f:SetParent(U.main);f:SetFrameStrata(U.main:GetFrameStrata());f:SetFrameLevel(U.main:GetFrameLevel()+30)
         f:SetMovable(false);f:SetScript("OnDragStart",nil);f:SetScript("OnDragStop",nil)
         f:ClearAllPoints();f:SetPoint("TOPLEFT",U.main,"TOPLEFT",24,-88);f:SetScale(1)
         local show=f.Show
@@ -233,7 +273,8 @@ function U.Window(width,height,title,key)
                 end
             end
             self.pageTab=ns.Main.tab;self.pageSub=ns.Main.sub
-            U.main:Show();if ns.Main.scroll then ns.Main.scroll:Hide() end
+            if U.main:IsShown() then U.RaisePlayWindow(U.main) else U.main:Show() end
+            if ns.Main.scroll then ns.Main.scroll:Hide() end
             if ns.Main.pageTitle then ns.Main.pageTitle:Hide() end
             show(self)
         end
@@ -264,6 +305,7 @@ function U.CompactChrome(frame)
     frame.divider:ClearAllPoints();frame.divider:SetPoint("TOPLEFT",9,-30);frame.divider:SetPoint("TOPRIGHT",-9,-30)
     frame.title:ClearAllPoints();frame.title:SetPoint("TOPLEFT",12,-10);frame.title.baseFont="GameFontNormalSmall";U.StyleLabel(frame.title)
     frame.close:ClearAllPoints();frame.close:SetPoint("TOPRIGHT",-1,-1);frame.close:SetSize(26,26)
+    U.FinishChrome(frame)
 end
 function U.Confirm(title,message,accept)
     if not U.confirmation then
@@ -326,18 +368,44 @@ end
 function U.Options(parent,values,current,width,onChange,columns)
     local frame=U.New("Frame",parent,nil,"inlineOptions");frame:SetWidth(width)
     columns=columns or math.min(#values,math.max(1,math.floor(width/130)))
-    columns=math.max(1,columns);local cw=math.floor((width-(columns-1)*6)/columns)
-    local y,line=0,0
-    for index,row in ipairs(values) do
-        local col=(index-1)%columns
-        if col==0 and index>1 then y=y+line+6;line=0 end
-        local value=row.value
-        local button=U.Button(frame,(value==current and "|cffffd16a" or "")..tostring(row.label),cw,function() onChange(value) end)
-        button:SetPoint("TOPLEFT",col*(cw+6),-y)
-        if row.tooltip then U.Tooltip(button,row.label,row.tooltip) end
-        if value==current then button:LockHighlight() else button:UnlockHighlight() end
-        line=math.max(line,button:GetHeight())
+    columns=math.max(1,columns)
+    local measure=frame.optionMeasure or frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    frame.optionMeasure=measure;measure:Hide()
+    local path,_,flags=GameFontNormal:GetFont()
+    measure:SetFont(path,12*(ns.db.settings.textScale or 1),flags)
+    local y,line,x=0,0,0
+    local rowButtons,rowWidths,used={},{},0
+    local function placeRow()
+        if #rowButtons==0 then return end
+        local extra=math.max(0,math.floor((width-used)/#rowButtons))
+        for index,button in ipairs(rowButtons) do
+            local buttonWidth=rowWidths[index]+extra
+            button:SetWidth(buttonWidth);button:SetPoint("TOPLEFT",x,-y)
+            x=x+buttonWidth+6;line=math.max(line,button:GetHeight())
+        end
     end
+    for _,row in ipairs(values) do
+        measure:SetText(tostring(row.label))
+        local minimum=math.min(width,math.ceil(measure:GetStringWidth())+(row.icon and 42 or 20))
+        if #rowButtons>0 and (#rowButtons>=columns or used+6+minimum>width) then
+            placeRow()
+            y=y+line+6;line,x=0,0
+            rowButtons,rowWidths,used={},{},0
+        end
+        local value=row.value
+        local button
+        if row.icon then
+            button=U.NavigationButton(frame,row.label,function() onChange(value) end,row.icon)
+            button:SetSelected(value==current)
+        else
+            button=U.Button(frame,tostring(row.label),minimum,function() onChange(value) end)
+            if value==current then button:LockHighlight() end
+        end
+        if row.tooltip then U.Tooltip(button,row.label,row.tooltip) end
+        used=used+(#rowButtons>0 and 6 or 0)+minimum
+        rowButtons[#rowButtons+1]=button;rowWidths[#rowWidths+1]=minimum
+    end
+    placeRow()
     frame:SetHeight(math.max(26,y+line));return frame
 end
 -- A searchable roster stays beside its detail panel. Height is bounded, and

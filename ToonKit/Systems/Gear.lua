@@ -2,6 +2,7 @@ local addonName, ns = ...
 local G={}; ns.Gear=G
 local armorSlots={INVTYPE_HEAD=true,INVTYPE_SHOULDER=true,INVTYPE_CHEST=true,INVTYPE_ROBE=true,INVTYPE_WRIST=true,INVTYPE_HAND=true,INVTYPE_WAIST=true,INVTYPE_LEGS=true,INVTYPE_FEET=true}
 local armorBaseline={WARRIOR=3,PALADIN=3,HUNTER=2,SHAMAN=2,ROGUE=2,DRUID=2,MAGE=1,PRIEST=1,WARLOCK=1}
+local armorNames={"Cloth","Leather","Mail","Plate"}
 -- Personal targets are scoped to this character, build and planning range.
 -- A selection is an acquisition preference, never fabricated item statistics.
 function G.TargetScope(profile)
@@ -53,11 +54,14 @@ function G.ClearPersonalTarget(slot,profile)
     G.capKey=nil;G.cacheKey=nil;ns.Emit("STATE_CHANGED")
 end
 function G.RoleKnown(profile) if profile and profile.valid==false then return false end;return ns.Data.gearTrees[ns.State.class]~=nil and ns.Data.priorities[profile and profile.role or ns.State.role]~=nil end
-function G.PreferredArmor()
+function G.PreferredArmor(level)
     local preferred=armorBaseline[ns.State.class]
     if not preferred then return nil end
-    -- Use observed, natively equipped proficiency upgrades, not a guessed
-    -- level threshold for this Forever client.
+    level=level or ns.State.level or 0
+    for tier=4,preferred+1,-1 do
+        local proficiency=G.EquipmentProficiency({classID=4,subID=tier,sub=armorNames[tier]})
+        if proficiency and proficiency.minimum<=level and (proficiency.learned or proficiency.trainable) then return tier end
+    end
     for _,r in pairs(ns.State.equipment or {}) do local e=r.info
         if e and e.classID==4 and armorSlots[e.equip] and type(e.subID)=="number" and e.subID<=4 then
             preferred=math.max(preferred,e.subID)
@@ -65,15 +69,16 @@ function G.PreferredArmor()
     end
     return preferred
 end
+function G.LighterArmorPreference(info,profile,preview)
+    if not info or info.classID~=4 or not armorSlots[info.equip] or not armorNames[info.subID] then return end
+    local role=profile and profile.role or ns.State.role
+    if role~="melee" and role~="ranged" and role~="tank" or ns.char and ns.char.gearArmor=="any" then return end
+    local level=ns.State.level or 0
+    local preferred=G.PreferredArmor(preview and math.max(level,info.required or 0) or level)
+    if preferred and info.subID<preferred then return armorNames[preferred] end
+end
 function G.ArmorAppropriate(info,profile)
-    if not info or info.classID~=4 or not armorSlots[info.equip] then return true end
-    local preferred=G.PreferredArmor()
-    if not preferred then return false end
-    -- Physical farming defaults to class armor. Lower armor comparisons are
-    -- explicit; spell roles retain their own wearable stat comparisons.
-    local role=profile and profile.role or ns.State.role or "unknown"
-    if role=="healer" or role=="caster" or ns.char and ns.char.gearArmor=="any" then return true end
-    return type(info.subID)=="number" and info.subID>=preferred
+    return not G.LighterArmorPreference(info,profile)
 end
 function G.ProfileKey(profile)
     local key=table.concat({ns.State.class or "UNKNOWN",profile and profile.role or ns.State.role or "unknown",profile and profile.tree or ns.Talents and ns.Talents.specKey or "unresolved",ns.State.raceToken or "Unknown",ns.char and ns.char.gearArmor or "class"},":")

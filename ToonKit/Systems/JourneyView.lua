@@ -179,7 +179,15 @@ function J.TaskBundle(step,current)
     end
     if #run<2 then return end
     local lines,details={},{};local finished=0
+    local taskTitle=step.text or "Complete this stop"
     for _,g in ipairs(run) do
+        -- A route group can carry objectives across several stops. The heading
+        -- should follow the selected objective when the locations differ.
+        if g.map and current.map and (g.map~=current.map
+            or type(g.x)=="number" and type(g.y)=="number" and type(current.x)=="number" and type(current.y)=="number"
+            and (g.x-current.x)^2+(g.y-current.y)^2>.025^2) then
+            taskTitle=J.GoalText(current)
+        end
         local done,evidence=J.GoalDone(g)
         if done then finished=finished+1 end
         local caption=J.GoalText(g)
@@ -191,8 +199,8 @@ function J.TaskBundle(step,current)
         if g.note then details[#details+1]=g.note end
         lines[#lines+1]=(done and (evidence=="skipped" and "Skipped: " or "Done: ") or "")..caption..(progress and "  "..progress or "")
     end
-    return {goal=current,current=true,text=(step.text or "Complete this stop").."\n"..table.concat(lines,"\n"),
-        taskTitle=step.text or "Complete this stop",members=run,details=details,bundled=true,finished=finished,total=#run}
+    return {goal=current,current=true,text=taskTitle.."\n"..table.concat(lines,"\n"),
+        taskTitle=taskTitle,members=run,details=details,bundled=true,finished=finished,total=#run}
 end
 local function nearbyQuestWork(steps,index,current,bundle)
     if not index or not current or not current.quest or not current.map
@@ -441,7 +449,7 @@ function J.View(compact)
     local bundle=not view.approach and J.TaskBundle(step,goal)
     view.stopPreview=nearbyQuestWork(steps,index,goal,bundle)
     if bundle then
-        view.bundle=bundle;view.title=step.text or "Complete this stop"
+        view.bundle=bundle;view.title=bundle.taskTitle
         view.stepObjectives={bundle};view.objectives={bundle}
         view.progress="Step "..index.." of "..#steps.."  |  "..bundle.finished.." / "..bundle.total.." objectives finished"
         view.amount=nil
