@@ -6,6 +6,8 @@ WoW Forever, Interface 16001.
 
 Use /tk for the journal, /tk dungeons for dungeon search, /tk gear for the equipment finder, /tk bags for categorized player bags, /tk world for the Books journal, and /tk settings for configuration. Bank interaction uses Blizzard's banker frame. See [Quick start](QUICKSTART.md) for the current navigation paths.
 
+ToonKit saves account-wide preferences, including Inventory layout and category rules, in the WoW client's SavedVariables. Per-character item assignments and progress stay with each character. If you rename or replace the add-on folder, WoW uses a different SavedVariables filename: with the game closed, preserve a backup and copy the previous add-on's `.lua` and `.lua.bak` SavedVariables files to the new add-on folder name under `WTF/Account/<account>/SavedVariables/`. The SavedVariables names inside the file remain compatible across ToonKit updates.
+
 The watched-quest tracker uses native quest watches, difficulty colors, zone groups, collapse controls and right-click Untrack. Click a title for native quest details. Shift-click untracks, or links to an active chat edit box. Ctrl-drag the corner to resize. Right-click the header for layout controls. Overflow scrolling is optional and off by default; no watched quests are redirected to a “more quests” log link.
 
 Journey shows the current task with Skip task, Pause and Map. The Guide tools menu includes Undo, preparation, timing and history. Gear targets are shared with dungeon loot and Equipment. Start hunt preserves the prior route. Native quest reward annotations display compact upgrade status. The player chooses, equips and sells items.

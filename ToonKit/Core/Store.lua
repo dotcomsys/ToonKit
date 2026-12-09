@@ -17,12 +17,21 @@ local function defaults(target, source)
         end
     end
 end
+local function fillMissing(target, source)
+    if type(target)~="table" or type(source)~="table" then return end
+    for key,value in pairs(source) do
+        if target[key]==nil then target[key]=ns.Copy(value)
+        elseif type(target[key])=="table" and type(value)=="table" then fillMissing(target[key],value) end
+    end
+end
 function ns.LoadStore()
     local id=ns.Identity; local db=_G[id.savedVariable]
-    if type(db)~="table" then
-        for _, old in ipairs(id.legacy) do if type(_G[old])=="table" then db=ns.Copy(_G[old]); break end end
+    db=type(db)=="table" and db or {}
+    for _, old in ipairs(id.legacy) do
+        local legacy=_G[old]
+        if type(legacy)=="table" and legacy~=db then fillMissing(db,legacy) end
     end
-    db=type(db)=="table" and db or {}; _G[id.savedVariable]=db
+    _G[id.savedVariable]=db
     db.settings=type(db.settings)=="table" and db.settings or {}
     db.characters=type(db.characters)=="table" and db.characters or {}
     local previousGuideHeight=db.settings.guideMaxHeight

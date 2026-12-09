@@ -2,7 +2,7 @@
 
 ## Resume on another PC
 
-Work from the `dotcomsys/ToonKit` checkout on branch `main`. The development version is **1.35** for **WoW Forever**, interface **16001**. The addon changes are in commit `a814fba`. Version 1.35 was pushed for cross-PC development and has no CurseForge release.
+Work from the `dotcomsys/ToonKit` checkout on branch `main`. The development version is **1.38** for **WoW Forever**, interface **16001**. Keep the installable addon and matching corresponding-source archive together for distribution.
 
 Before updating an existing checkout, run `git status --short` and preserve any local work. With a clean checkout, run `git pull --ff-only origin main`. Read [the addon development instructions](ToonKit/AGENTS.md) before editing.
 
@@ -13,11 +13,12 @@ Before updating an existing checkout, run `git status --short` and preserve any 
 - Preserve the pinned inputs under `.sources/content/`, source manifests, and license notices. Keep the matching installable and corresponding-source ZIPs together when distributing a build.
 - Character settings and Journey progress live in the game client’s SavedVariables. Back those files up separately with the game closed when transferring them.
 
-## What changed in 1.35
+## What changed in 1.38
 
-- **Floating Journey guide.** The expanded height is fixed. The active objective stays first and overflow goes to the full Journey step. See `ToonKit/UI/Journey.lua` and `ToonKit/UI/JourneyTasks.lua`.
-- **Profession routes.** Maps render route lines with available terrain artwork and fall back to a labeled route sketch. See `ToonKit/UI/GearRequirements.lua` and `ToonKit/UI/Workspaces.lua`.
-- **Talents.** The top-level page covers nine classes and 28 spec and role entries. The Wowhead guide cards support PvE, PvP, and Leveling. Full build allocations and point order are on the linked guides. **My talents** reads the current character’s native ranks. Saved plans still use the existing planner. See `ToonKit/UI/TalentLibrary.lua`.
+- **Talents.** The guide library follows the logged-in character's class and native trees, with specialization and role choices plus PvE, PvP, and leveling modes. Wowhead references contain the full point allocations and leveling orders. **My talents** shows native learned ranks; saved plans remain in the planner. See `ToonKit/UI/TalentLibrary.lua`.
+- **Inventory preferences.** Startup preserves saved layout and marker choices. Legacy settings fill missing values without replacing the current settings table. See `ToonKit/Core/Store.lua` and `ToonKit/Core/Preferences.lua`.
+- **Journey and equipment.** Refined route continuity, navigation, gear requirements, source labels, and profession training references.
+- **Release package.** Version 1.38 installable and corresponding-source ZIPs both pass entry-by-entry byte verification. Runtime and in-game acceptance remain the owner's review.
 
 ## In-game checks still pending
 

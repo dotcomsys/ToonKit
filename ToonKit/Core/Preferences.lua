@@ -46,19 +46,8 @@ function P.Normalize()
         if ns.db.settings.theme=="bronze" then ns.db.settings.theme="forever" end
         ns.db.foreverPresentation=true
     end
-    if not ns.db.bagSeenMarkers then
-        ns.db.settings.bagNewMarkers=true
-        ns.db.bagSeenMarkers=true
-    end
-    if not ns.db.fixedBagLayout then ns.db.settings.showEmpty=false;ns.db.settings.bagColumns=12;ns.db.settings.bagPacked=true;ns.db.fixedBagLayout=true end
-    if not ns.db.compactLayout then
-        local s=ns.db.settings
-        if s.bagWidth==565 and s.bagHeight==570 then s.bagWidth=390;s.bagHeight=340 end
-        if s.bagIconSize==40 then s.bagIconSize=32 end
-        if s.bagSpacing==4 then s.bagSpacing=2 end
-        if s.guideNoteHeight==100 then s.guideNoteHeight=60 end
-        s.bagGrouped=true;ns.db.compactLayout=true
-    end
+    -- LoadStore supplies defaults for new preferences. Inventory choices are
+    -- already user data, so startup must never rewrite them as a layout migration.
     for key,b in pairs(P.bounds) do local v=ns.db.settings[key]
         if type(v)~="number" or v~=v or v<b[1] or v>b[2] then ns.db.settings[key]=ns.Defaults[key] end
     end
