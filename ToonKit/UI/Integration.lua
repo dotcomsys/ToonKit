@@ -114,6 +114,9 @@ function ns.InventoryOrganizer.Show(page)
 end
 local talents=M.Talents
 function M.Talents()
+    if ns.db.settings.modules.talents and (not M.talentPage or M.talentPage=="Library") then
+        return M.TalentLibrary()
+    end
     M.Line("Native Forever talents. Saved plans are previews; the native talent window is authoritative for purchase requirements.","GameFontHighlightSmall")
     if not ns.Talents.nativeDefinitions then M.Line("Waiting for the current native talent tree. Historical tree snapshots are not used.");return end
     talents()

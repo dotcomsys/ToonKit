@@ -107,7 +107,7 @@ function M.SettingsContent()
             check("trackerTransparent","Transparent quest tracker","Show quest text without an opaque window background.")
         elseif page=="Guide" then
             number("guideWidth","Guide width","Width of the floating current-action guide.")
-            number("guideMaxHeight","Maximum guide height","Long directions scroll within the guide.")
+            number("guideHeight","Floating guide height","The guide stays this height when expanded. Open Journey to see the full step.")
             check("guide","Floating guide","Keep your current action visible while playing.")
             check("guideHideInteraction","Hide during conversations","Temporarily hide during quest, gossip, merchant and trainer dialogs; restore afterward.")
             check("guideNotes","Directions and notes","Show source directions; full text remains in the journal.")

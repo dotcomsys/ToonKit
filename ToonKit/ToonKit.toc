@@ -2,7 +2,7 @@
 ## Title: ToonKit
 ## Notes: An all-in-one character and adventure companion for WoW Forever.
 ## Author: ToonKit contributors
-## Version: 1.32
+## Version: 1.35
 ## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster
 ## IconTexture: Interface\AddOns\ToonKit\Media\ToonKit
 ## SavedVariables: AdventureCompanionDB, ToonKitDB
@@ -128,5 +128,6 @@ UI/Connected.lua
 UI/EquipmentSimple.lua
 UI/DungeonSimple.lua
 UI/Books.lua
+UI/TalentLibrary.lua
 UI/Integration.lua
 Core/Bootstrap.lua

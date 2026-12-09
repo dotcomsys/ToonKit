@@ -622,6 +622,13 @@ function M.Render()
     local height=math.floor(math.max(610,math.min(800,(UIParent:GetHeight()-24)/scale)))
     if U.main:GetWidth()~=width or U.main:GetHeight()~=height then U.main:SetSize(width,height) end
     M.width=width-60
+    local tabs=U.main.nav
+    local tabWidth=math.min(122,math.floor((width-239-(#tabs-1)*6)/#tabs))
+    for index,button in ipairs(tabs) do
+        button:ClearAllPoints();button:SetPoint("TOPLEFT",14+(index-1)*(tabWidth+6),-48)
+        button:SetWidth(tabWidth)
+    end
+    U.main.help:ClearAllPoints();U.main.help:SetPoint("TOPRIGHT",-158,-49)
     local navHeight=math.max(U.main.help:GetHeight(),U.main.bags:GetHeight())
     for _,button in ipairs(U.main.nav) do navHeight=math.max(navHeight,button:GetHeight()) end
     M.scroll:SetPoint("TOPLEFT",18,-math.max(94,60+navHeight))
@@ -637,7 +644,7 @@ function M.Render()
         local equipment=ns.EquipmentView
         context=table.concat({equipment.slot or 0,equipment.scope or "prebis",M.gearRequirementRecord and M.gearRequirementRecord.id or "",tostring(M.showWeights)},":")
     elseif M.tab=="Character" then
-        context=M.sub=="Talents" and (M.talentPage or "Guide") or tostring(M.farmingPage)
+        context=M.sub=="Talents" and (M.talentPage or "Library") or tostring(M.farmingPage)
     elseif M.tab=="Adventure" and M.sub=="Dungeons" then
         local dungeon=ns.DungeonView
         context=table.concat({dungeon.dungeon or "overview",dungeon.tab or "",dungeon.boss or "",dungeon.quest or "",dungeon.query or ""},":")
@@ -661,7 +668,8 @@ function M.Render()
     end
     ns.char.lastPage=M.tab=="Character" and M.sub or M.tab=="Adventure" and "Dungeons" or M.tab
     M.Clear()
-    if M.tab=="Character" and M.sub~="Equipment" then
+    local talentLibrary=M.tab=="Character" and M.sub=="Talents" and context=="Library"
+    if M.tab=="Character" and M.sub~="Equipment" and not talentLibrary then
         M.Subtabs({"Talents","Equipment","Farming"})
     end
     if M.tab=="Journey" then M.Journey()
@@ -672,9 +680,9 @@ function M.Render()
     elseif M.tab=="Books" then M.Books()
     elseif M.tab=="Professions" then M.Professions()
     else M.Settings() end
-    local viewport=math.max(1,M.scroll:GetHeight()); local height=math.max(viewport,-M.y+20)
+    local viewport=math.max(1,M.scroll:GetHeight()); local height=talentLibrary and viewport or math.max(viewport,-M.y+20)
     M.body:SetHeight(height);M.scroll:UpdateScrollChildRect(); M.scroll:SetVerticalScroll(math.min(scroll,math.max(0,height-viewport)))
-    M.scroll:EnableMouseWheel(true)
+    M.scroll:EnableMouseWheel(not talentLibrary)
     local bar=M.scroll.ScrollBar or M.scroll.scrollBar
     if bar then bar:SetShown(height>viewport+1) end
 end
@@ -683,12 +691,14 @@ function M.Create()
     local brand=U.main:CreateTexture(nil,"ARTWORK");brand:SetTexture(ns.Brand.icon);brand:SetSize(28,28);brand:SetPoint("TOPLEFT",16,-12)
     U.main.title:ClearAllPoints();U.main.title:SetPoint("TOPLEFT",U.main,"TOPLEFT",52,-18)
     local navIcons={Journey="INV_Misc_Map_01",Talents="Ability_Marksmanship",Equipment="INV_Chest_Plate16",Farming="INV_Misc_Coin_01",Dungeons="INV_Misc_Key_14",Books="INV_Misc_Book_09",Professions="Trade_Alchemy",Settings="Trade_Engineering"}
-    local pages={{"Journey","Journey"},{"Dungeons","Adventure","Dungeons"},{"Books","Books"},{"Equipment","Character","Equipment"},{"Professions","Professions"},{"Settings","Settings"}}
+    local pages={{"Journey","Journey"},{"Dungeons","Adventure","Dungeons"},{"Books","Books"},{"Equipment","Character","Equipment"},{"Talents","Character","Talents"},{"Professions","Professions"},{"Settings","Settings"}}
     U.main.nav={}
     for i,page in ipairs(pages) do local choice=page
         local b=U.NavigationButton(U.main,page[1],function()
             U.CloseSubpage()
-            M.OpenPage(choice[3] or choice[2])
+            if choice[1]=="Talents" then
+                M.OpenPage("Talents",function() M.talentPage="Library" end)
+            else M.OpenPage(choice[3] or choice[2]) end
         end,"Interface\\Icons\\"..navIcons[page[1]],true);b:SetSize(122,32);b.text:SetWidth(87);b:SetPoint("TOPLEFT",14+(i-1)*130,-48);b.page=page;b.group=false;U.main.nav[#U.main.nav+1]=b
     end
     local bags=U.NavigationButton(U.main,"Open bags",function() ns.Inventory.Toggle() end,"Interface\\Icons\\INV_Misc_Bag_08",true);bags:SetSize(132,30);bags.text:SetWidth(90);bags:SetPoint("TOPRIGHT",-14,-48)

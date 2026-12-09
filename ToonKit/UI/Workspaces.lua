@@ -41,10 +41,12 @@ end
 function U.LocationMap(parent,mapID,width,height,point,bounds,showTerrain)
     local panel=U.Panel(parent,width,height,0,0,"nativeLocationMap")
     panel.mapArea=nil;panel.mapAvailable=false
+    panel.terrainAvailable=false
     local art=U.MapArtwork(mapID)
-    if not art then
+    if not art and not showTerrain then
         U.Label(panel,"The client has no readable map artwork for this location.",16,-20,width-32,"GameFontHighlight");return panel
     end
+    art=art or {width=1000,height=667,tileWidth=256,tileHeight=256,textures={}}
     local w,h,tw,th,textures=art.width,art.height,art.tileWidth,art.tileHeight,art.textures
     local cx,cy,cw,ch=0,0,w,h
     if bounds then
@@ -63,6 +65,7 @@ function U.LocationMap(parent,mapID,width,height,point,bounds,showTerrain)
     local oy=(height-ch*scale)/2-cy*scale
     panel.mapArea={x=ox,y=oy,width=w*scale,height=h*scale}
     panel.mapAvailable=true
+    local baseTiles={}
     local columns,rows=math.ceil(w/tw),math.ceil(h/th)
     for row=1,rows do for column=1,columns do
         local id=ns.Safe(textures[(row-1)*columns+column])
@@ -71,6 +74,7 @@ function U.LocationMap(parent,mapID,width,height,point,bounds,showTerrain)
         local right,bottom=math.min(cx+cw,tileX+tw),math.min(cy+ch,tileY+th)
         if type(id)=="number" and id>0 and right>left and bottom>top then
             local tile=U.New("Frame",panel,nil,"mapTile")
+            baseTiles[#baseTiles+1]=tile
             tile:SetSize((right-left)*scale,(bottom-top)*scale)
             tile:SetPoint("TOPLEFT",ox+left*scale,-oy-top*scale)
             tile.art=tile.art or tile:CreateTexture(nil,"ARTWORK");tile.art:SetAllPoints();tile.art:SetTexture(id,nil,nil,"TRILINEAR")
@@ -80,12 +84,15 @@ function U.LocationMap(parent,mapID,width,height,point,bounds,showTerrain)
     local artID=showTerrain and ns.Safe(ns.API.Call("C_Map","GetMapArtID",mapID))
     local overlays=artID and ns.Data.mapReveal and ns.Data.mapReveal[artID]
     if overlays then
-        for key,files in pairs(overlays) do
+        local keys={}
+        for key in pairs(overlays) do keys[#keys+1]=key end
+        table.sort(keys)
+        for _,key in ipairs(keys) do
             local ow,oh,x,y=key:match("^(%d+):(%d+):(%-?%d+):(%-?%d+)$")
             if ow then
                 ow,oh,x,y=tonumber(ow),tonumber(oh),tonumber(x),tonumber(y)
                 local columns,index=math.ceil(ow/tw),0
-                for file in files:gmatch("%d+") do
+                for file in overlays[key]:gmatch("%d+") do
                     local dx,dy=index%columns*tw,math.floor(index/columns)*th
                     local sw,sh=math.min(tw,ow-dx),math.min(th,oh-dy)
                     local tx,ty=x+dx,y+dy
@@ -97,7 +104,10 @@ function U.LocationMap(parent,mapID,width,height,point,bounds,showTerrain)
                         tile:SetSize((right-left)*scale,(bottom-top)*scale)
                         tile:SetPoint("TOPLEFT",ox+left*scale,-oy-top*scale)
                         tile.art=tile.art or tile:CreateTexture(nil,"ARTWORK")
-                        tile.art:SetAllPoints();tile.art:SetTexture(tonumber(file),nil,nil,"TRILINEAR")
+                        tile.art:SetAllPoints()
+                        local loaded=tile.art:SetTexture(tonumber(file),nil,nil,"TRILINEAR")~=false
+                        tile:SetShown(loaded)
+                        panel.terrainAvailable=panel.terrainAvailable or loaded
                         local textureWidth=math.min(tw,2^math.ceil(math.log(math.max(16,sw))/math.log(2)))
                         local textureHeight=math.min(th,2^math.ceil(math.log(math.max(16,sh))/math.log(2)))
                         tile.art:SetTexCoord((left-tx)/textureWidth,(right-tx)/textureWidth,
@@ -106,6 +116,28 @@ function U.LocationMap(parent,mapID,width,height,point,bounds,showTerrain)
                     index=index+1
                 end
             end
+        end
+    end
+    if showTerrain and not panel.terrainAvailable then
+        for _,tile in ipairs(baseTiles) do tile:Hide() end
+        local field=U.New("Frame",panel,nil,"routeSketch")
+        field:SetPoint("TOPLEFT",6,-6);field:SetPoint("BOTTOMRIGHT",-6,6)
+        if not field.fill then
+            field.fill=field:CreateTexture(nil,"BACKGROUND")
+            field.fill:SetAllPoints();field.fill:SetColorTexture(.11,.105,.09,1)
+            for i=1,5 do
+                local vertical=field:CreateTexture(nil,"ARTWORK")
+                vertical:SetWidth(1);vertical:SetColorTexture(.32,.28,.21,.45)
+                local horizontal=field:CreateTexture(nil,"ARTWORK")
+                horizontal:SetHeight(1);horizontal:SetColorTexture(.32,.28,.21,.45)
+                field[i]={vertical,horizontal}
+            end
+        end
+        for i=1,5 do
+            local vertical,horizontal=unpack(field[i])
+            local gx,gy=(width-12)*i/6,(height-12)*i/6
+            vertical:SetPoint("TOPLEFT",gx,0);vertical:SetPoint("BOTTOMLEFT",gx,0)
+            horizontal:SetPoint("TOPLEFT",0,-gy);horizontal:SetPoint("TOPRIGHT",0,-gy)
         end
     end
     if point and point.map==mapID and type(point.x)=="number" and type(point.y)=="number" and point.x>=0 and point.x<=1 and point.y>=0 and point.y<=1 then

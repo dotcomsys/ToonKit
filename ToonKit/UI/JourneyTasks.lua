@@ -12,11 +12,12 @@ function J.FocusObjective(goal,skip)
 end
 -- One task header with interactive child counters, rather than separate tasks
 -- or an opaque concatenated label. Child rows share the parent's frame pool.
-function M.RenderTaskMembers(parent,bundle,width,offset,compact)
+function M.RenderTaskMembers(parent,bundle,width,offset,compact,maxHeight)
     parent.taskRows=parent.taskRows or {}
     for _,row in ipairs(parent.taskRows) do row:Hide() end
     if not bundle then return 0 end
     local y=offset
+    local active=1
     for n,goal in ipairs(bundle.members) do
         local row=parent.taskRows[n]
         if not row then
@@ -46,6 +47,7 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact)
             row.skip:SetScript("OnClick",function() J.FocusObjective(row.goal,true) end)
         end
         row.goal=goal;local done,evidence=J.GoalDone(goal);local progress=not goal.nativeText and J.Progress(goal)
+        if goal==bundle.goal then active=n end
         local text=J.GoalText(goal)
         local have,need
         if progress then have,need=progress:match("^%s*(%d+)%s*/%s*(%d+)") end
@@ -80,5 +82,14 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact)
         U.Tooltip(row.skip,"Skip this objective",{text,"Skips only this objective. Undo restores it; no quest completion is recorded."})
         row:Show();y=y+row:GetHeight()
     end
-    return y-offset
+    if not maxHeight or y-offset<=maxHeight then return y-offset end
+    y=offset
+    for _,row in ipairs(parent.taskRows) do row:Hide() end
+    for i=active,#bundle.members do
+        local row=parent.taskRows[i]
+        if y-offset+row:GetHeight()>maxHeight then break end
+        row:ClearAllPoints();row:SetPoint("TOPLEFT",8,-y);row:Show()
+        y=y+row:GetHeight()
+    end
+    return y-offset,true
 end

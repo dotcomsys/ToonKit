@@ -55,7 +55,14 @@ function M.DungeonPreparationLink(route,goal)
     end
 end
 
-local function openJourney() M.OpenJourneyPage("Now") end
+local function openJourney()
+    local view=J.View()
+    M.OpenPage("Journey",function()
+        M.journeyPage="Now";M.routePicker=false;M.routeStep=nil;M.preparationOpen=false
+        M.journeyGoalKey=view.goal and view.goal.id or view.title
+        M.journeyNotes=true
+    end)
+end
 
 function M.JourneyOptions(command)
 
@@ -453,10 +460,6 @@ function M.CreateGuide()
     f.scroll:SetPoint("TOPLEFT",12,-35);f.scroll:SetSize(ns.db.settings.guideWidth-42,120)
 
     f.content=CreateFrame("Frame",nil,f.scroll);f.scroll:SetScrollChild(f.content)
-    f.scroll:SetScript("OnMouseWheel",function(self,delta)
-        local limit=math.max(0,f.content:GetHeight()-self:GetHeight())
-        self:SetVerticalScroll(math.max(0,math.min(limit,self:GetVerticalScroll()-delta*24)))
-    end)
 
     f.route=U.Label(f.content,"",0,-8,280,"GameFontNormal")
 
@@ -512,7 +515,8 @@ function M.CreateGuide()
 
     f.note=U.Label(f.content,"",0,-95,280,"GameFontHighlightSmall")
 
-    f.noteHit=CreateFrame("Frame",nil,f.content);f.noteHit:SetAllPoints(f.note);f.noteHit:EnableMouse(true)
+    f.noteHit=CreateFrame("Button",nil,f.content);f.noteHit:SetAllPoints(f.note);f.noteHit:EnableMouse(true)
+    f.noteHit:SetScript("OnClick",openJourney)
     f.nearby=U.Label(f.content,"",0,0,280,"GameFontHighlightSmall")
     f.nearbyHit=CreateFrame("Frame",nil,f.content);f.nearbyHit:SetAllPoints(f.nearby);f.nearbyHit:EnableMouse(true)
 
@@ -625,7 +629,10 @@ local function layoutGuide()
 
     f.scroll:ClearAllPoints();f.scroll:SetPoint("TOPLEFT",14,-headerHeight-10)
 
+    local guideHeight=ns.db.settings.guideHeight or 240
+    local viewHeight=math.max(1,guideHeight-headerHeight-27-guideActionSize)
     local y=3
+    local hasMore=false
 
     local function measure(label,text,w,singleLine)
 
@@ -646,7 +653,15 @@ local function layoutGuide()
 
         label:ClearAllPoints();label:SetPoint("TOPLEFT",0,-y)
 
-        y=y+measure(label,text,availableWidth or cw,singleLine)+2;label:SetShown(not collapsed)
+        local height=measure(label,text,availableWidth or cw,singleLine)+2
+        if y+height>viewHeight then
+            hasMore=true
+            label:Hide()
+            return false
+        end
+        y=y+height
+        label:SetShown(not collapsed)
+        return not collapsed
 
     end
 
@@ -684,13 +699,12 @@ local function layoutGuide()
 
     local objectives=view.stepObjectives or view.objectives or {};local first=1
 
-    for i,o in ipairs(objectives) do if o.current then first=math.max(1,i-1);break end end
+    for i,o in ipairs(objectives) do if o.current then first=i;break end end
 
     local limit=view.bundle and 1 or ns.db.settings.guideObjectives or 1
 
-    if limit==1 then for i,o in ipairs(objectives) do if o.current then first=i;break end end end
-
     local count=math.min(math.max(0,#objectives-first+1),limit)
+    hasMore=hasMore or first>1 or first+count<=#objectives
 
     for i,row in ipairs(f.rows) do
 
@@ -765,7 +779,9 @@ local function layoutGuide()
             row.skip.mark:SetShown(o and o.done and true or false)
 
             local headingHeight=math.max(bundled and 32 or row.current and 49 or 34,textTop+h+7)
-            local members=M.RenderTaskMembers(row,bundled and o or nil,cw-8,headingHeight,true)
+            local members,overflow=M.RenderTaskMembers(row,bundled and o or nil,cw-8,headingHeight,true,
+                math.max(0,viewHeight-y-headingHeight-3))
+            hasMore=hasMore or overflow
             row:SetHeight(headingHeight+members+(members>0 and 3 or 0))
 
             local lines={detail.source or "",row.current and (view.travelInstructions or view.actionNote or view.hint) or "Another action in this route group.","Click to show the destination. Skip task leaves it unfinished."}
@@ -783,7 +799,12 @@ local function layoutGuide()
             U.Tooltip(row,title,lines,nil,row.goal and row.goal.quest)
 
             row.skip:Hide()
-            y=y+row:GetHeight()+2
+            if y+row:GetHeight()>viewHeight then
+                row:Hide()
+                hasMore=true
+            else
+                y=y+row:GetHeight()+2
+            end
 
         end
 
@@ -800,7 +821,14 @@ local function layoutGuide()
 
     if notesEnabled and note~="" then
 
-        place(f.note,note,"GameFontHighlightSmall")
+        local long=measure(f.note,note,cw)>30
+        local noteVisible
+        if long then
+            noteVisible=place(f.note,"Full instructions","GameFontNormalSmall")
+            f.note:SetTextColor(1,.83,.47)
+        else
+            noteVisible=place(f.note,note,"GameFontHighlightSmall")
+        end
 
         local extra,seen={}, {[note]=true,[view.title or ""]=true,[""]=true}
         for _,line in ipairs({view.contact or "",fullNote or view.hint or "",view.tripChecklist or ""}) do
@@ -809,18 +837,19 @@ local function layoutGuide()
                 seen[line]=true
             end
         end
-        f.noteHit:SetShown(not collapsed and #extra>0)
-        if #extra>0 then U.Tooltip(f.noteHit,"More about this step",extra) end
+        if long then table.insert(extra,1,"Click to read the full instructions in Journey.") end
+        f.noteHit:SetShown(noteVisible and #extra>0)
+        if #extra>0 then U.Tooltip(f.noteHit,long and "Full instructions" or "More about this step",extra) end
 
     else f.note:Hide();f.noteHit:Hide() end
 
     if not view.paused and view.stopPreview and #view.stopPreview>0 then
         local lines={}
         for index=1,math.min(3,#view.stopPreview) do lines[#lines+1]=view.stopPreview[index] end
-        place(f.nearby,"|cffffd58aAt this stop|r\n"..table.concat(lines,"\n"),"GameFontHighlightSmall")
+        local nearbyVisible=place(f.nearby,"|cffffd58aAt this stop|r\n"..table.concat(lines,"\n"),"GameFontHighlightSmall")
         local more={}
         for index=4,#view.stopPreview do more[#more+1]=view.stopPreview[index] end
-        f.nearbyHit:SetShown(not collapsed and #more>0)
+        f.nearbyHit:SetShown(nearbyVisible and #more>0)
         if #more>0 then U.Tooltip(f.nearbyHit,"More at this stop",more) end
     else f.nearby:Hide();f.nearbyHit:Hide() end
 
@@ -829,8 +858,7 @@ local function layoutGuide()
         local slug=ns.TripPlanning.DungeonRouteSlug(view.route)
         local nextRow=ns.TripPlanning.DungeonNext(slug,view.route.planQuest or view.goal and view.goal.quest)
         if nextRow then
-            place(f.scheduled,"Dungeon prep · "..nextRow.action,"GameFontHighlightSmall")
-            f.scheduledHit:Show()
+            f.scheduledHit:SetShown(place(f.scheduled,"Dungeon prep · "..nextRow.action,"GameFontHighlightSmall"))
             U.Tooltip(f.scheduledHit,"Dungeon preparation",{nextRow.blocked or nextRow.note or nextRow.action,"Open Journey for the full quest chain."})
         end
     end
@@ -892,18 +920,13 @@ local function layoutGuide()
     local footerHeight=guideActionSize
     f.footerRule:ClearAllPoints();f.footerRule:SetPoint("BOTTOMLEFT",14,footerHeight+14)
     f.footerRule:SetSize(cw,1);f.footerRule:SetShown(not collapsed)
-    local chromeHeight=headerHeight+27
-    local viewHeight=math.min(y,math.max(48,(ns.db.settings.guideMaxHeight or 420)-chromeHeight-footerHeight))
-    local taskKey=view.goal and view.goal.id or view.title
-    local scroll=f.scrollKey==taskKey and f.scroll:GetVerticalScroll() or 0
-    f.scrollKey=taskKey
+    U.Tooltip(f.more,"Open Journey details",hasMore and {"See the remaining objectives and instructions in the journal."} or nil)
     f.content:SetSize(cw,math.max(1,y));f.scroll:SetSize(cw,math.max(1,viewHeight))
     f.scroll:UpdateScrollChildRect()
-    f.scroll:SetVerticalScroll(math.min(scroll,math.max(0,y-viewHeight)))
-    f.scroll:EnableMouseWheel(not collapsed and y>viewHeight)
+    f.scroll:SetVerticalScroll(0)
     f.scroll:SetShown(not collapsed)
 
-    f:SetHeight(collapsed and headerHeight+12 or viewHeight+chromeHeight+footerHeight)
+    f:SetHeight(collapsed and headerHeight+12 or guideHeight)
 
     -- Preserve readable configured scale. Do not shrink fonts to fit a tall note.
 

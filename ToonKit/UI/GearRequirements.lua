@@ -122,8 +122,11 @@ local function gatheringMap(area,fishing,top,x,width,height)
         U.Label(frame,"No mapped route for this location.",14,-inset,width-28,"GameFontHighlight")
         return
     end
-    local mapPanel=U.LocationMap(frame,map,width-20,height-inset-12,nil,bounds,true)
+    local mapPanel=U.LocationMap(frame,map,width-20,height-inset-35,nil,bounds,true)
     mapPanel:ClearAllPoints();mapPanel:SetPoint("TOPLEFT",10,-inset)
+    local caption=U.Label(frame,mapPanel.terrainAvailable and "Terrain preview · independent of exploration"
+        or "Route sketch · terrain artwork unavailable",12,0,width-24,"GameFontHighlightSmall")
+    caption:ClearAllPoints();caption:SetPoint("BOTTOMLEFT",12,8)
     local rect=mapPanel.mapArea
     if rect then
         local overlay=U.New("Frame",mapPanel,nil,"professionRouteOverlay")

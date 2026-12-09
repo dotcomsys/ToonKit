@@ -25,6 +25,11 @@ function ns.LoadStore()
     db=type(db)=="table" and db or {}; _G[id.savedVariable]=db
     db.settings=type(db.settings)=="table" and db.settings or {}
     db.characters=type(db.characters)=="table" and db.characters or {}
+    local previousGuideHeight=db.settings.guideMaxHeight
+    if db.settings.guideHeight==nil and type(previousGuideHeight)=="number"
+            and previousGuideHeight>=220 and previousGuideHeight<=640 and previousGuideHeight~=420 then
+        db.settings.guideHeight=previousGuideHeight
+    end
     defaults(db.settings,ns.Defaults)
     if db.settings.foreverIntegration~=1 then
         db.integrationArchive=db.integrationArchive or {}
