@@ -113,6 +113,72 @@ local function learnedTrees(width,height)
     end
 end
 
+local function treeBackground(panel,classToken,tree)
+    panel.treeArt=panel.treeArt or {}
+    local className=classToken:sub(1,1)..classToken:sub(2):lower()
+    local base="Interface\\TalentFrame\\"..className..tree.name:gsub("[^%w]","").."-"
+    local width,height=panel:GetWidth()-6,panel:GetHeight()-58
+    local left,top=width*256/300,height*256/331
+    for i,piece in ipairs({{"TopLeft",0,0,left,top},{"TopRight",left,0,width-left,top},
+        {"BottomLeft",0,top,left,height-top},{"BottomRight",left,top,width-left,height-top}}) do
+        local art=panel.treeArt[i] or panel:CreateTexture(nil,"BACKGROUND",nil,1)
+        panel.treeArt[i]=art
+        art:ClearAllPoints();art:SetPoint("TOPLEFT",3+piece[2],-55-piece[3]);art:SetSize(piece[4],piece[5])
+        art:SetShown(U.ClientTexture(art,base..piece[1]));art:SetVertexColor(.67,.62,.53,1)
+    end
+end
+
+local function treeCard(parent,classToken,tree,width,height,x,y,selected)
+    local panel=U.Panel(parent,width,height,x,y,"talentGuideTree")
+    local icon=U.New("Frame",panel,nil,"talentGuideTreeIcon")
+    icon:SetSize(24,24);icon:SetPoint("TOPLEFT",10,-10)
+    icon.art=icon.art or icon:CreateTexture(nil,"ARTWORK");icon.art:SetAllPoints()
+    icon.art:SetTexture("Interface\\Icons\\"..(tree.icon or "INV_Misc_Book_09"))
+    local title=U.Label(panel,tree.name,42,-10,width-54,"GameFontNormal")
+    if selected then
+        panel:SetBackdropBorderColor(.94,.68,.25,1);title:SetTextColor(1,.82,.44)
+    end
+    local count,maxRanks,rows,columns=0,0,1,1
+    for _,talent in ipairs(tree.talents or {}) do
+        count=count+1;maxRanks=maxRanks+(talent.max or 0)
+        rows=math.max(rows,tonumber(talent.row) or 1);columns=math.max(columns,tonumber(talent.col) or 1)
+    end
+    U.Label(panel,count.." talents  |  "..maxRanks.." maximum ranks",42,-29,width-54,"GameFontHighlightSmall")
+    treeBackground(panel,classToken,tree)
+    local top=59
+    local pitch=math.min(58,math.floor((height-top-14)/rows),math.floor((width-22)/columns))
+    pitch=math.max(25,pitch)
+    local size=math.max(20,math.min(46,pitch-5))
+    local origin=math.floor((width-columns*pitch)/2)
+    local byName={}
+    for _,talent in ipairs(tree.talents or {}) do byName[talent.name]=talent end
+    for _,talent in ipairs(tree.talents or {}) do
+        if talent.req then
+            local required=byName[talent.req]
+            if required then
+                U.Dependency(panel,origin+((required.col or 1)-1)*pitch+size/2,-top-((required.row or 1)-1)*pitch-size/2,
+                    origin+((talent.col or 1)-1)*pitch+size/2,-top-((talent.row or 1)-1)*pitch-size/2,false)
+            end
+        end
+    end
+    for _,talent in ipairs(tree.talents or {}) do
+        local cell=U.New("Button",panel,"BackdropTemplate","talentGuideNode")
+        cell:SetSize(size,size);cell:SetPoint("TOPLEFT",origin+((talent.col or 1)-1)*pitch,-top-((talent.row or 1)-1)*pitch)
+        cell:SetFrameLevel(panel:GetFrameLevel()+2)
+        cell:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
+        cell:SetBackdropBorderColor(selected and .88 or .50,selected and .66 or .43,selected and .28 or .20,1)
+        cell.icon=cell.icon or cell:CreateTexture(nil,"ARTWORK")
+        cell.icon:ClearAllPoints()
+        cell.icon:SetPoint("TOPLEFT",2,-2);cell.icon:SetPoint("BOTTOMRIGHT",-2,2)
+        cell.icon:SetTexture("Interface\\Icons\\"..(talent.icon or "INV_Misc_QuestionMark"))
+        cell.cap=cell.cap or cell:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall")
+        cell.cap:ClearAllPoints();cell.cap:SetPoint("BOTTOMRIGHT",-2,2);cell.cap:SetText(talent.max or 1)
+        U.Tooltip(cell,talent.name,{"Maximum rank "..(talent.max or 1),
+            (talent.desc or {})[1] or "",talent.req and ("Requires "..talent.req) or ""})
+    end
+    return panel
+end
+
 function M.TalentLibrary()
     local view=M.talentLibraryView or "guides"
     options({{value="guides",label="Wowhead guides"},{value="learned",label="My talents"},{value="plan",label="Saved plans"}},view,function(value)
@@ -147,29 +213,37 @@ function M.TalentLibrary()
     local panel=U.Panel(M.body,width,height,8,M.y,"talentGuideReference")
     local title=U.Label(panel,spec[1].." "..class[2].." · "..modeTitles[mode],16,-12,width-32,"GameFontNormalLarge")
     local y=math.ceil(title:GetStringHeight())+20
-    local role=U.Label(panel,roleLabels[spec[3]].." · Highlighted tree shows the selected spec",16,-y,width-32,"GameFontHighlightSmall")
+    local role=U.Label(panel,roleLabels[spec[3]].." · Gold marks the selected tree. Node numbers show maximum ranks, not the guide allocation.",16,-y,width-32,"GameFontHighlightSmall")
     y=y+math.ceil(role:GetStringHeight())+15
-    local treeWidth=math.floor((width-48)/3)
-    local treeIndex=0
-    for _,other in ipairs(class[3]) do
-        if other[3]~="tank" or other[2]~="feral" then
-            local x=16+treeIndex*(treeWidth+8)
-            local tree=U.Panel(panel,treeWidth,45,x,-y,"guideTalentTree")
-            local icon=U.New("Frame",tree,nil,"treeIcon");icon:SetSize(24,24);icon:SetPoint("LEFT",9,0)
-            icon.art=icon.art or icon:CreateTexture(nil,"ARTWORK");icon.art:SetAllPoints()
-            icon.art:SetTexture("Interface\\Icons\\"..other[4])
-            local label=U.Label(tree,other[5] or other[1],42,-10,treeWidth-52,"GameFontNormal")
-            if spec[2]==other[2] then tree:SetBackdropBorderColor(.87,.64,.27,1);label:SetTextColor(1,.83,.49) end
-            treeIndex=treeIndex+1
-        end
-    end
     local profileKey=class[1]..":"..spec[2]..":"..mode
     if class[1]=="DRUID" and spec[2]=="feral" then profileKey=class[1]..":"..spec[2]..":"..spec[3]..":"..mode end
     local detail=guidePaths[profileKey]
-    if detail and height-y>=136 then
-        local label=U.Label(panel,detail[1],16,-y-54,width-32,"GameFontNormal")
-        U.Label(panel,detail[2],16,-y-59-label:GetStringHeight(),width-32,"GameFontHighlightSmall")
+    local reference=(ns.Data.talentGuideTrees or ns.Data.talents or {})[class[1]]
+    local trees=reference and reference.trees or {}
+    if #trees~=3 then
+        U.Label(panel,"Sourced talent-tree visuals are unavailable for this class.",16,-y,width-32,"GameFontHighlight")
+        y=y+38
+    else
+        local treeWidth=math.floor((width-48)/3)
+        local detailSpace=detail and 64 or 0
+        local treeHeight=math.max(250,math.min(430,height-y-110-detailSpace))
+        local selectedName=(spec[5] or spec[2]):lower():gsub("[^%w]","")
+        for index,tree in ipairs(trees) do
+            local treeName=(tree.name or ""):lower():gsub("[^%w]","")
+            treeCard(panel,class[1],tree,treeWidth,treeHeight,16+(index-1)*(treeWidth+8),-y,treeName==selectedName)
+        end
+        y=y+treeHeight+10
+        if detail then
+            U.Label(panel,detail[1],16,-y,width-32,"GameFontNormal")
+            y=y+24
+            local summary=U.Label(panel,detail[2],16,-y,width-32,"GameFontHighlightSmall")
+            summary:SetWordWrap(true)
+            y=y+math.ceil(summary:GetStringHeight())+8
+        end
     end
+    U.Label(panel,reference and reference.source or "Talent trees",16,-y,width-32,"GameFontHighlightSmall")
+    y=y+20
+    panel:SetHeight(math.max(height,y+65))
     local base="https://www.wowhead.com/forever/guide/classes/"..class[2]:lower().."/"..spec[2].."/"
     local url=base..(mode=="leveling" and spec[3].."-leveling-tips" or "talent-builds-pve-"..spec[3])
     local source=U.Label(panel,mode=="pvp" and "Wowhead source · PvP section" or "Wowhead source · builds and talent order",

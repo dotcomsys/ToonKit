@@ -2,7 +2,7 @@
 
 ## Resume on another PC
 
-Work from the `dotcomsys/ToonKit` checkout on branch `main`. The development version is **1.38** for **WoW Forever**, interface **16001**. Keep the installable addon and matching corresponding-source archive together for distribution.
+Work from the `dotcomsys/ToonKit` checkout on branch `main`. The development version is **1.39** for **WoW Forever**, interface **16001**. Keep the installable addon and matching corresponding-source archive together for distribution.
 
 Before updating an existing checkout, run `git status --short` and preserve any local work. With a clean checkout, run `git pull --ff-only origin main`. Read [the addon development instructions](ToonKit/AGENTS.md) before editing.
 
@@ -19,6 +19,11 @@ Before updating an existing checkout, run `git status --short` and preserve any 
 - **Inventory preferences.** Startup preserves saved layout and marker choices. Legacy settings fill missing values without replacing the current settings table. See `ToonKit/Core/Store.lua` and `ToonKit/Core/Preferences.lua`.
 - **Journey and equipment.** Refined route continuity, navigation, gear requirements, source labels, and profession training references.
 - **Release package.** Version 1.38 installable and corresponding-source ZIPs both pass entry-by-entry byte verification. Runtime and in-game acceptance remain the owner's review.
+
+## What changed in 1.39
+
+- **Talent tree visuals.** Talent guide pages render all three licensed Forever tree references with talent icons, rank caps, prerequisite paths, and selected-spec highlighting. Rank cap badges describe maximum ranks; exact guide allocations and point order remain in the linked guide. See `ToonKit/UI/TalentLibrary.lua` and `ToonKit/Data/TalentReferences.lua`.
+- The tree source snapshot is loaded from `ToonKit/Data/Talents.lua`, with its CC BY 4.0 notice in `ToonKit/Licenses/TalentsForever.txt`. The snapshot is from build 1.60.1.70425; in-game visual review remains pending.
 
 ## In-game checks still pending
 
