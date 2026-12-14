@@ -80,8 +80,9 @@ function ns.World.OpenBooks(returnToJournal)
     if not B.frame then
         local f=CreateFrame("Frame",nil,WorldMapFrame,"BackdropTemplate");B.frame=f;f:SetSize(350,520);f:SetPoint("TOPRIGHT",WorldMapFrame,"TOPRIGHT",-6,-40);f:SetFrameLevel(WorldMapFrame:GetFrameLevel()+15)
         f:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=32,edgeSize=12,insets={left=4,right=4,top=4,bottom=4}})
+        f:HookScript("OnHide",function() ns.World.RefreshPins() end)
         B.title=ns.UI.Label(f,"Books",12,-12,265,"GameFontNormal")
-        local dismiss=ns.UI.Button(f,"×",30,close);dismiss:SetPoint("TOPRIGHT",-8,-8)
+        local dismiss=ns.UI.Button(f,"x",30,close);dismiss:SetPoint("TOPRIGHT",-8,-8)
         B.filter=ns.UI.Button(f,"Show missing only",150,function() ns.SetSetting("bookMissingOnly",not ns.db.settings.bookMissingOnly);B.Refresh() end);B.filter:SetPoint("TOPLEFT",12,-40)
         B.back=ns.UI.Button(f,"Back to journal",155,close);B.back:SetPoint("TOPLEFT",180,-40)
         B.count=ns.UI.Label(f,"",12,-75,324,"GameFontHighlightSmall")
@@ -99,7 +100,7 @@ function ns.World.OpenBooks(returnToJournal)
         WorldMapFrame:HookScript("OnHide",function() if f:IsShown() then close() end end)
     end
     B.back:SetShown(B.returnToJournal)
-    B.frame:Show();B.Refresh();return true
+    B.frame:Show();B.Refresh();ns.World.RefreshPins();return true
 end
 ns.Listen("STATE_CHANGED",function() if B.frame and B.frame:IsShown() then ns.After("bookListRefresh",B.Refresh) end end)
 ns.Listen("ITEM_DATA_READY",function() if B.frame and B.frame:IsShown() and B.rewards then ns.After("bookRewardItems",B.Refresh) end end)

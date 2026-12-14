@@ -51,11 +51,12 @@ function I.Cached(id,link,slot,profile,preview)
 end
 function I.StatusText(advice,upgrade)
     if not advice then return end
+    local prefix=advice.percent and (advice.percent.." slot score · ") or ""
     local estimated=advice.effectsUnresolved or advice.profileFallback
     if upgrade then
         local label=estimated and "Estimated upgrade" or "Upgrade"
         if advice.specName then label=label.." for "..advice.specName end
-        return advice.equalWeaponSkill and label.." at equal weapon skill" or label
+        return prefix..(advice.equalWeaponSkill and label.." at equal weapon skill" or label)
     end
     if advice.kind=="noUpgrade" then
         if advice.preferredArmor then return "Downgrade for "..advice.specName.." · Prefer "..advice.preferredArmor end
@@ -73,7 +74,7 @@ function I.StatusText(advice,upgrade)
         else
             label=estimated and "Estimated tie with equipped gear" or "Tie with equipped gear"
         end
-        return advice.equalWeaponSkill and label.." at equal weapon skill" or label
+        return prefix..(advice.equalWeaponSkill and label.." at equal weapon skill" or label)
     end
     return advice.text
 end

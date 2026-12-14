@@ -255,7 +255,7 @@ function E.Update(reason)
         local b=E.entries[id];local show=enabled(s,id) and not (capped and levelingMetric[id])
         if b:IsShown()~=show then b:SetShown(show);relayout=true end
         if show then
-            local text=current[id] or "Unavailable"
+            local text=ns.UI.DisplayText(current[id] or "Unavailable")
             if restyle or b.value~=text or not b.metricWidth then
                 local icon=s.barIcons and (capped and id=="xp" and "Achievement_Reputation_01" or icons[id])
                 local inset=icon and 19 or 0

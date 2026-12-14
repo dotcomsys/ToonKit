@@ -345,7 +345,7 @@ function M.JourneyReview()
     local selected
     local choices={}
     for _,r in ipairs(rows) do
-        local levels=r.min and (" ("..r.min.."–"..(r.max or r.min)..")") or ""
+        local levels=r.min and (" ("..r.min.."-"..(r.max or r.min)..")") or ""
         choices[#choices+1]={value=r.id,label=r.name..levels..(r==recommended and " · Auto" or "")}
     end
     local pick=U.Roster(left.content,choices,M.routePreview,388,left:GetHeight()-28,function(id) M.routePreview=id;M.Render() end,"routes",true)

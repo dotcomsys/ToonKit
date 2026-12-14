@@ -233,7 +233,7 @@ local function gatheringGuide(guide,bands,start,record)
         end
         record.gatheringStart[guide.id]=start
     end
-    local band=bands[M.Choose(bands,key,"Skill range",function(row) return row.first.."–"..row.last end,true)]
+    local band=bands[M.Choose(bands,key,"Skill range",function(row) return row.first.."-"..row.last end,true)]
     local recommended
     local skill=math.max(band.first,math.min(start,band.last-1))
     if guide.id==356 or skill<225 then
@@ -326,11 +326,11 @@ local function publishedPlan(rows,start,record)
     for _,step in ipairs(rows) do
         if start<step.last then
             local first=math.max(start,step.first)
-            local range=first.."–"..step.last
+            local range=first.."-"..step.last
             if step.task=="disenchant" then
-                steps[#steps+1]={range,"Disenchant uncommon or better gear","—","Keep recovered materials"}
+                steps[#steps+1]={range,"Disenchant uncommon or better gear","-","Keep recovered materials"}
             elseif step.task=="mine" then
-                steps[#steps+1]={range,"Mine deposits","—","See Gather ore for locations"}
+                steps[#steps+1]={range,"Mine deposits","-","See Gather ore for locations"}
             else
                 local fraction=(step.last-first)/(step.last-step.first)
                 local crafts=math.ceil(step.crafts*fraction)
@@ -459,10 +459,10 @@ local function professionGuideView(guide)
         M.scroll:SetVerticalScroll(0)
         M.Render()
     end,2)
-    pages:SetPoint("TOPLEFT",8,M.y)
-    M.y=M.y-pages:GetHeight()-10
+    pages:SetPoint("RIGHT",banner,"RIGHT",-16,0)
     if tab=="training" then return professionTraining(guide) end
-    local skill=U.Label(M.body,"Starting skill",8,M.y-4,94,"GameFontNormal")
+    local skill=U.Label(banner,"Starting skill",math.floor(M.width*.38),0,94,"GameFontNormal")
+    skill:ClearAllPoints();skill:SetPoint("RIGHT",pages,"LEFT",-116,0)
     local field=U.Edit(M.body,70,tostring(start),function(value)
         local rank=tonumber(value)
         if rank and rank>=1 and rank<=300 and rank==math.floor(rank) then
@@ -474,7 +474,7 @@ local function professionGuideView(guide)
     end)
     field:SetPoint("LEFT",skill,"RIGHT",5,0)
     U.Tooltip(field,"Starting skill",{"Enter a rank from 1 to 300 and press Enter to update the guide."})
-    M.y=M.y-math.max(field:GetHeight(),skill:GetStringHeight())-10
+    -- Skill control shares the profession header.
     if gathering then
         if not recipes then return gatheringGuide(guide,gathering,start,record) end
         local method=M.Choose({{name="Gather ore"},{name="Smelt ore"}},"miningLevelingMethod","Mining route",function(row) return row.name end)
@@ -514,7 +514,7 @@ local function professionGuideView(guide)
         M.Heading("Leveling steps"):SetTextColor(unpack(skillColor))
         if #steps>0 then
             M.Line("Select a recipe to see its materials and source.","GameFontHighlightSmall")
-            professionTable({{"Skill",.16,false,skillColor},{"Recipe or action",.39},{"Crafts ≈",.13,true,needColor},{"Learn from",.32,false,sourceColor}},steps,
+            professionTable({{"Skill",.16,false,skillColor},{"Recipe or action",.39},{"Crafts ~",.13,true,needColor},{"Learn from",.32,false,sourceColor}},steps,
                 function(row)
                     record.stepKey=key
                     record.selectedStep=row.step
@@ -559,7 +559,7 @@ local function professionGuideView(guide)
             end
             M.Heading("Materials for this step"):SetTextColor(unpack(haveColor))
         else
-            M.Heading(start<reached and ("Shopping list · "..start.."–"..reached) or "Shopping list"):SetTextColor(unpack(haveColor))
+            M.Heading(start<reached and ("Shopping list · "..start.."-"..reached) or "Shopping list"):SetTextColor(unpack(haveColor))
         end
         if #materials==0 then M.Line("No materials listed for this skill range.");return end
         professionTable({{"Material",.54},{"Total",.14,true,skillColor},{"In bags",.17,true,haveColor},{"Need",.15,true,needColor}},materials)
@@ -710,7 +710,7 @@ local function reagentLookup(record)
     end
     if #details.uses==0 then
         local amounts=index.amounts[id] and index.amounts[id][recipe.id]
-        if amounts then M.Line("Build "..index.build.." lists ×"..table.concat(amounts," / ×")..". Current quantity and slot type are unconfirmed.")
+        if amounts then M.Line("Build "..index.build.." lists x"..table.concat(amounts," / x")..". Current quantity and slot type are unconfirmed.")
         else M.Line("The reagent relationship is listed. Current quantity and slot type are unconfirmed.") end
     end
     trainerDetails(recipe.id,profession.name,record)
@@ -782,7 +782,8 @@ function M.Professions()
         professionCards("Crafting",{164,165,171,202,197,333},skillColor)
         return
     end
-    M.Action("All professions",function() M.professionSelection=nil;M.Render() end,142)
+    local all=U.Button(M.body,"All professions",146,function() M.professionSelection=nil;M.Render() end)
+    all:SetPoint("TOPRIGHT",-8,M.y+height+10)
     professionGuideView(selected)
 end
 

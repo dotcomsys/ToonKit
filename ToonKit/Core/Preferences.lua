@@ -4,13 +4,13 @@ local extra={simpleUI=true,theme="forever",accent="gold",textScale=1,rowDensity=
     bagWidth=460,bagHeight=360,bagIconSize=32,bagAutoHeight=false,bagPacked=true,bagCategoryColumns=2,guideWidth=320,guideObjectives=1,bagQuality=true,bagNewMarkers=true,bagGearTooltip=true,
     guideNotes=true,guideNext=true,guideProgress=true,guideArrow=true,guideNoteHeight=60,guideHeight=240,
     startPage="Journey",rememberPage=true,xpDisplay=true,gearItemAdvice=true,
-    bagItemLevel=true,bagBindingLabels=true,talentPointReminder=true,gearHuntPins=true,characterUpgradeButton=true}
-extra.questMapPins=true;extra.flightMapPins=true;extra.journeyMinimap=true
+    bagItemLevel=true,bagBindingLabels=true,talentPointReminder=true,gearHuntPins=false,characterUpgradeButton=true}
+extra.questMapPins=false;extra.flightMapPins=true;extra.journeyMinimap=false
 extra.bagStableLayout=true
-extra.questPickupPins=true;extra.mapDungeonPins=true;extra.mapBookPins=true;extra.openMapIntegration=true
-extra.mapGuidePins=true;extra.mapTransportPins=true
+extra.questPickupPins=false;extra.mapDungeonPins=true;extra.mapBookPins=false;extra.openMapIntegration=true
+extra.worldPinSize=22;extra.miniPinSize=18
+extra.mapAccessPins=false;extra.mapWalkExits=false;extra.mapPassagePins=true;extra.mapGuidePins=true;extra.mapTransportPins=false
 extra.questTrackerEnabled=true;extra.questTrackerCollapsed=false;extra.questTrackerZone=false;extra.trackerTransparent=true
-extra.questTrackerScroll=false
 extra.barPosition="top";extra.barScale=1;extra.barWidth=1100;extra.barFontSize=13;extra.barOpacity=.9
 extra.barAlignment="split"
 extra.xpBarText=true;extra.xpProgressValues=true;extra.xpProgressPercent=true
@@ -19,8 +19,8 @@ extra.barIcons=true;extra.barHideCombat=false;extra.barHideAtCap=false;extra.bar
 extra.xpRateWindow="900";extra.barOrder="xp,rate,eta,rested,quests,mobs,session,money,bags,durability,location,|,performance,clock"
 for _,id in ipairs({"xp","rate","eta","rested","quests","mobs","session","money","bags","durability","location","performance","clock"}) do extra["bar_"..id]=id~="quests" and id~="mobs" and id~="session" end
 for k,v in pairs(extra) do ns.Defaults[k]=v end
-P.integers={guideHeight=true,guideWidth=true,guideObjectives=true,bagCategoryColumns=true,bagIconSize=true,bagColumns=true,bagSpacing=true,guideNoteHeight=true}
-P.bounds={guideHeight={220,640},bagWidth={320,1000},bagHeight={180,900},guideWidth={280,440},guideObjectives={1,5},bagCategoryColumns={1,4},scale={.65,1.5},textScale={.85,1.3},bagIconSize={28,56},bagColumns={4,20},bagSpacing={0,12},guideNoteHeight={40,160}}
+P.integers={worldPinSize=true,miniPinSize=true,guideHeight=true,guideWidth=true,guideObjectives=true,bagCategoryColumns=true,bagIconSize=true,bagColumns=true,bagSpacing=true,guideNoteHeight=true}
+P.bounds={worldPinSize={12,40},miniPinSize={10,32},guideHeight={220,640},bagWidth={320,1000},bagHeight={180,900},guideWidth={280,440},guideObjectives={1,5},bagCategoryColumns={1,4},scale={.65,1.5},textScale={.85,1.3},bagIconSize={28,56},bagColumns={4,20},bagSpacing={0,12},guideNoteHeight={40,160}}
 P.choices={theme={forever=true,bronze=true,slate=true,umber=true},accent={gold=true,copper=true,ivory=true},rowDensity={compact=true,comfortable=true},bagSearchMode={filter=true,dim=true},startPage={Journey=true,Talents=true,Equipment=true,Farming=true,Dungeons=true,Books=true,Professions=true,Settings=true}}
 P.bounds.barScale={.65,1.5};P.bounds.barWidth={400,2200};P.bounds.barFontSize={12,20};P.bounds.barOpacity={0,1}
 P.integers.barFontSize=true;P.integers.barWidth=true

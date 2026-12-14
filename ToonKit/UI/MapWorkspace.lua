@@ -5,12 +5,15 @@ local layers={
     {"mapGuidePins","Current guide destination"},
     {"questMapPins","Quests in my log"},
     {"questPickupPins","Eligible quest pickups"},
-    {"flightMapPins","Flight masters"},
+    {"flightMapPins","Green flight masters (both maps)"},
     {"mapTransportPins","Transport boarding points"},
-    {"mapDungeonPins","Dungeon entrances"},
+    {"mapWalkExits","Walking routes into other zones"},
+    {"mapPassagePins","Caves, crypts and exits (both maps)"},
+    {"mapAccessPins","Passes, gates, lifts and buildings"},
+    {"mapDungeonPins","Dungeon and raid entrances (both maps)"},
     {"mapBookPins","Books and discoveries"},
     {"gearHuntPins","Tracked gear hunts"},
-    {"journeyMinimap","Objective / flight minimap pins"},
+    {"journeyMinimap","Quest minimap pins"},
 }
 local function zoneLevels(mapID)
     local low,high=ns.API.Call("C_Map","GetMapLevels",mapID)
@@ -49,7 +52,7 @@ function A.RefreshZoneMap()
     if type(info)~="table" or not Enum or not Enum.UIMapType or ns.Safe(info.mapType)~=Enum.UIMapType.Zone then return end
     local low,high,suggested=zoneLevels(mapID)
     if low then
-        local levels=low==high and tostring(low) or ("%d–%d"):format(low,high)
+        local levels=low==high and tostring(low) or ("%d-%d"):format(low,high)
         A.zoneLabel:SetText((suggested and "Suggested " or "Level ")..levels)
         A.zoneRange:SetWidth(A.zoneLabel:GetStringWidth()+14)
         A.zoneRange:Show()
@@ -183,6 +186,13 @@ function A.Refresh()
         elseif A.Stitched() and ns.db.settings.openMapIntegration==false then text="Seamless view is active. ToonKit pins are turned off for this provider."
         elseif A.Stitched() and ns.db.settings.mapPins==false then text="Seamless view is active. ToonKit map layers are turned off." end
     end
+    if not A.reloadPending and not A.Stitched() then
+        local summary=ns.World.pinSummary
+        if ns.db.settings.mapPins==false then text="ToonKit map layers are off."
+        elseif summary and summary.map==ns.Safe(WorldMapFrame:GetMapID()) then
+            text=string.format("%d markers · %d openings · %d landmarks",summary.pins,summary.openings,summary.landmarks)
+        else text="Waiting for the selected map." end
+    end
     A.status:SetText(text)
     local y=40
     local function place(check)
@@ -228,6 +238,7 @@ function A.Connect()
     A.connected=api
 end
 function A.Create()
+    ns.World.AttachMap()
     A.Connect()
     if A.button or not WorldMapFrame then return end
     local map=WorldMapFrame

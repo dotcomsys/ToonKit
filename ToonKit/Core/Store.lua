@@ -4,7 +4,7 @@ ns.Defaults = {
     notifications=true, collections=true, mapPins=true, nearby=false, inventory=true,
     bagColumns=12, bagSpacing=2, bagSort="category", showEmpty=false, showOwned=false, bagLootPriority=false,
     modules={ journey=true, talents=true, gear=true, dungeons=true, world=true },
-    guideHideInteraction=true,questKeepAdvice=true, bagGrouped=true, minimap=true, minimapAngle=225,discoveryMinimap=true,
+    guideHideInteraction=true,questKeepAdvice=true, bagGrouped=true, minimap=true, minimapAngle=225,discoveryMinimap=false,
     weights={}, positions={},effectOverrides={},
     bagOrder={},bagEquipmentSets=true,bagCategoryCounts=true,bagGroups={},bagRules={},nextBagGroup=1,bagCollapsed={},bagGroupSort={},bagHiddenGroups={},bagSearchMode="dim",bookMissingOnly=true,
 }
@@ -38,6 +38,21 @@ function ns.LoadStore()
     if db.settings.guideHeight==nil and type(previousGuideHeight)=="number"
             and previousGuideHeight>=220 and previousGuideHeight<=640 and previousGuideHeight~=420 then
         db.settings.guideHeight=previousGuideHeight
+    end
+    -- Earlier builds persisted every optional layer as enabled. Keep the
+    -- prior selections for rollback and never reapply this on later logins.
+    if not db.previousMapLayers then
+        db.previousMapLayers={}
+        for _,key in ipairs({"questMapPins","questPickupPins","journeyMinimap",
+            "mapBookPins","discoveryMinimap","mapWalkExits","mapTransportPins","mapAccessPins","gearHuntPins"}) do
+            db.previousMapLayers[key]=db.settings[key]
+            db.settings[key]=false
+        end
+    end
+    -- Undo the old blanket layer reset once. Later opt-outs stay off.
+    if not db.flightLayerRestored then
+        db.settings.flightMapPins=true
+        db.flightLayerRestored=true
     end
     defaults(db.settings,ns.Defaults)
     if db.settings.foreverIntegration~=1 then

@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local U=ns.UI
 local M={width=1180,tab="Journey",sub="Talents",query="",slot=16,tree=1}; ns.Main=M
-local journalPages={Journey={"Journey"},Talents={"Character","Talents"},Equipment={"Character","Equipment"},Professions={"Professions"},
+local journalPages={Raids={"Raids"},Journey={"Journey"},Talents={"Character","Talents"},Equipment={"Character","Equipment"},Professions={"Professions"},
     Farming={"Character","Farming"},Dungeons={"Adventure","Dungeons"},Books={"Books"},Settings={"Settings"}}
 local function at(widget,x,y) widget:SetPoint("TOPLEFT",x,y); return widget end
 function M.Choose(rows,key,caption,name,compact)
@@ -18,7 +18,7 @@ function M.Choose(rows,key,caption,name,compact)
     local pick
     if compact then
         if #choices==1 then M.Line(choices[1].label,"GameFontNormal");return selected end
-        pick=U.Cycle(M.body,choices,selected,math.min(310,M.width-24),callback,caption.." · ")
+        pick=U.Cycle(M.body,choices,selected,math.min(310,M.width-24),callback,caption.." - ")
         pick.choiceTitle=caption
     elseif #choices<=6 then pick=U.Options(M.body,choices,selected,M.width-24,callback)
     else pick=U.Roster(M.body,choices,selected,M.width-24,180,callback,key) end
@@ -291,7 +291,7 @@ function M.GearWeights()
         M.Line("Choose a playstyle in Settings or let ToonKit detect a primary talent tree before editing weights.")
         return
     end
-    M.Heading("Stat priorities · "..profile.name)
+    M.Heading("Stat priorities - "..profile.name)
     M.Line("Personal weights change the advisory stat estimate for this spec.","GameFontHighlightSmall")
     local function weightChanged()
         ns.Emit("EQUIPMENT_WEIGHTS_CHANGED");ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED")
@@ -576,7 +576,7 @@ function M.Books()
             choices[#choices+1]={value=r.id,label=r.name.." - "..(r.zone or "Donation recorded")}; records[r.id]=r
         end
     end
-    M.Line(done.." / "..total.." library books collected or donated  ·  "..donated.." donated","GameFontHighlightSmall")
+    M.Line(done.." / "..total.." library books collected or donated  -  "..donated.." donated","GameFontHighlightSmall")
     if M.bookRewards then M.LibraryMilestones(donated);return end
     M.Line(#choices.." matching library books","GameFontHighlightSmall")
     if M.zoneOnly and not map then M.Line("The current map is unavailable. Choose All zones to browse the full collection.") end
@@ -621,19 +621,19 @@ function M.Render()
     local width=math.floor(math.max(1040,math.min(1240,(UIParent:GetWidth()-24)/scale)))
     local height=math.floor(math.max(610,math.min(800,(UIParent:GetHeight()-24)/scale)))
     if U.main:GetWidth()~=width or U.main:GetHeight()~=height then U.main:SetSize(width,height) end
-    M.width=width-60
+    M.width=width-36
     local tabs=U.main.nav
     local tabWidth=math.min(122,math.floor((width-239-(#tabs-1)*6)/#tabs))
     for index,button in ipairs(tabs) do
         button:ClearAllPoints();button:SetPoint("TOPLEFT",14+(index-1)*(tabWidth+6),-48)
-        button:SetWidth(tabWidth)
+        button:SetWidth(tabWidth);button.text:SetWidth(tabWidth-33)
     end
     U.main.help:ClearAllPoints();U.main.help:SetPoint("TOPRIGHT",-158,-49)
     local navHeight=math.max(U.main.help:GetHeight(),U.main.bags:GetHeight())
     for _,button in ipairs(U.main.nav) do navHeight=math.max(navHeight,button:GetHeight()) end
     M.scroll:SetPoint("TOPLEFT",18,-math.max(94,60+navHeight))
     U.Fit(U.main)
-    U.main.title:SetText(ns.Brand.displayName.."  ·  "..(ns.State.displayName or ns.State.name).."  ·  Level "..ns.State.level.." "..ns.State.className)
+    U.main.title:SetText(ns.Brand.displayName.."  -  "..(ns.State.displayName or ns.State.name).."  -  Level "..ns.State.level.." "..ns.State.className)
     if not U.main:IsShown() then return end
     if U.subpage and U.subpage:IsShown() then
         if U.subpage.pageTab==M.tab and U.subpage.pageSub==M.sub then return end
@@ -676,28 +676,30 @@ function M.Render()
     elseif M.tab=="Character" then
         if M.sub~="Talents" and M.sub~="Equipment" and M.sub~="Farming" then M.sub="Talents" end
         M[M.sub]()
+    elseif M.tab=="Raids" then M.Raids()
     elseif M.tab=="Adventure" then M.Dungeons()
     elseif M.tab=="Books" then M.Books()
     elseif M.tab=="Professions" then M.Professions()
     else M.Settings() end
-    local viewport=math.max(1,M.scroll:GetHeight()); local height=talentLibrary and viewport or math.max(viewport,-M.y+20)
-    M.body:SetHeight(height);M.scroll:UpdateScrollChildRect(); M.scroll:SetVerticalScroll(math.min(scroll,math.max(0,height-viewport)))
-    M.scroll:EnableMouseWheel(not talentLibrary)
-    local bar=M.scroll.ScrollBar or M.scroll.scrollBar
-    if bar then bar:SetShown(height>viewport+1) end
+    local viewport=math.max(1,M.scroll:GetHeight())
+    M.body:SetHeight(math.max(viewport,-M.y+5))
+    M.scroll:UpdateScrollChildRect()
+    ns.Connected.Pages(M.scroll,M.body,U.main,true)
+    M.scroll:SetVerticalScroll(math.min(scroll,math.max(0,M.body:GetHeight()-viewport)))
 end
 function M.Create()
     M.StartPage();U.main=U.Window(1240,800,ns.Brand.displayName,"main")
     local brand=U.main:CreateTexture(nil,"ARTWORK");brand:SetTexture(ns.Brand.icon);brand:SetSize(28,28);brand:SetPoint("TOPLEFT",16,-12)
     U.main.title:ClearAllPoints();U.main.title:SetPoint("TOPLEFT",U.main,"TOPLEFT",52,-18)
-    local navIcons={Journey="INV_Misc_Map_01",Talents="Ability_Marksmanship",Equipment="INV_Chest_Plate16",Farming="INV_Misc_Coin_01",Dungeons="INV_Misc_Key_14",Books="INV_Misc_Book_09",Professions="Trade_Alchemy",Settings="Trade_Engineering"}
-    local pages={{"Journey","Journey"},{"Dungeons","Adventure","Dungeons"},{"Books","Books"},{"Equipment","Character","Equipment"},{"Talents","Character","Talents"},{"Professions","Professions"},{"Settings","Settings"}}
+    local navIcons={Raids="INV_Misc_Head_Dragon_01",Journey="INV_Misc_Map_01",Talents="Ability_Marksmanship",Equipment="INV_Chest_Plate16",Farming="INV_Misc_Coin_01",Dungeons="INV_Misc_Key_14",Books="INV_Misc_Book_09",Professions="Trade_Alchemy",Settings="Trade_Engineering"}
+    local pages={{"Journey","Journey"},{"Dungeons","Adventure","Dungeons"},{"Raids","Raids"},{"Books","Books"},{"Equipment","Character","Equipment"},{"Talents","Character","Talents"},{"Professions","Professions"},{"Settings","Settings"}}
     U.main.nav={}
     for i,page in ipairs(pages) do local choice=page
         local b=U.NavigationButton(U.main,page[1],function()
             U.CloseSubpage()
             if choice[1]=="Talents" then
                 M.OpenPage("Talents",function() M.talentPage="Library" end)
+            elseif choice[1]=="Equipment" then M.OpenEquipmentHome()
             else M.OpenPage(choice[3] or choice[2]) end
         end,"Interface\\Icons\\"..navIcons[page[1]],true);b:SetSize(122,32);b.text:SetWidth(87);b:SetPoint("TOPLEFT",14+(i-1)*130,-48);b.page=page;b.group=false;U.main.nav[#U.main.nav+1]=b
     end
@@ -706,7 +708,7 @@ function M.Create()
     U.main.help=help;U.main.bags=bags
     local version=U.Label(U.main,ns.Brand.version,0,0,130,"GameFontHighlightSmall")
     version:ClearAllPoints();version:SetPoint("TOPRIGHT",-60,-20);version:SetJustifyH("RIGHT")
-    M.scroll=CreateFrame("ScrollFrame",nil,U.main,"UIPanelScrollFrameTemplate");M.scroll:EnableMouseWheel(true);M.scroll:SetPoint("TOPLEFT",18,-94);M.scroll:SetPoint("BOTTOMRIGHT",-43,24)
+    M.scroll=CreateFrame("ScrollFrame",nil,U.main);M.scroll:EnableMouseWheel(false);M.scroll:SetPoint("TOPLEFT",18,-94);M.scroll:SetPoint("BOTTOMRIGHT",-18,17)
     U.main:SetScript("OnShow",function() M.Render();if M.UpdateGuide then M.UpdateGuide() end end)
     U.main:HookScript("OnHide",function() if M.UpdateGuide then M.UpdateGuide() end end)
 end
@@ -787,7 +789,12 @@ ns.Listen("ITEM_DATA_READY",function(ids)
         end
     end
     local goal=ns.Navigation and ns.Navigation.goal
-    if goal and goal.item and ids[goal.item] then
+    local supplies=goal and goal.quest and ns.Data.questSupport.quests[goal.quest]
+    local supplyLoaded=false
+    for id in pairs(supplies and supplies.items or {}) do
+        if ids[id] then supplyLoaded=true;break end
+    end
+    if supplyLoaded or goal and goal.item and ids[goal.item] then
         if ns.Guide and ns.Guide:IsShown() then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
         if U.main and U.main:IsShown() and M.tab=="Journey" then M.QueueJournalRefresh() end
     end

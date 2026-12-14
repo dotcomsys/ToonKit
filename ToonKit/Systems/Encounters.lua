@@ -60,14 +60,37 @@ local function record(id,name)
     if type(name)=="string" and name~="" then r.name=name end
     r.updated=now();return r
 end
+-- A character's lifetime history does not describe the current instance.
+local visitKills={}
+ns.On("PLAYER_LEAVING_WORLD",function() visitKills={} end)
+function D.VisitKills(d)
+    return visitKills[d.slug]
+end
 function D.RecordEnd(id,name,difficulty,size,success)
+    id=ns.Safe(id)
     success=ns.Safe(success);if success~=0 and success~=1 then return end
     local r=record(id,name);if not r then return end
     local stamp=now();difficulty=ns.Safe(difficulty)
     -- A duplicated end event in the same second is not a second kill.
     if stamp>0 and r.lastEnd==stamp and r.lastDifficulty==difficulty then return end
     r.lastEnd=stamp;r.lastDifficulty=difficulty
-    if success==1 then r.kills=r.kills+1 else r.wipes=r.wipes+1 end
+    if success==1 then
+        r.kills=r.kills+1
+        local d=D.Current() or D.KnownEncounter(id)
+        if d then
+            visitKills[d.slug]=visitKills[d.slug] or {}
+            visitKills[d.slug][id]=true
+            local match
+            name=ns.Safe(name)
+            for _,boss in ipairs(d.encounters or {}) do
+                if type(name)=="string" and name~="" and name==boss.name then
+                    if match then match=nil;break end
+                    match=boss
+                end
+            end
+            if match then visitKills[d.slug][name]=true end
+        end
+    else r.wipes=r.wipes+1 end
     ns.After("encounterHistory",function() ns.Emit("STATE_CHANGED","encounters") end)
 end
 function D.RecordLoot(id,itemID,link,quantity)
@@ -81,8 +104,43 @@ function D.RecordLoot(id,itemID,link,quantity)
         item={id=itemID,link=link,count=0};r.loot[key]=item
     end
     item.count=item.count+quantity;item.observed=now()
+    if ns.API.Client().supported and type(GetInstanceInfo)=="function" then
+        local _,kind,_,_,_,_,_,instance=GetInstanceInfo()
+        instance=ns.Safe(instance)
+        if ns.Safe(kind)=="raid" and type(instance)=="number" and instance>0 then
+            item.foreverRaid=instance
+        end
+    end
     -- This event may report group loot. It never proves that this player owns the item.
     ns.After("encounterHistory",function() ns.Emit("STATE_CHANGED","encounters") end)
+end
+-- Separate observed group drops from the imported source table and ownership.
+function D.ObservedRaidDrops(d,boss,countOnly)
+    local rows,seen={},{}
+    if d.kind~="raid" or not boss or not boss.eventID then return rows end
+    for _,item in ipairs(boss.loot or {}) do seen[item.id]=true end
+    local function collect(char)
+        local history=type(char)=="table" and (char.encounters or {})[boss.eventID]
+        if not history then return end
+        for _,entry in pairs(history.loot or {}) do
+            if d.instanceID and entry.foreverRaid==d.instanceID and entry.id and not seen[entry.id] then
+                seen[entry.id]=true
+                if countOnly then rows[#rows+1]=entry.id
+                else
+                    local info=ns.API.Item(entry.id)
+                    rows[#rows+1]={id=entry.id,link=entry.link,info=info,name=info and info.name or "Item #"..entry.id,
+                        source=d.name.." · "..boss.name.." · Group loot event",referenceOnly=true,actionable=false}
+                end
+            end
+        end
+    end
+    collect(ns.char)
+    for _,char in pairs(ns.db.characters or {}) do
+        if char~=ns.char then collect(char) end
+    end
+    if countOnly then return rows end
+    table.sort(rows,function(a,b) return a.id<b.id end)
+    return rows
 end
 function D.Note(d,e,text)
     ns.char.encounterNotes=ns.char.encounterNotes or {}

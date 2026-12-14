@@ -545,6 +545,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                 local currentInfo=current and (current.info or currentLink and ns.API.Item(currentLink))
                 local basicPair=type(info.quality)=="number" and info.quality<=1
                     and (not (current and current.id) or currentInfo and type(currentInfo.quality)=="number" and currentInfo.quality<=1)
+                local oldArmorAdjustment=0
                 local starterArmorDelta
                 if basicPair and info.classID==4 then
                     local new=ns.Gear.Facts(link)
@@ -557,6 +558,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                         local newArmor=type(newStats)=="table" and ns.Safe(newStats.RESISTANCE0_NAME,0) or 0
                         local oldArmor=type(oldStats)=="table" and ns.Safe(oldStats.RESISTANCE0_NAME,0) or 0
                         local weight=ns.Gear.Weights(profile).RESISTANCE0_NAME or 0
+                        oldArmorAdjustment=lost*(weight>0 and weight or .08)-oldArmor*weight
                         delta=delta+starterArmorDelta*(weight>0 and weight or .08)-(newArmor-oldArmor)*weight
                     end
                 end
@@ -619,6 +621,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                 local mana=(profile.role=="caster" or profile.role=="healer") and proposed.mana-prior.mana+scaled.mana or 0
                 local weaponUnknown=false;local comparableWeapon=false
                 local weaponDelta,stormstrikeDelta=0,0
+                local oldWeapon=0
                 local enhancementWeaponDelta,offhandWeaponDPS
                 local removesOffhandWeapon=removedOffhand and removedOffhand.info and removedOffhand.info.classID==2
                 local weaponNote,skillNote
@@ -632,6 +635,12 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                     comparableWeapon=type(new.dps)=="number" and (not currentLink or old and type(old.dps)=="number")
                     local enhancementMain=profile.enhancement and slot==16
                     local known=profile.stormstrikeKnown
+                    if old and type(old.dps)=="number" then
+                        oldWeapon=old.dps
+                        if enhancementMain and known and old.minimum and old.maximum then
+                            oldWeapon=oldWeapon+(old.minimum+old.maximum)*(1+(prior.stormstrike or 0))/16
+                        end
+                    end
                     if not old then
                         if current and current.id then weaponUnknown=true
                         elseif type(new.dps)=="number" then weaponDelta=new.dps else weaponUnknown=true end
@@ -788,6 +797,28 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                     specName=profile.name,equalWeaponSkill=equalWeaponSkill,
                     stormstrikeDelta=stormstrikeDelta,enhancementWeaponDelta=enhancementWeaponDelta,
                     removesOffhandWeapon=removesOffhandWeapon}
+                -- Relative to the displaced slot(s), including the lost off-hand.
+                -- Set thresholds remain marginal changes in the numerator.
+                local baseline=base.baseline+oldArmorAdjustment+prior.stat+(oldWeapon+(offhandWeaponDPS or 0))*weights.weaponWeight
+                if profile.role=="healer" then baseline=baseline+prior.healing*weights.healingWeight
+                else baseline=baseline+prior.damage*weights.damageWeight end
+                if profile.role=="caster" or profile.role=="healer" then
+                    baseline=baseline+5*prior.mana*(ns.Gear.Weights(profile).ITEM_MOD_MANA_REGENERATION_SHORT or 0)
+                end
+                if profile.role=="caster" and #profile.schools>0 then
+                    local schoolPower=0
+                    for _,bit in ipairs(profile.schools) do schoolPower=math.max(schoolPower,prior.schools[bit] or 0) end
+                    baseline=baseline+schoolPower*(ns.Gear.Weights(profile).ITEM_MOD_SPELL_POWER_SHORT or 0)
+                end
+                if currentLink and baseline>0 and not base.loadout and not result.effectsPending
+                    and not preferredArmor and not healingGear and not conditional and not replacedBuffActive then
+                    local change=kind=="upgrade" and conservativeScore or optimisticScore
+                    local pct=100*change/baseline
+                    if math.abs(change)>.00001 and math.abs(pct)<math.huge then
+                        result.percent=math.abs(pct)<.05 and (pct>0 and "+<0.1%" or "-<0.1%") or string.format("%+.1f%%",pct)
+                        result.reason=result.reason..string.format(" Estimated slot change %s (%+.2f / %.2f weighted points, conservative bound).",result.percent,change,baseline)
+                    end
+                end
                 if not best or conservativeScore>best.conservativeScore
                     or conservativeScore==best.conservativeScore and score>best.delta then best=result end
             end

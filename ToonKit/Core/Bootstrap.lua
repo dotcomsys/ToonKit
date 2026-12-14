@@ -76,11 +76,7 @@ ns.On("PLAYER_LOGIN",function()
         ns.settingsCategory=Settings.RegisterCanvasLayoutCategory(panel,ns.Brand.displayName)
         Settings.RegisterAddOnCategory(ns.settingsCategory)
     end
-    if WorldMapFrame then
-        WorldMapFrame:HookScript("OnShow",ns.World.RefreshPins)
-        if WorldMapFrame.SetMapID then hooksecurefunc(WorldMapFrame,"SetMapID",ns.World.RefreshPins) end
-        WorldMapFrame:HookScript("OnSizeChanged",ns.World.RefreshPins)
-    end
+    ns.World.AttachMap()
     ns.Message(ns.Brand.version.." ready. "..ns.Brand.aliases[1].." opens your journal; "..(ns.Brand.aliases[2] or ns.Brand.aliases[1]).." bags opens inventory. ".."Forever live content.")
 end)
 ns.Listen("SETTINGS_CHANGED",function() ns.Talents.Detect(); ns.Main.UpdateGuide() end)

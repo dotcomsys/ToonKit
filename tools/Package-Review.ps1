@@ -34,6 +34,10 @@ foreach ($name in @('AGENTS.md','SOURCE-MANIFEST.json')) {
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-DungeonTrash.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-WalkingTerrain.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-DungeonMinimaps.ps1'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Survey-Caves.py'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Draw-MapPins.cjs'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-Travel.cjs'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-Raids.cjs'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-SoloRoutes.py'))
 Get-ChildItem -LiteralPath (Join-Path $reviewRoot 'Branding') -File -Recurse | ForEach-Object { [void]$sourceFiles.Add($_.FullName) }
 foreach ($scriptName in @('Import-LiveForever.py','Import-ForeverAdvice.py','Import-JournalCoverage.py','Import-Content.py','Import-QuestSupport.py','Import-RecipeItems.py','Import-TrainerRanks.py','Import-GearRequirements.py','Import-GearSources.py','Import-DungeonPreparation.py','Import-EffectCoverage.py','Inspect-Delivery.py','Package.ps1','Sync-Brand.ps1','Package-Review.ps1','Recover-SourceInputs.cjs')) {

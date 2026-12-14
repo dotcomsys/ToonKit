@@ -159,11 +159,14 @@ ns.On("NAME_PLATE_UNIT_REMOVED",function(unit)
 end)
 ns.On("PLAYER_REGEN_ENABLED",refreshContacts)
 local function navigationText(f,text)
-    if f.lastNavigationText==text then return end
+    if f.lastNavigationText==text and not f.captionChanged then return end
+    f.captionChanged=nil
     f.lastNavigationText=text
-    f.navigation:SetText(text);f.navigation:SetHeight(0)
+    local top=math.max(72,56+math.ceil(f.arrowCaption:GetStringHeight()))
+    f.navigation:ClearAllPoints();f.navigation:SetPoint("TOP",0,-top)
+    f.navigation:SetText(ns.UI.DisplayText(text));f.navigation:SetHeight(0)
     local height=math.max(18,f.navigation:GetStringHeight()+4)
-    f.navigation:SetHeight(height);f:SetHeight(74+height)
+    f.navigation:SetHeight(height);f:SetHeight(top+2+height)
 end
 function N.Display()
     if N.frame then return N.frame end
@@ -174,6 +177,9 @@ function N.Display()
     if p then f:ClearAllPoints();f:SetPoint(p.point,UIParent,p.relative,p.x,p.y) end
     f:SetScript("OnDragStart",function(self) if not ns.db.settings.locked then self:StartMoving() end end)
     f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing();local point,_,relative,x,y=self:GetPoint();ns.db.settings.positions.navigation={point=point,relative=relative,x=x,y=y} end)
+    f:SetScript("OnMouseUp",function(_,button)
+        if button=="RightButton" and ns.char and ns.char.customWaypoint then N.ClearCustomWaypoint() end
+    end)
     f.arrow=f:CreateTexture(nil,"ARTWORK");f.arrow:SetPoint("CENTER",f,"TOP",0,-24);arrowTexture(f.arrow,true)
     f:SetScript("OnUpdate",function(self,elapsed)
         if not self.targetRotation or not self.arrow:IsShown() then return end
@@ -189,8 +195,36 @@ function N.Display()
     f.elevation=f:CreateFontString(nil,"OVERLAY","GameFontNormalLarge");f.elevation:SetPoint("CENTER",f,"TOP",0,-24)
     f.arrowCaption=ns.UI.Label(f,"",0,0,320,"GameFontHighlightSmall");f.arrowCaption:ClearAllPoints();f.arrowCaption:SetPoint("TOP",0,-51);f.arrowCaption:SetJustifyH("CENTER")
     f.navigation=ns.UI.Label(f,"",0,0,320,"GameFontNormal");f.navigation:ClearAllPoints();f.navigation:SetPoint("TOP",0,-72);f.navigation:SetJustifyH("CENTER")
-    ns.UI.Tooltip(f,"Waypoint navigation",{"Drag to move independently of the field guide.","Follow the path shows a walking route. Direct bearing points at the map coordinates."})
+    ns.UI.Tooltip(f,"Waypoint navigation",{"Right-click to clear a custom waypoint and resume Journey.","Drag to move independently of the field guide.","Follow the path shows a walking route. Direct bearing points at the map coordinates."})
     return f
+end
+local function reachedApproach(via,destination,current)
+    local here=Walking.Position(current)
+    local w,h=Walking.Scale(current)
+    if not here or not w or not h then return false end
+    local distance=((here.x-via.x)*w)^2+((here.y-via.y)*h)^2
+    local dz=Walking.HeightDelta(via)
+    if distance<=(via.hint and 6 or 12)^2 and (not dz or math.abs(dz)<5) then return true end
+    -- A cellar landing and a room above it can share XY. Crossing the inn
+    -- threshold alone does not mean the player reached the cellar stairs.
+    local goalHeight=Walking.HeightDelta(destination)
+    local nearGoal=((here.x-destination.x)*w)^2+((here.y-destination.y)*h)^2<=18^2
+    if via.access or via.z then return nearGoal and goalHeight and math.abs(goalHeight)<4 end
+    return (distance<=80^2 or nearGoal) and type(IsIndoors)=="function" and ns.Safe(IsIndoors())==true
+end
+local function checkpoint(trail,i,quest)
+    local p=trail.steps[i]
+    if not p then return end
+    return {map=p.map,x=p.x,y=p.y,z=p.z,r=p.r,trailID=trail.id,trailStep=i,questEntrance=quest,
+        passage=trail.name.." - "..i.."/"..#trail.steps}
+end
+function N.FollowTrail(trail,i,quest)
+    return N.SetCustomWaypoint(checkpoint(trail,i,quest),false)
+end
+function N.FollowEntrance(entry,goal,openMap)
+    if entry.trailID then return N.FollowTrail(ns.Travel.InteriorTrail(entry.trailID),1,goal.id) end
+    return N.SetCustomWaypoint({map=entry.map,x=entry.x,y=entry.y,z=entry.z,hint=entry.hint,kind=entry.kind,access=entry.access,
+        passage=entry.label,questEntrance=goal.id or true},openMap)
 end
 function N.Pulse(arrowOnly)
     local now=GetTime()
@@ -203,20 +237,94 @@ function N.Pulse(arrowOnly)
         Walking.BeginSample()
         current=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
         if type(current)~="number" then current=nil end
+        local trail=destination.trailID and ns.Travel.InteriorTrail(destination.trailID)
+        -- Use the parent zone coordinates even when a micro map becomes active.
+        if trail and Walking.Position(destination.map) then current=destination.map end
+        if destination==ns.char.customWaypoint and (trail or destination.questEntrance) and destination.map==current then
+            local here=Walking.Position(current)
+            local w,h=Walking.Scale(current)
+            local dz=Walking.HeightDelta(destination)
+            local radius=destination.r or (trail and 5 or destination.hint and 6 or 12)
+            if here and w and h and ((here.x-destination.x)*w)^2+((here.y-destination.y)*h)^2<=radius^2
+                and (dz and math.abs(dz)<5 or not dz and not trail) then
+                local upcoming=trail and checkpoint(trail,destination.trailStep+1,destination.questEntrance)
+                if not upcoming then
+                    if N.goal and N.goal.id and N.goal.id==destination.questEntrance then N.passedMouth=true end
+                    N.ClearCustomWaypoint()
+                    return
+                end
+                ns.char.customWaypoint=upcoming
+                destination=upcoming
+                ns.After("waypointGuide",ns.Main.UpdateGuide,.1)
+            end
+        end
+        if destination==ns.char.customWaypoint and destination.connection and destination.to==current
+            and destination.from~=current and destination.started then
+            N.ClearCustomWaypoint()
+            ns.After("crossingResume",function() ns.Emit("STATE_CHANGED","location") end)
+            return
+        end
+        if destination==ns.char.customWaypoint and destination.connection and destination.from==current then
+            destination.started=true
+        end
         local leg=N.leg
         local goal=destination~=ns.char.customWaypoint and N.goal or nil
         if not leg or leg.destination~=destination or leg.current~=current or leg.goal~=goal then
             local next=destination
-            if current and current~=destination.map and ns.Travel then
+            if current and current~=destination.map and ns.Travel and not (destination.connection and destination.from==current) then
                 local connection=goal and ns.Travel.Connection or ns.Travel.GroundConnection
                 next=connection(destination,goal)
             end
             leg={destination=destination,current=current,goal=goal,point=next or destination}
             N.leg=leg
         end
-        p,pathCaption=Walking.Next(leg.point,current,now)
-        if not pathCaption and leg.point~=destination then
-            pathCaption=leg.point.label or "Travel to the connection"
+        -- Only steer an active quest on its own map. Visiting an
+        -- approach changes the arrow, never the quest or step cursor.
+        if goal and current==destination.map and N.mouth and N.mouth.map==current and not N.passedMouth then
+            if reachedApproach(N.mouth,destination,current) then
+                N.passedMouth=true
+                leg.point=destination
+                ns.After("mouthReached",ns.Main.UpdateGuide,.1)
+            else
+                leg.point=N.mouth
+            end
+        end
+        if destination==ns.char.customWaypoint and destination.via and current==destination.map then
+            local via=destination.via
+            if reachedApproach(via,destination,current) then
+                destination.via=nil
+                leg.point=destination
+            else
+                leg.point=via
+            end
+        end
+        if N.mapStop~=leg.point then
+            N.mapStop=leg.point
+            ns.World.RefreshPins()
+            if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
+        end
+        local crossing=leg.point
+        if crossing.arrival and crossing.map==current and crossing.to~=current and not leg.entering then
+            local here=Walking.Position(current)
+            local w,h=Walking.Scale(current)
+            if here and w and h and ((here.x-crossing.x)*w)^2+((here.y-crossing.y)*h)^2<=22^2 then
+                leg.entering=true
+            end
+        end
+        if trail and current==destination.map and destination.trailStep>1 then
+            if Walking.route then Walking.Reset() end
+            p=destination
+            pathCaption=Walking.HeightDelta(p) and "Follow the passage" or "Height unavailable - Select next point in Caves and exits"
+        else
+            p,pathCaption=Walking.Next(leg.entering and crossing.arrival or crossing,current,now)
+        end
+        if leg.entering then
+            pathCaption=crossing.label or crossing.passage or "Continue across the border"
+        end
+        if not pathCaption and leg.point==N.mouth then
+            pathCaption=N.mouth.hint or N.mouth.label or "Follow the approach"
+        elseif not pathCaption and leg.point~=destination then
+            pathCaption=leg.point.hint or leg.point.label or "Travel to the connection"
         elseif not pathCaption and destination.entrance then
             pathCaption="Approach the entrance"
         end
@@ -232,7 +340,7 @@ function N.Pulse(arrowOnly)
         N.nextMapInfoAt=now+1
     end
     local info=N.displayMapInfo
-    local prefix=destination==ns.char.customWaypoint and "Waypoint: " or p.handoff and "Travel handoff: " or ""
+    local prefix=destination==ns.char.customWaypoint and (destination.passage and destination.passage.." - " or "Waypoint: ") or p.handoff and "Travel handoff: " or ""
     local name=info and ns.Safe(info.name) or "Map #"..p.map
     local pos=Walking.Position(p.map)
     local metric=p
@@ -260,26 +368,36 @@ function N.Pulse(arrowOnly)
             dx,dy=dx*w,dy*h
             local yards=math.sqrt(dx^2+dy^2)
             local direction=directions[(math.floor(math.atan2(dx,-dy)*4/math.pi+.5)%8)+1]
-            close=yards<12
-            local differentHeight=rise and math.abs(rise)>=6
+            close=yards<(p.trailID and (p.r or 5) or p.hint and 6 or 12)
+            local differentHeight=rise and math.abs(rise)>=5
             if yards>=2 then rotation=math.atan2(-dx,-dy)-(facing or 0) end
             text=math.floor(yards+.5).." yd  "..direction.." on map  |  "..text
-            caption=pathCaption or "Direct bearing"
-            if not facing then caption=caption.." · Map north" end
+            caption=pathCaption or (yards<60 and p==destination and destination.contactHint) or "Direct bearing"
+            if rotation and facing and not close then
+                local turn=(rotation+math.pi)%fullTurn-math.pi
+                local degrees=math.floor(math.abs(turn)*180/math.pi+.5)
+                local cue=degrees<12 and "Straight ahead" or degrees>160 and "Turn around"
+                    or (turn>0 and "Left " or "Right ")..degrees.." deg"
+                caption=cue.." - "..caption
+            elseif not facing then caption=caption.." - Map north" end
             if differentHeight then
-                caption=caption.." · "..math.floor(math.abs(rise)+.5).." yd "..(rise>0 and "above" or "below")
+                caption=caption.." - "..math.floor(math.abs(rise)+.5).." yd "..(rise>0 and "above" or "below")
                 if close and pathCaption~="Follow the path" then
-                    elevation=rise>0 and "↑" or "↓"
+                    elevation=rise>0 and "Up" or "Down"
                     rotation=nil
                 end
                 close=false
+            elseif close and destination.trailID and p==destination then
+                caption=rise and "Continue along the passage" or "Height unavailable - Select next point in Caves and exits"
+            elseif close and destination.passage and p==destination then
+                caption=destination.contactHint or "At the passage - Right-click to resume"
             elseif close and not pathCaption then
                 caption="Near the waypoint"
             end
         elseif dx~=0 or dy~=0 then
             rotation=math.atan2(-dx,-dy)-(facing or 0)
             caption=pathCaption or "Approximate map bearing"
-            if not facing then caption=caption.." · Map north" end
+            if not facing then caption=caption.." - Map north" end
         end
     end
     f.arrow:SetShown(rotation~=nil)
@@ -292,11 +410,15 @@ function N.Pulse(arrowOnly)
         f.lastClose=close
     end
     if f.lastCaption~=caption then
-        f.arrowCaption:SetText(caption or "");f.lastCaption=caption
+        f.arrowCaption:SetText(ns.UI.DisplayText(caption or ""));f.lastCaption=caption;f.captionChanged=true
     end
     navigationText(f,text)
 end
 function N.Stop()
+    if N.mapStop then
+        N.mapStop=nil;ns.World.RefreshPins()
+        if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
+    end
     if N.ticker then N.ticker:Cancel(); N.ticker=nil end
     Walking.Reset()
 end
@@ -327,6 +449,19 @@ function N.ShowDestination(point)
     end
     return ns.API.OpenMap(point.map)
 end
+function N.FollowMarker(marker,openMap)
+    local p=marker.destination or marker.point
+    if not validPoint(p) then return end
+    local dest={map=p.map,x=p.x,y=p.y,z=p.z,passage=marker.name,contactHint=ns.Travel.ContactHint(marker.goal)}
+    local entry=marker.goal and ns.Travel.QuestApproach(marker.goal)
+    if entry and entry.trailID and entry.map==p.map and not ns.Travel.returnDoor then
+        return N.FollowEntrance(entry,marker.goal,false)
+    end
+    if entry and entry.map==p.map and (entry.access or entry.z or not ns.Travel.returnDoor) then
+        dest.via={map=entry.map,x=entry.x,y=entry.y,z=entry.z,label=entry.label,access=entry.access,kind=entry.kind,hint=entry.hint}
+    end
+    return N.SetCustomWaypoint(dest,openMap)
+end
 function N.SetCustomWaypoint(point,openMap)
     if not ns.char or not validPoint(point) then return false end
     if N.customMapPin and matchesWaypoint(ns.Safe(ns.API.Call("C_Map","GetUserWaypoint")),N.customMapPin) then
@@ -334,8 +469,9 @@ function N.SetCustomWaypoint(point,openMap)
     end
     N.customMapPin=nil
     ns.char.questFocus=nil;ns.char.customWaypoint=point
+    ns.After("waypointGuide",ns.Main.UpdateGuide,.1)
     N.UpdateTicker();N.Pulse(true)
-    if openMap then
+    if openMap and ns.char.customWaypoint==point then
         if ns.API.MapPoint(point.map,point.x,point.y,true) then
             N.customMapPin=point
             N.guidePin=nil
@@ -348,12 +484,16 @@ function N.ClearCustomWaypoint()
         ns.API.Call("C_Map","ClearUserWaypoint")
     end
     N.customMapPin=nil;ns.char.customWaypoint=nil
+    ns.After("waypointGuide",ns.Main.UpdateGuide,.1)
     N.UpdateTicker();N.Pulse(true)
 end
 function N.Refresh()
     if not ns.char then return end
-    local goal=ns.Journey.Action();N.goal=goal
-    N.leg=nil
+    local goal=ns.Journey.Action()
+    if not goal or not N.goal or (goal.id or goal)~=(N.goal.id or N.goal) then N.passedMouth=nil end
+    N.goal=goal
+    N.mouth=goal and ns.Travel.QuestApproach(goal)
+    if not ns.char.customWaypoint then N.leg=nil end
     if N.guidePin and N.guidePin.goal~=(goal and goal.id) then
         if matchesWaypoint(ns.Safe(ns.API.Call("C_Map","GetUserWaypoint")),N.guidePin) and C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
         N.guidePin=nil

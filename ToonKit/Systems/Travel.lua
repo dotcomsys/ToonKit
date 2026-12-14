@@ -69,11 +69,13 @@ local function valid(p)
     return p and type(p.map)=="number" and type(p.x)=="number" and type(p.y)=="number"
         and p.x>=0 and p.x<=1 and p.y>=0 and p.y<=1
 end
-local zoneTypes={}
+local zoneTypes,interiors={},{}
 local function zone(map)
     if zoneTypes[map]~=nil then return zoneTypes[map] end
     local info=ns.API.Call("C_Map","GetMapInfo",map)
-    local result=type(info)=="table" and ns.Safe(info.mapType)==3
+    local kind=type(info)=="table" and ns.Safe(info.mapType)
+    interiors[map]=kind==(Enum and Enum.UIMapType and Enum.UIMapType.Micro or 5)
+    local result=kind==3 or interiors[map]
     if type(info)=="table" then zoneTypes[map]=result end
     return result
 end
@@ -81,8 +83,39 @@ local function mapName(map)
     local info=ns.API.Call("C_Map","GetMapInfo",map)
     return type(info)=="table" and ns.Safe(info.name) or "Map #"..tostring(map)
 end
+local exits={}
+for _,p in ipairs(ns.Data.walkExits) do
+    local from=p.from or p.map
+    exits[from]=exits[from] or {}
+    p.label=(p.oneWay and "One-way drop to " or "Walk to ")..p.name
+    p.provenance=p.farSide and "Polestar · arrival only, approach unknown" or "Polestar · mapped zone crossing"
+    p.connection=true
+    exits[from][#exits[from]+1]=p
+end
+-- Road signs add named gates and paths. Keep unpaired signs and locked
+-- gates visible without assuming that the character can use them.
+local signs={}
+for _,p in ipairs(ns.Data.roadSigns) do
+    local match
+    for _,edge in ipairs(exits[p.map] or {}) do
+        if edge.to==p.to and edge.map==p.map and (p.x-edge.x)^2+(p.y-edge.y)^2<.025^2 then
+            match=edge;break
+        end
+    end
+    if match then
+        if p.note then
+            match.label=match.label.." · "..p.note
+            match.provenance=match.provenance.." · OpenMap Plus"
+        end
+    else
+        p.label="Approach to "..p.name
+        p.provenance="OpenMap Plus · road marker"..(p.note and " · "..p.note or "")
+        signs[#signs+1]=p
+    end
+end
 local function links(map)
     local result={}
+    for _,p in ipairs(exits[map] or {}) do result[#result+1]=p end
     for _,raw in ipairs(ns.API.Call("C_Map","GetMapLinksForMap",map) or {}) do
         local target,position=ns.Safe(raw.linkedUiMapID),ns.Safe(raw.position)
         if type(target)=="number" and target~=map and position and position.GetXY then
@@ -97,13 +130,510 @@ local function links(map)
     table.sort(result,function(a,b) if a.to~=b.to then return a.to<b.to end;if a.x~=b.x then return a.x<b.x end;return a.y<b.y end)
     return result
 end
+-- Exterior mouth coordinates only. Interior maps use their own link positions.
+local mouths={
+    {map=1448,x=.355,y=.591,label="Shadow Hold exit",source="Polestar Forever · Rescue From Jaedenar"},
+    {map=1457,x=.3339,y=.1677,label="Tunnel mouth",source="Polestar Forever · Eyes of the Sentinels"},
+    {map=1439,x=.5492,y=.3331,name="Cliffspring Falls",label="Cliffspring Falls",source="Polestar Forever · The Principal Source"},
+}
+for _,p in ipairs(ns.Data.caveMouths) do
+    local title=p.kind=="cave" and "Cave mouth" or p.kind=="tunnel" and "Tunnel" or "Entrance"
+    p.label=title.." · "..p.name
+    p.source="Polestar · mapped approach"
+    mouths[#mouths+1]=p
+end
+function T.WalkExits(map,stitched)
+    local rows={}
+    if stitched then
+        for _,p in ipairs(ns.Data.walkExits) do rows[#rows+1]=p end
+    else
+        for _,p in ipairs(exits[map] or {}) do rows[#rows+1]=p end
+    end
+    for _,p in ipairs(signs) do
+        if stitched or p.map==map then rows[#rows+1]=p end
+    end
+    for _,p in ipairs(ns.char.zoneCrossings and ns.char.zoneCrossings[map] or {}) do
+        if valid(p) and zone(p.to) and not interiors[p.to] and zone(map) and not interiors[map] then
+            local duplicate=false
+            for _,prior in ipairs(rows) do
+                if prior.to==p.to and prior.map==map and (prior.x-p.x)^2+(prior.y-p.y)^2<.012^2 then duplicate=true;break end
+            end
+            if not duplicate then
+                local copy=ns.Copy(p)
+                copy.label="Walk to "..mapName(p.to)
+                rows[#rows+1]=copy
+            end
+        end
+    end
+    return rows
+end
+-- Adjacent zone rectangles overlap. Ask the client which zone owns an
+-- opening before assigning it to a zone. An unresolved projection is
+-- still useful on the map, but is not a confirmed zone assignment.
+local access={}
+local accessNames={bridge="Bridge",pass="Pass",gate="Gate",building="Building approach",lift="Lift"}
+for _,p in ipairs(ns.Data.accessPoints) do
+    p.label=accessNames[p.kind].." · "..p.name..(p.floor and " · "..p.floor or "")
+    p.source="Polestar · mapped walking landmark"..(p.z and string.format(" · elevation %.0f yd",p.z) or "")
+    p.access=true
+    access[p.map]=access[p.map] or {}
+    table.insert(access[p.map],p)
+end
+local allAccess={}
+for _,p in ipairs(ns.Data.accessPoints) do allAccess[#allAccess+1]=p end
+for _,p in ipairs(ns.Data.questApproaches) do
+    if p.access then
+        p.name=p.label
+        access[p.map]=access[p.map] or {}
+        table.insert(access[p.map],p)
+        allAccess[#allAccess+1]=p
+    end
+end
+function T.AccessPoints(map,stitched)
+    if stitched then return allAccess end
+    return access[map] or {}
+end
+local doorTypes={crypt="Crypt",barrow="Barrow den",hive="Hive",tunnel="Tunnel"}
+-- The Forever library walkthrough marks the east entrance separately
+-- from the research notes on the platform beside it.
+mouths[#mouths+1]={map=1434,x=.415,y=.508,name="Crystalvein Mine",label="Crystalvein Mine · East entrance",
+    source="Warcraft Tavern · Forever library walkthrough"}
+local doorsByMap,owners={},{}
+local function owner(index)
+    local d=ns.Data.outdoorDoors[index]
+    if d.zone then return d.zone end
+    if owners[index]~=nil then return owners[index] end
+    local resolved=false
+    if CreateVector2D then
+        local id=ns.Safe(ns.API.Call("C_Map","GetMapPosFromWorldPos",d.c,CreateVector2D(d.wx,d.wy)))
+        local frame=ns.Data.doorFrames[id]
+        if frame and frame.c==d.c and d.wx<=frame.top and d.wx>=frame.top-frame.h
+            and d.wy<=frame.left and d.wy>=frame.left-frame.w then resolved=id end
+    end
+    -- A point inside two zone rectangles is not evidence for either zone.
+    if not resolved then
+        for id,f in pairs(ns.Data.doorFrames) do
+            if f.c==d.c and d.wx<=f.top and d.wx>=f.top-f.h and d.wy<=f.left and d.wy>=f.left-f.w then
+                if resolved then resolved=false;break end
+                resolved=id
+            end
+        end
+    end
+    owners[index]=resolved
+    return resolved
+end
+-- A guide can stop several steps before the opening. Match only to a
+-- resolved survey face, never to a candidate or another guide stop.
+local function nearestDoor(rows,p,requireName)
+    local f=ns.Data.doorFrames[p.map]
+    if not f then return end
+    local best,distance
+    for _,q in ipairs(rows) do
+        local d=q.door and ns.Data.outdoorDoors[q.door]
+        if d and q.map==p.map and not q.unassigned and not d.candidate then
+            local same=d.name and (p.name==d.name or p.label==d.name
+                or p.label=="Approach · "..d.name or p.label and p.label:find("Approach · "..d.name.." · ",1,true)==1)
+            local limit=same and 32 or 12
+            local delta=((p.x-q.x)*f.w)^2+((p.y-q.y)*f.h)^2
+            if (same or not requireName) and delta<=limit^2 and (not distance or delta<distance) then
+                best,distance=q,delta
+            end
+        end
+    end
+    return best,distance
+end
+local function doors(map)
+    if doorsByMap[map] then return doorsByMap[map] end
+    local rows={}
+    local f=ns.Data.doorFrames[map]
+    if f then
+        for index,d in ipairs(ns.Data.outdoorDoors) do
+            if d.c==f.c then
+                local x,y=(f.left-d.wy)/f.w,(f.top-d.wx)/f.h
+                if x>=0 and y>=0 and x<=1 and y<=1 then
+                    local home=owner(index)
+                    if not home or home==map then
+                        local category=doorTypes[d.kind]
+                        local title=category and (category..(d.name and " · "..d.name or "")) or d.name or "Cave opening"
+                        if d.total>1 then title=title.." · "..d.number.."/"..d.total end
+                        rows[#rows+1]={map=map,x=x,y=y,door=index,site=d.site,kind=d.kind,unassigned=not home,
+                            label=(d.candidate and "Possible opening · " or "")..title,
+                            source="Forever 71346 · "..(d.candidate and "unconfirmed passage" or "exterior portal")..
+                                (home and "" or " · zone unconfirmed")}
+                    end
+                end
+            end
+        end
+    end
+    for _,p in ipairs(mouths) do
+        if p.map==map then
+            local match,distance=nearestDoor(rows,p)
+            if match then
+                if not ns.Data.outdoorDoors[match.door].name and not match.approachName then
+                    match.approachName=p.name or p.label
+                    match.label=match.label.." · "..(p.name or p.label)
+                end
+                if distance<=12^2 then match.z=match.z or p.z end
+            else
+                local approach=ns.Copy(p)
+                approach.label="Approach · "..(p.name or p.label)
+                rows[#rows+1]=approach
+            end
+        end
+    end
+    for _,p in ipairs(rows) do
+        if p.door and ns.char and ns.char.doorVisits then
+            local d=ns.Data.outdoorDoors[p.door]
+            local log=ns.char.doorVisits[d.site..":"..d.wx..":"..d.wy]
+            if log then
+                p.observedExit=log.exited
+                p.label=(log.entered and log.exited and "In and out" or log.entered and "Entered" or "Exited").." · "..p.label
+                p.source=p.source.." · Observed nearby on this character"
+            end
+        end
+    end
+    doorsByMap[map]=rows
+    return rows
+end
+-- Quest IDs select the landmark. Its position comes from a Forever
+-- survey, never from projecting the underground objective to the surface.
+local questMouths={
+    [21]="Echo Ridge Mine",[91752]="Echo Ridge Mine",
+    [98321]="The Grizzled Den",[98319]="The Grizzled Den",
+    [827]="Skull Rock",[5726]="Skull Rock",[932]="Fel Rock",[91732]="Jasperlode Mine",
+}
+-- Native map pins sometimes carry a quest and phase without the NPC.
+-- Only resolve those cases with an explicit phase binding from the guide.
+local phaseTarget={
+    accept={[2541]=7317,[2561]=7317,[99053]=275744,[267]=1092,[4449]=173265,
+        [95642]=256831,[95643]=256831,[6761]=3516,[6762]=4217},
+    turnin={[2541]=7317,[2561]=7317,[407]=1931,[86585]=1092,[267]=1092,[4449]=173265,
+        [95642]=256831,[95643]=256831,[6761]=4217,[4986]=4217,[4902]=3516},
+}
+local trailTitles={
+    ["banethil-barrow-den"]="Ban'ethil · Oben Rageclaw",
+    ["banethil-barrow-den-east"]="Ban'ethil · East chest",
+    ["banethil-barrow-den-lower"]="Ban'ethil · Sapphire of Sky",
+    ["stormrage-barrow-dens"]="Stormrage · Claw and Shadow",
+    ["stormrage-barrow-dens-west"]="Stormrage · Fang",
+    ["blackfathom-sunken-ruins"]="Blackfathom · Sunken tunnels",
+}
+local itemTrail={
+    [3407]="banethil-barrow-den-lower",[16784]="blackfathom-sunken-ruins",
+    [280679]="stormrage-barrow-dens",[280680]="stormrage-barrow-dens",[280502]="stormrage-barrow-dens-west",
+}
+local trails={}
+for _,trail in ipairs(ns.Data.interiorTrails) do
+    local p=trail.steps[1]
+    local label=trailTitles[trail.id] or trail.name
+    trails[trail.id]={id=trail.id,name=label,steps=trail.steps,
+        start={map=p.map,x=p.x,y=p.y,z=p.z,label=label,trailID=trail.id,
+            hint="Follow trail · "..label,source="Polestar · "..trail.name}}
+end
+function T.InteriorTrail(id) return trails[id] end
+local function contactNPC(goal)
+    if not goal or not goal.quest then return end
+    local phase=phaseTarget[goal.t]
+    if phase and not goal.object then
+        return goal.npc or phase[goal.quest] or ns.Data.contactPhases[goal.t..":"..goal.quest]
+    end
+end
+function T.ContactHint(goal)
+    local npc=contactNPC(goal)
+    return npc and ns.Data.contactDirections[npc]
+end
+local function guidedOpening(p)
+    if p.access or p.contact or p.guideOnly or p.kind=="exit" then return p end
+    local face=nearestDoor(doors(p.map),p,true)
+    if not face then return p end
+    local point=ns.Copy(p)
+    point.x,point.y,point.z=face.x,face.y,face.z
+    point.door,point.site=face.door,face.site
+    point.source=face.source
+    return point
+end
+function T.QuestApproach(goal)
+    if not goal or not goal.quest then return end
+    local npc=contactNPC(goal)
+    local trail=trails[npc==7317 and "banethil-barrow-den" or goal.t=="collect" and itemTrail[goal.item]]
+    if trail and (not goal.map or goal.map==trail.start.map) then return trail.start end
+    -- The guide identifies the west opening for Zzarc' Vul and places
+    -- Gornek just inside the Valley of Trials cave. Use the mapped mouth.
+    local tunnel=npc==11556 and 1452 or (npc==11555 or npc==11557) and 1448
+    if tunnel and (not goal.map or goal.map==tunnel) then
+        for _,p in ipairs(ns.Data.recordedEntrances) do
+            if p.tunnel=="timbermaw" and p.map==tunnel then return p end
+        end
+    end
+    local contactSite=npc==1952 and "The Sepulcher" or (npc==11016 or npc==11020) and "Jaedenar"
+    if contactSite and not goal.escort then
+        for _,p in ipairs(mouths) do
+            if p.name==contactSite and (not goal.map or p.map==goal.map) then return guidedOpening(p) end
+        end
+    end
+    if npc==9117 or npc==3143 or npc==3156 or npc==3159 or goal.quest==181 and goal.fromId==300 then
+        local site=goal.quest==181 and "Vul'Gol Ogre Mound" or npc==9117 and "Marshal's Refuge" or "Valley of Trials"
+        for _,p in ipairs(mouths) do
+            if p.name==site and (not goal.map or p.map==goal.map) and (site~="Valley of Trials" or p.y>.68 and p.y<.69) then return guidedOpening(p) end
+        end
+    end
+    local contact=goal.t=="accept" or goal.t=="turnin"
+    for _,p in ipairs(ns.Data.questApproaches) do
+        if p.quest>0 and (p.quest==goal.quest or p.also==goal.quest) and (not goal.map or p.map==goal.map)
+            and (p.contact and contact and goal.npc==p.target or not p.contact and not contact
+                and (p.target==0 or p.target==goal.npc or p.target==goal.fromId)) then return guidedOpening(p) end
+    end
+    local target=goal.npc or goal.object or npc
+    for _,p in ipairs(ns.Data.questApproaches) do
+        if not goal.map or p.map==goal.map then
+            if contact then
+                if p.contact and target==p.target and (p.quest==goal.quest or p.also==goal.quest) then return p end
+                for _,id in ipairs(p.contacts or {}) do if id==target then return p end end
+            elseif goal.t=="kill" or goal.t=="collect" or goal.t=="complete" or goal.t=="interact" then
+                for _,id in ipairs(p.objectives or {}) do if id==goal.quest then return guidedOpening(p) end end
+            end
+        end
+    end
+    local name=not contact and questMouths[goal.quest]
+    if not contact and goal.quest==6122 and goal.map==1439 then
+        for _,p in ipairs(mouths) do
+            if p.label=="Cliffspring Falls" then return guidedOpening(p) end
+        end
+    end
+    if name and goal.map then
+        for _,p in ipairs(doors(goal.map)) do
+            local d=p.door and ns.Data.outdoorDoors[p.door]
+            if d and d.name==name and not d.candidate and d.total==1 and d.zone==goal.map then return p end
+        end
+    end
+end
+function T.RecordedDoors(instance)
+    local list={}
+    for _,p in ipairs(ns.Data.recordedEntrances) do
+        if instance and (p.instance==instance or p.approachFor==instance) then list[#list+1]=p end
+    end
+    return list
+end
+function T.OtherOpenings(point)
+    local rows,seen={},{}
+    if point and point.tunnel then
+        for _,p in ipairs(ns.Data.recordedEntrances) do
+            if p~=point and p.tunnel==point.tunnel then rows[#rows+1]=p end
+        end
+        return rows
+    end
+    if point and (point.instance or point.approachFor) then
+        for _,p in ipairs(T.RecordedDoors(point.instance or point.approachFor)) do
+            if p~=point then rows[#rows+1]=p end
+        end
+        return rows
+    end
+    if not point or not point.site then return rows end
+    local function collect(map)
+        for _,p in ipairs(doors(map)) do
+            if p.site==point.site and p.door~=point.door and not seen[p.door] then
+                seen[p.door]=true
+                local row=ns.Copy(p)
+                if map~=point.map then row.label=mapName(map).." · "..row.label end
+                rows[#rows+1]=row
+            end
+        end
+    end
+    collect(point.map)
+    local d=ns.Data.outdoorDoors[point.door]
+    if d and #rows+1<d.total then
+        for map,f in pairs(ns.Data.doorFrames) do
+            if f.c==d.c and map~=point.map then collect(map) end
+        end
+    end
+    return rows
+end
+-- Indoor transitions also occur in houses. Keep unknown crossings
+-- private and temporary unless the player explicitly marks one.
+local function refreshOpenings()
+    ns.World.RefreshPins()
+    if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
+    ns.After("doorGuide",ns.Main.UpdateGuide,.1)
+end
+function T.SaveOpening(point)
+    if not point or point~=T.pendingOpening or not ns.char then return end
+    if point~=T.returnDoor and GetTime()-point.observed>90 then return end
+    local map=point.map
+    local w,h=ns.WalkingNavigation.Scale(map)
+    if not w or not h then return end
+    ns.char.savedOpenings=ns.char.savedOpenings or {}
+    local list=ns.char.savedOpenings[map] or {}
+    ns.char.savedOpenings[map]=list
+    local row
+    for _,p in ipairs(list) do
+        if ((p.x-point.x)*w)^2+((p.y-point.y)*h)^2<=6^2
+            and (not p.z or not point.z or math.abs(p.z-point.z)<5) then row=p;break end
+    end
+    if not row then
+        row={map=map,x=point.x,y=point.y,z=point.z,personal=true,source="Your marked Forever crossing"}
+        list[#list+1]=row
+    end
+    if point.kind=="exit" then row.exited=true else row.entered=true end
+    row.kind=row.exited and "exit" or "entrance"
+    row.label=row.entered and row.exited and "My entrance and exit" or row.exited and "My exit" or "My entrance"
+    T.pendingOpening=nil
+    ns.Message(row.label..string.format(" saved at %.1f, %.1f.",row.x*100,row.y*100))
+    refreshOpenings()
+end
+function T.ForgetOpening(point)
+    for i,p in ipairs(ns.char.savedOpenings and ns.char.savedOpenings[point.map] or {}) do
+        if p==point then table.remove(ns.char.savedOpenings[point.map],i);refreshOpenings();return end
+    end
+end
+-- Keep the return waypoint on the outside of the opening actually crossed.
+local function observeDoor(old,point)
+    if not old or old.map~=point.map or point.time-old.time>1 or point.time<old.time then return end
+    local entry=old.outdoors==true and point.indoors==true
+    local exit=old.indoors==true and point.outdoors==true
+    if not entry and not exit then return end
+    local w,h=ns.WalkingNavigation.Scale(point.map)
+    if not w or not h or ((old.x-point.x)*w)^2+((old.y-point.y)*h)^2>20^2 then return end
+    local outside=entry and old or point
+    local best,dist=nil,18^2
+    for _,p in ipairs(doors(point.map)) do
+        local d=((outside.x-p.x)*w)^2+((outside.y-p.y)*h)^2
+        if p.door and d<dist then dist=d;best=p end
+    end
+    T.pendingOpening=nil
+    if not best then
+        T.pendingOpening={map=outside.map,x=outside.x,y=outside.y,z=outside.z,observed=point.time,
+            kind=entry and "entrance" or "exit",label=entry and "Way out · last outdoor position" or "Recent exit - cave or building",
+            source="Observed indoor transition on this character"}
+        if entry then T.returnDoor=T.pendingOpening end
+        local recent=T.pendingOpening
+        refreshOpenings()
+        if exit then C_Timer.After(90,function()
+            if T.pendingOpening==recent and recent~=T.returnDoor then
+                T.pendingOpening=nil
+                refreshOpenings()
+            end
+        end) end
+        return
+    end
+    local d=ns.Data.outdoorDoors[best.door]
+    local key=d.site..":"..d.wx..":"..d.wy
+    ns.char.doorVisits=ns.char.doorVisits or {}
+    local log=ns.char.doorVisits[key] or {}
+    ns.char.doorVisits[key]=log
+    if entry then log.entered=true else log.exited=true end
+    if entry then
+        T.returnDoor={map=outside.map,x=outside.x,y=outside.y,z=outside.z,label="Way out · "..best.label,
+            source="Your last outdoor position at this opening",site=best.site,door=best.door}
+    end
+    doorsByMap={}
+    ns.After("doorGuide",ns.Main.UpdateGuide,.1)
+    ns.World.RefreshPins()
+    if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
+end
+-- The client sometimes returns the parent zone. A fallback requires a
+-- matching Forever micro-map ID, name and surveyed portal footprint.
+local function interiorPins(map,rows)
+    local indices=ns.Data.interiorOpenings[map]
+    if not indices then return end
+    local frame=ns.Data.interiorFrames[map]
+    local info=ns.API.Call("C_Map","GetMapInfo",map)
+    for _,index in ipairs(indices) do
+        local d=ns.Data.outdoorDoors[index]
+        if d and not d.candidate then
+            local p={map=map,door=index,site=d.site,kind="exit"}
+            if CreateVector2D then
+                local target,pos=ns.API.Call("C_Map","GetMapPosFromWorldPos",d.c,CreateVector2D(d.wx,d.wy),map)
+                pos=ns.Safe(pos)
+                if ns.Safe(target)==map and pos and pos.GetXY then
+                    local ok,x,y=pcall(pos.GetXY,pos)
+                    if ok then p.x=ns.Safe(x);p.y=ns.Safe(y) end
+                end
+            end
+            if not valid(p) and frame and info and ns.Safe(info.name)==frame.name and d.name==frame.name then
+                p.x=(frame.left-d.wy)/frame.w
+                p.y=(frame.top-d.wx)/frame.h
+            end
+            if valid(p) then
+                p.label="Exterior opening · "..d.name..(d.total>1 and " · "..d.number.."/"..d.total or "")
+                p.source="Forever 71346 · Outdoor portal projected onto this map. Floor and reverse travel unconfirmed."
+                rows[#rows+1]=p
+            end
+        end
+    end
+end
+function T.Passages(map,stitched)
+    local rows={}
+    if not map then return rows end
+    local eligible=zone(map)
+    if stitched then
+        local seen={}
+        for id in pairs(ns.Data.doorFrames) do
+            for _,p in ipairs(doors(id)) do
+                if not p.door or not seen[p.door] then
+                    rows[#rows+1]=p
+                    if p.door then seen[p.door]=true end
+                end
+            end
+        end
+    elseif interiors[map] then
+        interiorPins(map,rows)
+    else
+        for _,point in ipairs(doors(map)) do rows[#rows+1]=point end
+    end
+    for _,list in ipairs({ns.Data.recordedEntrances,ns.Data.questApproaches}) do
+        for _,p in ipairs(list) do
+            if not p.access and not p.guideOnly and (stitched or p.map==map) then
+                local match=p.quest and not p.instance and nearestDoor(rows,p)
+                local frame=ns.Data.doorFrames[p.map]
+                if not match and frame and p.hint then
+                    for _,old in ipairs(rows) do
+                        if not old.door and old.map==p.map and ((old.x-p.x)*frame.w)^2+((old.y-p.y)*frame.h)^2<=10^2 then
+                            match=true;break
+                        end
+                    end
+                end
+                if not match then rows[#rows+1]=p end
+            end
+        end
+    end
+    for id,list in pairs(ns.char and ns.char.savedOpenings or {}) do
+        if stitched or id==map then
+            for _,p in ipairs(list) do rows[#rows+1]=p end
+        end
+    end
+    local recent=T.pendingOpening
+    if recent and recent.kind=="exit" and recent.map==map and GetTime()-recent.observed<=90 then
+        table.insert(rows,1,recent)
+    end
+    if T.returnDoor and T.returnDoor.map==map then table.insert(rows,1,T.returnDoor) end
+    if not eligible then return rows end
+    if interiors[map] then
+        local w,h=ns.WalkingNavigation.Scale(map)
+        for _,entry in ipairs(ns.char and ns.char.interiorArrivals and ns.char.interiorArrivals[map] or {}) do
+            local near=false
+            for _,p in ipairs(rows) do
+                if w and h and ((p.x-entry.x)*w)^2+((p.y-entry.y)*h)^2<12^2 then near=true;break end
+            end
+            if not near then rows[#rows+1]={map=map,x=entry.x,y=entry.y,z=entry.z,
+                label="Entry from "..mapName(entry.from),source="Your arrival inside this passage · reverse travel unconfirmed"} end
+        end
+    end
+    for _,p in ipairs(links(map)) do
+        if zone(p.to) and (interiors[map] or interiors[p.to]) then
+            local action=interiors[map] and not interiors[p.to] and "Exit to " or "Passage to "
+            if p.observed then action="Observed "..action:lower() end
+            rows[#rows+1]={map=p.map,x=p.x,y=p.y,kind=interiors[map] and "exit" or "entrance",label=action..mapName(p.to),source=p.provenance}
+        end
+    end
+    return rows
+end
 function T.Connection(destination,goal)
     local current,x,y=ns.API.Position()
     if not destination or not current or current==destination.map then return destination end
     -- Preserve explicit boat/hearth/taxi instructions and native arrival evidence.
     local kind=goal and goal.t
     if kind=="fly" or kind=="hearth" or kind=="boat" or kind=="zeppelin" or kind=="portal" then return destination end
-    local key=tostring(current)..":"..tostring(destination.map)..":"..tostring(T.connectionRevision or 0)
+    local key=table.concat({current,destination.map,destination.x or "",destination.y or "",T.connectionRevision or 0},":")
     local now=type(GetTime)=="function" and ns.Safe(GetTime()) or 0
     local cached=T.connectionCache
     if not cached or cached.key~=key or now-cached.time>30 then
@@ -111,13 +641,33 @@ function T.Connection(destination,goal)
         while head<=#queue and head<=64 do
             local node=queue[head];head=head+1
             local edges=links(node.map)
-            if node.map==current and type(x)=="number" and type(y)=="number" then
-                table.sort(edges,function(a,b) return (a.x-x)^2+(a.y-y)^2 < (b.x-x)^2+(b.y-y)^2 end)
+            local origin=node.via and node.via.arrival or node.map==current and {x=x,y=y}
+            if origin and origin.x and origin.y then
+                local function cost(p)
+                    if p.farSide then return 4 end
+                    local n=(p.x-origin.x)^2+(p.y-origin.y)^2
+                    if p.to==destination.map and p.arrival and destination.x and destination.y then
+                        n=n+(p.arrival.x-destination.x)^2+(p.arrival.y-destination.y)^2
+                    end
+                    return n
+                end
+                table.sort(edges,function(a,b) return cost(a)<cost(b) end)
             end
-            for _,point in ipairs(edges) do
-                local first=node.first or point
-                if point.to==destination.map then found=first;break end
-                if not seen[point.to] and #queue<64 then seen[point.to]=true;queue[#queue+1]={map=point.to,first=first} end
+            for _,p in ipairs(edges) do
+                if not seen[p.to] then
+                    local child={map=p.to,via=p,previous=node}
+                    if p.to==destination.map then
+                        local stages={}
+                        while child.via do
+                            table.insert(stages,1,child.via)
+                            child=child.previous
+                        end
+                        found=ns.Copy(stages[1])
+                        found.stages=stages
+                        break
+                    end
+                    if #queue<64 then seen[p.to]=true;queue[#queue+1]=child end
+                end
             end
             if found then break end
         end
@@ -127,7 +677,11 @@ function T.Connection(destination,goal)
         return destination,"Travel to "..mapName(destination.map).." from "..mapName(current)..". No verified connection directions are available for this trip yet. The map pin marks the final objective."
     end
     local p=cached.point
-    return p,"Travel via "..(p.label or mapName(p.to)).." toward "..mapName(destination.map)..". "..(p.provenance or "Observed ground crossing").."; the quest remains unfinished until its own objective is done."
+    if not p.label then p=ns.Copy(p);p.label=(interiors[current] and "Exit to " or "Cross to ")..mapName(p.to) end
+    local names={}
+    for _,stage in ipairs(p.stages or {}) do names[#names+1]=stage.name or mapName(stage.to) end
+    return p,p.label..string.format(" at %.1f, %.1f",p.x*100,p.y*100)..(p.farSide and " on the far side" or "")..
+        (#names>1 and (". Route · "..table.concat(names," -> ")) or "").."."
 end
 function T.ObserveCrossing()
     if not ns.char then return end
@@ -137,7 +691,20 @@ function T.ObserveCrossing()
         and type(IsInInstance)=="function" and ns.Safe(IsInInstance())==false
     local point={map=map,x=x,y=y,time=now}
     if not ground or not now or not valid(point) or not zone(map) then T.previousGround=nil;return end
+    point.indoors=type(IsIndoors)=="function" and ns.Safe(IsIndoors())
+    point.outdoors=type(IsOutdoors)=="function" and ns.Safe(IsOutdoors())
+    if type(UnitPosition)=="function" then
+        local _,_,height=UnitPosition("player")
+        point.z=ns.Safe(height)
+    end
     local old=T.previousGround;T.previousGround=point
+    if T.returnDoor and (point.outdoors or point.map~=T.returnDoor.map) then
+        T.returnDoor=nil;ns.World.RefreshPins()
+        if ns.char.customWaypoint and ns.char.customWaypoint.returnToDoor then ns.Navigation.ClearCustomWaypoint() end
+        ns.After("doorGuide",ns.Main.UpdateGuide,.1)
+        if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
+    end
+    observeDoor(old,point)
     if not old or old.map==map or now-old.time>2 or now<old.time then return end
     -- Project the new position into the previous map to reject hearths, portals
     -- and distant jumps. A map change alone is never crossing evidence.
@@ -147,15 +714,48 @@ function T.ObserveCrossing()
     local w,h=ns.API.Call("C_Map","GetMapWorldSize",old.map);w,h=ns.Safe(w),ns.Safe(h)
     if not ok or type(px)~="number" or type(py)~="number" or type(w)~="number" or type(h)~="number" or w<=0 or h<=0 then return end
     if ((px-old.x)*w)^2+((py-old.y)*h)^2>80^2 then return end
+    if interiors[map] or interiors[old.map] then
+        if ((px-old.x)*w)^2+((py-old.y)*h)^2>25^2 then return end
+        if interiors[map] and not point.outdoors then
+            T.returnDoor={map=map,x=x,y=y,z=point.z,label="Entry from "..mapName(old.map),
+                source="Your observed arrival inside this passage"}
+            ns.After("doorGuide",ns.Main.UpdateGuide,.1)
+            ns.World.RefreshPins()
+            if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
+        end
+    end
     ns.char.zoneCrossings=ns.char.zoneCrossings or {}
     local function save(from,to)
         local rows=ns.char.zoneCrossings[from.map] or {};ns.char.zoneCrossings[from.map]=rows
-        for _,p in ipairs(rows) do if p.to==to.map and math.abs(p.x-from.x)<.015 and math.abs(p.y-from.y)<.015 then return end end
-        if #rows>=24 then return end
-        rows[#rows+1]={map=from.map,x=from.x,y=from.y,to=to.map,connection=true,observed=true,provenance="Observed nearby ground crossing"}
+        for _,p in ipairs(rows) do if p.to==to.map and ((p.x-from.x)*w)^2+((p.y-from.y)*h)^2<12^2 then return end end
+        if #rows>=128 then return end
+        rows[#rows+1]={map=from.map,x=from.x,y=from.y,to=to.map,arrival={map=to.map,x=to.x,y=to.y},connection=true,observed=true,provenance="Observed nearby ground crossing"}
     end
-    save(old,point);save(point,old);T.connectionRevision=(T.connectionRevision or 0)+1;T.connectionCache=nil
+    local function recordInteriorSide(from,to,iw,ih)
+        if not interiors[from.map] then return end
+        ns.char.interiorArrivals=ns.char.interiorArrivals or {}
+        local list=ns.char.interiorArrivals[from.map] or {}
+        ns.char.interiorArrivals[from.map]=list
+        for _,p in ipairs(list) do
+            if p.from==to.map and ((p.x-from.x)*iw)^2+((p.y-from.y)*ih)^2<12^2 then return end
+        end
+        if #list<64 then list[#list+1]={map=from.map,x=from.x,y=from.y,z=from.z,from=to.map} end
+    end
+    if interiors[map] then
+        local iw,ih=ns.WalkingNavigation.Scale(map)
+        if iw and ih then
+            recordInteriorSide(point,old,iw,ih)
+        end
+    end
+    save(old,point);T.connectionRevision=(T.connectionRevision or 0)+1;T.connectionCache=nil
 end
+ns.On("PLAYER_LEAVING_WORLD",function() T.returnDoor=nil;T.pendingOpening=nil;T.previousGround=nil end)
+ns.On("PLAYER_ENTERING_WORLD",function()
+    doorsByMap,owners={},{}
+    if ns.char and ns.char.customWaypoint and ns.char.customWaypoint.returnToDoor and not T.returnDoor then
+        ns.Navigation.ClearCustomWaypoint()
+    end
+end)
 for _,event in ipairs({"ZONE_CHANGED_NEW_AREA","ZONE_CHANGED","PLAYER_ENTERING_WORLD"}) do
     ns.On(event,function()
         T.connectionCache=nil

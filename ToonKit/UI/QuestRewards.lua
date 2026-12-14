@@ -6,7 +6,7 @@ local function enabled()
 end
 local function clear()
     for _,overlay in pairs(annotations) do
-        overlay.upgrade:Hide();overlay.entry=nil
+        overlay.upgrade:Hide();overlay.percent:Hide();overlay.entry=nil
     end
 end
 local function appendStatus(button, itemID)
@@ -46,13 +46,15 @@ local function annotate(button,entry,quest)
     if not overlay then
         overlay={};annotations[button]=overlay
         overlay.upgrade=button:CreateTexture(nil,"OVERLAY",nil,7);overlay.upgrade:SetSize(14,14)
+        overlay.percent=button:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall")
+        overlay.percent:SetTextColor(.4,1,.45)
         button:HookScript("OnEnter",function(self)
             local _,link=R.Read(GameTooltip and GameTooltip.GetItem,GameTooltip)
             local id=type(link)=="string" and tonumber(link:match("item:(%d+)"))
             if id and appendStatus(self,id) then GameTooltip:Show() end
         end)
         button:HookScript("OnHide",function()
-            overlay.upgrade:Hide();overlay.entry=nil
+            overlay.upgrade:Hide();overlay.percent:Hide();overlay.entry=nil
         end)
     end
     overlay.entry=entry;overlay.quest=quest
@@ -60,6 +62,10 @@ local function annotate(button,entry,quest)
     local anchor=(type(icon)=="table" or type(icon)=="userdata") and icon.GetObjectType and icon or button
     overlay.upgrade:ClearAllPoints()
     overlay.upgrade:SetPoint("TOPLEFT",anchor,"TOPLEFT",1,-1)
+    overlay.percent:ClearAllPoints()
+    overlay.percent:SetPoint("BOTTOM",anchor,"BOTTOM",0,1)
+    overlay.percent:SetText(entry.advice and entry.advice.percent or "")
+    overlay.percent:SetShown(entry.upgrade and entry.advice and entry.advice.percent~=nil or false)
     if entry.upgrade then ns.ItemComparison.Badge(overlay.upgrade,"upgrade")
     elseif entry.sellChoice then ns.ItemComparison.Badge(overlay.upgrade,"vendor") end
 end

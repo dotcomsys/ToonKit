@@ -68,7 +68,8 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact,maxHeight)
         row.label:ClearAllPoints();row.label:SetPoint("TOPLEFT",labelInset,-top)
         row.label:SetWidth(math.max(1,rowWidth-labelInset-checkSize-8-counterWidth))
         row.label:SetHeight(0);row.label:SetText(text..(progress and not counter and not compact and "  "..progress or ""))
-        row.label:SetTextColor(done and .52 or .92,done and .55 or .86,done and .49 or .71,1)
+        if goal==bundle.goal and not done then row.label:SetTextColor(1,.84,.47,1)
+        else row.label:SetTextColor(done and .52 or .92,done and .55 or .86,done and .49 or .71,1) end
         local textHeight=math.max(row.label:GetStringHeight(),counter and row.counter:GetStringHeight() or 0)
         row.icon:ClearAllPoints();row.icon:SetPoint("TOPLEFT",3,-top)
         row.icon:SetTexture(M.JourneyIcon(goal,done,evidence))
@@ -87,7 +88,8 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact,maxHeight)
     for _,row in ipairs(parent.taskRows) do row:Hide() end
     for i=active,#bundle.members do
         local row=parent.taskRows[i]
-        if y-offset+row:GetHeight()>maxHeight then break end
+        -- The floating guide can grow for the active objective only.
+        if i~=active and y-offset+row:GetHeight()>maxHeight then break end
         row:ClearAllPoints();row:SetPoint("TOPLEFT",8,-y);row:Show()
         y=y+row:GetHeight()
     end

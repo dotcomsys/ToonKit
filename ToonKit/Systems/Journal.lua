@@ -160,7 +160,7 @@ function D.Drops(d,query,encounter)
                     if usable~=true then allowed=false; reason=eligibility end
                 end
                 drops[#drops+1]={id=item.id,info=info,name=name,link=info and info.link,source=d.name..": "..e.name,
-                    dungeon=d.slug,boss=e.name,encounter=e,classes=item.classes,actionable=allowed,reason=reason,corroborated=item.corroborated,
+                    dungeon=d.slug,sourceKind=d.kind=="raid" and "raid" or "dungeon",boss=e.name,encounter=e,classes=item.classes,actionable=allowed,reason=reason,corroborated=item.corroborated,
                     required=info and info.required or d.required,catalog=true,live=(ns.State.owned[item.id] or 0)>0,
                     foreverLive=d.foreverLive==true,sourceKnown=d.foreverLive==true and not item.referenceOnly,
                     referenceOnly=item.referenceOnly or d.foreverLive~=true,trash=e.trash,

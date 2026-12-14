@@ -1,0 +1,1243 @@
+[
+  {
+    "url": "https://github.com/Sogoten/FlyTravelTimes/blob/96dcf728163b9e76fce313530a750d0581fad6e1/FlightData.lua",
+    "evidence": "https://github.com/Sogoten/FlyTravelTimes/blob/96dcf728163b9e76fce313530a750d0581fad6e1/CHANGELOG.md",
+    "source": "FlyTravelTimes",
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 10,
+    "seconds": 518
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6841059696",
+    "build": 70888,
+    "side": "Alliance",
+    "origin": 4,
+    "destination": 2,
+    "seconds": 82
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6841059696",
+    "build": 70888,
+    "side": "Alliance",
+    "origin": 33,
+    "destination": 32,
+    "seconds": 851
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 2,
+    "destination": 3276,
+    "seconds": 244
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 4,
+    "destination": 2,
+    "seconds": 82
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 5,
+    "destination": 3276,
+    "seconds": 132
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 7,
+    "destination": 14,
+    "seconds": 110
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 14,
+    "destination": 3276,
+    "seconds": 428
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 16,
+    "destination": 6,
+    "seconds": 306
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 28,
+    "destination": 31,
+    "seconds": 908
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 2,
+    "seconds": 244
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 5,
+    "seconds": 131
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6888525271",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 19,
+    "seconds": 358
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6890407570",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 26,
+    "destination": 80,
+    "seconds": 712
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6973452586",
+    "build": 70959,
+    "side": "Horde",
+    "origin": 55,
+    "destination": 58,
+    "seconds": 392
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-6973452586",
+    "build": 70959,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 56,
+    "seconds": 154
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7044586979",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 2,
+    "destination": 3276,
+    "seconds": 245
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7044586979",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 5,
+    "destination": 19,
+    "seconds": 228
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7044586979",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 19,
+    "destination": 3276,
+    "seconds": 362
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7044586979",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 80,
+    "destination": 28,
+    "seconds": 901
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7044586979",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 2,
+    "seconds": 243
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7227188910",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 31,
+    "seconds": 780
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7227188910",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 31,
+    "destination": 27,
+    "seconds": 776
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7320381131",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 13,
+    "destination": 10,
+    "seconds": 74
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 11,
+    "destination": 20,
+    "seconds": 524
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 11,
+    "destination": 21,
+    "seconds": 337
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 11,
+    "destination": 70,
+    "seconds": 388
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 22,
+    "destination": 48,
+    "seconds": 419
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 23,
+    "destination": 3242,
+    "seconds": 309
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 56,
+    "destination": 17,
+    "seconds": 498
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 77,
+    "destination": 53,
+    "seconds": 376
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 559,
+    "destination": 23,
+    "seconds": 270
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 559,
+    "destination": 25,
+    "seconds": 301
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 559,
+    "destination": 42,
+    "seconds": 452
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 559,
+    "destination": 53,
+    "seconds": 117
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 559,
+    "destination": 3242,
+    "seconds": 37
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 21,
+    "seconds": 120
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 56,
+    "seconds": 154
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7329732085",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3242,
+    "destination": 80,
+    "seconds": 295
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 11,
+    "destination": 21,
+    "seconds": 336
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 11,
+    "destination": 75,
+    "seconds": 370
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 21,
+    "destination": 3203,
+    "seconds": 127
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 23,
+    "destination": 69,
+    "seconds": 373
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 23,
+    "destination": 3242,
+    "seconds": 310
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 53,
+    "destination": 559,
+    "seconds": 118
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 53,
+    "destination": 3242,
+    "seconds": 82
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 69,
+    "destination": 61,
+    "seconds": 534
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 559,
+    "destination": 3242,
+    "seconds": 38
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 20,
+    "seconds": 342
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 56,
+    "seconds": 154
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3242,
+    "destination": 53,
+    "seconds": 80
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7390611356",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3242,
+    "destination": 559,
+    "seconds": 37
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7394625912",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 13,
+    "destination": 10,
+    "seconds": 74
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7394625912",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 20,
+    "destination": 3203,
+    "seconds": 453
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 2,
+    "destination": 3276,
+    "seconds": 244
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 4,
+    "destination": 6,
+    "seconds": 325
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 4,
+    "destination": 14,
+    "seconds": 510
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 5,
+    "destination": 19,
+    "seconds": 228
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 5,
+    "destination": 3276,
+    "seconds": 132
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 12,
+    "seconds": 312
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 3276,
+    "seconds": 282
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 7,
+    "destination": 3276,
+    "seconds": 346
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 12,
+    "destination": 3276,
+    "seconds": 191
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 19,
+    "destination": 3276,
+    "seconds": 362
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 26,
+    "destination": 39,
+    "seconds": 754
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 26,
+    "destination": 3242,
+    "seconds": 362
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 39,
+    "seconds": 838
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 3242,
+    "seconds": 447
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 33,
+    "destination": 32,
+    "seconds": 851
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 39,
+    "destination": 41,
+    "seconds": 354
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 39,
+    "destination": 65,
+    "seconds": 689
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 43,
+    "destination": 45,
+    "seconds": 559
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 52,
+    "destination": 559,
+    "seconds": 118
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 52,
+    "destination": 3242,
+    "seconds": 81
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 71,
+    "destination": 6,
+    "seconds": 186
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 79,
+    "destination": 37,
+    "seconds": 583
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 80,
+    "destination": 33,
+    "seconds": 906
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 559,
+    "destination": 26,
+    "seconds": 270
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 559,
+    "destination": 3242,
+    "seconds": 37
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3242,
+    "destination": 26,
+    "seconds": 232
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3242,
+    "destination": 27,
+    "seconds": 283
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3242,
+    "destination": 52,
+    "seconds": 75
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 2,
+    "seconds": 243
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 5,
+    "seconds": 131
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 12,
+    "seconds": 191
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 14,
+    "seconds": 421
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 16,
+    "seconds": 335
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 19,
+    "seconds": 358
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 71,
+    "seconds": 123
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396886580",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 74,
+    "seconds": 211
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 2,
+    "destination": 3276,
+    "seconds": 245
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 5,
+    "seconds": 309
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 12,
+    "seconds": 312
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 3276,
+    "seconds": 282
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 8,
+    "destination": 3276,
+    "seconds": 185
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 19,
+    "destination": 3276,
+    "seconds": 362
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 79,
+    "seconds": 878
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 39,
+    "destination": 41,
+    "seconds": 354
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 45,
+    "destination": 14,
+    "seconds": 608
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 45,
+    "destination": 3276,
+    "seconds": 281
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 49,
+    "destination": 32,
+    "seconds": 674
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 2,
+    "seconds": 243
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 5,
+    "seconds": 131
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 6,
+    "seconds": 282
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 12,
+    "seconds": 191
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7396996289",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 19,
+    "seconds": 358
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7444903643",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 4,
+    "destination": 16,
+    "seconds": 516
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7444903643",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 80,
+    "destination": 27,
+    "seconds": 810
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 5,
+    "seconds": 309
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 12,
+    "seconds": 312
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 8,
+    "destination": 3276,
+    "seconds": 185
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 31,
+    "seconds": 712
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 79,
+    "seconds": 878
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 37,
+    "destination": 79,
+    "seconds": 470
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 45,
+    "destination": 14,
+    "seconds": 608
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 49,
+    "destination": 32,
+    "seconds": 674
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/1#issuecomment-7504979761",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 49,
+    "destination": 64,
+    "seconds": 441
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/37",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 39,
+    "seconds": 839
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/37",
+    "build": 71309,
+    "side": "Alliance",
+    "origin": 45,
+    "destination": 14,
+    "seconds": 608
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/34",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 18,
+    "destination": 3203,
+    "seconds": 436
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/34",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 56,
+    "destination": 3203,
+    "seconds": 170
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/34",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 18,
+    "seconds": 413
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 7,
+    "destination": 5,
+    "seconds": 250
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 32,
+    "seconds": 683
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 41,
+    "destination": 28,
+    "seconds": 499
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 41,
+    "destination": 3242,
+    "seconds": 807
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 45,
+    "destination": 6,
+    "seconds": 423
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 80,
+    "destination": 26,
+    "seconds": 726
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 559,
+    "destination": 27,
+    "seconds": 320
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 559,
+    "destination": 28,
+    "seconds": 308
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 559,
+    "destination": 32,
+    "seconds": 357
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 559,
+    "destination": 52,
+    "seconds": 112
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 559,
+    "destination": 80,
+    "seconds": 298
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/33",
+    "build": 71139,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 4,
+    "seconds": 264
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 10,
+    "destination": 13,
+    "seconds": 74
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 11,
+    "destination": 18,
+    "seconds": 571
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 11,
+    "destination": 56,
+    "seconds": 505
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 20,
+    "destination": 3203,
+    "seconds": 375
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 21,
+    "destination": 10,
+    "seconds": 452
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 38,
+    "destination": 40,
+    "seconds": 395
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 76,
+    "destination": 3203,
+    "seconds": 418
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 13,
+    "seconds": 444
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/32",
+    "build": 71139,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 18,
+    "seconds": 414
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/31",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 5,
+    "seconds": 309
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/31",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 27,
+    "destination": 80,
+    "seconds": 868
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/31",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 33,
+    "destination": 80,
+    "seconds": 959
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/31",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 80,
+    "destination": 27,
+    "seconds": 810
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/31",
+    "build": 70959,
+    "side": "Alliance",
+    "origin": 3276,
+    "destination": 19,
+    "seconds": 358
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/29",
+    "build": 70959,
+    "side": "Horde",
+    "origin": 10,
+    "destination": 13,
+    "seconds": 74
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/29",
+    "build": 70959,
+    "side": "Horde",
+    "origin": 3203,
+    "destination": 17,
+    "seconds": 328
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/28",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 6,
+    "destination": 5,
+    "seconds": 309
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/28",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 33,
+    "destination": 80,
+    "seconds": 959
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/28",
+    "build": 70938,
+    "side": "Alliance",
+    "origin": 80,
+    "destination": 27,
+    "seconds": 810
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/25",
+    "build": 70888,
+    "side": "Alliance",
+    "origin": 33,
+    "destination": 80,
+    "seconds": 959
+  },
+  {
+    "url": "https://github.com/LudiusMaximus/InFlight/issues/25",
+    "build": 70888,
+    "side": "Alliance",
+    "origin": 80,
+    "destination": 27,
+    "seconds": 810
+  }
+]

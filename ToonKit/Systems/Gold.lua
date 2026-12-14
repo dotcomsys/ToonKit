@@ -73,7 +73,7 @@ function G.Rate()
     local seconds=sessionSeconds()
     return seconds>=60 and G.Format((G.session.earned-G.session.spent)*3600/seconds) or "Measuring (60s)"
 end
--- Match the client’s self-loot messages and coin formats. Wallet changes
+-- Match the client's self-loot messages and coin formats. Wallet changes
 -- are never used to classify earnings.
 local function literal(text)
     return (text:gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])","%%%1"))
@@ -179,7 +179,7 @@ function G.Tooltip(metric)
     if not G.session then return {"Waiting for readable wallet data."} end
     local session=G.session
     if metric=="goldrate" then
-        if not earningsEvents then return {"This client’s loot or quest reward messages are unavailable."} end
+        if not earningsEvents then return {"This client's loot or quest reward messages are unavailable."} end
         return {"Looted coin: "..G.Format(session.loot or 0).." · Quest coin: "..G.Format(session.quest or 0),
             string.format("Online time: %.1f min",sessionSeconds()/60),
             "Counts direct coin from loot and quest rewards. Purchases, sales, trades and transfers stay out.",

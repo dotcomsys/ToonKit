@@ -2,7 +2,7 @@
 ## Title: ToonKit
 ## Notes: An all-in-one character and adventure companion for WoW Forever.
 ## Author: ToonKit contributors
-## Version: 1.39
+## Version: 1.70
 ## OptionalDeps: OpenMap, Auctionator, TradeSkillMaster
 ## IconTexture: Interface\AddOns\ToonKit\Media\ToonKit
 ## SavedVariables: AdventureCompanionDB, ToonKitDB
@@ -19,7 +19,9 @@ Data/EncounterAbilities.lua
 Data/EncounterOrder.lua
 Data/NativeJournalMaps.lua
 Data/DungeonMinimaps.lua
+Data/DungeonSurveys.lua
 Data/Books.lua
+Data/BookHints.lua
 Data/LibraryGoals.lua
 Data/QuestSupport.lua
 Data/BlackwoodPreparation.lua
@@ -29,10 +31,12 @@ Data/OriginalCircuits.lua
 Data/PolestarRoutes.lua
 Data/SoloRoutes.lua
 Data/TransportPOIs.lua
+Data/TravelAtlas.lua
 Data/TownErrands.lua
 Data/LiveForever.lua
 Data/DungeonTrash.lua
 Data/ForeverPolicy.lua
+Data/ForeverRaids.lua
 Data/ForeverAdviceFacts.lua
 Data/ReagentUses.lua
 Data/ProfessionGathering.lua
@@ -43,6 +47,7 @@ Data/RecipeTeachingItems.lua
 Data/RecipeReferences.lua
 Data/Talents.lua
 Data/TalentReferences.lua
+Data/TalentPaths.lua
 Core/Store.lua
 Core/Preferences.lua
 Systems/Character.lua
@@ -59,6 +64,7 @@ Systems/NativeJournal.lua
 Systems/Journey.lua
 Systems/RouteProgress.lua
 Systems/Travel.lua
+Systems/FlightTimes.lua
 Systems/TransportOptions.lua
 Systems/WalkingNavigation.lua
 Systems/Navigation.lua
@@ -129,6 +135,7 @@ UI/Simple.lua
 UI/Connected.lua
 UI/EquipmentSimple.lua
 UI/DungeonSimple.lua
+UI/Raids.lua
 UI/Books.lua
 UI/TalentLibrary.lua
 UI/Integration.lua

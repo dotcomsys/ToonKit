@@ -113,7 +113,7 @@ function J.ScheduledLater(route,index,current)
     if not route or route.live or not index then return {} end
     local pickups={}
     for i=1,index do local step=route.steps[i]
-        if ns.Rules.ForeverContent(step) and J.Applies(step.only) then for order,g in ipairs(step.goals or {}) do
+        if ns.Rules.ForeverContent(step) and not step.superseded and J.Applies(step.only) then for order,g in ipairs(step.goals or {}) do
             if ns.Rules.ForeverContent(g) and g.t=="accept" and g.quest and J.Applies(g.only) and J.OnQuest(g.quest)
                 and not J.QuestDone(g.quest) and (not current or current.quest~=g.quest) then
                 pickups[g.quest]={pickup=i,order=order,title=g.title}
@@ -122,9 +122,9 @@ function J.ScheduledLater(route,index,current)
     end
     local rows={}
     for i=index+1,#(route.steps or {}) do local step=route.steps[i]
-        if ns.Rules.ForeverContent(step) and J.Applies(step.only) then for _,g in ipairs(step.goals or {}) do
+        if ns.Rules.ForeverContent(step) and not step.superseded and not J.Status(route,i) and J.Applies(step.only) then for _,g in ipairs(step.goals or {}) do
             local pickup=pickups[g.quest]
-            if pickup and not pickup.found and g.t~="accept" and J.Applies(g.only)
+            if ns.Rules.ForeverContent(g) and pickup and not pickup.found and g.t~="accept" and J.Applies(g.only)
                 and not J.OptionalDeferred(g) and not J.GoalDone(g) then
                 pickup.found=true
                 rows[#rows+1]={quest=g.quest,goal=g,step=i,place=step.text,pickup=pickup.pickup,order=pickup.order,
@@ -133,10 +133,10 @@ function J.ScheduledLater(route,index,current)
         end end
     end
     table.sort(rows,function(a,b)
+        if a.step~=b.step then return a.step<b.step end
         if a.pickup~=b.pickup then return a.pickup>b.pickup end
         if a.objective~=b.objective then return a.objective end
         if a.order~=b.order then return a.order>b.order end
-        if a.step~=b.step then return a.step<b.step end
         return a.quest<b.quest
     end)
     return rows
@@ -171,6 +171,17 @@ function J.GoalPlace(goal,step)
     end
 end
 
+-- Compare physical distance, since the same map fraction can span a
+-- short street in a city or a whole hillside outdoors.
+local function separateStops(g,current)
+    if g.map~=current.map then return true end
+    if type(g.z)=="number" and type(current.z)=="number" and math.abs(g.z-current.z)>10 then return true end
+    if g.x==current.x and g.y==current.y then return false end
+    if not current.map or type(g.x)~="number" or type(g.y)~="number"
+        or type(current.x)~="number" or type(current.y)~="number" then return true end
+    local w,h=ns.WalkingNavigation.Scale(current.map)
+    return not w or not h or ((g.x-current.x)*w)^2+((g.y-current.y)*h)^2>45^2
+end
 function J.TaskBundle(step,current)
     if not step or not current then return end
     local function objective(g)
@@ -205,21 +216,20 @@ function J.TaskBundle(step,current)
         end
     end
     if #run<2 then return end
-    local lines,details={},{};local finished=0
+    local lines,details={},{};local finished,skipped=0,0
     local place=J.GoalPlace(current,step)
     local taskTitle=place or J.GoalText(current)
     local mixedStops=false
     for _,g in ipairs(run) do
         -- A route group can carry objectives across several stops. The heading
         -- should follow the selected objective when the locations differ.
-        if g.map and current.map and (g.map~=current.map
-            or type(g.x)=="number" and type(g.y)=="number" and type(current.x)=="number" and type(current.y)=="number"
-            and (g.x-current.x)^2+(g.y-current.y)^2>.025^2) then
+        if g.map and current.map and separateStops(g,current) then
             mixedStops=true
             taskTitle=J.GoalText(current)
         end
         local done,evidence=J.GoalDone(g)
-        if done then finished=finished+1 end
+        if done and evidence=="skipped" then skipped=skipped+1
+        elseif done then finished=finished+1 end
         local caption=J.GoalText(g)
         local progress=not g.nativeText and J.Progress(g)
         -- Only remove the source quantity when a readable live counter replaces it.
@@ -230,7 +240,8 @@ function J.TaskBundle(step,current)
         lines[#lines+1]=(done and (evidence=="skipped" and "Skipped: " or "Done: ") or "")..caption..(progress and "  "..progress or "")
     end
     return {goal=current,current=true,text=taskTitle.."\n"..table.concat(lines,"\n"),
-        taskTitle=taskTitle,place=place,mixedStops=mixedStops,members=run,details=details,bundled=true,finished=finished,total=#run}
+        taskTitle=taskTitle,place=place,mixedStops=mixedStops,members=run,details=details,bundled=true,finished=finished,skipped=skipped,total=#run,
+        summary=finished.." / "..#run.." finished"..(skipped>0 and (" · "..skipped.." skipped") or "")}
 end
 local function nearbyQuestWork(steps,index,current,bundle)
     if not index or not current or not current.quest or not current.map
@@ -246,12 +257,12 @@ local function nearbyQuestWork(steps,index,current,bundle)
     for _,member in ipairs(bundle and bundle.members or {}) do displayed[member]=true end
     for i=index,math.min(#steps,index+4) do
         local step=steps[i]
-        if J.Applies(step.only) then
+        if not step.superseded and ns.Rules.ForeverContent(step) and J.Applies(step.only) then
             for _,g in ipairs(step.goals or {}) do
                 if g==current or (g.id and g.id==current.id) then started=true
-                elseif started and J.Applies(g.only) and not J.OptionalDeferred(g) and not J.GoalDone(g) then
+                elseif started and ns.Rules.ForeverContent(g) and J.Applies(g.only) and not J.OptionalDeferred(g) and not J.GoalDone(g) then
                     if phase(g)~=kind or not g.quest or g.map~=current.map or type(g.x)~="number" or type(g.y)~="number"
-                        or (g.x-current.x)^2+(g.y-current.y)^2>.025^2 or J.Blocked(g) then return rows end
+                        or separateStops(g,current) or J.Blocked(g) then return rows end
                     if not displayed[g] and not seen[g.quest] then
                         seen[g.quest]=true
                         rows[#rows+1]=J.GoalText(g)..(g.npcName and (" · "..g.npcName) or "")
@@ -392,7 +403,12 @@ function J.View(compact)
     for n=index or (#steps+1),math.min(#steps,(index or #steps)+5) do
         if (n==index or not J.Status(route,n)) and J.Applies(steps[n].only) then for _,g in ipairs(steps[n].goals or {}) do
             if n==index and goal and g.id==goal.id then passed=true
-            elseif passed and J.Applies(g.only) and not J.GoalDone(g) and not J.OptionalDeferred(g) then view.nextTitle=J.GoalText(g);break end
+            elseif passed and ns.Rules.ForeverContent(g) and J.Applies(g.only) and not J.GoalDone(g) and not J.OptionalDeferred(g) then
+                view.nextTitle=J.GoalText(g)
+                local place=J.GoalPlace(g,steps[n])
+                if place and place~=J.GoalPlace(goal,step) then view.nextTitle=view.nextTitle.." · "..place end
+                break
+            end
         end end
         if view.nextTitle~="" then break end
     end
@@ -415,10 +431,13 @@ function J.View(compact)
         view.atCap=true;view.blocked="Above the active level-"..ns.Rules.Cap().." cap"
         view.status="Future campaign segment";view.hint="The 1-60 campaign is retained. Resume an eligible guide to continue within the current cap."
     end
+    if goal and not view.paused and not view.blocked and ns.RouteContinuity then
+        view.followup=ns.RouteContinuity.Followup(goal)
+        view.supplySummary=ns.RouteContinuity.Supplies(goal)
+    end
     if not compact then
         view.scheduledLater=J.ScheduledLater(route,index,goal)
-        view.followup=ns.RouteContinuity and ns.RouteContinuity.Followup(goal)
-        view.supplySummary=ns.RouteContinuity and ns.RouteContinuity.Supplies(goal)
+
         view.outsideCount=#J.QuestsOutsideRoute(route)
         local opportunity,pickup
         if not route.instanceHold and not (route.planSlug and ns.TripPlanning and route.planSlug==ns.TripPlanning.instanceSlug) then
@@ -443,8 +462,13 @@ function J.View(compact)
             local name=type(info)=="table" and ns.Safe(info.name) or "Map #"..destination.map
             view.approach=true;view.travel=directions and ({hearth="Hearthstone",fly="Flight",boat="Boat",zeppelin="Zeppelin",tram="Tram"})[directions.kind] or "Travel";view.manual=false
             local purpose=goal.t=="accept" and "Pickup" or goal.t=="turnin" and "Turn-in" or "Destination"
-            view.approachCaption=purpose.." · "..name
-            view.travelInstructions=view.connectionHint or directions and directions.text or ("Quest destination: "..name..".")
+            view.approachCaption=directions and directions.title or view.point and view.point.label or purpose.." · "..name
+            if directions and directions.kind=="fly" then view.approachCaption=directions.text end
+            if view.point and view.point.stages then
+                view.approachCaption=view.point.label..string.format(" · %.1f, %.1f",view.point.x*100,view.point.y*100)
+                if view.point.farSide then view.approachCaption=view.approachCaption.." (far side)" end
+            end
+            view.travelInstructions=directions and directions.text or view.connectionHint or ("Quest destination: "..name..".")
             if directions and directions.itinerary~=directions.text then view.travelItinerary=directions.itinerary end
             if step and step.detail then view.travelInstructions=view.travelInstructions.."\nAt the destination: "..step.detail end
             view.status="On the way"
@@ -452,6 +476,11 @@ function J.View(compact)
             local row={goal=goal,current=true,text=view.title,amount=view.amount}
             view.stepObjectives={row};view.objectives={row}
         end
+    end
+    if not view.paused and view.point and view.point.stages then
+        view.crossings=view.point.stages
+        view.approachCaption=view.approachCaption or view.connectionHint
+        view.status="Crossing 1 of "..#view.crossings
     end
     if view.paused then view.status="Paused";view.hint="Resume Journey when you are ready. Your progress is saved.";view.point=nil end
     view.stepObjectives=view.approach and view.stepObjectives or {}
@@ -481,15 +510,47 @@ function J.View(compact)
     if bundle then
         view.bundle=bundle;view.title=bundle.taskTitle
         view.stepObjectives={bundle};view.objectives={bundle}
-        view.progress="Step "..index.." of "..#steps.."  |  "..bundle.finished.." / "..bundle.total.." objectives finished"
+        view.progress="Step "..index.." of "..#steps.."  |  "..bundle.summary
         view.amount=nil
         view.nextTitle="" -- A member of this task is never presented as a later task.
+    end
+    -- Preview the next few stops from the same filtered steps as the active
+    -- guide. Never move its cursor or complete a goal while browsing.
+    if (not compact or ns.db.settings.guideNext) and index and not view.paused and not view.atCap then
+        view.upcoming={}
+        local seen={}
+        for _,member in ipairs(bundle and bundle.members or {}) do seen[member]=true end
+        local past=not goal
+        local limit=compact and 2 or 5
+        for n=index,math.min(index+12,#steps) do
+            local future=steps[n]
+            if n>index then past=true end
+            if not future.superseded and ns.Rules.ForeverContent(future) and J.Applies(future.only) and (n==index or not J.Status(route,n)) then
+                for _,g in ipairs(future.goals or {}) do
+                    if n==index and goal and (goal==g or goal.id and g.id==goal.id) then
+                        past=true
+                    elseif past and not seen[g] and ns.Rules.ForeverContent(g) and J.Applies(g.only)
+                        and not J.OptionalDeferred(g) and not J.GoalDone(g) then
+                        local title=J.GoalText(g)
+                        local blocked=J.Blocked(g)
+                        local p=not blocked and ns.Navigation.Destination(g)
+                        if title then
+                            seen[g]=true
+                            view.upcoming[#view.upcoming+1]={title=title,place=J.GoalPlace(g,future),point=p,
+                                reason=blocked,detail=g.note or future.detail,progress=J.Progress(g),step=n,goal=g}
+                        end
+                        if n>index or #view.upcoming>=limit then break end
+                    end
+                end
+            end
+            if #view.upcoming>=limit then break end
+        end
     end
     if step and step.routeNextTitle and not view.approach then view.nextTitle=step.routeNextTitle end
     if step and step.circuitOrdinal then
         view.displayIndex=step.circuitOrdinal;view.displayTotal=step.circuitTotal
         view.progress=step.circuitPhase.." "..view.displayIndex.." of "..view.displayTotal
-        if view.bundle then view.progress=view.progress.."  |  "..view.bundle.finished.." / "..view.bundle.total.." objectives finished" end
+        if view.bundle then view.progress=view.progress.."  |  "..view.bundle.summary end
     end
     return view
 end

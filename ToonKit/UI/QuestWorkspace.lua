@@ -139,15 +139,15 @@ function V.AnchorTracker(f)
     local left,top=f:GetLeft(),f:GetTop();if not left or not top then return end
     f:ClearAllPoints();f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",left,top)
 end
-local function setTrackerWheel(f,enabled)
-    for _,target in ipairs(f.wheelTargets) do target:EnableMouseWheel(enabled) end
-end
-local function trackerWheelToggle()
-    local enabled=ns.db.settings.questTrackerScroll==true
-    return {enabled and "Disable overflow scrolling" or "Enable overflow scrolling",function()
-        ns.SetSetting("questTrackerScroll",not enabled)
-        V.UpdateTracker()
-    end}
+local function trackerPage(f,delta)
+    local range=f.viewport:GetVerticalScrollRange()
+    local step=math.max(1,f.viewport:GetHeight()-28)
+    local pages=1+math.ceil(range/step)
+    f.page=math.min(pages,math.max(1,(f.page or 1)+delta))
+    f.viewport:SetVerticalScroll(math.min(range,(f.page-1)*step))
+    f.notice:SetShown(pages>1)
+    f.notice.text:SetText(f.page.." / "..pages)
+    f.prev:SetEnabled(f.page>1);f.next:SetEnabled(f.page<pages)
 end
 function V.CreateTracker()
     if V.tracker then return end
@@ -161,7 +161,7 @@ function V.CreateTracker()
     header:SetScript("OnDragStop",function() f:StopMovingOrSizing();V.AnchorTracker(f);local a,_,b,x,y=f:GetPoint();ns.db.settings.positions.questTracker={point=a,relative=b,x=x,y=y} end)
     header:SetScript("OnClick",function(self,button)
         if button=="LeftButton" then ns.SetSetting("questTrackerCollapsed",not ns.db.settings.questTrackerCollapsed);return end
-        V.Menu(self,{{"Collapse objectives",function() collapse(true) end},{"Collapse zones",function() collapse(false) end},{"Expand all",function() ns.char.questTrackerCollapsed={};ns.char.questTrackerZones={};V.UpdateTracker() end},trackerWheelToggle(),{"Close menu",function() end}})
+        V.Menu(self,{{"Collapse objectives",function() collapse(true) end},{"Collapse zones",function() collapse(false) end},{"Expand all",function() ns.char.questTrackerCollapsed={};ns.char.questTrackerZones={};V.UpdateTracker() end},{"Close menu",function() end}})
     end)
     local trim=header:CreateTexture(nil,"BACKGROUND")
     trim:SetPoint("BOTTOMLEFT",0,1);trim:SetPoint("BOTTOMRIGHT",0,1);trim:SetHeight(1)
@@ -171,18 +171,13 @@ function V.CreateTracker()
     f.viewport=CreateFrame("ScrollFrame",nil,f);f.viewport:SetPoint("TOPLEFT",0,-27);f.viewport:SetPoint("BOTTOMRIGHT",0,28)
     f.body=CreateFrame("Frame",nil,f.viewport);f.body._managed=true;f.viewport:SetScrollChild(f.body)
     f.notice=CreateFrame("Button",nil,f);f.notice:SetPoint("BOTTOMLEFT");f.notice:SetPoint("BOTTOMRIGHT");f.notice:SetHeight(24)
-    f.notice.text=U.Label(f.notice,"",0,-2,300,"GameFontHighlightSmall")
-    f.notice:SetScript("OnClick",function() V.Menu(f.notice,{{"Collapse objectives",function() collapse(true) end},{"Collapse zones",function() collapse(false) end},trackerWheelToggle()}) end)
-    f.wheelTargets={header,f.viewport,f.body,f.notice}
-    f.fixedWheelTargets=#f.wheelTargets
-    f.scrollWheel=function(_,delta)
-        if ns.db.settings.questTrackerScroll~=true or not f.viewport:IsVisible() then return end
-        local viewport=f.viewport
-        viewport:SetVerticalScroll(math.max(0,math.min(viewport:GetVerticalScrollRange(),
-            viewport:GetVerticalScroll()-delta*28)))
-    end
-    for _,target in ipairs(f.wheelTargets) do target:SetScript("OnMouseWheel",f.scrollWheel) end
-    setTrackerWheel(f,false)
+    f.viewport:EnableMouseWheel(false)
+    f.notice.text=U.Label(f.notice,"",0,0,78,"GameFontHighlightSmall")
+    f.notice.text:ClearAllPoints();f.notice.text:SetPoint("CENTER",-10,0);f.notice.text:SetJustifyH("CENTER")
+    f.prev=U.Button(f.notice,"Prev",59,function() trackerPage(f,-1) end)
+    f.next=U.Button(f.notice,"Next",59,function() trackerPage(f,1) end)
+    f.prev:SetPoint("RIGHT",f.notice.text,"LEFT",-3,0)
+    f.next:SetPoint("LEFT",f.notice.text,"RIGHT",3,0)
     local size=CreateFrame("Button",nil,f);size:SetPoint("BOTTOMRIGHT");size:SetSize(20,20);size:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     size:SetScript("OnMouseDown",function() if not combat() and IsControlKeyDown() then f:StartSizing("BOTTOMRIGHT") end end)
     size:SetScript("OnMouseUp",function() f:StopMovingOrSizing();ns.db.settings.questTrackerWidth=math.max(240,f:GetWidth());ns.db.settings.questTrackerHeight=math.max(140,f:GetHeight());V.UpdateTracker() end)
@@ -285,12 +280,12 @@ function V.UpdateTracker()
     local rows,known=records();f.title:SetText((ns.db.settings.questTrackerCollapsed and "+ " or "- ").."Quests ("..(known and #rows or "?")..")")
     f.viewport:SetShown(not ns.db.settings.questTrackerCollapsed)
     if ns.db.settings.questTrackerCollapsed then
-        setTrackerWheel(f,false);f.notice:Hide();f.drawSignature=nil;stopQuestTimers(f);return
+        f.notice:Hide();f.drawSignature=nil;stopQuestTimers(f);return
     end
     ns.char.questTrackerCollapsed=ns.char.questTrackerCollapsed or {};ns.char.questTrackerZones=ns.char.questTrackerZones or {}
     local settings=ns.db.settings
     local signature={width,height,settings.textScale or 1,f:GetScale(),ns.State.level or 0,ns.char.questFocus or 0,
-        tostring(settings.questTrackerScroll),tostring(settings.questTrackerZone),tostring(known)}
+        tostring(settings.questTrackerZone),tostring(known)}
     f.questDeadlines={}
     local now=GetTime()
     for _,entry in ipairs(rows) do
@@ -316,18 +311,12 @@ function V.UpdateTracker()
     f.drawSignature=nil
     f.notice:Hide();U.Release(f.body);f.body:SetWidth(width)
     f.questTimerLabels={}
-    for i=#f.wheelTargets,f.fixedWheelTargets+1,-1 do f.wheelTargets[i]=nil end
-    local function wheelTarget(frame)
-        frame:SetScript("OnMouseWheel",f.scrollWheel)
-        f.wheelTargets[#f.wheelTargets+1]=frame
-    end
     local zones,order={},{}
     for _,entry in ipairs(rows) do if not zones[entry.zone] then zones[entry.zone]={};order[#order+1]=entry.zone end;table.insert(zones[entry.zone],entry) end
     local y=0
     for _,zone in ipairs(order) do local name=zone
         local closed=ns.char.questTrackerZones[name]
         local z=U.New("Button",f.body,nil,"zone");z:SetPoint("TOPLEFT",0,-y);z:SetSize(width,24)
-        wheelTarget(z)
         z.symbol=z.symbol or z:CreateTexture(nil,"ARTWORK");z.symbol:SetSize(12,12);z.symbol:SetPoint("TOPLEFT",0,-2)
         z.symbol:SetTexture(closed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
         local heading=U.Label(z,name.." ("..#zones[name]..")",17,0,width-20,"GameFontNormal");heading:SetTextColor(1,.82,.3);heading:SetShadowColor(0,0,0,1);heading:SetShadowOffset(1,-1)
@@ -351,7 +340,6 @@ function V.UpdateTracker()
             local chevron=U.New("Button",b,nil,"collapse");chevron:SetPoint("TOPLEFT",0,-2);chevron:SetSize(12,12)
             chevron:SetNormalTexture(expanded and "Interface\\Buttons\\UI-MinusButton-UP" or "Interface\\Buttons\\UI-PlusButton-UP")
             local focus=U.New("Button",b,nil,"focusQuest");focus:SetPoint("TOPLEFT",14,-1);focus:SetSize(15,15)
-            wheelTarget(b);wheelTarget(chevron);wheelTarget(focus)
             focus:SetNormalTexture("Interface\\Buttons\\UI-RadioButton")
             local focused=ns.char.questFocus==q.id
             focus:GetNormalTexture():SetTexCoord(focused and .5 or 0,focused and .75 or .25,0,1)
@@ -386,15 +374,7 @@ function V.UpdateTracker()
     end
     f.body:SetHeight(math.max(1,y))
     f.viewport:UpdateScrollChildRect()
-    local range=f.viewport:GetVerticalScrollRange()
-    local scrollable=settings.questTrackerScroll==true and range>0
-    f.viewport:SetVerticalScroll(scrollable and math.min(f.viewport:GetVerticalScroll(),range) or 0)
-    setTrackerWheel(f,scrollable)
-    if range>0 then
-        f.notice.text:SetWidth(width-24)
-        f.notice.text:SetText(scrollable and "Mouse wheel: watched quests" or "Layout: collapse objectives / zones or resize")
-        f.notice:Show()
-    end
+    trackerPage(f,0)
     f.drawSignature=signature
     updateQuestTimers(f)
 end

@@ -386,6 +386,9 @@ function B.Decorate(b,item,size,texture)
     b.tkNew:SetText("New");b.tkNew:SetShown(item.id~=nil and ns.db.settings.bagNewMarkers and I.IsNew(item) and true or false)
     b.tkAdvice=b.tkAdvice or b:CreateTexture(nil,"OVERLAY",nil,7)
     b.tkAdvice:SetSize(18,18);b.tkAdvice:ClearAllPoints();b.tkAdvice:SetPoint("TOPRIGHT",-1,-1)
+    b.tkPercent=b.tkPercent or b:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall")
+    b.tkPercent:ClearAllPoints();b.tkPercent:SetPoint("CENTER",0,-2)
+    b.tkPercent:SetTextColor(.42,1,.45);b.tkPercent:Hide()
     b.tkAdviceText=nil
     b.tkAdvice:Hide()
     B.AnnotateCell(b,item,size)
@@ -831,7 +834,7 @@ function B.Draw()
     if B.noMatches then
 
         local saleStatus=B.filter=="Sellable Gear" and not view.offline and B.saleJob
-            and (B.saleJob.running and "Checking gear for safe vendor sales…" or "No gear passed the vendor safety checks.")
+            and (B.saleJob.running and "Checking gear for safe vendor sales..." or "No gear passed the vendor safety checks.")
         B.recovery:SetText(view.capacity==0 and "Waiting for player bag data." or I.searchError or saleStatus or "No items match this view.");B.recovery:Show()
 
     end
@@ -906,6 +909,10 @@ local function paintGearBadges(queue)
                 local result=item.link and item.info and ns.Data.equipSlots[item.info.equip] and comparison.Cached(item.id,item.link)
                 if result and result.kind=="upgrade" then
                     comparison.Badge(button.tkAdvice,"upgrade")
+                    if result.percent and row.size>=32 then
+                        button.tkPercent:SetText(result.percent)
+                        button.tkPercent:SetShown(button.tkPercent:GetStringWidth()<=row.size-2)
+                    end
                 elseif advice and advice.kind=="keep" then
                     button.tkAdvice:SetVertexColor(1,1,1);button.tkAdvice:SetTexCoord(0,1,0,1)
                     button.tkAdvice:SetTexture(advice.icon);button.tkAdvice:Show()

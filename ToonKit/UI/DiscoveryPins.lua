@@ -1,13 +1,79 @@
 local addonName, ns = ...
 local P={buttons={},points={}};ns.DiscoveryPins=P
+local function enabled()
+    local s=ns.db and ns.db.settings
+    return s and (s.mapGuidePins~=false and ns.WalkingNavigation.route or (s.modules.dungeons and s.mapDungeonPins~=false) or s.discoveryMinimap or s.journeyMinimap or s.flightMapPins and s.modules.journey or s.mapWalkExits~=false or s.mapGuidePins~=false and ns.Navigation.mapStop or s.mapPassagePins~=false or s.mapAccessPins~=false)
+end
+-- Sample only completed terrain segments. Clip in minimap pixel space so
+-- the amount of work does not grow with the length of a distant leg.
+local dots={}
+local function hideTrail()
+    for _,dot in ipairs(dots) do dot:Hide() end
+end
+local function trail(path,index,map,x,y,w,h,scale,limit,cosine,sine)
+    local n,ax,ay=0
+    local lastX,lastY
+    local size=ns.World.PinSize(true)*.66
+    local spacing=math.max(20,size*2.4)
+    for i=math.max(1,index-1),math.min(#path,index+32) do
+        local p=path[i]
+        if p.map~=map then break end
+        local dx,dy=(p.x-x)*w*scale,(y-p.y)*h*scale
+        local bx,by=dx*cosine+dy*sine,-dx*sine+dy*cosine
+        if ax then
+            local vx,vy=bx-ax,by-ay
+            local length=math.sqrt(vx*vx+vy*vy)
+            if length>0 then
+                vx,vy=vx/length,vy/length
+                local center=-(ax*vx+ay*vy)
+                local square=limit*limit-(ax*vy-ay*vx)^2
+                if square>0 then
+                    local offset=math.sqrt(square)
+                    local start=math.max(0,center-offset)
+                    if i==index then start=math.max(start,center) end
+                    for dist=start,math.min(length,center+offset),spacing do
+                        local px,py=ax+dist*vx,ay+dist*vy
+                        if not lastX or (px-lastX)^2+(py-lastY)^2>=(spacing*.8)^2 then
+                            lastX,lastY=px,py
+                            n=n+1
+                            local dot=dots[n]
+                            if not dot then
+                                dot=Minimap:CreateTexture(nil,"OVERLAY")
+                                dots[n]=dot
+                            end
+                            ns.World.TrailArrow(dot,size,vx,vy)
+                            dot:ClearAllPoints();dot:SetPoint("CENTER",Minimap,"CENTER",px,py);dot:Show()
+                            if n>=3 then return end
+                        end
+                    end
+                end
+            end
+        end
+        ax,ay=bx,by
+    end
+end
 function P.Stop()
+    hideTrail()
     P.lastX=nil
     if P.ticker then P.ticker:Cancel();P.ticker=nil end
     for _,button in ipairs(P.buttons) do button:Hide() end
 end
 function P.Pulse()
-    if not Minimap or not Minimap:IsShown() or not ns.char or not (ns.db.settings.discoveryMinimap or ns.db.settings.journeyMinimap) then P.Stop();return end
+    if not Minimap or not Minimap:IsShown() or not ns.char or not enabled() then P.Stop();return end
+    if ns.db.settings.mapPassagePins~=false and not ns.Navigation.ticker and ns.Navigation.moving~=false then
+        ns.Invoke("minimapObserve",ns.Travel.ObserveCrossing)
+    end
     local map,x,y=ns.API.Position()
+    map=map or ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
+    if map and map~=P.map then P.Refresh() end
+    local frame=ns.Data.doorFrames[map] or ns.Data.interiorFrames[map]
+    if frame and not x and type(UnitPosition)=="function" then
+        local north,west,_,c=UnitPosition("player")
+        north,west,c=ns.Safe(north),ns.Safe(west),ns.Safe(c)
+        if c==frame.c and type(north)=="number" and type(west)=="number" then
+            x,y=(frame.left-west)/frame.w,(frame.top-north)/frame.h
+        end
+    end
     local radius=ns.Safe(ns.API.Call("C_Minimap","GetViewRadius"))
     local w,h
     if map then
@@ -20,16 +86,31 @@ function P.Pulse()
         w,h=P.worldWidth,P.worldHeight
     end
     w,h=ns.Safe(w),ns.Safe(h)
+    if frame and (not w or not h or w<=0 or h<=0) then w,h=frame.w,frame.h end
     local rotate=ns.Safe(ns.API.Call("C_CVar","GetCVarBool","rotateMinimap"),false)
     local facing=0
     if rotate then facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing()) or nil end
     if not map or not x or not y or not radius or radius<=0 or not w or not h or w<=0 or h<=0 or rotate and facing==nil then
-        P.lastX=nil;for _,button in ipairs(P.buttons) do button:Hide() end;return
+        hideTrail();P.lastX=nil;for _,button in ipairs(P.buttons) do button:Hide() end;return
     end
     local pixels=math.min(Minimap:GetWidth(),Minimap:GetHeight())*.5
-    if P.lastMap==map and P.lastX==x and P.lastY==y and P.lastFacing==facing and P.lastRadius==radius and P.lastPixels==pixels then return end
+    local route=ns.World.ShowTrail() and ns.WalkingNavigation.route
+    local path=route and not route.pending and route.path
+    local index=path and route.index
+    if P.path==path and P.index==index and P.lastMap==map and P.lastX==x and P.lastY==y and P.lastFacing==facing and P.lastRadius==radius and P.lastPixels==pixels then return end
     P.lastMap,P.lastX,P.lastY,P.lastFacing,P.lastRadius,P.lastPixels=map,x,y,facing,radius,pixels
     local cosine,sine=math.cos(facing),math.sin(facing)
+    P.path,P.index=path,index
+    hideTrail()
+    local occupied={}
+    local function overlaps(entry,px,py,size)
+        if not entry.instance and not entry.passage and not entry.active then return false end
+        for _,p in ipairs(occupied) do
+            if (p.x-px)^2+(p.y-py)^2<size^2 then return true end
+        end
+        occupied[#occupied+1]={x=px,y=py}
+        return false
+    end
     for i,entry in ipairs(P.points) do
         local button=P.buttons[i];local point=entry.point
         if point.map==map then
@@ -37,7 +118,7 @@ function P.Pulse()
             local px=(dx*cosine+dy*sine)/radius*pixels
             local py=(-dx*sine+dy*cosine)/radius*pixels
             -- Never clamp an off-map point onto the edge as though its position were exact.
-            if px*px+py*py<(pixels-10)^2 then
+            if px*px+py*py<(pixels-button:GetWidth()/2)^2 and not overlaps(entry,px,py,button:GetWidth()) then
                 px,py=math.floor(px+.5),math.floor(py+.5)
                 if button.pinX~=px or button.pinY~=py then
                     button:ClearAllPoints();button:SetPoint("CENTER",Minimap,"CENTER",px,py)
@@ -47,44 +128,129 @@ function P.Pulse()
             else button:Hide() end
         else button:Hide() end
     end
+    if path and index then trail(path,index,map,x,y,w,h,pixels/radius,pixels-ns.World.PinSize(true)*.35,cosine,sine) end
 end
 function P.Rebuild()
-    if not ns.char or not (ns.db.settings.discoveryMinimap or ns.db.settings.journeyMinimap) or not Minimap or not Minimap:IsShown() or not C_Minimap or type(C_Minimap.GetViewRadius)~="function" then P.Stop();return end
-    local previous=P.points
+    if not ns.char or not enabled() or not Minimap or not Minimap:IsShown() then P.Stop();return end
+    P.lastX=nil
     P.points={}
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"));P.map=map
+    if not map then
+        P.Stop()
+        P.retries=(P.retries or 0)+1
+        if P.retries<=8 then P.Refresh() end
+        return
+    end
+    P.retries=nil
     if map and ns.db.settings.discoveryMinimap and ns.db.settings.modules.world then
         local world=ns.World
         for _,entry in ipairs(world.LocationsOnMap(map)) do
             if not world.Status(entry.record) then P.points[#P.points+1]=entry end
         end
     end
-    if ns.db.settings.journeyMinimap and map then
+    if ns.db.settings.modules.dungeons and ns.db.settings.mapDungeonPins~=false then
+        for _,record in ipairs(ns.Data.journals or {}) do
+            for _,p in ipairs(record.entrances or {record.entrance}) do
+                if p.map==map then
+                    local style=ns.World.InstanceStyle(record)
+                    local kind=style=="raid" and "Raid" or "Dungeon"
+                    P.points[#P.points+1]={record={name=record.name,
+                        detail=kind..string.format(" entrance - %.1f, %.1f",p.x*100,p.y*100)},
+                        point=p,instance=record,style=style,journey=true,icon="Interface\\LFGFrame\\LFGIcon-Dungeon"}
+                end
+            end
+        end
+    end
+    local function addPassage(p)
+        P.points[#P.points+1]={record={name=p.label,detail=p.source..string.format(" - %.1f, %.1f",p.x*100,p.y*100)},point=p,
+            style=ns.World.PassageStyle(p),journey=true,passage=true}
+    end
+    if map and ns.db.settings.mapPassagePins~=false then
+        for _,p in ipairs(ns.World.MapPassages(map)) do addPassage(p) end
+    end
+    if map and ns.db.settings.mapAccessPins~=false then
+        for _,p in ipairs(ns.Travel.AccessPoints(map)) do addPassage(p) end
+    end
+    if ns.db.settings.mapWalkExits~=false then
+        for _,p in ipairs(ns.Travel.WalkExits(map)) do
+            if p.map==map then
+                P.points[#P.points+1]={record={name=p.label,detail=p.provenance},point=p,
+                    style="road",journey=true,passage=true}
+            end
+        end
+    end
+    if map and (ns.db.settings.journeyMinimap or ns.db.settings.flightMapPins) then
         local filters=Enum and Enum.MinimapTrackingFilter
         local taxiFilter=filters and filters.TaxiNode
         local nativeFlights=type(taxiFilter)=="number"
             and ns.Safe(ns.API.Call("C_Minimap","IsFilteredOut",taxiFilter))==false
-        for _,marker in ipairs(ns.QuestMarkers.Markers(map,false,true)) do
-            if marker.point.map==map and (marker.goal.t~="getfp" or not nativeFlights) then
-                P.points[#P.points+1]={record={name=marker.name,detail=marker.source},point=marker.point,icon=marker.icon,journey=true}
+        local ok,markers=pcall(ns.QuestMarkers.Markers,map,false,true)
+        if not ok then ns.errors.minimapMarkers=tostring(markers) end
+        for _,marker in ipairs(ok and markers or {}) do
+            if marker.point.map==map and (marker.goal.t~="getfp" or not nativeFlights or marker.goal.node) then
+                P.points[#P.points+1]={record={name=marker.name,detail=marker.source},point=marker.point,marker=marker,icon=marker.icon,style=ns.World.MarkerStyle(marker.goal),journey=true}
             end
         end
     end
-    if #P.points==0 then P.Stop();return end
-    for i=#P.points+1,#previous do P.buttons[i]:Hide() end
+    local stop=ns.db.settings.mapGuidePins~=false and ns.Navigation.mapStop
+    if stop and stop.trailID and map and stop.map~=map then
+        local projected=ns.Travel.Project(stop,map)
+        if projected then
+            projected.trailID=stop.trailID
+            projected.passage=stop.passage or stop.label
+            stop=projected
+        end
+    end
+    if stop and stop.map==map then
+        for _,entry in ipairs(P.points) do
+            if entry.journey and math.abs(entry.point.x-stop.x)<.0001 and math.abs(entry.point.y-stop.y)<.0001 then
+                entry.active=true
+                stop=nil
+                break
+            end
+        end
+    end
+    if stop and stop.map==map then
+        local goal=ns.Navigation.goal
+        local title=stop.label or stop.passage or (goal and ns.Journey.GoalText(goal)) or "Next stop"
+        local style=ns.World.StopStyle(stop) or (not ns.char.customWaypoint and ns.World.MarkerStyle(goal)) or nil
+        P.points[#P.points+1]={record={name=title,detail="Current path destination"},point=stop,
+            icon=goal and not ns.char.customWaypoint and ns.QuestMarkers.Icon(goal) or "Interface\\Icons\\Ability_Tracking",style=style,journey=true,active=true}
+    end
+    -- Prefer the active stop over nearby background markers. Keep observing
+    -- crossings even in places that have no previously mapped openings.
+    for i,entry in ipairs(P.points) do
+        if entry.active then table.insert(P.points,1,table.remove(P.points,i));break end
+    end
+    if #P.points==0 and ns.db.settings.mapPassagePins==false and not (ns.db.settings.mapGuidePins~=false and ns.WalkingNavigation.route) then P.Stop();return end
+    for i=#P.points+1,#P.buttons do P.buttons[i]:Hide() end
     for i,entry in ipairs(P.points) do
         local button=P.buttons[i]
         if not button then
             button=CreateFrame("Button",nil,Minimap);button:SetSize(18,18);button:SetFrameLevel(Minimap:GetFrameLevel()+4)
             button.icon=button:CreateTexture(nil,"ARTWORK");button.icon:SetAllPoints();button.icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
             button:SetScript("OnEnter",function(self)
-                local e=self.entry;GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText(e.record.name)
-                GameTooltip:AddLine(e.record.detail or "Library book",1,.82,.5,true)
-                GameTooltip:AddLine(e.journey and "Click: waypoint" or "Click: location   |   Shift-click: book details",.8,.8,.8,true);GameTooltip:Show()
+                local e=self.entry;GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText(ns.UI.DisplayText(e.record.name))
+                local hint=e.journey and (e.record.detail or "Waypoint") or ns.World.BookHint(e.record,e.point)
+                GameTooltip:AddLine(ns.UI.DisplayText(hint),1,.82,.5,true)
+                if e.style=="wing" and e.marker then ns.Travel.FlightHover(GameTooltip,e.marker.goal.node,true) end
+                GameTooltip:AddLine(e.instance and "Click to navigate - Shift-click for the interior map" or e.marker and "Click to follow the path" or e.journey and "Click: waypoint" or "Click: location - Shift-click: details",.8,.8,.8,true);GameTooltip:Show()
             end)
             button:SetScript("OnLeave",function() GameTooltip:Hide() end)
             button:SetScript("OnClick",function(self)
-                if self.entry.journey then
+                if self.entry.style=="wing" and self.entry.marker and self.entry.marker.goal.node and IsShiftKeyDown() then
+                    ns.Travel.CompareFlight(self.entry.marker.goal.node)
+                    self:GetScript("OnEnter")(self)
+                elseif self.entry.instance then
+                    local e=self.entry
+                    if IsShiftKeyDown() then return ns.Main.OpenInstanceMap(e.instance) end
+                    ns.Navigation.SetCustomWaypoint({map=e.point.map,x=e.point.x,y=e.point.y,passage=e.instance.name.." entrance"},false)
+                elseif self.entry.passage then
+                    local p=self.entry.point
+                    ns.Navigation.SetCustomWaypoint({map=p.map,x=p.x,y=p.y,z=p.z,passage=p.label,connection=p.connection,returnToDoor=p==ns.Travel.returnDoor,
+                        from=p.from or p.map,to=p.to,arrival=p.arrival},false)
+                elseif self.entry.marker then ns.Navigation.FollowMarker(self.entry.marker,false)
+                elseif self.entry.journey then
                     local p=self.entry.point;ns.API.MapPoint(p.map,p.x,p.y)
                 elseif IsShiftKeyDown() then
                     ns.Main.tab="Adventure";ns.Main.sub="World";ns.Main.bookSelection=self.entry.record.id;ns.Main.query="";ns.Main.zoneOnly=false;ns.Main.hideDone=false
@@ -95,10 +261,14 @@ function P.Rebuild()
         end
         button.entry=entry
         local icon=entry.icon or "Interface\\Icons\\INV_Misc_Book_09"
-        if button.iconKey~=icon then button.icon:SetTexture(icon);button.iconKey=icon end
-        local old=previous[i] and previous[i].point
-        local point=entry.point
-        if not old or old.map~=point.map or old.x~=point.x or old.y~=point.y then P.lastX=nil end
+        local level=entry.active and 25 or entry.style=="exit" and 23 or entry.instance and 21 or entry.style=="access" and 12 or entry.style and 18 or 4
+        button:SetFrameLevel(Minimap:GetFrameLevel()+level)
+        local size=ns.World.PinSize(true)
+        if button.iconKey~=icon or button.style~=entry.style or button:GetWidth()~=size then
+            button:SetSize(size,size)
+            ns.World.SetPinIcon(button,icon,entry.style)
+            button.iconKey,button.style=icon,entry.style
+        end
     end
     P.Pulse()
     if not P.ticker and C_Timer.NewTicker then
@@ -118,5 +288,9 @@ ns.Listen("STATE_CHANGED",function(kind)
     elseif ns.Changed(kind,"quests","identity","journey","books") then P.Refresh() end
 end)
 ns.Listen("SETTINGS_CHANGED",P.Refresh)
-ns.On("MINIMAP_UPDATE_ZOOM",P.Pulse)
+ns.On("PLAYER_ENTERING_WORLD",function() P.Create();P.Refresh() end)
+ns.On("ZONE_CHANGED",P.Refresh)
+ns.On("ZONE_CHANGED_INDOORS",P.Refresh)
+ns.On("ZONE_CHANGED_NEW_AREA",P.Refresh)
+ns.On("MINIMAP_UPDATE_ZOOM",P.Refresh)
 ns.On("MINIMAP_UPDATE_TRACKING",P.Refresh)

@@ -74,6 +74,8 @@ function W.Scale(map)
     local w,h=ns.API.Call("C_Map","GetMapWorldSize",map)
     w,h=number(w),number(h)
     if w and h and w>0 and h>0 then sizes[map]={w,h};return w,h end
+    local frame=ns.Data.doorFrames[map] or ns.Data.interiorFrames[map]
+    if frame then return frame.w,frame.h end
     sizes[map]=now+1
 end
 
@@ -149,9 +151,44 @@ end
 function W.Reset()
     local old=W.route
     W.route=nil
+    if old and old.path and ns.World then ns.World.RefreshPins() end
+    if old and old.path and ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
     if old and old.cancel then old.cancel() end
 end
 
+-- Match landmarks once while projecting the computed path. The live
+-- arrow reads one prepared bend, even in zones with many cave openings.
+local landmarks={}
+local labels={building="Building approach",lift="Lift",gate="Gate",bridge="Bridge",tunnel="Tunnel",cave="Cave",pass="Pass"}
+local function bucket(x,y)
+    return math.floor(x/100)*10000+math.floor(y/100)
+end
+local function landmark(bend)
+    local map=bend.map
+    if not landmarks[map] then
+        local grid={}
+        for _,p in ipairs(terrain.chokepoints and terrain.chokepoints[map] or {}) do
+            if labels[p.kind] then
+                local id=bucket(p.wx,p.wy)
+                grid[id]=grid[id] or {};grid[id][#grid[id]+1]=p
+            end
+        end
+        landmarks[map]=grid
+    end
+    local id=bucket(bend.x,bend.y)
+    local best,range
+    for dx=-1,1 do for dy=-1,1 do
+        local group=landmarks[map][id+dx*10000+dy]
+        if group then for _,p in ipairs(group) do
+            local d=(bend.x-p.wx)^2+(bend.y-p.wy)^2
+            if d<=(p.r or 10)^2 and (not range or d<range) and
+                (not p.z or not bend.z or math.abs(p.z-bend.z)<12) then
+                best,range=p,d
+            end
+        end end
+    end end
+    if best then return labels[best.kind].." · "..(best.lift or best.name) end
+end
 local function startSearch(route,from,to,maps)
     local engine=engineFor(from.map)
     if not engine then route.pending=false;route.unsupported=true;return end
@@ -170,6 +207,7 @@ local function startSearch(route,from,to,maps)
             for index=#path+1,math.min(#result,#path+24) do
                 local bend=mapBend(result[index],maps)
                 if not bend then route.pending=false;return end
+                bend.landmark=landmark(result[index])
                 path[index]=bend
             end
             if #path<#result then
@@ -177,6 +215,8 @@ local function startSearch(route,from,to,maps)
             else
                 local last=result[#result]
                 route.path=path;route.index=2
+                if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
+                if ns.World then ns.World.RefreshPins() end
                 route.lastStretch=(last.x-to.x)^2+(last.y-to.y)^2>16^2
                 route.pending=false
             end
@@ -253,6 +293,7 @@ function W.Next(target,current,now)
             end
             if route.index<#route.path and distance(pos,next,w,h)<7 and (not height or math.abs(height)<6) then
                 route.index=route.index+1
+                if ns.World then ns.World.RefreshPins() end
                 next=route.path[route.index]
             elseif not route.pending and now-route.requested>=5 then
                 local previous=route.path[route.index-1]
@@ -263,7 +304,7 @@ function W.Next(target,current,now)
             end
         end
         if route.index==#route.path and target.z and not route.lastStretch and not next.z then
-            next={map=next.map,x=next.x,y=next.y,z=target.z}
+            next={map=next.map,x=next.x,y=next.y,z=target.z,landmark=next.landmark}
         end
         local instruction=route.index==#route.path and "Path destination" or "Follow the path"
         local previous,following=route.path[route.index-1],route.path[route.index+1]
@@ -275,7 +316,7 @@ function W.Next(target,current,now)
                 instruction=math.abs(angle)>math.pi*.8 and "Switchback ahead" or angle>0 and "Right turn ahead" or "Left turn ahead"
             end
         end
-        return next,instruction
+        return next,next.landmark or instruction
     end
     if not route.unsupported and not route.pending and route.origin and route.origin.map==current and now-route.requested>=8 then
         local origin=W.Position(current)

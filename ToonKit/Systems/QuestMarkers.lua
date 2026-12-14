@@ -6,7 +6,8 @@ local objectives={kill=true,collect=true,complete=true,interact=true}
 -- small cooperative slices; combat/loot events never restart the static index.
 local function repaint()
     if ns.World then ns.World.RefreshPins() end
-    if ns.DiscoveryPins and ns.db.settings.journeyMinimap and ns.db.settings.modules.journey then ns.DiscoveryPins.Refresh() end
+    local s=ns.db.settings
+    if ns.DiscoveryPins and (s.journeyMinimap or s.flightMapPins) and s.modules.journey then ns.DiscoveryPins.Refresh() end
 end
 function Q.ScheduleWork()
     if Q.workScheduled then return end
@@ -50,7 +51,9 @@ function Q.Work()
     Q.workScheduled=false
     if not ns.char or not ns.db.settings.modules.journey then return end
     local world=WorldMapFrame and WorldMapFrame:IsShown() and ns.db.settings.mapPins
-    if not world then return end
+    -- The minimap needs the flight index even before the player opens the map.
+    -- Leave world projection jobs asleep while only the minimap is visible.
+    if not world and not (Q.indexJob and ns.db.settings.flightMapPins and Minimap and Minimap:IsShown()) then return end
     local worldMap=world and WorldMapFrame:GetMapID()
     local worldStitched=world and ns.MapWorkspace and ns.MapWorkspace.Stitched() or false
     for i=#(Q.projectionQueue or {}),1,-1 do
@@ -107,6 +110,7 @@ function Q.Projected(map,stitched)
             local key=point.map..":"..point.x..":"..point.y
             if known[key]~=nil then return known[key] or nil end
             local p=stitched and point or ns.Travel.Project(point,map)
+            if p and p~=point then p.markerOrigin=point end
             known[key]=p or false;return p
         end
         for _,list in ipairs({Q.pickups,Q.flights}) do for _,entry in ipairs(list) do
@@ -161,9 +165,12 @@ end
 function Q.Markers(map,stitched,minimap)
     stitched=stitched==true
     if not ns.char or not ns.db.settings.modules.journey then return {} end
-    if not minimap then Q.Index() end
-    local showPickups=not minimap and ns.db.settings.questPickupPins~=false
+    local nearby=minimap and ns.db.settings.journeyMinimap
+    local showPickups=nearby or not minimap and ns.db.settings.questPickupPins~=false
+    local showObjectives=nearby or not minimap and ns.db.settings.questMapPins~=false
     local showFlights=ns.db.settings.flightMapPins~=false
+    if not showPickups and not showFlights and not showObjectives then return {} end
+    if not minimap or showFlights then Q.Index() end
     local projected=not minimap and (showPickups or showFlights) and Q.Projected(map,stitched)
     local scope=markerScope(map,stitched,minimap)
     local goal=minimap and ns.Navigation.goal
@@ -171,7 +178,7 @@ function Q.Markers(map,stitched,minimap)
     local key=table.concat({Q.revision or 0,Q.rulesRevision or 0,ns.State.questRevision or 0,ns.State.questEvidenceRevision or 0,minimap and 0 or ns.State.inventoryRevision or 0,ns.Talents.revision or 0,
         ns.State.class or "",ns.State.raceToken or "",ns.State.faction or "",ns.State.level or 0,ns.Rules.Cap(),ns.Travel.nodeRevision or 0,map or 0,
         goal and (goal.id or goal.quest or goal.t) or "",point and point.map or 0,point and point.x or 0,point and point.y or 0,
-        tostring(ns.db.settings.questMapPins),tostring(ns.db.settings.questPickupPins),tostring(ns.db.settings.flightMapPins),tostring(stitched)},":")
+        tostring(showObjectives),tostring(showPickups),tostring(showFlights),tostring(stitched)},":")
     local cache=Q.cacheSlots[scope]
     if cache and cache.key==key then return cache.rows end
     local rows,seen,contacts,flights={},{},{},{}
@@ -191,7 +198,9 @@ function Q.Markers(map,stitched,minimap)
             for _,prior in ipairs(points) do if Q.NearContact(prior,p) then return end end
             points[#points+1]=p
         end
-        local row={goal=goal,point=p,name=title,source=source,icon=Q.Icon(goal)}
+        local hint=ns.Travel.ContactHint(goal)
+        if hint then source=hint.." "..(source or "") end
+        local row={goal=goal,point=p,destination=point.markerOrigin or point,name=title,source=source,icon=Q.Icon(goal)}
         rows[#rows+1]=row
         if goal.t=="getfp" then flights[#flights+1]=row end
     end
@@ -201,31 +210,29 @@ function Q.Markers(map,stitched,minimap)
         if goal.enrouteDestination then return end
         local source=(goal.t=="accept" and "Source-listed pickup; availability must be checked with the quest giver. " or "Authored reference location; not a spawn boundary or NPC patrol. ")..(entry.route.source or "Licensed route")
         if points then for _,point in ipairs(points) do add(goal,point,title,source) end;return end
-        if valid(goal) then add(goal,goal,title,source) end
+        if (not minimap or goal.map==map) and valid(goal) then add(goal,goal,title,source) end
         if not goal.fixedNavigation then for _,p in ipairs(goal.locations or {}) do
-            if ns.Journey.Applies(p.only) then add(goal,p,title,source) end
+            if (not minimap or p.map==map) and ns.Journey.Applies(p.only) then add(goal,p,title,source) end
         end end
     end
-    if ns.db.settings.questMapPins~=false then
+    if showObjectives then
         local lookup={}
         for _,quest in ipairs(ns.State.quests or {}) do
             local ready=ns.Journey.ReadyToTurnIn(quest.id)
-            if not minimap or not ready then
-                local phase=ready and "turnin" or "complete"
-                local native={t=phase,quest=quest.id,nativeQuestNavigation=true}
-                local point=ns.Navigation.FinalLocation(native,lookup)
-                if point then add(native,point,quest.title,ready and "Native quest return destination." or "Native quest destination; may cover several objectives.") end
-                -- A native return marker supersedes source-listed contacts.
-                if not ready or not point then
-                    local authored=not minimap and Q.quests and Q.quests[quest.id]
-                    for _,entry in ipairs(authored or {}) do
-                        local g=entry.goal
-                        if applies(entry) and (ready and g.t=="turnin" or not ready and objectives[g.t]) then
-                            local objective=g.oi and quest.objectives and quest.objectives[g.oi]
-                            if g.t=="collect" and g.item then objective=ns.Journey.ItemObjective(g) end
-                            if not (objective and ns.Safe(objective.finished)==true) and not ns.Journey.Blocked(g) then
-                                sourced(entry,quest.title..": "..ns.Journey.GoalText(g))
-                            end
+            local phase=ready and "turnin" or "complete"
+            local native={t=phase,quest=quest.id,nativeQuestNavigation=true}
+            local point=ns.Navigation.FinalLocation(native,lookup)
+            if point then add(native,point,quest.title,ready and "Native quest return destination." or "Native quest destination; may cover several objectives.") end
+            -- A native return marker supersedes source-listed contacts.
+            if not ready or not point then
+                local authored=not minimap and Q.quests and Q.quests[quest.id]
+                for _,entry in ipairs(authored or {}) do
+                    local g=entry.goal
+                    if applies(entry) and (ready and g.t=="turnin" or not ready and objectives[g.t]) then
+                        local objective=g.oi and quest.objectives and quest.objectives[g.oi]
+                        if g.t=="collect" and g.item then objective=ns.Journey.ItemObjective(g) end
+                        if not (objective and ns.Safe(objective.finished)==true) and not ns.Journey.Blocked(g) then
+                            sourced(entry,quest.title..": "..ns.Journey.GoalText(g))
                         end
                     end
                 end
@@ -274,6 +281,14 @@ function Q.Markers(map,stitched,minimap)
                 end
             end
             if p then add({t="getfp",node=id},p,node.name or "Flight master",node.known and "Native recorded flight node: known." or "Native recorded flight node: undiscovered.") end
+        end
+        -- Native locations above take priority. Only consider local route
+        -- points here, without projecting every flight across continents.
+        if minimap and Q.indexReady then
+            for _,entry in ipairs(Q.flights) do
+                local g=entry.goal
+                if applies(entry) then sourced(entry,"Flight master: "..(g.npcName or g.title or entry.route.name)) end
+            end
         end
         for _,record in ipairs(projected and projected.flights or {}) do local entry=record.entry
             if applies(entry) then sourced(entry,"Flight master: "..(entry.goal.npcName or entry.goal.title or entry.route.name),record.points) end

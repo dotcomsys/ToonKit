@@ -21,7 +21,7 @@ function A.CatalogVisible()
         local job=equipment and equipment.job
         return m.gearRequirementRecord~=nil
             or equipment and equipment.CatalogScope and equipment.CatalogScope()
-                and not m.showWeights and job and (job.running or next(job.pending)~=nil)
+                and (equipment.slot or equipment.inspection) and not m.showWeights and job and (job.running or next(job.pending)~=nil)
     end
     return false
 end

@@ -1,0 +1,332 @@
+{
+  "map": 3052,
+  "name": "The Barrow Deeps",
+  "achievement": 62035,
+  "minLevel": 60,
+  "background": 7963774,
+  "backgroundCoords": [0, 1, 0.158, 0.842],
+  "encounters": [
+    {
+      "id": 3491,
+      "name": "Chillhowl",
+      "portrait": "Interface\\AddOns\\Spyglass\\assets\\bosses\\chillhowl.blp",
+      "displayID": 141938,
+      "npc": 259867,
+      "loot": [
+        {
+          "item": 278555,
+          "name": "Deepscar Knucklebreaker"
+        },
+        {
+          "item": 278657,
+          "name": "Deepwell Armguards"
+        },
+        {
+          "item": 279493,
+          "name": "Chillhowl's Dominion"
+        },
+        {
+          "item": 278611,
+          "name": "Legguards of Bitter Cold"
+        },
+        {
+          "item": 18204,
+          "name": "Eskhandar's Pelt"
+        },
+        {
+          "item": 278607,
+          "name": "Auroral Epaulets"
+        },
+        {
+          "item": 278615,
+          "name": "Crown of the Hollow Queen"
+        },
+        {
+          "item": 278616,
+          "name": "Winterhide Cinch"
+        },
+        {
+          "item": 278656,
+          "name": "Snowrunners"
+        },
+        {
+          "item": 278666,
+          "name": "Crystalstring Hornbow"
+        },
+        {
+          "item": 277172,
+          "name": "Corrupted Chillhowl Shard"
+        }
+      ]
+    },
+    {
+      "id": 3486,
+      "name": "Elder Tangleclaw",
+      "displayID": 145087,
+      "npc": 259904,
+      "loot": [
+        {
+          "item": 278668,
+          "name": "The Tangleclaw"
+        },
+        {
+          "item": 278669,
+          "name": "Blackmaw Chopper"
+        },
+        {
+          "item": 278958,
+          "name": "Greatbear Legguards"
+        },
+        {
+          "item": 278960,
+          "name": "Crown of the Blackmaw"
+        },
+        {
+          "item": 278962,
+          "name": "Omenfur Pelt"
+        },
+        {
+          "item": 278963,
+          "name": "Totem of Elders"
+        },
+        {
+          "item": 278947,
+          "name": "Hands of the Ancestors"
+        },
+        {
+          "item": 278959,
+          "name": "Skyhowl Spaulder"
+        },
+        {
+          "item": 278961,
+          "name": "Earthshaker Sabatons"
+        },
+        {
+          "item": 279497,
+          "name": "Warbelt of the Wildlord"
+        },
+        {
+          "item": 277175,
+          "name": "Corrupted Tangleclaw Shard"
+        }
+      ]
+    },
+    {
+      "id": 3489,
+      "name": "Khalith the Dreadspinner",
+      "portrait": "Interface\\AddOns\\Spyglass\\assets\\bosses\\khalith_the_dreadspinner.blp",
+      "displayID": 144154,
+      "npc": 259902,
+      "loot": [
+        {
+          "item": 278664,
+          "name": "Gallowsbough"
+        },
+        {
+          "item": 278934,
+          "name": "Dreadspun Legwraps"
+        },
+        {
+          "item": 278936,
+          "name": "Mask of the Dreadmother"
+        },
+        {
+          "item": 278938,
+          "name": "Venomclasp Gauntlets"
+        },
+        {
+          "item": 278939,
+          "name": "The Hanging Thread"
+        },
+        {
+          "item": 278942,
+          "name": "Gravesilk Mantle"
+        },
+        {
+          "item": 278935,
+          "name": "Scarletfang Vest"
+        },
+        {
+          "item": 279496,
+          "name": "Broodweaver's Sabatons"
+        },
+        {
+          "item": 278659,
+          "name": "Webwoven Sash"
+        },
+        {
+          "item": 278660,
+          "name": "Twin Fang Mantle"
+        },
+        {
+          "item": 277174,
+          "name": "Corrupted Dreadspinner Shard"
+        }
+      ]
+    },
+    {
+      "id": 3483,
+      "name": "Well of Sorrow",
+      "portrait": "Interface\\AddOns\\Spyglass\\assets\\bosses\\well_of_sorrow.blp",
+      "displayID": 147133,
+      "npc": 259866,
+      "loot": [
+        {
+          "item": 278932,
+          "name": "Undertow Legplates"
+        },
+        {
+          "item": 278928,
+          "name": "Manaflow Bracers"
+        },
+        {
+          "item": 278929,
+          "name": "Moonmist Mask"
+        },
+        {
+          "item": 278930,
+          "name": "Stillwater Striders"
+        },
+        {
+          "item": 278931,
+          "name": "Breastplate of the Drowned Moon"
+        },
+        {
+          "item": 278933,
+          "name": "Riptide Pendant"
+        },
+        {
+          "item": 278661,
+          "name": "Hexcalibur"
+        },
+        {
+          "item": 279495,
+          "name": "Leggings of Overwhelming Power"
+        },
+        {
+          "item": 278667,
+          "name": "Sorrow's Reflection"
+        },
+        {
+          "item": 278927,
+          "name": "Purified Loop"
+        },
+        {
+          "item": 277178,
+          "name": "Corrupted Sorrowful Shard"
+        }
+      ]
+    },
+    {
+      "id": 3484,
+      "name": "Amethrax",
+      "portrait": "Interface\\AddOns\\Spyglass\\assets\\bosses\\amethrax.blp",
+      "displayID": 144670,
+      "npc": 259907,
+      "loot": [
+        {
+          "item": 278918,
+          "name": "Gemcutter's Grips"
+        },
+        {
+          "item": 278914,
+          "name": "Crystalheart Skullcap"
+        },
+        {
+          "item": 278920,
+          "name": "Talusguard Legplates"
+        },
+        {
+          "item": 278921,
+          "name": "Ring of Violet Diamonds"
+        },
+        {
+          "item": 278662,
+          "name": "Garb of Endless Gleam"
+        },
+        {
+          "item": 278919,
+          "name": "Pulsewalker Boots"
+        },
+        {
+          "item": 278614,
+          "name": "Strataspike"
+        },
+        {
+          "item": 278658,
+          "name": "Crystalline Rampart"
+        },
+        {
+          "item": 279494,
+          "name": "Vambraces of Echoing Stone"
+        },
+        {
+          "item": 278663,
+          "name": "Cabochon-Stitched Leggings"
+        },
+        {
+          "item": 277179,
+          "name": "Corrupted Amethrax Shard"
+        }
+      ]
+    },
+    {
+      "id": 3487,
+      "name": "Del'lynar Songwood",
+      "portrait": "Interface\\AddOns\\Spyglass\\assets\\bosses\\dellynar_songwood.blp",
+      "displayID": 142070,
+      "npc": 259911,
+      "loot": []
+    },
+    {
+      "id": 3485,
+      "name": "Ravus and Darlissa",
+      "portrait": "Interface\\AddOns\\Spyglass\\assets\\bosses\\ravus_and_darlissa.blp",
+      "displayID": 105317,
+      "npc": 259905,
+      "loot": []
+    },
+    {
+      "id": 3490,
+      "name": "Sonya Darkhallow",
+      "portrait": "Interface\\AddOns\\Spyglass\\assets\\bosses\\sonya_darkhallow.blp",
+      "displayID": 142071,
+      "npc": 259912,
+      "loot": []
+    }
+  ],
+  "trash": [
+    {
+      "item": 278992,
+      "name": "Barrow Bastion"
+    },
+    {
+      "item": 279511,
+      "name": "Rootsilk Cuffs"
+    },
+    {
+      "item": 279512,
+      "name": "Ring of Feral Hunger"
+    },
+    {
+      "item": 275985,
+      "name": "Unsullied Owl Statuette"
+    },
+    {
+      "item": 279302,
+      "name": "Pattern: Outlaw's Collar"
+    },
+    {
+      "item": 279304,
+      "name": "Pattern: Eternity Pauldrons"
+    },
+    {
+      "item": 279321,
+      "name": "Schematic: SAF-T Ultra Precision Scope"
+    },
+    {
+      "item": 279314,
+      "name": "Plans: Azerothium Legplates"
+    }
+  ]
+}

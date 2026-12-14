@@ -1,5 +1,40 @@
 local addonName, ns = ...
 local U={labels={},themes={forever={.105,.085,.06,.88,.80,.66},bronze={.16,.12,.075,.88,.84,.72},slate={.10,.13,.18,.65,.73,.85},umber={.18,.095,.05,.80,.63,.48}},accents={gold={1,.82,.42},copper={1,.66,.39},ivory={.94,.90,.76}}}; ns.UI=U
+-- Replace unsupported punctuation only in display text. Never alter player
+-- names in storage, quest lookups, route IDs or hyperlink payloads.
+local punctuation={
+    ["\194\160"]=" ",["\194\176"]=" deg",["\194\183"]="-",["\195\151"]="x",
+    ["\226\128\147"]="-",["\226\128\148"]="-",["\226\128\153"]="'",
+    ["\226\128\166"]="...",["\226\134\146"]="->",["\226\137\136"]="~",
+    ["\226\134\145"]="Up",["\226\134\147"]="Down",
+    ["\226\128\152"]="'",["\226\128\156"]='"',["\226\128\157"]='"',
+    ["\226\128\162"]="-",["\226\128\186"]="-",["\226\128\185"]="-",
+    ["\226\134\144"]="<-",["\226\134\148"]="to",["\226\136\146"]="-",
+    ["\226\128\139"]="",["\226\128\175"]=" ",["\226\150\161"]="-",
+    ["\226\150\182"]=">",["\226\150\186"]=">",["\226\151\143"]="*",
+    ["\226\156\147"]="Done",["\226\156\148"]="Done",["\226\156\151"]="X",
+    ["\226\135\146"]="->",["\226\158\156"]="->",["\226\152\133"]="*",
+    ["\226\150\160"]="-",["\226\150\175"]="-",["\226\150\184"]=">",
+    ["\239\191\189"]="",["\239\184\143"]="",
+}
+local function plain(text)
+    text=text:gsub("[\194\195][\128-\191]",punctuation)
+    return (text:gsub("[\226\239][\128-\191][\128-\191]",punctuation))
+end
+function U.DisplayText(text)
+    if type(text)~="string" or not ns.Safe(text) or not text:find("[\194\195\226\239]") then return text end
+    if not text:find("|H",1,true) then return plain(text) end
+    local parts,start={},1
+    while true do
+        local a,b=text:find("|H.-|h",start)
+        if not a then break end
+        parts[#parts+1]=plain(text:sub(start,a-1))
+        parts[#parts+1]=text:sub(a,b)
+        start=b+1
+    end
+    parts[#parts+1]=plain(text:sub(start))
+    return table.concat(parts)
+end
 function U.StyleLabel(label)
     local settings=ns.db and ns.db.settings;if not settings then return end
     local fontName=label.baseFont or "GameFontNormal"
@@ -43,7 +78,7 @@ function U.Label(parent,text,x,y,width,font)
     if label.SetMaxLines then label:SetMaxLines(0) end
     label:SetPoint("TOPLEFT",x,y);label:SetWidth(width or 700);label:SetWordWrap(true)
     if label.SetNonSpaceWrap then label:SetNonSpaceWrap(false) end
-    label:SetJustifyH("LEFT");label:SetText(text)
+    label:SetJustifyH("LEFT");label:SetText(U.DisplayText(text))
     return label
 end
 -- Fit captions against the actual native font, including later menu caption changes.
@@ -69,7 +104,7 @@ function U.Button(parent,text,width,callback,role)
         b:HookScript("OnSizeChanged",U.FitCaption);b:HookScript("OnShow",U.FitCaption)
         if hooksecurefunc then hooksecurefunc(b,"SetText",U.FitCaption) end
     end
-    b:SetSize(width or 110,26);b:SetText(text)
+    b:SetSize(width or 110,26);b:SetText(U.DisplayText(text))
     b:Enable();b:UnlockHighlight();b:SetAlpha(1)
     U.FitCaption(b);b:SetScript("OnClick",callback); return b
 end
@@ -81,6 +116,8 @@ function U.IconButton(parent,icon,title,callback,size)
 end
 function U.Multiline(edit,scroll,minimum)
     if edit.scrollSizing then return end;edit.scrollSizing=true
+    scroll:EnableMouseWheel(false)
+    edit:EnableMouseWheel(false)
     edit:SetMultiLine(true)
     edit:HookScript("OnTextChanged",function(self)
         local lines=self.GetNumLines and self:GetNumLines() or 1
@@ -325,7 +362,7 @@ function U.Confirm(title,message,accept)
         local no=U.Button(f,"Cancel",150,function() f:Hide() end);no:SetPoint("BOTTOMRIGHT",-22,24)
         f:SetScript("OnHide",function() f.accept=nil end)
     end
-    local f=U.confirmation;f.title:SetText(title);f.message:SetText(message);f.accept=accept
+    local f=U.confirmation;f.title:SetText(U.DisplayText(title));f.message:SetText(U.DisplayText(message));f.accept=accept
     f:SetHeight(math.max(220,f.message:GetStringHeight()+125));f:Show();U.Fit(f)
 end
 function U.AppendQuestParty(tooltip,questID)
@@ -359,8 +396,8 @@ end
 function U.Tooltip(button,title,lines,link,questID)
     button:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-        if link then GameTooltip:SetHyperlink(link) else GameTooltip:SetText(title or "") end
-        for _,line in ipairs(lines or {}) do GameTooltip:AddLine(line,1,.82,.5,true) end
+        if link then GameTooltip:SetHyperlink(link) else GameTooltip:SetText(U.DisplayText(title or "")) end
+        for _,line in ipairs(lines or {}) do GameTooltip:AddLine(U.DisplayText(line),1,.82,.5,true) end
         if questID then U.AppendQuestParty(GameTooltip,questID) end
         GameTooltip:Show()
     end)
@@ -395,7 +432,7 @@ function U.Options(parent,values,current,width,onChange,columns)
         end
     end
     for _,row in ipairs(values) do
-        measure:SetText(tostring(row.label))
+        measure:SetText(U.DisplayText(tostring(row.label)))
         local minimum=math.min(width,math.ceil(measure:GetStringWidth())+(row.icon and 42 or 20))
         if #rowButtons>0 and (#rowButtons>=columns or used+6+minimum>width) then
             placeRow()
@@ -503,7 +540,7 @@ function U.Cycle(parent,values,current,width,onChange,label)
         for _,v in ipairs(choices()) do if v.value==current then return (label or "")..tostring(v.label) end end
         return label or "Choose"
     end
-    b:SetText(caption())
+    b:SetText(U.DisplayText(caption()))
     b:SetScript("OnClick",function()
         local rows=choices();if #rows==0 then return end
         if not U.choiceWindow then
@@ -527,7 +564,7 @@ function U.Cycle(parent,values,current,width,onChange,label)
         end
         local page=U.choiceWindow;U.choiceOwner=b
         page.searchRevision=(page.searchRevision or 0)+1
-        page.title:SetText(b.choiceTitle or label or caption());page.search:SetText("")
+        page.title:SetText(U.DisplayText(b.choiceTitle or label or caption()));page.search:SetText("")
         page.draw=function()
             U.Release(page.content)
             local w=864;local height=490;local query=(page.search:GetText() or ""):lower()
@@ -539,7 +576,7 @@ function U.Cycle(parent,values,current,width,onChange,label)
                 if col==0 and i>1 then y=y+line+10;line=0 end
                 local value=row.value
                 local choice=U.Button(page.content,(value==current and "|cffffd16a" or "")..tostring(row.label),cw-12,function()
-                    current=value;b:SetText(caption());page:Hide();onChange(value)
+                    current=value;b:SetText(U.DisplayText(caption()));page:Hide();onChange(value)
                 end)
                 local h=choice:GetHeight()
                 if y+h>height-44 then choice:Hide();break end
@@ -557,8 +594,8 @@ function U.Cycle(parent,values,current,width,onChange,label)
 end
 function U.CommandMenu(parent,values,width,caption,callback)
     local b
-    b=U.Cycle(parent,values,nil,width,function(value) b:SetText(caption);callback(value) end,caption)
-    b.choiceTitle=caption;b:SetText(caption);return b
+    b=U.Cycle(parent,values,nil,width,function(value) b:SetText(U.DisplayText(caption));callback(value) end,caption)
+    b.choiceTitle=caption;b:SetText(U.DisplayText(caption));return b
 end
 function U.IconMenu(parent,values,icon,title,size,callback)
     local b

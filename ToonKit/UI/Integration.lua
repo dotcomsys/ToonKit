@@ -3,7 +3,7 @@ local M,U=ns.Main,ns.UI
 U.revision="forever-upgrade-filter-and-raid-audit-20261123"
 local openPage=M.OpenPage
 M.history={}
-local journalFields={"tab","sub","journeyPage","routePicker","routeQuery","routePreview","routeStep","campaignBand","guideCategory","guideSelection","guideQuery",
+local journalFields={"trailID","trailIndex","travelZone","travelZoneIdentity","travelPlace","travelPlaceIdentity","journeySection","travelSection","flightMode","reportOrigin","raidSlug","raidTab","raidBoss","raidItem","tab","sub","journeyPage","routePicker","routeQuery","routePreview","routeStep","campaignBand","guideCategory","guideSelection","guideQuery",
     "campaignSelection","campaignSelectionIdentity","journeyNotes","journeyGoalKey","preparationOpen",
     "tripPlanningSection","tripPriorityDungeon","tripPrepSelection","tripPrepSelectionIdentity",
     "helpOpen","advancedSettings","settingsPage","scaleWindow","bagSettingsPage","talentPage","farmingSelection",
@@ -15,7 +15,7 @@ local journalFields={"tab","sub","journeyPage","routePicker","routeQuery","route
     "requirementReagent","requirementReagentIdentity","requirementReagentProfession","requirementReagentProfessionIdentity",
     "requirementReagentRecipe","requirementReagentRecipeIdentity","requirementTrainer","requirementTrainerIdentity",
     "requirementTeachingItem","requirementTeachingItemIdentity"}
-local dungeonFields={"dungeon","boss","quest","tab","mapID","mapChosen","artChecked","zoom","panX","panY","item","requestedItem","query","searchResult","reveal"}
+local dungeonFields={"highlight","mapContext","thanesStep","routeVisit","backVisit","backFloor","stack","stackFirst","room","pinStart","lastFloor","dungeon","boss","quest","tab","mapID","mapChosen","artChecked","zoom","panX","panY","item","requestedItem","query","searchResult","reveal"}
 local equipmentFields={"slot","selected","wanted","scope","query","sourceChoice","sourceFocus","waitingSlot","inspection","gearFilter","sourceFilter"}
 local organizerFields={"page","index","character","query","group","ruleGroup","preview","previewGroup","previewPage"}
 local function fields(object,keys)

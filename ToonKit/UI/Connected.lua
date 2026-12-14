@@ -1,13 +1,101 @@
 local addonName, ns = ...
 local C={};ns.Connected=C
 local U,M=ns.UI,ns.Main
+-- Only dungeon journal lists and their reading panes opt into the wheel.
+local function journalWheel(view,delta)
+    view:SetVerticalScroll(math.max(0,math.min(view.limit,view:GetVerticalScroll()-delta*52)))
+end
+local function journalThumb(view)
+    local track=view.track
+    if not track or not view.limit or view.limit<=1 then return end
+    local h=view:GetHeight()
+    local size=math.min(h,math.max(24,h*h/(h+view.limit)))
+    view.thumb:SetHeight(size)
+    view.thumb:SetPoint("TOP",track,"TOP",0,-(h-size)*view:GetVerticalScroll()/view.limit)
+end
+function C.Pages(view,body,parent,main)
+    if view.journalWheel then
+        if not view.track then
+            local track=parent:CreateTexture(nil,"ARTWORK")
+            track:SetWidth(4);track:SetPoint("TOPRIGHT",view,"TOPRIGHT",4,0)
+            track:SetPoint("BOTTOMRIGHT",view,"BOTTOMRIGHT",4,0)
+            track:SetColorTexture(.12,.07,.03,.65)
+            local thumb=parent:CreateTexture(nil,"OVERLAY")
+            thumb:SetWidth(4);thumb:SetColorTexture(.92,.69,.29,1)
+            view.track,view.thumb=track,thumb
+            view:SetScript("OnMouseWheel",journalWheel)
+            view:HookScript("OnVerticalScroll",journalThumb)
+        end
+        view:UpdateScrollChildRect()
+        view.limit=math.max(0,body:GetHeight()-view:GetHeight())
+        view:SetVerticalScroll(math.min(view:GetVerticalScroll(),view.limit))
+        view:EnableMouseWheel(view.limit>1)
+        view.track:SetShown(view.limit>1);view.thumb:SetShown(view.limit>1)
+        journalThumb(view)
+        return
+    end
+    view:EnableMouseWheel(false)
+    local pager=view.pages
+    if not pager then
+        pager=CreateFrame("Frame",nil,parent);view.pages=pager
+        pager:SetSize(185,24)
+        if main then
+            pager:SetPoint("TOPRIGHT",-294,-12)
+            view:HookScript("OnHide",function() pager:Hide() end)
+            view:HookScript("OnShow",function() pager:SetShown((pager.range or 0)>1) end)
+        else pager:SetPoint("TOP",view,"BOTTOM",0,-2) end
+        local function change(forward)
+            local top=view:GetVerticalScroll()
+            local size=view:GetHeight()
+            local step=math.max(1,size-math.min(48,size*.2))
+            local target=forward and top+step or top-step
+            -- Prefer a whole row at the top, including virtualized item lists.
+            local best
+            local function consider(y)
+                if y and y>=target-24 and y<=target+24 and (not best or math.abs(y-target)<math.abs(best-target)) then best=y end
+            end
+            if view.entries then
+                for _,entry in ipairs(view.entries) do consider(entry.y) end
+            else
+                local origin=body:GetTop()
+                if origin then
+                    for _,pools in ipairs({body._frames or {},body._fonts or {}}) do
+                        for _,pool in pairs(pools) do for _,row in ipairs(pool) do
+                            if row:IsShown() and row:GetTop() then consider(origin-row:GetTop()) end
+                        end end
+                    end
+                end
+            end
+            if forward and target>=pager.range or not forward and target<=0 then best=nil end
+            view:SetVerticalScroll(math.max(0,math.min(pager.range,best or target)))
+            pager.update()
+        end
+        pager.prev=U.Button(pager,"Previous",89,function() change(false) end)
+        pager.next=U.Button(pager,"Next",89,function() change(true) end)
+        pager.prev:SetPoint("LEFT");pager.next:SetPoint("RIGHT")
+        pager.update=function()
+            local offset=view:GetVerticalScroll()
+            pager.prev:SetEnabled(offset>0.5)
+            pager.next:SetEnabled(offset<(pager.range or 0)-.5)
+        end
+        view:HookScript("OnVerticalScroll",pager.update)
+    end
+    if not main then
+        local _,relative,anchor,x,y=view:GetPoint(2)
+        if y then
+            local base=y-(view.pageInset or 0)
+            local available=view:GetHeight()+(view.pageInset or 0)
+            view.pageInset=body:GetHeight()>available+1 and 30 or 0
+            view:SetPoint("BOTTOMRIGHT",relative,anchor,x,base+view.pageInset)
+        end
+    end
+    view:UpdateScrollChildRect()
+    pager.range=math.max(0,body:GetHeight()-view:GetHeight())
+    view:SetVerticalScroll(math.min(view:GetVerticalScroll(),pager.range))
+    pager:SetShown(pager.range>1);pager.update()
+end
 function C.UpdateScroll(pane)
-    pane.scroll:UpdateScrollChildRect()
-    local range=math.max(0,pane.content:GetHeight()-pane.scroll:GetHeight())
-    pane.scroll:SetVerticalScroll(math.min(pane.scroll:GetVerticalScroll(),range))
-    pane.scroll:EnableMouseWheel(range>1)
-    local bar=pane.scroll.ScrollBar or pane.scroll.scrollBar
-    if bar then bar:SetShown(range>1) end
+    C.Pages(pane.scroll,pane.content,pane,false)
 end
 function C.Footer(pane,actions,summary,minButtonWidth)
     local offset=16
@@ -34,8 +122,8 @@ function C.Footer(pane,actions,summary,minButtonWidth)
         label:ClearAllPoints();label:SetPoint("BOTTOMLEFT",20,offset-6)
         offset=offset+label:GetStringHeight()+4
     end
-    pane.scroll:ClearAllPoints()
-    pane.scroll:SetPoint("TOPLEFT",16,-16);pane.scroll:SetPoint("BOTTOMRIGHT",-32,offset)
+    pane.scroll.pageInset=nil;pane.scroll:ClearAllPoints()
+    pane.scroll:SetPoint("TOPLEFT",16,-16);pane.scroll:SetPoint("BOTTOMRIGHT",-16,offset)
     C.UpdateScroll(pane)
 end
 function C.Pane(parent,width,height,x,y,role,parchment)
@@ -60,12 +148,15 @@ function C.Pane(parent,width,height,x,y,role,parchment)
         f.paper:Show()
     elseif f.paper then f.paper:Hide();f.lightText=false end
     if not f.scroll then
-        f.scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate");f.scroll:SetPoint("TOPLEFT",12,-12);f.scroll:SetPoint("BOTTOMRIGHT",-30,12)
+        f.scroll=CreateFrame("ScrollFrame",nil,f)
         f.content=CreateFrame("Frame",nil,f.scroll);f.content._managed=true;f.scroll:SetScrollChild(f.content)
     end
     if role and M.visiblePanes and parent==M.body then M.visiblePanes[role]=f end
+    f.scroll.journalWheel=role=="dungeonSelection" or role=="dungeonDetails" or role=="dungeonSearch"
+    f.scroll:ClearAllPoints();f.scroll.pageInset=nil;f.scroll.entries=nil
+    f.scroll:SetPoint("TOPLEFT",12,-12);f.scroll:SetPoint("BOTTOMRIGHT",-12,12)
     f.drawVisibleRows=nil
-    U.Release(f.content);f.content:SetWidth(width-48);return f
+    U.Release(f.content);f.content:SetWidth(width-32);return f
 end
 function C.Read(pane,render,key)
     local body,width,y=M.body,M.width,M.y
@@ -188,7 +279,7 @@ function C.ScrollJournalList(pane,rows,selected,callback,reveal)
         local key=label.baseFont.."\030"..available.."\030"..text
         local height=pane.measureCache[key]
         if not height then
-            label:SetWidth(available);label:SetText(text);height=label:GetStringHeight()
+            label:SetWidth(available);label:SetText(ns.UI.DisplayText(text));height=label:GetStringHeight()
             pane.measureCache[key]=height;pane.measureCount=pane.measureCount+1
         end
         return height
@@ -210,6 +301,7 @@ function C.ScrollJournalList(pane,rows,selected,callback,reveal)
         if row.value==selected then selectedTop,selectedHeight=y,rowHeight end
         y=y+rowHeight+6
     end
+    pane.scroll.entries=entries
     local previousFirst,previousLast
     pane.drawVisibleRows=function()
         local top=pane.scroll:GetVerticalScroll()

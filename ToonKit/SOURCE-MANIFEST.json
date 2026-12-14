@@ -2,6 +2,70 @@
   "retrieved": "2026-11-17",
   "sources": [
     {
+      "component": "Forever Dungeon Routes 1.7.0",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "license": "GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/LICENSE",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "component": "Forever Dungeon Routes 1.7.0",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "license": "GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/README.md",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/README.md",
+      "sha256": "f63b3e3ea775de8d65e52d1222c9c539d3df78b80522f9e9b4440f84deb7e208"
+    },
+    {
+      "component": "Forever Dungeon Routes 1.7.0",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "license": "GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/DefaultRoutes.lua",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/DefaultRoutes.lua",
+      "sha256": "c94c84818a6b43c3462846697c9f86b5c518185e078d5ab16ba84985809fc392"
+    },
+    {
+      "component": "Forever Dungeon Routes 1.7.0",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "license": "GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Floors.lua",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Floors.lua",
+      "sha256": "e2cbaa7f9e8c72811dadee7d3ecf0387b036a1fa3573c7de3631987a14b80ab3"
+    },
+    {
+      "component": "Forever Dungeon Routes 1.7.0",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "license": "GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Minimaps.lua",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Minimaps.lua",
+      "sha256": "fbbe0e8ec82f749fe693b65b340437285f71c1aba47504278a9e15db5797595e"
+    },
+    {
+      "component": "Forever Dungeon Routes 1.7.0",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "license": "GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Dungeons.lua",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Dungeons.lua",
+      "sha256": "fe0c108b348d07bc21c93c39b646050344a6a741e3ad52822f6a65fe100b9217"
+    },
+    {
+      "component": "Forever Dungeon Routes 1.7.0",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "license": "GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Pictures.lua",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Pictures.lua",
+      "sha256": "9bca43b679afd367b742b2c4e3865598fa2918f6b1c9ff008681351f6d6553d9"
+    },
+    {
+      "component": "Forever Dungeon Routes 1.7.0",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "license": "GPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Rooms.lua",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Rooms.lua",
+      "sha256": "0812335b6e7763fa4f3d8b18a932636f89b20a86b50a09fb31db17e18889f794"
+    },
+    {
       "revision": "76000b2ab05ed1684f465b61bfdd07eb30dff1e3",
       "sha256": "6a0d5a8e46140bf7d9ef2b3af7cda5ca75221f4c6e134d08da1787a022617a23",
       "localFile": "everythingquests-route-metadata/76000b2ab05ed1684f465b61bfdd07eb30dff1e3/QuestCategory_Forever.lua",
@@ -9087,6 +9151,342 @@
       "url": "https://www.wowhead.com/forever/profession-leveling-guides",
       "sha256": "4639736a9331f36a2251b6730b0f6c948508fb6646883d8a201cfc90264c5d33",
       "purpose": "Recipe and item IDs, skill intervals and material totals; excludes guide prose"
+    },
+    {
+      "localFile": "pytte/5c2c9eca699c59c802d009fe6f53f64219f26031/LICENSE",
+      "revision": "5c2c9eca699c59c802d009fe6f53f64219f26031",
+      "component": "forever-raids",
+      "url": "https://github.com/axlroden/PytteRaidGuide/blob/5c2c9eca699c59c802d009fe6f53f64219f26031/LICENSE",
+      "license": "MIT",
+      "sha256": "baab9877014afd81a14e8c0b7d86c805f187df8ca196394ccfb52130028c0f9b"
+    },
+    {
+      "localFile": "forever-raids/f4b7e444fead9f870bad30f356aaaffa9f2476a1/LICENSE",
+      "revision": "f4b7e444fead9f870bad30f356aaaffa9f2476a1",
+      "component": "forever-raids",
+      "url": "https://github.com/Karl-HeinzSchneider/WoW-Spyglass/blob/f4b7e444fead9f870bad30f356aaaffa9f2476a1/LICENSE",
+      "license": "MIT",
+      "sha256": "dcd3962067d9720d8719c6a8567f68f6830166c40f737eaa8687629a6fee5f64"
+    },
+    {
+      "localFile": "pytte/5c2c9eca699c59c802d009fe6f53f64219f26031/Data.lua",
+      "revision": "5c2c9eca699c59c802d009fe6f53f64219f26031",
+      "component": "forever-raids",
+      "url": "https://github.com/axlroden/PytteRaidGuide/blob/5c2c9eca699c59c802d009fe6f53f64219f26031/Data.lua",
+      "license": "MIT",
+      "sha256": "00475cc016ad9999a02341427ca0208a5cf42efa028bddb98f8ce26e98f77c0f"
+    },
+    {
+      "localFile": "pytte/5c2c9eca699c59c802d009fe6f53f64219f26031/RaidMap.lua",
+      "revision": "5c2c9eca699c59c802d009fe6f53f64219f26031",
+      "component": "forever-raids",
+      "url": "https://github.com/axlroden/PytteRaidGuide/blob/5c2c9eca699c59c802d009fe6f53f64219f26031/RaidMap.lua",
+      "license": "MIT",
+      "sha256": "1830b0929c65574f61b3814963ca7681a6703436375e4990788c355bf8cb2614"
+    },
+    {
+      "component": "forever-raids",
+      "localFile": "forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Entrances.lua",
+      "revision": "10e1ba4c2b507617440a3b0a7f52ecd519f7766a",
+      "url": "https://raw.githubusercontent.com/Checkov23/ForeverDungeonRoutes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data/Entrances.lua",
+      "license": "GPL-3.0-or-later",
+      "sha256": "16493bdb8c10bed81771b61d34ef2320384f790de0f8181d80719e7f28b01f29"
+    },
+    {
+      "localFile": "forever-raids/f4b7e444fead9f870bad30f356aaaffa9f2476a1/hyjal_summit.json",
+      "revision": "f4b7e444fead9f870bad30f356aaaffa9f2476a1",
+      "component": "forever-raids",
+      "url": "https://github.com/Karl-HeinzSchneider/WoW-Spyglass/blob/f4b7e444fead9f870bad30f356aaaffa9f2476a1/.contribute/data/raids/hyjal_summit.json",
+      "license": "MIT",
+      "sha256": "97a5e5905458418dc4ba114a11b051cb13828830e5ed0a5a54a563c70229f17b"
+    },
+    {
+      "localFile": "forever-raids/f4b7e444fead9f870bad30f356aaaffa9f2476a1/the_barrow_deeps.json",
+      "revision": "f4b7e444fead9f870bad30f356aaaffa9f2476a1",
+      "component": "forever-raids",
+      "url": "https://github.com/Karl-HeinzSchneider/WoW-Spyglass/blob/f4b7e444fead9f870bad30f356aaaffa9f2476a1/.contribute/data/raids/the_barrow_deeps.json",
+      "license": "MIT",
+      "sha256": "c8835d12a6f1f57e4306d30acc56389b43c9da5767986635967c1bb0a66b5ca7"
+    },
+    {
+      "localFile": "forever-raids/f4b7e444fead9f870bad30f356aaaffa9f2476a1/onyxias_lair.json",
+      "revision": "f4b7e444fead9f870bad30f356aaaffa9f2476a1",
+      "component": "forever-raids",
+      "url": "https://github.com/Karl-HeinzSchneider/WoW-Spyglass/blob/f4b7e444fead9f870bad30f356aaaffa9f2476a1/.contribute/data/raids/onyxias_lair.json",
+      "license": "MIT",
+      "sha256": "de33d5af5a3a3978a3ab577c7a84b894e0dd0fe84f707ba774c400b1c989ec15"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "polestar-crossings/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/TravelData.lua",
+      "revision": "116a0c44d88cf9e3c9c701c5fe97f3617d4000bd",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Polestar-Guides/polestar/blob/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/addon/Polestar/Nav/TravelData.lua",
+      "sha256": "9bf190d125a452aa7ce5d924d9ea1ed03737c5f99849ab34f781584e80ea5a9e"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "polestar-crossings/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/LICENSE",
+      "revision": "116a0c44d88cf9e3c9c701c5fe97f3617d4000bd",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Polestar-Guides/polestar/blob/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/LICENSE",
+      "sha256": "74fb6001fb867b837de67b90577b2bd6bc184ad578ce9f676e7e48399f74e557"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "polestar-crossings/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/THIRD_PARTY.md",
+      "revision": "116a0c44d88cf9e3c9c701c5fe97f3617d4000bd",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Polestar-Guides/polestar/blob/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/THIRD_PARTY.md",
+      "sha256": "deb45430ca7d46d2a5060028d47540379d1f4fe652e0eb3171b30eca17efc7d9"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "polestar-crossings/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/crossings.json",
+      "revision": "116a0c44d88cf9e3c9c701c5fe97f3617d4000bd",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Polestar-Guides/polestar/blob/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/data/crossings.json",
+      "sha256": "0920b17a2217dcccf1f39314ef3847f6de2e68d3762bbc47f063435704a0eec6"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmapplus/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/CavesData.lua",
+      "revision": "80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0",
+      "license": "MIT",
+      "url": "https://github.com/merthanmerter/OpenMapPlus/blob/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/CavesData.lua",
+      "sha256": "291cb7eca3b79ba9418f54786eb91debe571e5fab67f1e15469985323f2c1269"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmapplus/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/casc.py",
+      "revision": "80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0",
+      "license": "MIT",
+      "url": "https://github.com/merthanmerter/OpenMapPlus/blob/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/tools/casc.py",
+      "sha256": "27e035aa6bc2dda85390cc390e60024b4e2b20712fa2bc3a2c83077e22eaa367"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmapplus/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/caves.py",
+      "revision": "80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0",
+      "license": "MIT",
+      "url": "https://github.com/merthanmerter/OpenMapPlus/blob/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/tools/caves.py",
+      "sha256": "617fb7eb1508cd9439a94e75c9a2081542c153c42241fe9e5baedc71c043e405"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmapplus/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/ExitsData.lua",
+      "revision": "80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0",
+      "license": "MIT",
+      "url": "https://github.com/merthanmerter/OpenMapPlus/blob/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/ExitsData.lua",
+      "sha256": "59d05a21fd501fc39d192c5092ce03902ae17d7aee8440b5ec241b34f5ace9b7"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmap/c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee/Caves.lua",
+      "revision": "c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee",
+      "license": "MIT",
+      "url": "https://github.com/openmap-world/openmap/blob/c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee/OpenMap/Data/Forever/Caves.lua",
+      "sha256": "5c063a28d76e7f17b239dc85e29c0d7189ffc39e77dad676d49eb84657d67a21"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmap/c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee/CaveMinimap.lua",
+      "revision": "c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee",
+      "license": "MIT",
+      "url": "https://github.com/openmap-world/openmap/blob/c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee/OpenMap/Data/Forever/CaveMinimap.lua",
+      "sha256": "893c625268ff19d046c805414bfba4a1347ff227746c16d28daf9c8ee4a8bb4e"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmap/c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee/LICENSE",
+      "revision": "c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee",
+      "license": "MIT",
+      "url": "https://github.com/openmap-world/openmap/blob/c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee/LICENSE",
+      "sha256": "c15ae8c57041934fa5bccc6b5ee7fb5059aba6e25470d79e90b2037720181b30"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmapplus/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/Data.lua",
+      "revision": "80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0",
+      "license": "MIT",
+      "url": "https://github.com/merthanmerter/OpenMapPlus/blob/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/Data.lua",
+      "sha256": "c3a90d3d2d6195ab1ae22fd56515d688a0fa26f026c58d9a81ee941bca1a262f"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "openmapplus/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/OpenMapPlus.toc",
+      "revision": "80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0",
+      "license": "MIT",
+      "url": "https://github.com/merthanmerter/OpenMapPlus/blob/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0/OpenMapPlus.toc",
+      "sha256": "ccbe2e45100f7a6c1b6e36c9b5bfee8fca360e0fa7493826a08aa5001b336822"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "taxi-distance/67ae3a1700d59b8cf16c7c9c5b766a6b08d56b1c/Routes.lua",
+      "revision": "67ae3a1700d59b8cf16c7c9c5b766a6b08d56b1c",
+      "license": "MIT",
+      "url": "https://github.com/Spotnick2/LibTaxiTime/blob/67ae3a1700d59b8cf16c7c9c5b766a6b08d56b1c/Routes.lua",
+      "sha256": "43a2cfee50ea457f54ae32d8f20e409716f091eea8d9466f8aa4ccd5f0c94230"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "inflight/38c6a71a612f9dc0b0fa756f985bc518f21d36e4/Defaults.lua",
+      "revision": "38c6a71a612f9dc0b0fa756f985bc518f21d36e4",
+      "license": "MIT",
+      "url": "https://github.com/LudiusMaximus/InFlight/blob/38c6a71a612f9dc0b0fa756f985bc518f21d36e4/Defaults.lua",
+      "sha256": "5ca83a5650f13aca1643ece94e955e641c485833ca3d6d01056b1015320ce8dd"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "inflight/38c6a71a612f9dc0b0fa756f985bc518f21d36e4/LICENSE",
+      "revision": "38c6a71a612f9dc0b0fa756f985bc518f21d36e4",
+      "license": "MIT",
+      "url": "https://github.com/LudiusMaximus/InFlight/blob/38c6a71a612f9dc0b0fa756f985bc518f21d36e4/LICENSE",
+      "sha256": "e5f058cf153f069d5b93e3742b8b9ea1013e0ba4a5248bc60414b954699ed4e3"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "taxi-distance/67ae3a1700d59b8cf16c7c9c5b766a6b08d56b1c/LICENSE",
+      "revision": "67ae3a1700d59b8cf16c7c9c5b766a6b08d56b1c",
+      "license": "MIT",
+      "url": "https://github.com/Spotnick2/LibTaxiTime/blob/67ae3a1700d59b8cf16c7c9c5b766a6b08d56b1c/LICENSE",
+      "sha256": "c8db9ddf02fc72418cdd6948aeb1d13e5a7edd874965d24533f66de3fc5f759c"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "polestar-crossings/987efd2046963387fe29342613a9d3d5ed41f90c/entrances.json",
+      "revision": "987efd2046963387fe29342613a9d3d5ed41f90c",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Polestar-Guides/polestar/blob/987efd2046963387fe29342613a9d3d5ed41f90c/data/codex/entrances.json",
+      "sha256": "78c870f97032003777509064f81754b9306b8aad7d541c2250a9451487e95afb"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "polestar-crossings/987efd2046963387fe29342613a9d3d5ed41f90c/addon/Polestar_Guides_Alliance/Guides.lua",
+      "revision": "987efd2046963387fe29342613a9d3d5ed41f90c",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Polestar-Guides/polestar/blob/987efd2046963387fe29342613a9d3d5ed41f90c/addon/Polestar_Guides_Alliance/Guides.lua",
+      "sha256": "f8253066a2e1ff8d765817b8fcf622b996ef77556e3d75f6e866a25a165c62e8"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "polestar-crossings/987efd2046963387fe29342613a9d3d5ed41f90c/addon/Polestar_Guides_Horde/Guides.lua",
+      "revision": "987efd2046963387fe29342613a9d3d5ed41f90c",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Polestar-Guides/polestar/blob/987efd2046963387fe29342613a9d3d5ed41f90c/addon/Polestar_Guides_Horde/Guides.lua",
+      "sha256": "12e5c35d7d9316af78570147f06bf2ff59476a6cb230dcad9dc58d5c06952296"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "polestar-crossings/987efd2046963387fe29342613a9d3d5ed41f90c/Guides.lua",
+      "revision": "987efd2046963387fe29342613a9d3d5ed41f90c",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Polestar-Guides/polestar/blob/987efd2046963387fe29342613a9d3d5ed41f90c/addon/Polestar_Guides/Guides.lua",
+      "sha256": "2932366fc2b00551accf7c5ffd41c713ef772104d47f94e8de24400909135678"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "portal-survey/1.60.1.71346/doors.json",
+      "revision": "1.60.1.71346",
+      "license": "Numeric placement observations",
+      "url": "local:tools/Survey-Caves.py",
+      "sha256": "99ac8e8f7f820698fad33cca757dea1d719b343c188ee65ca4062005f1bf95a3"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "flight-observations/2026-12-13/observations.json",
+      "revision": "2026-12-13",
+      "license": "Numeric flight observations (source URLs per row)",
+      "url": "https://github.com/LudiusMaximus/InFlight/issues/1",
+      "sha256": "e7be1cd2d7199b716caa17652dbcccc93ec9d18518e6c7b38416227b6b119363"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "dbm-flight/e6b97f584cea85209fadd060517865dbfbb616f4/Forever.lua",
+      "revision": "e6b97f584cea85209fadd060517865dbfbb616f4",
+      "license": "LGPL-3.0-only",
+      "url": "https://github.com/DeadlyBossMods/DBM-FlightTimers/blob/e6b97f584cea85209fadd060517865dbfbb616f4/Data/Forever.lua",
+      "sha256": "a3cd01664894cfa9fd8d7d119660b707388ea8704e75c454a0d8f3de190652ef"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "dbm-flight/2f0ba2740bcd6df4c01346f1c1c4ff9a7a3e209a/Forever.lua",
+      "revision": "2f0ba2740bcd6df4c01346f1c1c4ff9a7a3e209a",
+      "license": "LGPL-3.0-only",
+      "url": "https://github.com/DeadlyBossMods/DBM-FlightTimers/blob/2f0ba2740bcd6df4c01346f1c1c4ff9a7a3e209a/Data/Forever.lua",
+      "sha256": "0e9e32c14a2fc8fd7c4c193549d2cdfb1e9cdc44bfe2eedf1279a7d886d11eae"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "flight-observations/2026-12-14/road.json",
+      "revision": "ff9f5dd561cf7e6e14b379da3fa278c8c4fe7dda",
+      "license": "Numeric flight observations",
+      "url": "https://github.com/nobody174/wow-forever/blob/ff9f5dd561cf7e6e14b379da3fa278c8c4fe7dda/addon/RoadToForever/FlightData.lua",
+      "sha256": "1e495bbe5ca5ee6b25709cb024ba8e64508bf7ddf35ba1cf291efa4cd6fa50ba"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "flight-observations/2026-12-14/horde.json",
+      "revision": "1.39.2",
+      "license": "Numeric flight observations",
+      "url": "https://www.curseforge.com/wow/addons/travelcraft/files/10300304",
+      "sha256": "f96458a2fbdc1008a9980dd89f8f90c1aad28d8b304f3c277932ee5deb528356"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "ultimate-flight-timer/10249962/LICENSE",
+      "revision": "1.5.4",
+      "license": "MIT",
+      "url": "https://www.curseforge.com/wow/addons/ultimate-flight-timer/files/10249962",
+      "sha256": "0c16877c1fab4905229ab7edf4e84948171873c4f66509a21363adc743285587"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "ultimate-flight-timer/10249962/Data.lua",
+      "revision": "1.5.4",
+      "license": "MIT",
+      "url": "https://www.curseforge.com/wow/addons/ultimate-flight-timer/files/10249962",
+      "sha256": "6164e58af9376463a3453d4fb6754def4f8dbee2f74b913c02381007f3fdcf34"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "flight-observations/2026-12-14/recorder.json",
+      "revision": "8adb8ed26c12f172f26444843fe5796460a02d4f",
+      "license": "Numeric flight observations",
+      "url": "https://github.com/wyler6/FlightRecorder/blob/8adb8ed26c12f172f26444843fe5796460a02d4f/map/flights-data.js",
+      "sha256": "b00dab9e906e2bb3ddafe2386774d40945395cf21616e476c15e065251651166"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "dbm-flight/e6b97f584cea85209fadd060517865dbfbb616f4/README.md",
+      "revision": "e6b97f584cea85209fadd060517865dbfbb616f4",
+      "license": "LGPL-3.0-only",
+      "url": "https://github.com/DeadlyBossMods/DBM-FlightTimers/blob/e6b97f584cea85209fadd060517865dbfbb616f4/Data/README.md",
+      "sha256": "d6e6763a99f93dba9462ec2713e8ac19ff62b4d76888a073f8bd0e954bcc99e7"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "dbm-flight/e6b97f584cea85209fadd060517865dbfbb616f4/LGPL-3.0.txt",
+      "revision": "3.0",
+      "license": "LGPL-3.0-only",
+      "url": "https://www.gnu.org/licenses/lgpl-3.0.txt",
+      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "flight-observations/2026-12-14/tog.json",
+      "revision": "0.31.0",
+      "license": "Numeric flight observations",
+      "url": "https://www.curseforge.com/wow/addons/togtools/files/10281916",
+      "sha256": "7d74d43b6abd47636b7820f895a48e141f6d5a3289db5f492bc7183befb735fd"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "flight-observations/2026-12-14/toonkit.json",
+      "revision": "1.60.1.71346",
+      "license": "Numeric flight observations",
+      "url": "local:ToonKit/Systems/FlightTimes.lua",
+      "sha256": "0ec3999b86d246246f32e90e8b18fb1e1b399d1e573217a91e9c1692389348ef"
     }
   ],
   "counts": {

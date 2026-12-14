@@ -56,7 +56,27 @@ local function showReport(read)
         local refresh=U.Button(f,"Refresh report",180,function() f.edit:SetText(f.read());f.scroll:SetVerticalScroll(0) end);refresh:SetPoint("BOTTOMLEFT",24,24)
     end
     f.read=read
+    f.edit:SetMaxLetters(0)
     f.edit:SetText(read());f.scroll:SetVerticalScroll(0);f:Show()
+end
+function ns.ShowFlightReport()
+    showReport(function()
+        local rows={}
+        for key,entry in pairs(ns.db.timedFlights or {}) do
+            local build,faction,path=key:match("^(%d+):(%a+):([%d>]+)$")
+            if not build then
+                build,faction,path=key:match("^unknown:(%d+):(%a+):(%d+>%d+)$")
+                if path then path=path:gsub(">",">?>") end
+            end
+            if build and (faction=="Alliance" or faction=="Horde") and entry.low and entry.high then
+                rows[#rows+1]=string.format("%s,%s,%s,%d,%.1f,%.1f,%.1f",build,faction,path,
+                    entry.count,entry.seconds,entry.low,entry.high)
+            end
+        end
+        table.sort(rows)
+        table.insert(rows,1,"build,faction,orderedNodes,trips,meanSeconds,minSeconds,maxSeconds")
+        return table.concat(rows,"\n")
+    end)
 end
 function ns.ShowDiagnostics()
     showReport(ns.DiagnosticText)

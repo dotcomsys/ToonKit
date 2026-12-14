@@ -89,7 +89,7 @@ function T.Read()
         end
         ns.Data.talents=ns.Data.talents or {}
         ns.Data.talentSpells=ns.Data.talentSpells or {}
-        ns.Data.talents[ns.State.class]={trees=trees,source="Native Forever tree — "..stamp}
+        ns.Data.talents[ns.State.class]={trees=trees,source="Native Forever tree - "..stamp}
         ns.Data.talentSpells[ns.State.class]=spells;T.nativeDefinitions=true
     end
     if #trees~=3 then

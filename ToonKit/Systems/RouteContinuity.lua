@@ -77,7 +77,7 @@ function C.Supplies(goal)
     local ids={};for id,count in pairs(record.items or {}) do if count>0 and (ns.State.owned[id] or 0)<count then ids[#ids+1]=id end end
     table.sort(ids);local parts={}
     for _,id in ipairs(ids) do
-        local item=ns.API.Item(id);parts[#parts+1]=record.items[id].." "..(item and item.name or "Item #"..id)
+        local item=ns.API.Item(id);parts[#parts+1]=(item and item.name or "Item #"..id).." "..(ns.State.owned[id] or 0).."/"..record.items[id]
     end
-    if #parts>0 then return "Bring: "..table.concat(parts,", ") end
+    if #parts>0 then return "Owned / required · "..table.concat(parts,", ") end
 end

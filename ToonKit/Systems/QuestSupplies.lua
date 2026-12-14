@@ -111,7 +111,7 @@ function Q.Lines(id)
             local m=data.meta[quest]
             if m and bitAllowed(m.classes or 0,ns.State.classID) and ns.Rules.QuestRaceAllowed(m.races) then
                 local required=sourceCounts[quest..":"..id]
-                lines[#lines+1]="Quest use: "..Q.Name(quest)..(required and " — "..required.." required" or "")..(done(quest) and " (completed)" or " (reference; not currently planned)")
+                lines[#lines+1]="Quest use: "..Q.Name(quest)..(required and " - "..required.." required" or "")..(done(quest) and " (completed)" or " (reference; not currently planned)")
                 if #lines>=4 then break end
             end
         end
@@ -125,7 +125,7 @@ function Q.AppendTooltip(tooltip,id)
     local lines=Q.Lines(id)
     if #lines==0 then return end
     tooltip.tkQuestItem=id
-    tooltip:AddLine(ns.Brand.shortName.." — Quest supplies",1,.82,.42)
+    tooltip:AddLine(ns.Brand.shortName.." - Quest supplies",1,.82,.42)
     for _,line in ipairs(lines) do tooltip:AddLine(line,1,.82,.42,true) end
     tooltip:Show()
 end

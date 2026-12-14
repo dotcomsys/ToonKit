@@ -17,16 +17,22 @@ function T.NodePoint(record,map)
 end
 function T.CaptureFlights()
     if not ns.char then return end
-    local map,x,y=ns.API.Position();local seen={};local states=Enum and Enum.FlightPathState
+    local map,x,y=ns.API.Position();map=map or ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
+    local seen={};local states=Enum and Enum.FlightPathState
     if not states then return end
-    for depth=1,8 do
-        if not map or seen[map] then break end;seen[map]=true
+    local byOrigin={}
+    local taxiMap=type(GetTaxiMapID)=="function" and ns.Safe(GetTaxiMapID())
+    local zone=map
+    if type(taxiMap)=="number" and taxiMap>0 then map=taxiMap end
+    for depth=1,9 do
+        if depth==2 and seen[taxiMap] and zone~=taxiMap then map=zone end
+        if type(map)~="number" or map<=0 or seen[map] then break end;seen[map]=true
         local rows=ns.API.Call("C_TaxiMap","GetAllTaxiNodes",map)
         local origin,reachable
         if type(rows)=="table" then
             reachable={}
             for _,raw in ipairs(rows) do
-                local id,state=ns.Safe(raw.nodeID),ns.Safe(raw.state)
+                local id,state=ns.Safe(raw.nodeID),T.TaxiState(raw,states)
                 if type(id)=="number" then
                     if state==states.Current or state==states.Reachable then
                         local name=ns.Safe(raw.name)
@@ -47,16 +53,31 @@ function T.CaptureFlights()
                 end
             end
             if origin then
-                ns.char.travelFlights=ns.char.travelFlights or {};ns.char.travelFlights[origin]=reachable
+                T.FlightSlots(origin,rows,states)
+                byOrigin[origin]=byOrigin[origin] or {}
+                for id in pairs(reachable) do byOrigin[origin][id]=true end
                 local current=ns.API.Position();local record=(ns.char.travelNodes or {})[origin]
-                if record and type(x)=="number" and type(y)=="number" then record.points=record.points or {};record.points[current]={map=current,x=x,y=y,native=true} end
+                if current and record and type(x)=="number" and type(y)=="number" then record.points=record.points or {};record.points[current]={map=current,x=x,y=y,native=true} end
             end
         end
         local info=ns.API.Call("C_Map","GetMapInfo",map);map=type(info)=="table" and ns.Safe(info.parentMapID) or nil
     end
+    if not next(byOrigin) then return end
+    ns.char.travelFlights=ns.char.travelFlights or {}
+    local populated=false
+    for origin,targets in pairs(byOrigin) do
+        ns.char.travelFlights[origin]=targets
+        if next(targets) then populated=true end
+    end
     T.nodeRevision=(T.nodeRevision or 0)+1;T.optionCache=nil;ns.Emit("STATE_CHANGED")
+    return populated
 end
-ns.On("TAXIMAP_OPENED",function() ns.After("transportChoices",T.CaptureFlights) end)
+ns.On("TAXIMAP_OPENED",function()
+    T.CaptureFlights()
+    ns.After("transportChoices",function()
+        if T.NeedsFlightRefresh() then T.CaptureFlights() end
+    end,.25)
+end)
 function T.HomePoint(bind)
     if type(bind)~="string" or bind=="" then return end
     local home=ns.char.homeBindObservation
@@ -75,7 +96,7 @@ function T.HomePoint(bind)
     if point and not point.ambiguous then return point end
 end
 function T.Transport(destination,current)
-    if not ns.char or not destination or not current then return end
+    if not ns.char or ns.char.preferWalking or not destination or not current then return end
     local bind=type(GetBindLocation)=="function" and ns.Safe(GetBindLocation())
     local home=T.HomePoint(bind)
     local hearthUseful=current~=destination.map
@@ -111,10 +132,15 @@ function T.Transport(destination,current)
         local cost=(type(x)=="number" and (a.point.x-x)^2+(a.point.y-y)^2 or 0)
             +(destination.x and (b.point.x-destination.x)^2+(b.point.y-destination.y)^2 or 0)
         local verified=(ns.char.travelFlights or {})[a.id] and ns.char.travelFlights[a.id][b.id]
-        local choice={kind="fly",title="Fly to "..b.record.name,nextMap=destination.map,point=a.point,
-            text="Go to the flight master at "..a.record.name.." and fly to "..b.record.name..". Then continue to the quest destination."}
-        if verified and (not score or cost<score) then best,score=choice,cost end
+        if verified and (not score or cost<score) then
+            best={kind="fly",title="Fly to "..b.record.name,nextMap=destination.map,point=a.point,
+                from=a.id,to=b.id,origin=a.record.name,target=b.record.name}
+            score=cost
+        end
     end end end
+    if best then
+        best.text="Fly from "..best.origin.." to "..best.target.." ("..T.FlightTime(best.from,best.to).."). Then continue to the quest destination."
+    end
     return best
 end
 function T.Directions(destination,current)
