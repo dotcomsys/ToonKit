@@ -165,7 +165,7 @@ function F.Material(id,info)
     local index=data.reagentRecipeIndex
     if info and (info.reagent or info.classID==7) then return true end
     if index and index.items and index.items[id] then
-        return F.BuildMatches(index) and true or nil,"Catalog reagent"
+        return (index.native or F.BuildMatches(index)) and true or nil,"Catalog reagent"
     end
     return false
 end
@@ -274,7 +274,8 @@ function F.Ride(key,r)
     local function duration(n) return type(n)=="number" and n>=5 and n<=3600 end
     if r==nil then return end
     local build,side,path,unknown,nodes=F.RideIdentity(key)
-    if build and type(r)=="table" and not r.resumed and r.note~="resumed" and not r.interrupted and type(r.count)=="number"
+    if build and type(r)=="table" and not r.resumed and not r.synthetic and not r.simulated and not r.test
+        and not r.estimate and not r.estimated and (r.note==nil or r.note=="landed") and not r.interrupted and type(r.count)=="number"
         and (r.build==nil or tostring(r.build)==build) and (r.side==nil or r.side==side)
         and (r.origin==nil or r.origin==nodes[1]) and (r.destination==nil or r.destination==nodes[#nodes])
         and (r.sequence==nil or not unknown and r.sequence==path)
@@ -367,12 +368,17 @@ function F.Report(lines)
         add(name.." / "..tostring(build or "unknown")..(client.supported and build and tonumber(build)==tonumber(client.build) and " / matching build" or " / reference"))
     end
     snapshot("Journal",data.liveForever.sourceBuild)
-    snapshot("Recipes",data.reagentRecipeIndex.build)
-    snapshot("Recipe difficulty",data.recipeThresholds.build)
-    snapshot("Teaching items",data.recipeTeachingItems.build)
-    snapshot("Equipment restrictions",data.proficiencyBuild)
-    local effects=F.Effects()
-    snapshot("Item effects",effects and effects.build)
+    if data.distributionProfile then
+        add("Recipe materials, skill gains and usability / live client")
+        add("Polestar plans / learned reagent items "..count(data.reagentRecipeIndex.items))
+    else
+        snapshot("Recipes",data.reagentRecipeIndex.build)
+        snapshot("Recipe difficulty",data.recipeThresholds.build)
+        snapshot("Teaching items",data.recipeTeachingItems.build)
+        snapshot("Equipment restrictions",data.proficiencyBuild)
+        local effects=F.Effects()
+        snapshot("Item effects",effects and effects.build)
+    end
     snapshot("Flight locations",data.flightLandings.build)
     snapshot("Talent guide",70425)
     snapshot("Floor survey",data.surveyBuild)
@@ -390,7 +396,7 @@ function F.Report(lines)
         .." / creatures "..count(F.links.creature).." / distinct loot items "..count(F.links.loot))
     local gaps=0
     for _,paths in pairs(data.dungeonFloorRoutes or {}) do for _,path in ipairs(paths) do gaps=gaps+count(path.breaks) end end
-    add("Loaded guide-only joins "..gaps.." / active visit kills are session only")
+    add("Open route markers "..gaps.." / verified joins "..(ns.DungeonModel.verifiedJoins or 0))
     local reviewed,candidates=0,0
     for _,door in ipairs(data.outdoorDoors) do
         if door.candidate then candidates=candidates+1 else reviewed=reviewed+1 end

@@ -8,7 +8,16 @@ if (-not $Version) {
     $Version = $declaredVersion[0].Matches[0].Groups[1].Value
 }
 if ($Version -notmatch '^[0-9A-Za-z.-]+$') { throw 'Invalid review version' }
-$shareRoot = if ($Destination) { [IO.Path]::GetFullPath($Destination) } else { Join-Path $reviewRoot "Share-$Version" }
+$shareRoot = if ($Destination) { [IO.Path]::GetFullPath($Destination, $PWD.Path) } else { Join-Path $reviewRoot "Share-$Version" }
+$checkout = $reviewRoot
+$reviewRoot = & node (Join-Path $PSScriptRoot 'Prepare-Distribution.cjs')
+if ($LASTEXITCODE -ne 0 -or -not $reviewRoot) { throw 'Could not construct the redistributable Forever profile.' }
+$expectedParent = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { Join-Path $checkout '.sources' }
+if ([IO.Path]::GetDirectoryName($reviewRoot) -ne [IO.Path]::GetFullPath($expectedParent).TrimEnd('\','/') -or
+    [IO.Path]::GetFileName($reviewRoot) -notmatch '^tk-[A-Za-z0-9]{6}$') { throw 'Unexpected staging path' }
+try {
+$toc = Get-Content -LiteralPath (Join-Path $reviewRoot 'ToonKit/ToonKit.toc')
+$forbidden = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ResearchOnly.json') -Raw | ConvertFrom-Json -AsHashtable).Values
 $contentRoot = Join-Path $reviewRoot '.sources/content'
 $recoveryRoot = Join-Path $reviewRoot ".sources/recovered-$Version"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -23,7 +32,9 @@ foreach ($folder in @('ToonKit','ToonKit_WalkingEngine','ToonKit_WalkingEK','Too
     Get-ChildItem -LiteralPath $addonRoot -File -Recurse | ForEach-Object { [void]$addonFiles.Add($_.FullName) }
 }
 $sourceFiles = [Collections.Generic.HashSet[string]]::new($addonFiles,[StringComparer]::OrdinalIgnoreCase)
-[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/ClientTables.cjs'))
+foreach ($name in @('Prepare-Distribution.cjs','ResearchOnly.json','ForeverProfessions.json','ProductionRecipes.cjs','Import-FlightRevisions.cjs','VerifyDungeonLinks.py','ClientTables.cjs')) {
+    [void]$sourceFiles.Add((Join-Path $reviewRoot "tools/$name"))
+}
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Distribution.cjs'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-Proficiencies.py'))
 foreach ($name in @('AGENTS.md','SOURCE-MANIFEST.json')) {
@@ -86,7 +97,6 @@ foreach ($record in $manifest.sources) {
     }
     if (-not $matched) { $blocked.Add("Pinned input: $relative") }
 }
-foreach ($relative in @('.sources/AllTheThings-tree.json','.sources/content/Spyglass-tree.json')) { [void]$sourceFiles.Add((Join-Path $reviewRoot $relative)) }
 foreach ($file in $sourceFiles) {
     try { $stream=[IO.File]::OpenRead($file);$stream.Dispose() }
     catch { $blocked.Add("Unreadable source file: " + [IO.Path]::GetRelativePath($reviewRoot,$file)) }
@@ -121,6 +131,7 @@ function Write-ReviewArchive($files, $name) {
             try { $actual = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($entryStream)) }
             finally { $entryStream.Dispose() }
             $expected = (Get-FileHash -LiteralPath $verifiedPaths[$entry.FullName] -Algorithm SHA256).Hash
+            if ($forbidden -contains $actual.ToLowerInvariant()) { throw "Research input in package: $($entry.FullName)" }
             if ($actual -ne $expected) { throw "Archive byte mismatch: $($entry.FullName)" }
         }
     } finally { $read.Dispose() }
@@ -131,4 +142,7 @@ function Write-ReviewArchive($files, $name) {
 }
 Write-ReviewArchive $sourceFiles "ToonKit-$Version-Source.zip"
 Write-ReviewArchive $addonFiles "ToonKit-$Version.zip"
+} finally {
+    Remove-Item -LiteralPath $reviewRoot -Recurse -Force
+}
 

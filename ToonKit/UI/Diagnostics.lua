@@ -65,6 +65,9 @@ local function showReport(read)
     f.edit:SetMaxLetters(0)
     f.edit:SetText(read());f.scroll:SetVerticalScroll(0);f:Show()
 end
+function ns.ShowRaidReport(d,boss)
+    showReport(function() return ns.Journal.RaidReport(d,boss) end)
+end
 function ns.ShowFlightLog()
     showReport(function()
         local rows={"build,faction,orderedNodes,landingTime,seconds,positionSource"}

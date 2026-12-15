@@ -1,18 +1,9 @@
 {
-  "retrieved": "2026-11-17",
-  "catalogRevision": "2026-12-15.1",
-  "localDevelopment": {
-    "client": "1.60.1.71427",
-    "editorial": "tools/Editorial-Forever.cjs",
-    "pageReferences": "ToonKit/Data/Editorial.lua",
-    "collision": "tools/Survey-DungeonFloors.py",
-    "geometry": "tools/DungeonArchitecture.py",
-    "hall": "tools/hall-3065.json",
-    "audit": "audit/release-holds.csv"
-  },
   "ruleset": "forever",
   "interface": 16001,
-  "retrievalScope": "Original snapshot only. Individual revisions and hashes identify later inputs.",
+  "profile": "redistributable",
+  "catalogRevision": "2026-12-15.2",
+  "generator": "tools/Prepare-Distribution.cjs",
   "sources": [
     {
       "component": "Forever Dungeon Routes 1.7.0",
@@ -919,42 +910,6 @@
       "url": "https://github.com/coffeelover1010/library-guide-forever/blob/0c8d2eab0f6fe5bf0174e9fbd1647fff00efe203/LICENSE"
     },
     {
-      "url": "https://news.blizzard.com/en-us/article/24303862/world-of-warcraft-forever-whats-next-panel-recap",
-      "localFile": "blizzard-announced-dungeons.json",
-      "sha256": "872a6388632af317d4f68afab539c93e50de6dfe32705e7770bf54b1308e5b06",
-      "notice": "Factual announced dungeon names only; no article prose or media reproduced. No levels, entrances, bosses or drops inferred.",
-      "revision": "2026-10-18",
-      "revisionKind": "retrieval date",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://sixtyforever.com/data/books.json",
-      "updated": "2026-09-24",
-      "sha256": "5c9628edaf1fadaeb0cf978f454577aac1bdba6554949b4d7b7eb19c1094cff0",
-      "revision": "2026-09-24",
-      "revisionKind": "source snapshot date",
-      "license": "CC BY 4.0",
-      "distribution": "restricted",
-      "reason": "Data license excludes Blizzard text and artwork. Do not bundle the raw export without review.",
-      "attribution": "sixtyforever.com; locations from Wowhead's World of Warcraft: Forever database and beta player reports; names and item text © Blizzard Entertainment",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
-    },
-    {
-      "url": "https://talentsforever.com/data.json",
-      "localFile": "talentsforever-data.json",
-      "generated": "2026-10-16",
-      "sha256": "7dcdbaabd80a93f50e8907a301e04bb6a81c9feed6ec1238797ebeaf7ba02284",
-      "revision": "2026-10-16",
-      "revisionKind": "source snapshot date",
-      "license": "CC BY 4.0",
-      "distribution": "restricted",
-      "reason": "Data license excludes Blizzard text and artwork. Do not bundle the raw export without review.",
-      "attribution": "Data from talentsforever.com (https://talentsforever.com)",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
-    },
-    {
       "url": "https://www.curseforge.com/wow/addons/foreverdungeons/files/9218799",
       "localFile": "ForeverDungeons/Data.lua",
       "sha256": "157480fd10ed01dc50d653c8cfc19f636a75689de8ffad17561df630913e9184",
@@ -1236,16 +1191,6 @@
       "revision": "8ea08d1064e165de13f1dd7e1dbf46b4f7f10cc6",
       "license": "MIT; factual subset only",
       "sha256": "72bdb7c4808151393df677d8b206f8fb3f668dcf280a7382a1d170b499fc9f0e"
-    },
-    {
-      "url": "https://api.github.com/repos/Torchlite-bit/Aegis_Forever_Instance_Journal/git/trees/8ea08d1064e165de13f1dd7e1dbf46b4f7f10cc6?recursive=1",
-      "localFile": "AegisCoverage/tree.json",
-      "revision": "8ea08d1064e165de13f1dd7e1dbf46b4f7f10cc6",
-      "sha256": "342445e8fa844f1d7297619a3bbb2cf58bda13e6828eade0447590b6b4ce70ea",
-      "notice": "Pinned input inventory for offline reproduction",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
     },
     {
       "url": "https://github.com/ATTWoWAddon/AllTheThings/blob/2995ac89963fce7299b372801167ae419feaf0d9/.contrib/.db/forever/.config/constants/maps.lua",
@@ -2293,50 +2238,6 @@
       "sha256": "1792e40a17d56f3f0b12b2600052e16329fb2a283a9890e07370d5c12c4b2aa6",
       "license": "MIT",
       "component": "historical-baseline"
-    },
-    {
-      "localFile": "refresh-metadata/AllTheThings-tree.json",
-      "sha256": "a11c578bf5d6dba2251201e33b9dbaf1f7a63323b4d735191184203fdb9888d8",
-      "component": "refresh-tree-metadata",
-      "notice": "Pinned upstream Git tree facts for reproducible imports",
-      "revision": "2995ac89963fce7299b372801167ae419feaf0d9",
-      "url": "https://api.github.com/repos/ATTWoWAddon/AllTheThings/git/trees/2995ac89963fce7299b372801167ae419feaf0d9?recursive=1",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "localFile": "refresh-metadata/WoW-Spyglass-tree.json",
-      "sha256": "06229a7697408b5a1af5ac9e826f809a76111d0f233c83ae64117416245b26db",
-      "component": "refresh-tree-metadata",
-      "notice": "Pinned upstream Git tree facts for reproducible imports",
-      "revision": "3199e011c5fff6f2ccadaa5aca38e7b4f4b58765",
-      "url": "https://api.github.com/repos/Karl-HeinzSchneider/WoW-Spyglass/git/trees/3199e011c5fff6f2ccadaa5aca38e7b4f4b58765?recursive=1",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "localFile": "refresh-metadata/EverythingQuests-tree.json",
-      "sha256": "ad04d7d0a211ab5eb0973abe5fa4c02e779a34a9c6406a5fd69d5eeea609683a",
-      "component": "refresh-tree-metadata",
-      "notice": "Pinned upstream Git tree facts for reproducible imports",
-      "revision": "c720150fe0b73db7d703457824571841c83aafe6",
-      "url": "https://api.github.com/repos/wheelbarrel00/EverythingQuests/git/trees/c720150fe0b73db7d703457824571841c83aafe6?recursive=1",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "localFile": "refresh-metadata/WoWForeverBuilds-Addon-tree.json",
-      "sha256": "0a6b6a935d182728f167e9494f9b5b86da988c6ec34a623d72f37dd3b5fb624c",
-      "component": "refresh-tree-metadata",
-      "notice": "Pinned upstream Git tree facts for reproducible imports",
-      "revision": "48fc3f91610e26c94ffa8fceface176f7d332830",
-      "url": "https://api.github.com/repos/Boco10/WoWForeverBuilds-Addon/git/trees/48fc3f91610e26c94ffa8fceface176f7d332830?recursive=1",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
     },
     {
       "repository": "Karl-HeinzSchneider/WoW-Spyglass",
@@ -5447,88 +5348,6 @@
       "sha256": "59895a1239288b5a72d0e12d988554a0da0b7e782308dff28bdc8dcfa1e008c8",
       "license": "GPL-3.0-only",
       "component": "historical-baseline"
-    },
-    {
-      "url": "https://wago.tools/db2",
-      "localFile": "recipe-items-1.60.1.71139.json",
-      "sha256": "17b250db7385fbe104ad0d7f2adcb7443bfc10e4210ef7679df46131b9ebc6f4",
-      "purpose": "Forever teaching item links and skill requirements from pinned client tables",
-      "revision": "1.60.1.71139",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71139",
-      "localFile": "reagent-uses/1.60.1.71139/SkillLine.csv",
-      "sha256": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71139",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71139",
-      "localFile": "reagent-uses/1.60.1.71139/SkillLineAbility.csv",
-      "sha256": "ecdc96fca011a72281802b0a10e6e36dbcc9c072c2dfae93b5ceaa9f31aa74e7",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71139",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71139",
-      "localFile": "reagent-uses/1.60.1.71139/SpellName.csv",
-      "sha256": "02128e7f52b8741d2bd144f273cad5e29da384636096087f567db8734a939934",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71139",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71139",
-      "localFile": "reagent-uses/1.60.1.71139/SpellReagents.csv",
-      "sha256": "be6e987755f7097348eb072073ae3175b3d56016f43f90615a081d33d6affff6",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71139",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/TradeSkillCategory/csv?build=1.60.1.71139",
-      "localFile": "reagent-uses/1.60.1.71139/TradeSkillCategory.csv",
-      "sha256": "96d291070c6e099a16e5251fcf511cdfe0fef700a7dc1d691d8839c8633699c8",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71139",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2",
-      "localFile": "effect-facts-1.60.1.70959.json",
-      "generated": "2026-11-18",
-      "sha256": "2ea51ce5472e7a1bdd99a15dd8104210e53a7e6f3970f458e47444d2b79eb8b9",
-      "purpose": "Exact-build Forever item effects for automatic item advice",
-      "revision": "1.60.1.70959",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2",
-      "localFile": "effect-facts-1.60.1.71139.json",
-      "generated": "2026-11-28",
-      "sha256": "f396f8523059cf2da15a7a1bacfa3329217f8145426839724e607e7f6521b22c",
-      "purpose": "Exact-build Forever item effects for automatic item advice",
-      "revision": "1.60.1.71139",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
     },
     {
       "repository": "wowsims/forever",
@@ -9469,62 +9288,6 @@
       "sha256": "b878426ca0e90d1f8a82beef2eb9a1dac068d9fee7cc386be00e1b9d9ad42ddd"
     },
     {
-      "component": "encounter-order",
-      "localFile": "encounter-order/1.60.1.71139/DungeonEncounter.csv",
-      "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71139",
-      "revision": "1.60.1.71139",
-      "sha256": "8e0b39eacaef229c083dff18ad4926ccf8fd3babd586ac0a2300586bb00ad245",
-      "purpose": "Forever client encounter order fields",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "component": "published-profession-facts",
-      "localFile": "profession-leveling/wowhead-forever-facts.json",
-      "url": "https://www.wowhead.com/forever/profession-leveling-guides",
-      "sha256": "4639736a9331f36a2251b6730b0f6c948508fb6646883d8a201cfc90264c5d33",
-      "purpose": "Recipe and item IDs, skill intervals and material totals; excludes guide prose",
-      "revision": "sha256:4639736a9331f36a2251b6730b0f6c948508fb6646883d8a201cfc90264c5d33",
-      "revisionKind": "content snapshot only",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2",
-      "localFile": "effect-facts-1.60.1.71427.json",
-      "revision": "1.60.1.71427",
-      "component": "Forever effects",
-      "sha256": "b693b8d3080f7215c801061d655bbd8c2cc4fbac7ade93ec7214196d12cd82fa",
-      "purpose": "Numeric item and set effects. Input table hashes in snapshot.",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2",
-      "localFile": "equipment-effects-1.60.1.71427.json",
-      "revision": "1.60.1.71427",
-      "component": "Forever effects",
-      "sha256": "60fb69626680a0b7e2a98afebcef3877afed8107d34a8ee9b2b393355ae88124",
-      "purpose": "Numeric item and set effects. Input table hashes in snapshot.",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "component": "Equipment restrictions",
-      "localFile": "proficiencies-1.60.1.71427.json",
-      "revision": "1.60.1.71427",
-      "url": "https://wago.tools/db2",
-      "sha256": "5330a6d06f6c90c5da811c43e68f91478857e97a6a32f622a50cb8be957b4aa6",
-      "purpose": "Class, race and level masks. Table hashes in snapshot.",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
       "revision": "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33",
       "sha256": "5eebefd3682e32d661f307a28539b304e5e52fb1eb33ba214e61d7a57663e4f0",
       "localFile": "efficient-games-trainers/c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33/LICENSE",
@@ -9614,117 +9377,6 @@
       "localFile": "efficient-games-trainers/cc1a3c7a35079b9d1b5e4fdbbd742d7fbaad036a/71346.json",
       "license": "CC BY 4.0",
       "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/cc1a3c7a35079b9d1b5e4fdbbd742d7fbaad036a/data/wowf/1.60.1.71346/trainers.json"
-    },
-    {
-      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.70959",
-      "localFile": "reagent-uses/1.60.1.70959/SkillLine.csv",
-      "sha256": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.70959",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.70959",
-      "localFile": "reagent-uses/1.60.1.70959/SkillLineAbility.csv",
-      "sha256": "6696abd03ef90ad250a12ac23778616c292c46f6a0082130fbe187c96ead0aa0",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.70959",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.70959",
-      "localFile": "reagent-uses/1.60.1.70959/SpellName.csv",
-      "sha256": "820691f35767955e96f929a5f66782d3825aeea8169644dbbbb5fa4d8578452f",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.70959",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.70959",
-      "localFile": "reagent-uses/1.60.1.70959/SpellReagents.csv",
-      "sha256": "be6e987755f7097348eb072073ae3175b3d56016f43f90615a081d33d6affff6",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.70959",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.71427",
-      "localFile": "reagent-uses/1.60.1.71427/SkillLine.csv",
-      "sha256": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71427",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427",
-      "localFile": "reagent-uses/1.60.1.71427/SkillLineAbility.csv",
-      "sha256": "01be997e6dbf1c4d897477a734d58c186d85a917ea1976cdfcd2cb07e715205e",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71427",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71427",
-      "localFile": "reagent-uses/1.60.1.71427/SpellName.csv",
-      "sha256": "6314e5a493de0539d4179a87b15b9a5cfe4c62f158f4cd62738ab6d7a562666b",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71427",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.71427",
-      "localFile": "reagent-uses/1.60.1.71427/SpellReagents.csv",
-      "sha256": "d9e79924df54de5e92c323c4f919e3302b19f8004e31848b62121f2a8ddf3422",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71427",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2/TradeSkillCategory/csv?build=1.60.1.71427",
-      "localFile": "reagent-uses/1.60.1.71427/TradeSkillCategory.csv",
-      "sha256": "96d291070c6e099a16e5251fcf511cdfe0fef700a7dc1d691d8839c8633699c8",
-      "purpose": "Forever recipe and skill identities",
-      "revision": "1.60.1.71427",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "url": "https://wago.tools/db2",
-      "localFile": "recipe-items-1.60.1.71427.json",
-      "sha256": "6111e9cc56928d53990365db686f104a0ce47e926550481201c490420a357dd6",
-      "purpose": "Forever teaching item links and skill requirements from pinned client tables",
-      "revision": "1.60.1.71427",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "component": "encounter-order",
-      "localFile": "network/1.60.1.71427/DungeonEncounter.csv",
-      "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71427",
-      "revision": "1.60.1.71427",
-      "sha256": "0be29d09354dfe7d8ea2985bea49e2d9566c321ad1538fc6a3fad2e3c1b287d1",
-      "purpose": "Forever client encounter order fields",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
     },
     {
       "localFile": "raid-att/c36cf7b62d21b8caf4748cd616bbb987006a61b9/LICENSE",
@@ -10000,17 +9652,6 @@
     },
     {
       "component": "forever-travel",
-      "localFile": "portal-survey/1.60.1.71427/AreaTable.csv",
-      "revision": "1.60.1.71427",
-      "purpose": "Forever terrain area and parent zone identities",
-      "url": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.71427",
-      "sha256": "a27b4d7e8fecd42b8841ab57738fc503417fb8fceeb8015be78755540de060bf",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "component": "forever-travel",
       "localFile": "portal-survey/1.60.1.71427/offsets.json",
       "revision": "1.60.1.71427",
       "license": "Numeric placement observations",
@@ -10024,14 +9665,6 @@
       "license": "Numeric placement observations",
       "url": "local:tools/Survey-Caves.py",
       "sha256": "cec8c36bcd4577fff9c1490a26ed0341d55e4e77e4c0ce05b85ed60937af737b"
-    },
-    {
-      "component": "forever-travel",
-      "localFile": "portal-survey/1.60.1.71427/doors.json",
-      "revision": "1.60.1.71427",
-      "license": "Numeric placement observations",
-      "url": "local:tools/Survey-Caves.py",
-      "sha256": "830f26e9459ac8729fedbeda01c754088e63c88971f918bb17f8cf91fece5ad2"
     },
     {
       "component": "forever-travel",
@@ -10122,26 +9755,6 @@
       "sha256": "a155313a72d6ad6c9f2d3a8fdf171157b8ed97c716b6c4b6859d961e7f812daf"
     },
     {
-      "localFile": "network/1.60.1.71427/TaxiNodes.csv",
-      "component": "forever-travel",
-      "revision": "1.60.1.71427",
-      "sha256": "4360793e0edfbb8de62d12d87a69260b6a1bc6314b1e506b141c33e8802d8249",
-      "url": "https://wago.tools/db2/TaxiNodes/csv?build=1.60.1.71427",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
-      "localFile": "network/1.60.1.71427/TaxiPath.csv",
-      "component": "forever-travel",
-      "revision": "1.60.1.71427",
-      "sha256": "3e5c18b53621ca7cd2618447e12498874e6aba7aa7f1f6bfda9a7977979da179",
-      "url": "https://wago.tools/db2/TaxiPath/csv?build=1.60.1.71427",
-      "license": "NOASSERTION",
-      "distribution": "blocked",
-      "reason": "No redistribution grant recorded for this snapshot"
-    },
-    {
       "component": "forever-travel",
       "localFile": "forever-recorded/e654fe4bd67add9abdb55ca10ce2f2297e083604/LICENSE-DATA.txt",
       "revision": "e654fe4bd67add9abdb55ca10ce2f2297e083604",
@@ -10214,6 +9827,133 @@
       "license": "Numeric flight observations",
       "url": "local:ToonKit/Systems/FlightTimes.lua",
       "sha256": "d0438c733ea152e5c986e9897e003d8cc63830eedec7f0f7e71b0da32ac99558"
+    },
+    {
+      "component": "polestar-professions",
+      "localFile": "polestar-professions/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/alchemy.json",
+      "revision": "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/Polestar-Guides/polestar/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes/alchemy.json",
+      "sha256": "ece9db8cc2f1290fe4abba1d57cb42f46c44d19a025dcfb24e33417c803fc9fc"
+    },
+    {
+      "component": "polestar-professions",
+      "localFile": "polestar-professions/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/blacksmithing.json",
+      "revision": "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/Polestar-Guides/polestar/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes/blacksmithing.json",
+      "sha256": "be59ff9eb108cff97ed3ccc11ebc2e05fe441977dbe82013320a4af7016c591d"
+    },
+    {
+      "component": "polestar-professions",
+      "localFile": "polestar-professions/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/cooking.json",
+      "revision": "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/Polestar-Guides/polestar/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes/cooking.json",
+      "sha256": "9e056fe2f86583ad1ccf176d68019f50455adb14e30233739f98632472c77bb2"
+    },
+    {
+      "component": "polestar-professions",
+      "localFile": "polestar-professions/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/enchanting.json",
+      "revision": "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/Polestar-Guides/polestar/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes/enchanting.json",
+      "sha256": "a82797bc137f8b0d3d3ee2b0e15cb6ad46ed500eb645685acdea933e4840e871"
+    },
+    {
+      "component": "polestar-professions",
+      "localFile": "polestar-professions/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/engineering.json",
+      "revision": "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/Polestar-Guides/polestar/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes/engineering.json",
+      "sha256": "816261da03607b36f8f89b0852f16f70fcfbfb633ee9abaf92084387f9228a3c"
+    },
+    {
+      "component": "polestar-professions",
+      "localFile": "polestar-professions/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/first-aid.json",
+      "revision": "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/Polestar-Guides/polestar/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes/first-aid.json",
+      "sha256": "38bfab96bd37431516ca657b90766346b0b1828697d30e80f0308c4979c581c2"
+    },
+    {
+      "component": "polestar-professions",
+      "localFile": "polestar-professions/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/leatherworking.json",
+      "revision": "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/Polestar-Guides/polestar/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes/leatherworking.json",
+      "sha256": "10f695c3d4d119be30efc4bd1366bbdd96c6137fccbb9424c64569768da2cf53"
+    },
+    {
+      "component": "polestar-professions",
+      "localFile": "polestar-professions/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tailoring.json",
+      "revision": "5c8ae36b4b91d464b1492b80314ba8ea98f2e59f",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/Polestar-Guides/polestar/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes/tailoring.json",
+      "sha256": "3b9cbc8c658aa616a86b9b50e05953c762e5e1b64b5b6385a586572fe6daa7a1"
+    },
+    {
+      "component": "flight-revisions",
+      "localFile": "pintsflight/e9ff49eb8ddc4ba05f5ff00f395691a0f44b8a21/FlightTimes.lua",
+      "revision": "e9ff49eb8ddc4ba05f5ff00f395691a0f44b8a21",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Pints-Addons/PintsFlight/blob/e9ff49eb8ddc4ba05f5ff00f395691a0f44b8a21/FlightTimes.lua",
+      "purpose": "PintsFlight 1.1.6 Forever endpoint corrections. License in ToonKit/Licenses/PintsFlight-GPL-3.0.txt.",
+      "sha256": "3c650805b8ba32b20e158a0969ed2dab9ea5bb4bec92b166acbf0198cf7cdd9e"
+    },
+    {
+      "component": "flight-revisions",
+      "localFile": "pintsflight/e9ff49eb8ddc4ba05f5ff00f395691a0f44b8a21/CHANGELOG.txt",
+      "revision": "e9ff49eb8ddc4ba05f5ff00f395691a0f44b8a21",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/Pints-Addons/PintsFlight/blob/e9ff49eb8ddc4ba05f5ff00f395691a0f44b8a21/CHANGELOG.txt",
+      "purpose": "PintsFlight 1.1.6 Forever endpoint corrections. License in ToonKit/Licenses/PintsFlight-GPL-3.0.txt.",
+      "sha256": "a3293fff793d536b586ba8495c9705759df7ea1a1dcacc69d5f1347d5fcc4461"
+    },
+    {
+      "component": "flight-revisions",
+      "localFile": "flight-observations/2026-12-15/confirmed-71427.json",
+      "revision": "1.60.1.71427",
+      "license": "Numeric flight observations",
+      "url": "local:ToonKit/Systems/FlightTimes.lua",
+      "purpose": "Anonymous completed trips with the taxi UI itinerary and world-space landing confirmation.",
+      "sha256": "dcb0beed028b95189756071f4135ee633ab36c9e15345e1d652ec644f0f6b7e5"
+    },
+    {
+      "component": "flight-revisions",
+      "localFile": "flight-observations/2026-12-15/flight-recorder.json",
+      "revision": "1a87f3a5e1a4f72918f4b0863c05cb758055f5eb",
+      "license": "Numeric flight observations",
+      "url": "https://github.com/wyler6/FlightRecorder/blob/1a87f3a5e1a4f72918f4b0863c05cb758055f5eb/map/flights-data.js",
+      "purpose": "Two independent Forever landing durations only. No coordinate tracks, code or media. Build unspecified.",
+      "sha256": "1e597432ad3753e4f202eba29064b47e318661e71531ba99fa446bccff61b974"
+    },
+    {
+      "component": "flight-revisions",
+      "localFile": "flight-observations/2026-12-15/combed.json",
+      "revision": "e6f7de086e7d75176213fbaed7274552f52ec34f",
+      "license": "GPL-3.0-only",
+      "url": "https://github.com/foreverfraddons/forever-db/tree/e6f7de086e7d75176213fbaed7274552f52ec34f/combed",
+      "purpose": "One additional Forever 1.60.1 ftime landing. Public blob SHA in combed.json. No pooled seeds. License in ToonKit/Licenses/ForeverDB-Data.txt.",
+      "sha256": "db1868d6602af4c2b2303936bd227dc3a1f4c1ebd4f532e7693d2157d6b14a79"
+    },
+    {
+      "component": "travel-geometry",
+      "localFile": "portal-survey/1.60.1.71427/doors-geometry.json",
+      "revision": "1.60.1.71427",
+      "license": "Numeric placement observations",
+      "url": "local:tools/Survey-Caves.py",
+      "purpose": "MCNK area identities and WMO portals before external table joins. Reproduce with --geometry-only. Cave names from MIT OpenMap.",
+      "sha256": "33f591de88511141bcc03bacd09c965d50c8a54dd35155a41e175c1e36dc8340"
+    },
+    {
+      "component": "travel-geometry",
+      "localFile": "openmap/bd241ab0569f8c37ac732295188cbb5a3e70d43f/Explore.lua",
+      "revision": "bd241ab0569f8c37ac732295188cbb5a3e70d43f",
+      "license": "MIT",
+      "url": "https://github.com/openmap-world/openmap/blob/bd241ab0569f8c37ac732295188cbb5a3e70d43f/OpenMap/Data/Forever/Explore.lua",
+      "purpose": "Licensed Forever exploration achievements link area IDs to zones. MIT notice in ToonKit/Licenses/OpenMapFlights-MIT.txt.",
+      "sha256": "e3688eea0d8fa40c14a61dc3e6d4dbfd3cbbb7c836aad3efc100a0b06037b3cf"
     }
   ],
   "counts": {
@@ -10263,7 +10003,10 @@
     "soloLevelingRoutes": 69,
     "soloLevelingSteps": 4602,
     "soloLevelingGoals": 9441,
-    "publishedTalentOrders": 140
+    "publishedTalentOrders": 140,
+    "polestarProfessionGuides": 8,
+    "polestarCraftSteps": 135,
+    "polestarPreparations": 10
   },
   "liveIntegration": {
     "revision": "forever-live-20261117",

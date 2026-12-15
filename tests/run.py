@@ -11,6 +11,9 @@ from lupa.lua51 import LuaRuntime
 cases = [Path(p) for p in sys.argv[1:]] or sorted(Path('tests').glob('*.lua'))
 for case in cases:
     vm = LuaRuntime(unpack_returned_tuples=True)
-    vm.execute(case.read_text(encoding='utf-8-sig'), name='@'+case.as_posix())
+    result = vm.execute(case.read_text(encoding='utf-8-sig'), name='@'+case.as_posix())
+    if case.name == "coverage.lua":
+        header = "instance,floor,route,visit,leg,firstPoint,lastPoint,markers\n"
+        assert (root / "audit/route-gaps.csv").read_text(encoding="utf-8") == header + result
     print('PASS', case.as_posix(), flush=True)
 print(f'{len(cases)} Lua 5.1 scripts passed')

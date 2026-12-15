@@ -3,6 +3,7 @@ local T=ns.Travel
 local slots,names,ride,opened={},{},nil,false
 local activeOrigin,destinations,openedSide=nil,{},nil
 local slotIDs,nextRecovery={},0
+local ambiguousSelection=false
 local function duration(seconds)
     local n=math.max(1,math.floor(seconds+.5))
     return string.format("%d:%02d",math.floor(n/60),n%60)
@@ -23,12 +24,14 @@ end
 local function path(slot,ids,origin)
     if type(GetNumRoutes)~="function" or type(TaxiGetNodeSlot)~="function" then return end
     local count=ns.Safe(GetNumRoutes(slot))
-    if type(count)~="number" or count<1 or count>64 then return end
-    local route={origin}
+    if type(count)~="number" or count<1 or count>64 or count%1~=0 then return end
+    local route,seen={origin},{[origin]=true}
     for i=1,count do
         local a=ids[ns.Safe(TaxiGetNodeSlot(slot,i,true))]
         local b=ids[ns.Safe(TaxiGetNodeSlot(slot,i,false))]
-        if not b or route[i]==b or (a and route[i]~=a) then return end
+        -- Missing or contradictory start slots only prove endpoints.
+        if a~=route[i] or not b or seen[b] then return end
+        seen[b]=true
         route[i+1]=b
     end
     return route
@@ -166,7 +169,14 @@ function T.OfferedPath(a,b)
     local group=tostring(build)..":"..tostring(ns.State.faction)
     local offers=(ns.char.offeredFlights or {})[group]
     local path=offers and offers[a] and offers[a][b]
-    if type(path)=="table" and path[1]==a and path[#path]==b then return path end
+    if type(path)~="table" or #path<2 or #path>65 or path[1]~=a or path[#path]~=b then return end
+    local seen={}
+    for i=1,#path do
+        local node=path[i]
+        if type(node)~="number" or node<1 or node>2147483647 or node%1~=0 or seen[node] then return end
+        seen[node]=true
+    end
+    return path
 end
 function T.FlightRecord(a,b)
     local path=T.OfferedPath(a,b)
@@ -285,12 +295,40 @@ local function arrived(id)
             return (n-landing[2])^2+(w-landing[3])^2<=65^2 and "world"
         end
     end
-    local node=(ns.char.travelNodes or {})[id]
+    -- A licensed atlas may have positions from another Forever build.
+    -- Ask this client for the destination on the landing map, then on its
+    -- parents. Never use an unstamped saved pin as arrival evidence.
     local map,x,y=ns.API.Position()
-    if not node or not map or not x or not y then return end
-    local p=T.NodePoint(node,map)
+    if not map or not x or not y or not ns.API.Call then return end
     local w,h=ns.WalkingNavigation.Scale(map)
-    return p and w and h and ((p.x-x)*w)^2+((p.y-y)*h)^2<100^2 and "map"
+    if not w or not h or w<=0 or h<=0 then return end
+    local viewed,seen=map,{}
+    for depth=1,8 do
+        if type(viewed)~="number" or viewed<=0 or seen[viewed] then return end
+        seen[viewed]=true
+        local rows=ns.API.Call("C_TaxiMap","GetTaxiNodesForMap",viewed)
+        local point
+        for _,raw in ipairs(type(rows)=="table" and rows or {}) do
+            if ns.Safe(raw.nodeID)==id then
+                local pos=ns.Safe(raw.position)
+                if pos and pos.GetXY then
+                    local ok,u,v=pcall(pos.GetXY,pos)
+                    u,v=ns.Safe(u),ns.Safe(v)
+                    if ok and type(u)=="number" and type(v)=="number" and u>=0 and u<=1 and v>=0 and v<=1 then
+                        local p={map=viewed,x=u,y=v}
+                        if viewed~=map then p=T.Project(p,map) end
+                        if p then
+                            if point and (p.x~=point.x or p.y~=point.y) then return false end
+                            point=p
+                        end
+                    end
+                end
+            end
+        end
+        if point then return ((point.x-x)*w)^2+((point.y-y)*h)^2<=65^2 and "map" end
+        local info=ns.API.Call("C_Map","GetMapInfo",viewed)
+        viewed=type(info)=="table" and ns.Safe(info.parentMapID) or nil
+    end
 end
 function T.FlightDiagnostic()
     return ride and (ride.key.." / "..(ride.start and "in flight" or "waiting for takeoff")) or T.lastFlightResult or "No recent flight"
@@ -312,7 +350,7 @@ local function tick()
     if now-ride.click>3600 or now-(ride.tick or ride.click)>10 then cancel("timer interrupted");return end
     ride.tick=now
     if flying then
-        ride.landed=nil
+        if ride.landed then cancel("taxi resumed after dismount");return end
         ride.start=ride.start or now
         local elapsed=now-ride.start
         local left=ride.expected and ride.expected-elapsed
@@ -375,7 +413,7 @@ ns.On("LOADING_SCREEN_ENABLED",cancel)
 local closedAt
 ns.On("TAXIMAP_OPENED",function()
     slots={};names={};destinations={};slotIDs={};nextRecovery=0
-    activeOrigin=nil;opened=true;openedSide=ns.State.faction
+    activeOrigin=nil;opened=true;openedSide=ns.State.faction;ambiguousSelection=false
 end)
 ns.On("TAXIMAP_CLOSED",function() opened=false;closedAt=GetTime() end)
 local function nodeName(id)
@@ -401,6 +439,9 @@ for side,routes in pairs(ns.Data.flightRoutes) do
     end
     for _,rows in pairs(origins) do
         table.sort(rows,function(a,b)
+            local x=T.RouteConfidence(side,a.seq)=="measured"
+            local y=T.RouteConfidence(side,b.seq)=="measured"
+            if x~=y then return x end
             if #a.path~=#b.path then return #a.path<#b.path end
             return a.seq<b.seq
         end)
@@ -414,7 +455,8 @@ local function pastTrips(a,b)
         local sequence=table.concat(path,">")
         if seen[sequence] then return end
         seen[sequence]=true
-        list[#list+1]={path=path,time=time,personal=personal,sequence=sequence}
+        list[#list+1]={path=path,time=time,personal=personal,sequence=sequence,
+            measured=T.RouteConfidence(ns.State.faction,sequence)=="measured"}
     end
     for _,trip in ipairs(T.AccountFlights(ns.State.faction)) do
         local path=trip.nodes
@@ -429,6 +471,7 @@ local function pastTrips(a,b)
     end
     table.sort(list,function(x,y)
         if x.personal~=y.personal then return x.personal end
+        if x.measured~=y.measured then return x.measured end
         if #x.path~=#y.path then return #x.path<#y.path end
         return x.sequence<y.sequence
     end)
@@ -802,9 +845,14 @@ ns.On("PLAYER_LOGIN",function()
     if type(TaxiRequestEarlyLanding)=="function" then hooksecurefunc("TaxiRequestEarlyLanding",function() cancel("early landing requested") end) end
     hooksecurefunc("TakeTaxiNode",function(slot)
         local r=slots[ns.Safe(slot)]
-        if not r or not ns.char or (not opened and (not closedAt or GetTime()-closedAt>.3)) then return end
-        if ride and (ride.start or ride.a==r.a and ride.b==r.b) then return end
-        if ride then cancel() end
+        if ambiguousSelection or not ns.char or (not opened and (not closedAt or GetTime()-closedAt>.3)) then return end
+        if ride then
+            if r and ride.key==rideKey(r.path,r.a,r.b) then return end
+            ambiguousSelection=true
+            cancel("conflicting taxi selections")
+            return
+        end
+        if not r then return end
         if ns.State.faction~=openedSide or not ns.API.Client().supported then return end
         local identity=rideKey(r.path,r.a,r.b)
         if not ns.Forever.RideIdentity(identity) then return end

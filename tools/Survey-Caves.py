@@ -6,7 +6,9 @@ root = Path(__file__).resolve().parents[1] / ".sources/content"
 sys.path.insert(0, str(root / "openmapplus/80c2bdf506624d0db0b3ca82cbf5ba234d74fcf0"))
 import caves, casc
 caves.OPENMAP = str(root / "openmap/c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee")
-client = Path(sys.argv[1] if len(sys.argv)>1 else r"C:\Program Files (x86)\World of Warcraft")
+geometry_only = "--geometry-only" in sys.argv[1:]
+args = [value for value in sys.argv[1:] if value != "--geometry-only"]
+client = Path(args[0] if args else r"C:\Program Files (x86)\World of Warcraft")
 casc.WOW, casc.DATA = str(client), str(client / "Data")
 lines = (client / ".build.info").read_text().splitlines()
 keys = [s.split("!")[0] for s in lines[0].split("|")]
@@ -130,7 +132,9 @@ if build != '1.60.1.71427':
     raise ValueError("Expected Forever 1.60.1.71427 for the pinned AreaTable")
 dest = root / "portal-survey" / build
 dest.mkdir(parents=True,exist_ok=True)
-areas={int(r['ID']):r for r in csv.DictReader((dest/'AreaTable.csv').open(encoding='utf-8-sig'))}
+areas = None
+if not geometry_only:
+    areas={int(r['ID']):r for r in csv.DictReader((dest/'AreaTable.csv').open(encoding='utf-8-sig'))}
 cache={}
 def location(c,x,y):
     row,col=(math.floor((caves.MID-v)/caves.TILE) for v in (x,y))
@@ -146,6 +150,9 @@ def location(c,x,y):
     ids={a for tx,ty,a in cache[fd] if 0<=tx-x<caves.TILE/16 and 0<=ty-y<caves.TILE/16}
     if len(ids)!=1:return None
     ident=ids.pop()
+    # The terrain chunk itself supplies the raw numeric area. No names,
+    # parents or fields joined from any external table in this export.
+    if geometry_only:return ident or None
     chain=[]
     while ident and ident not in chain:
         area=areas.get(ident)
@@ -157,6 +164,10 @@ def location(c,x,y):
 for record in records:
     for point in record['points']:
         point.append(location(record['c'],*point[:2]))
+if geometry_only:
+    (dest/"doors-geometry.json").write_text(json.dumps(records,indent=1)+"\n",encoding="utf8")
+    print(build,len(records),"geometry placements",sum(len(r["points"]) for r in records),"portal faces")
+    sys.exit(0)
 (dest/"doors.json").write_text(json.dumps(records,indent=1)+"\n",encoding="utf8")
 (dest/"thresholds.json").write_text(json.dumps(probes,indent=1,sort_keys=True)+"\n",encoding="utf8")
 (dest/"offsets.json").write_text(json.dumps(sideways,indent=1,sort_keys=True)+"\n",encoding="utf8")

@@ -1,14 +1,11 @@
 {
-  "revision": "2026-12-15.1",
-  "modules": 430,
-  "tocEntries": 381,
-  "inputRecords": 1348,
-  "distinctPaths": 1233,
+  "revision": "2026-12-15.2",
+  "modules": 423,
+  "tocEntries": 373,
+  "inputRecords": 1327,
+  "distinctPaths": 1212,
   "byStatus": {
-    "matched": 1348
+    "matched": 1327
   },
-  "missingFields": {
-    "redistribution": 33,
-    "restrictedExport": 2
-  }
+  "missingFields": {}
 }

@@ -249,11 +249,11 @@ local function searchDungeon(d,query,add,includeQuests)
             if (matches(name,item.id) or not number and matches(item.name))
                 and add({kind="item",name=name~="" and name or "Item #"..item.id,boss=index,item=item.id,bossName=boss.name}) then return end
         end
-        if d.kind=="raid" and boss.eventID and D.ObservedRaidDrops and ns.char then
-            for _,id in ipairs(D.ObservedRaidDrops(d,boss,true)) do
+        if d.kind=="raid" and boss.eventID and D.RaidEvidence and ns.char then
+            for _,id in ipairs(D.RaidEvidence(d,boss,true)) do
                 local cached=ns.API.itemCache and ns.API.itemCache[id]
                 local name=cached and cached.info and cached.info.name or "Item #"..id
-                if matches(name,id) and add({kind="item",name=name.." (group drop)",boss=index,item=id,bossName=boss.name,observed=true}) then return end
+                if matches(name,id) and add({kind="item",name=name.." (raid evidence)",boss=index,item=id,bossName=boss.name,observed=true}) then return end
             end
         end
     end

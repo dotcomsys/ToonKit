@@ -26,7 +26,7 @@ for _,suffix in ipairs({"","_WalkingEngine","_WalkingEK","_WalkingKalimdor","_Wa
     count=count+n
 end
 print(count.." Lua chunks, five manifests")
-assert(ns.Brand.version=="1.83" and ns.Gathering)
+assert(ns.Brand.version=="1.84" and ns.Gathering)
 function UnitGUID() return "fixture" end
 AdventureCompanionDB={schema=1,characters={fixture={foreverIntegration=1,waypoint={map=1436,x=.2,y=.3},routes={westfall=7},builds={sample={level=33}},playstyle="melee"}},
     settings={scale=1.15,mapWalkExits=false,flightMapPins=false,foreverIntegration=1,bagColumns=13},

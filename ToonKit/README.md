@@ -1,6 +1,6 @@
 # ToonKit — WoW Forever
 
-WoW Forever, Interface 16001. Source version 1.83. Distribution remains on hold.
+WoW Forever, Interface 16001. Source version 1.84. See QUICKSTART.md for flight recording, dungeon crossings and raid loot.
 
 **Dungeon maps.** Use Follow next stop for guidance. View all changes the view. Stop following ends guidance. Walk between the marked landings to record an unsupported crossing locally. Open /tk diagnostics to see the renderer and capture state.
 

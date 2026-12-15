@@ -1,6 +1,10 @@
 # ToonKit development handoff
 
-## Resume on another PC
+## Current checkout
+
+Use [the 1.84 verification notes](FOREVER-1.84.md) for the current source profile and checks. The older notes below are historical. Keep the paired archives together.
+
+## Earlier development notes
 
 Work from the `dotcomsys/ToonKit` checkout on branch `main`. Local development is **1.73** for **WoW Forever**, interface **16001**. Keep the installable addon and matching corresponding-source archive together for distribution.
 

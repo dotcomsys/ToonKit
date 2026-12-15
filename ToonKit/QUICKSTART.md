@@ -2,6 +2,13 @@
 
 ToonKit supports the WoW Forever client. The version beside the journal title identifies the copy loaded by the game. Editing the development workspace does not change that copy.
 
+## Check a route or drop
+
+- Hover a destination at the flight master. The time label distinguishes a matching trip, a report with unknown stops and a route that still needs a measurement. Fly an untimed route through landing to record it. Use `/tk flightlog` to review your trips.
+- In **Dungeons > Map**, a break in the path marks unverified ground. Walk from one marked landing to the other. ToonKit can resume the selected trace when your position and elevation match the next segment. Use `/tk observations` for personal crossings.
+- In **Raids > Loot**, choose a boss. **Check client loot** appears when the client supports an exact journal lookup. Current filters can hide items. **Loot report** separates the native listing from group drops and shows only the selected encounter.
+- In **Professions**, open your trade skill to refresh known uses. Choose a recipe to see its materials. Shopping includes only quantities the client confirms. A single verified skill gain is shown as **Craft once**.
+
 ## Follow a plan
 
 - In **Talents > Build guides**, choose your level or Full build. Green marks the next point the client allows. Hover a node to compare learned and preview ranks. Save preview creates a separate plan without changing your active plan. A conflict later in the order does not invalidate a shorter preview.

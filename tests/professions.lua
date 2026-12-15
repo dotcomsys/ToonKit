@@ -34,8 +34,7 @@ function walking.Position() return at end
 function walking.Scale() return 6000,4000 end
 function walking.Next(p) return p end
 walking.BeginSample=noop
-for _,file in ipairs({"ProfessionGathering","RecipeThresholds","ReagentUses","TrainerRanks",
-    "PublishedProfessionPlans","Editorial","RecipeTeachingItems","ProfessionTraining","RecipeReferences"}) do
+for _,file in ipairs({"Editorial","Distribution","TrainerRanks","ProfessionTraining","ProfessionGathering"}) do
     module("Data/"..file)
 end
 module("Core/Forever")
@@ -168,45 +167,88 @@ ns.State.faction,ns.State.raceToken="Horde","Scourge"
 assert(G.Allowed({only={"Undead","Horde"}}) and not G.Allowed({only={"Human","Alliance"}}))
 ns.State.faction,ns.State.raceToken="Alliance","Human"
 
--- Published Blacksmithing batches against the actual Forever recipe index.
-local byRank={}
-for _,step in ipairs(ns.Data.publishedProfessionPlans[164]) do byRank[step.first]=step end
-local function craft(rank,live,cap) return R.CraftStep(byRank[rank],"Blacksmithing",rank,live,cap or 150) end
-local function known(spell) return {recipeID=spell,learned=true} end
+-- The Polestar route differs from the editorial alternative at 75,
+-- 80 and 100. Only a matching live schematic can enter shopping.
+local function atRank(rank)
+    for _,step in ipairs(ns.Data.publishedProfessionPlans[164]) do
+        if step.first<=rank and rank<step.last then return step end
+    end
+    error("Missing Blacksmithing step at "..rank)
+end
+local function craft(rank,live,cap)
+    return R.CraftStep(atRank(rank),"Blacksmithing",rank,live,cap or 150)
+end
+local function known(spell)
+    return {recipeID=spell,learned=true,canSkillUp=true,numSkillUps=1,maxTrivialLevel=0}
+end
+local function schematic(spell,materials)
+    local slots={}
+    for item,quantity in pairs(materials) do
+        slots[#slots+1]={quantityRequired=quantity,required=true,reagents={{itemID=item}}}
+    end
+    return {recipeID=spell,outputItemID=1,quantityMin=1,quantityMax=1,reagentSlotSchematics=slots}
+end
+assert(ns.Data.distributionProfile and ns.Data.reagentRecipeIndex.native)
+local spell=atRank(75).spell
+assert(spell==3326 and atRank(80)==atRank(75) and atRank(100).spell==3337)
+assert(atRank(75).last==84 and atRank(75).materials[2836]==120 and atRank(100).materials[2838]==90)
 responses.GetRecipeInfo=known
 local rows={}
 for _,rank in ipairs({75,80,100}) do
-    local step=byRank[rank]
+    local step=atRank(rank)
+    local item=rank==100 and 2838 or 2836
+    local amount=rank==100 and 3 or 2
+    responses.GetRecipeSchematic=nil
+    assert(not craft(rank,rank).eligible and not next(R.Shopping({craft(rank,rank)})))
+    responses.GetRecipeSchematic=function(id) return schematic(id,{[item]=amount}) end
     local row=craft(rank,rank)
-    assert(row.eligible and row.crafts==step.crafts)
+    assert(row.eligible and row.crafts==1 and row.materials[item]==amount,row.why or row.basis)
     rows[#rows+1]=row
     assert(not craft(rank,nil).eligible)
     assert(not craft(rank,rank,rank).eligible)
     assert(not craft(rank,rank+1).eligible)
+    -- A synthetic upper bound permits only the useful remainder.
+    responses.GetRecipeInfo=function(id)
+        local info=known(id)
+        info.maxTrivialLevel=step.last
+        return info
+    end
+    local projected=craft(rank,rank)
+    local expected=math.ceil(step.crafts*(step.last-rank)/(step.last-step.first))
+    assert(projected.eligible and projected.crafts==expected and projected.materials[item]==expected*amount)
+    local capped=craft(rank,rank,rank+1)
+    assert(capped.eligible and capped.last==rank+1 and capped.crafts<projected.crafts)
+    responses.GetRecipeInfo=known
 end
 local totals=R.Shopping(rows)
-assert(totals[2842]==5 and totals[3470]==5 and totals[2841]==60 and totals[2838]==5)
-local part=R.CraftStep(byRank[80],"Blacksmithing",85,85,150)
-assert(part.eligible and part.materials[2841]==30)
-responses.GetRecipeInfo=function() return {learned=false} end
+assert(totals[2836]==4 and totals[2838]==3 and not totals[2842] and not totals[3470])
+responses.GetRecipeSchematic=function(id) return schematic(id,{[2841]=6}) end
+local part=craft(85,85)
+assert(part.eligible and part.crafts==1 and part.materials[2841]==6)
+assert(not craft(85,80).eligible)
+responses.GetRecipeInfo=function(id) return {recipeID=id,learned=false} end
 assert(not craft(75,75).eligible and not craft(100,75).eligible)
-local spell=byRank[75].spell
 ns.char.observedRecipeTraining={[spell]={id=100000,name="Trainer",profession="Blacksmithing",rank=75,build="71427"}}
 assert(craft(75,75).why=="Learn at skill 75")
 ns.char.observedRecipeTraining[spell].build="1"
 assert(craft(75,75).why~="Learn at skill 75")
-responses.GetRecipeInfo=function() return {learned=true,requiredSkillRank=80} end
+ns.char.observedRecipeTraining[spell].rank=80
+ns.char.observedRecipeTraining[spell].build="71427"
+responses.GetRecipeInfo=known
 assert(not craft(75,75).eligible)
-responses.GetRecipeInfo=function() return {learned=true,isTrivial=true} end
+ns.char.observedRecipeTraining=nil
+responses.GetRecipeInfo=function(id) local info=known(id);info.canSkillUp=false;info.numSkillUps=0;return info end
 assert(not craft(75,75).eligible)
-responses.GetRecipeInfo=function() return {learned=true,recipeID=1} end
+responses.GetRecipeInfo=function() return {learned=true,recipeID=spell} end
+assert(not craft(75,75).eligible)
+responses.GetRecipeInfo=function() return known(1) end
 assert(not craft(75,75).eligible)
 responses.GetRecipeInfo=known
-local slot={quantityRequired=3,required=true,reagents={{itemID=2842}}}
-local schema={recipeID=spell,outputItemID=1,reagentSlotSchematics={slot}}
+local schema=schematic(spell,{[2842]=3})
+local slot=schema.reagentSlotSchematics[1]
 responses.GetRecipeSchematic=function() return schema end
 local native=craft(75,75)
-assert(native.eligible and native.materials[2842]==15 and not native.materials[3470])
+assert(native.eligible and native.crafts==1 and native.materials[2842]==3 and not native.materials[2836])
 slot.required=nil
 assert(not craft(75,75).eligible)
 slot.required=true
@@ -254,21 +296,57 @@ end
 assert(count==1597 and partial==7 and validPoints==11800,count.." areas, "..partial.." partial")
 assert(not G.Route({id=182,name="Herbalism"},{zone="Example",name="Invalid",points="20,40 35,102 40,70"}))
 ns.State.faction,ns.State.raceToken="Alliance","Human"
--- With all published recipes learned, validate their native per-craft
--- counts and skill windows. Unknown skill must exclude the entire row.
-local matched=0
+-- Every default route must reach 300 without a hole. Preparatory
+-- sub-crafts never buy a second batch or advance the skill window.
+local guides,matched,prepared=0,0,0
 for id,steps in pairs(ns.Data.publishedProfessionPlans) do
     local profession=ns.Data.reagentRecipeIndex.skills[id].profession
-    for _,step in ipairs(steps) do if step.spell then
-        local row=R.CraftStep(step,profession,step.first,step.first,300)
-        assert(row.eligible,profession.." "..step.spell.." "..tostring(row.why))
-        local amounts=assert(ns.Forever.Batch(step.spell,profession))
-        for item,n in pairs(amounts) do assert(row.materials[item]==n*row.crafts) end
-        assert(not R.CraftStep(step,profession,step.first,nil,300).eligible)
-        matched=matched+1
-    end end
+    local cursor=1
+    for _,step in ipairs(steps) do
+        assert(step.first==cursor and step.crafts>0 and step.spell)
+        if step.task=="prepare" then
+            assert(step.last==cursor and not R.CraftStep(step,profession,cursor,cursor,300).eligible)
+            prepared=prepared+1
+        else
+            assert(step.polestar and step.last>cursor and next(step.materials))
+            assert(not ns.Forever.Batch(step.spell,profession))
+            responses.GetRecipeSchematic=nil
+            local estimate=R.CraftStep(step,profession,cursor,cursor,300)
+            assert(not estimate.eligible and not next(R.Shopping({estimate})))
+            local amounts={}
+            for item,n in pairs(step.materials) do
+                assert(n>0 and ns.Data.reagentRecipeIndex.references[item][profession][step.spell])
+                amounts[item]=2 -- A simulated live quantity, independent of route totals.
+            end
+            responses.GetRecipeSchematic=function(recipe) return schematic(recipe,amounts) end
+            local row=R.CraftStep(step,profession,cursor,cursor,300)
+            assert(row.eligible and row.crafts==1,profession.." "..step.spell.." "..tostring(row.why))
+            for item,n in pairs(amounts) do assert(row.materials[item]==n) end
+            assert(not R.CraftStep(step,profession,cursor,nil,300).eligible)
+            local previous=cursor-1
+            assert(not R.CraftStep(step,profession,cursor,previous,300).eligible)
+            responses.GetRecipeInfo=function(recipe)
+                local info=known(recipe)
+                info.maxTrivialLevel=step.last
+                return info
+            end
+            local batch=R.CraftStep(step,profession,cursor,cursor,300)
+            assert(batch.eligible and batch.crafts==step.crafts and batch.last==step.last)
+            for item,n in pairs(amounts) do assert(batch.materials[item]==n*batch.crafts) end
+            responses.GetRecipeInfo=known
+            cursor=step.last
+            matched=matched+1
+        end
+    end
+    assert(cursor==300,profession.." ended at "..cursor)
+    guides=guides+1
 end
-assert(matched==153,matched.." matched")
+assert(guides==8 and matched==135 and prepared==10)
+print("Polestar routes",guides,"craft steps",matched,"preparations",prepared,"gathering areas",count)
+-- This mock recipe deliberately differs from Polestar. Its two slot
+-- counts and the AH prices below are fixtures, not suggested materials.
+local fixture={[2842]=5,[3470]=5}
+responses.GetRecipeSchematic=function(id) if id==spell then return schematic(id,fixture) end end
 -- Complete comparable searches alone can price a batch or a shortage.
 local now=100000
 function GetRealmName() return "Test" end
@@ -277,7 +355,8 @@ local market=ns.Market
 local function quote(id,price,complete,variant)
     market.Record({itemID=id,itemSuffix=variant},price and {{unitPrice=price}} or {},complete,true)
 end
-local batch=rows[1].materials
+local batch=R.Shopping({craft(75,75)})
+assert(batch[2842]==5 and batch[3470]==5)
 quote(2842,20,true)
 local cost,missing=market.MaterialCost(batch)
 assert(not cost and missing==1)
@@ -300,7 +379,7 @@ local saved={}
 ns.State.bags={{id=2842,countKnown=true,count=2},{id=3470,countKnown=false}}
 ns.API.Item=function(id) return {name="Item "..id} end
 responses.GetSkillLineInfoByID=function() return {rank=75,maxRank=150} end
-responses.GetRecipeInfo=function(id) return {recipeID=id,learned=id==spell} end
+responses.GetRecipeInfo=function(id) local info=known(id);info.learned=id==spell;return info end
 ns.Gold={Format=tostring}
 ns.Auction={Save=function(row,_,n) saved[row.itemID]=n end}
 function M.Action(label,fn) buttons[label]=fn;return frame() end
@@ -311,12 +390,32 @@ buttons["Save missing mats to AH list"]()
 assert(saved[2842]==3 and saved[3470]==nil and not saved[2841])
 craftRows[1]:OnClick()
 render(164)
-assert(labels["Materials for this step"] and labels["Yellow at 75, trivial at 95"])
+assert(labels["Materials for this step"] and labels["Craft once, then check skill"])
+assert(not labels["Yellow at 75, trivial at 95"])
 assert(G.Diagnostic():find("recipe "..spell))
 materialRows[1]:OnClick()
 assert(M.professionPage=="reagents" and M.reagentRecord.query=="2842")
 M.professionPage="leveling"
 M.professionPlan.selectedStep=nil
+-- Render the first and last skill windows on every default route. An
+-- unopened profession must have an empty confirmed shopping pane.
+responses.GetRecipeInfo=known
+for id,steps in pairs(ns.Data.publishedProfessionPlans) do
+    for _,rank in ipairs({1,299}) do
+        local active=rank==1 and steps[1] or steps[#steps]
+        local label="Skill "..rank.." / 300"
+        responses.GetSkillLineInfoByID=function() return {rank=rank,maxRank=300} end
+        responses.GetRecipeSchematic=nil
+        render(id,1280,720)
+        assert(labels[label] and #craftRows>0 and #materialRows==0)
+        responses.GetRecipeSchematic=function(recipe)
+            if recipe==active.spell then return schematic(recipe,fixture) end
+        end
+        render(id,1280,720)
+        assert(labels[label] and #materialRows==2,id.." / "..rank)
+    end
+end
+responses.GetRecipeSchematic=nil
 responses.GetSkillLineInfoByID=function() return {rank=184,maxRank=300} end
 
 -- Exercise actual map pin creation, stacking, active order and click actions.

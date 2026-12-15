@@ -4,11 +4,8 @@ import concurrent.futures
 import hashlib
 import json
 import re
-import urllib.parse
-import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-INPUT = ROOT / '.sources/content/forever-live-20261117'
 SPY = 'e0752c03d792d6824cc1e28856a555104b4d5500'
 ATT = 'aba13ac25c384edf481b2b2f0c6c827bbda618f5'
 LIB = '1e2c39ce436068fc730b93784947429d63735f12'
@@ -42,19 +39,24 @@ ROSTER = [
  ('scholomance','Scholomance','scholomance'),
  ('the-shaper-s-terrace',"Shaper's Terrace",'the_shaper_s_terrace'),
 ]
-records = []
+# Read the exact source revisions from either the checkout or its source
+# companion. GitHub's recursive tree exports are not redistribution inputs.
+manifest_path = ROOT / 'ToonKit/SOURCE-MANIFEST.json'
+manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig'))
+pins = {(r.get('repository'),r.get('revision'),r.get('file')):r
+        for r in manifest['sources'] if r.get('repository')}
 
 def fetch(repo, revision, path):
-    dest = INPUT / repo / revision / path
-    if dest.exists():
+    pin = pins[repo, revision, path]
+    rel = pin.get('localFile') or repo.split('/')[-1] + '/' + path
+    root = ROOT / '.sources/content'
+    for dest in (root / rel, root / '.by-sha256' / pin['sha256'] / rel):
+        if not dest.is_file():
+            continue
         blob = dest.read_bytes()
-    else:
-        url = 'https://raw.githubusercontent.com/' + repo + '/' + revision + '/' + urllib.parse.quote(path)
-        blob = urllib.request.urlopen(url, timeout=30).read()
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(blob)
-    records.append(dict(repository=repo, revision=revision, file=path, sha256=hashlib.sha256(blob).hexdigest()))
-    return blob.decode('utf-8')
+        if hashlib.sha256(blob).hexdigest() == pin['sha256']:
+            return blob.decode('utf-8')
+    raise ValueError('Missing exact source ' + rel + ' at ' + revision)
 
 def lua(value):
     if value is None: return 'nil'
@@ -66,14 +68,9 @@ def lua(value):
     return '{' + ','.join('[' + lua(k) + ']=' + lua(v) for k,v in value.items() if v is not None) + '}'
 
 repo = 'Karl-HeinzSchneider/WoW-Spyglass'
-tree_path=INPUT/repo/SPY/'tree.json'
-if tree_path.exists():
-    tree=json.loads(tree_path.read_text(encoding='utf-8'))
-else:
-    tree=json.load(urllib.request.urlopen('https://api.github.com/repos/' + repo + '/git/trees/' + SPY + '?recursive=1'))
-    tree_path.parent.mkdir(parents=True,exist_ok=True)
-    tree_path.write_text(json.dumps(tree,indent=2),encoding='utf-8')
-paths = {x['path'] for x in tree['tree'] if x['type'] == 'blob'}
+paths = {file for repository, revision, file in pins if repository == repo and revision == SPY}
+if len(paths) != 69:
+    raise ValueError("Review the changed Spyglass journal inventory")
 jobs = []
 for _, _, stems in ROSTER:
     for stem in stems.split():
@@ -159,16 +156,7 @@ for match in re.finditer(pattern,library,re.M):
     if int(item) in (228132,228133,228134,228135,228136,228138,228140,228141):record['lateHandIn']=True
     collections.append(record)
 (ROOT/'ToonKit/Data/Books.lua').write_text('local addonName, ns = ...\n-- Current pinned MIT donation identities; pickup confidence remains explicit.\nns.Data.collections = '+lua(collections)+'\n',encoding='utf-8')
-manifest_path=ROOT/'ToonKit/SOURCE-MANIFEST.json'
-manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
-existing={(x.get('repository'),x.get('revision'),x.get('file')) for x in manifest['sources']}
-for r in records:
-    if (r['repository'],r['revision'],r['file']) not in existing:manifest['sources'].append(r)
-manifest['liveIntegration']={'revision':'forever-live-20261117','sourceBuild':70959,'dungeonFamilies':28,'scope':'Current authored Forever dungeon/quest facts and library donation identity reconciliation; not witnessed live drops'}
-manifest['counts'].update(lootInstances=len(journals),instancesWithLoot=sum(any(e['loot'] for e in d['encounters']) for d in journals),lootEncounters=sum(len(d['encounters']) for d in journals),bossDropLinks=sum(len(e['loot']) for d in journals for e in d['encounters']),corroboratedBossDrops=0,foreverDungeonQuestRecords=sum(sum(isinstance(k,int) for k in q) for q in quests),libraryBooks=len(collections),locatedBooks=sum('map' in r for r in collections),libraryLocations=sum(len(r['locations']) for r in collections),knownDonationQuests=len(collections))
-manifest['counts'].update(talentsWithSpellIdentities=0,modeledTalentEffects=0,gearProfiles=0,gearProfileClasses=0,gearProfileBands=0,announcedDungeonNames=0,advisoryRoles=5)
-manifest_path.write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
 for repository, revision, label in [(repo,SPY,'Spyglass-Live'),('ATTWoWAddon/AllTheThings',ATT,'ATT-Library-Live'),('coffeelover1010/library-guide-forever',LIB,'LibraryGuide-Live')]:
-    blob=(INPUT/repository/revision/'LICENSE').read_text(encoding='utf-8')
+    blob=fetch(repository,revision,'LICENSE').replace('\r\n','\n')
     (ROOT/'ToonKit/Licenses'/ (label+'.txt')).write_text(repository+'\nRevision: '+revision+'\n\n'+blob,encoding='utf-8')
 print('Promoted pinned licensed Forever authored facts; no test or packaging commands invoked.')

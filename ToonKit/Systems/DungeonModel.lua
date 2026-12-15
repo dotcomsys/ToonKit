@@ -69,6 +69,83 @@ for floor,samples in pairs(ns.Data.floorSurveys) do
         end
     end
 end
+-- Survey-DungeonFloors.py --verify-links rechecks the shared terrain
+-- edges against the 71427 client's triangles. The original integer grid
+-- omitted chunk seams. These are point indices, never extra coordinates.
+-- Invalidate the entire visit if even one point changes on regeneration.
+local seams={
+    {floor=233,visit=1,route=43,instance=309,check=1604436152,joins={61,286,297,421,466,504,535,600,633,668,698,885,934,1118,1130,1167,1232,1267,1304,1429,1461,1486,1542,1577,1613,1651,1713,1758}},
+    {floor=233,visit=2,route=43,instance=309,check=1614392184,joins={61,286,297,421,464,501,532,595,628,664,748,930,942,979,1038,1073,1110,1265,1299,1337,1402,1447}},
+    {floor=247,visit=1,route=26,instance=509,check=1298678859,joins={8,97,147,288,444,587,701,1113,1171,1222,1332,1378,1505,1542}},
+    {floor=247,visit=2,route=26,instance=509,check=1781892421,joins={8,97,147,288,444,587,944}},
+    {floor=320,visit=1,route=38,instance=531,check=374485387,joins={78}},
+    {floor=320,visit=2,route=38,instance=531,check=374485387,joins={78}},
+}
+-- Short bends use progress along the original step, lateral yards and
+-- rise above the endpoint slope. Both halves pass the same corridor test.
+local bends={
+    [233]={
+        {{349,.25,-1,.375},{828,.5,-.5,.375},{1004,.75,-1,1},{1690,.5,0,-.625}},
+        {{349,.25,-1,.375},{816,.75,-1,1},{1001,.5,0,-.875},{1378,.5,0,-.625}},
+    },
+    [247]={
+        {{183,.5,4,.375},{1297,.5,0,-.75}},
+        {{183,.5,4,.375}},
+    },
+}
+R.verifiedJoins=0
+local function addBends(path,turns,scale)
+    if not turns then return end
+    path.turns={}
+    for n=#turns,1,-1 do
+        local point,t,side,rise=unpack(turns[n])
+        local i=point*2-1
+        local dx,dy=(path[i]-path[i-2])*1002,(path[i+1]-path[i-1])*668
+        local k=side*scale/math.sqrt(dx*dx+dy*dy)
+        for j=#path-1,i,-2 do
+            path[j+2],path[j+3],path.heights[j+2]=path[j],path[j+1],path.heights[j]
+            path.turns[j+2],path.breaks[j+2]=path.turns[j],path.breaks[j]
+        end
+        path[i]=path[i-2]+(t*dx+k*dy)/1002
+        path[i+1]=path[i-1]+(t*dy-k*dx)/668
+        path.heights[i]=path.heights[i-2]*(1-t)+path.heights[i+2]*t+rise*scale
+        path.breaks[i],path.breaks[i+2],path.turns[i]=nil,nil,true
+    end
+    R.verifiedJoins=R.verifiedJoins+#turns
+end
+local function joinTerrain(path,floor,visit,points)
+    if ns.Data.surveyBuild~=71427 then return end
+    for _,row in ipairs(seams) do
+        if row.floor==floor and row.visit==visit and row.route==path.route
+            and (path.instance==nil or path.instance==row.instance)
+            and (ns.Data.dungeonMinimapFloors[row.instance] or {})[1] then
+            if not R.Current() then return end
+            local mapped=false
+            for _,id in ipairs(ns.Data.dungeonMinimapFloors[row.instance]) do
+                if id==floor then mapped=true;break end
+            end
+            if not mapped then return end
+            local check=#points
+            for _,value in ipairs(points) do
+                check=(check*131+math.floor(value*100000+.5))%2147483647
+            end
+            if check~=row.check then return end
+            for _,point in ipairs(row.joins) do
+                if not path.breaks[point*2-1] then return end
+            end
+            local turns=bends[floor] and bends[floor][visit]
+            local arch=ns.Data.architecture[floor]
+            if not arch or not arch.scale or arch.scale<=0 then return end
+            for _,turn in ipairs(turns or {}) do
+                if not path.breaks[turn[1]*2-1] then return end
+            end
+            for _,point in ipairs(row.joins) do path.breaks[point*2-1]=nil end
+            addBends(path,turns,arch.scale)
+            R.verifiedJoins=R.verifiedJoins+#row.joins
+            return
+        end
+    end
+end
 -- Several runs can share both an entrance and the same progress range.
 -- Consume the native surveys once, in the source's authored run order.
 for floor,surveys in pairs(ns.Data.nativeSurveys) do
@@ -78,7 +155,10 @@ for floor,surveys in pairs(ns.Data.nativeSurveys) do
         if path.route and not path.side and row then
             cursor=cursor+1
             if path.first==row.first and path.last==row.last and path[1]==row.startX and path[2]==row.startY
-                and #row.points>=8 then installTrace(path,row.points) end
+                and #row.points>=8 then
+                installTrace(path,row.points)
+                joinTerrain(path,floor,cursor-1,row.points)
+            end
         end
     end
 end
@@ -312,13 +392,42 @@ local function westAisle(x,y,z,scale)
         return u,v,h
     end
 end
+local function roomAt(path,i)
+    local best,area
+    for _,note in ipairs(ns.Data.floorDetails[path.floor] or {}) do
+        if note.room and note.w and note.h and path[i] then
+            local dx,dy=(path[i]-note.x)*1002,(path[i+1]-note.y)*668
+            local c,s=math.cos(note.angle or 0),math.sin(note.angle or 0)
+            if math.abs(dx*c+dy*s)<=note.w/2 and math.abs(dy*c-dx*s)<=note.h/2 and
+                (not area or note.w*note.h<area) then best,area=note.room,note.w*note.h end
+        end
+    end
+    return best
+end
+local function landing(path,index)
+    path.crossingNotes=path.crossingNotes or {}
+    local notes=path.crossingNotes
+    if not notes[index] then
+        local a,b=index-2,index
+        while path.breaks[a] do a=a-2 end
+        while path.breaks[b+2] do b=b+2 end
+        local from,to=roomAt(path,a),roomAt(path,b)
+        local label=from or ns.Data.floorNames[path.floor]
+        local title=label and label.." - crossing" or "Unconfirmed crossing"
+        local hint=to and ("Check the passage on foot. Resume at the mark in "..to..".")
+            or "Check the passage on foot. Resume at the next marked landing."
+        notes[index]={title=title,hint=hint}
+    end
+    return notes[index]
+end
+function R.CrossingHint(path,index) return landing(path,index).hint end
 function R.GapName(path,index)
     if path.leg==2 then return "Southeast stairs" end
     if path.leg==1 then
         if path.returning then return "West stairs back to the attendant" end
         return index and path[index+1] and path[index+1]>.75 and "West entrance stairs" or "West stairs to the tomb"
     end
-    return (ns.Data.floorNames[path.floor] or "Floor "..path.floor).." - crossing "..math.floor((index+1)/2)
+    return landing(path,index).title
 end
 function R.Capture() return ns.DungeonCrossings.Status() end
 
@@ -494,7 +603,7 @@ local function withObserved(path,part)
     if not path.crossingKeys or not next(path.crossingKeys) or not ns.char or not ns.char.floorWalks then return path,part end
     local cache=path.personal
     if not cache or cache.revision~=ns.DungeonCrossings.revision then
-        cache={heights={},breaks={},indices={},revision=ns.DungeonCrossings.revision,returning=path.returning,
+        cache={heights={},breaks={},indices={},turns={},revision=ns.DungeonCrossings.revision,returning=path.returning,
             floor=path.floor,leg=path.leg,encounter=path.encounter,original=path}
         local i=1
         while i<#path do
@@ -516,6 +625,7 @@ local function withObserved(path,part)
             cache.indices[i]=k
             cache[k],cache[k+1],cache.heights[k]=path[i],path[i+1],path.heights[i]
             cache.breaks[k]=path.breaks[i]
+            cache.turns[k]=path.turns and path.turns[i]
             i=i+2
         end
         path.personal=cache
@@ -537,7 +647,7 @@ local function blocked(data,x,y,z,u,v,h,closed)
     local hit=false
     nearby(data,{left=math.min(x,u),right=math.max(x,u),top=math.min(y,v),bottom=math.max(y,v)},function(i)
         local a,b,c,d,low,high,id=unpack(data.edges,i,i+6)
-        if hit or id>=0 and not (closed and id==0) then return end
+        if hit or id>=0 and closed~="all" and not (closed and id==0) then return end
         local dx,dy,ex,ey=u-x,v-y,c-a,d-b
         local det=dx*ey-dy*ex
         if math.abs(det)<1e-11 then return end
@@ -595,6 +705,9 @@ function R.Next(floor,x,y,z,path,part,d)
         end
         return nil,nil,nil,path.returning,gap and "gap" or "away",gap
     end
+    if path.turns and (path.turns[nearest] or path.turns[nearest-2]) and score>unit*unit then
+        return nil,nil,nil,path.returning,"away"
+    end
     if score>.01*unit*unit and blocked(arch,x,y,z,nearX,nearY,nearZ,floor==1030651) then
         return nil,nil,nil,path.returning,"wall"
     end
@@ -613,7 +726,8 @@ function R.Next(floor,x,y,z,path,part,d)
     while ((path[nearest]-x)*1002)^2+((path[nearest+1]-y)*668)^2<4*unit*unit do
         -- A personal trace often ends just short of the landing. Keep
         -- its last measured turn until reached, without extending it.
-        if path.original and path.breaks[nearest+2] and
+        if (path.original and path.breaks[nearest+2] or path.turns and (path.turns[nearest] or
+            path.turns[nearest+2] or path.turns[nearest-2])) and
             ((path[nearest]-x)*1002)^2+((path[nearest+1]-y)*668)^2>.36*unit*unit then break end
         nearest=nearest+2
         if path.breaks[nearest] then return nil,nil,nil,path.returning,"gap",nearest end
@@ -636,6 +750,7 @@ end
 function R.Stop()
     local v=ns.DungeonView
     v.followFloor,v.followPath,v.followPart,v.followDungeon,v.sequence=nil,nil,nil,nil,nil
+    v.awaitLanding=nil
     status(nil,nil)
     ns.Navigation.UpdateTicker()
 end
@@ -645,6 +760,7 @@ function R.Follow(path,floor,part,d)
     if floor~=path.floor then return nil,"Choose the floor for this path." end
     local v=ns.DungeonView
     v.followFloor,v.followPath,v.followPart,v.followDungeon=floor,path,part,d
+    v.awaitLanding=nil
     v.sequence=nil
     status("Following a dungeon path",R.Instruction(path,d) or "Join the selected section.")
     ns.Navigation.UpdateTicker()
@@ -704,6 +820,44 @@ function R.GuidingPath(floor,x,y)
     end
     return path
 end
+-- A gap section only provides observation bounds. Do not follow a
+-- guessed point inside it or switch runs after the player crosses.
+function R.LinkSections(sections)
+    for i,part in ipairs(sections) do
+        local nextPart=sections[i+1]
+        if part.missing and nextPart and not nextPart.missing and nextPart.path==part.path
+            and part.last==nextPart.first then
+            part.resume=nextPart
+            local before=sections[i-1]
+            if before and before.path==part.path and before.last==part.first then before.resume=nextPart end
+        end
+    end
+end
+local function rejoinSection(view,path,floor,x,y,z,why)
+    local part=view.followPart
+    local nextPart=part and part.resume
+    if not nextPart or not z or nextPart.path~=path or not path.heights or not path.breaks then return end
+    if why=="gap" or part.missing then view.awaitLanding=part end
+    if view.awaitLanding~=part then return end
+    local i=nextPart.first
+    local arch=ns.Data.architecture[floor]
+    if not arch or not arch.scale or arch.scale<=0 then return end
+    local scale=arch.scale
+    if math.abs(z-path.heights[i])>=scale or
+        ((path[i]-x)*1002)^2+((path[i+1]-y)*668)^2>4*scale*scale then return end
+    if blocked(arch,x,y,z,path[i],path[i+1],path.heights[i],"all") then return end
+    local u,v,h,reverse=R.Next(floor,x,y,z,path,nextPart,view.followDungeon)
+    if not u then return end
+    view.followPart,view.awaitLanding=nextPart,nil
+    if view.trace==part then
+        view.trace=nextPart
+        view.focusPoint={x=path[i],y=path[i+1]}
+        view.stackFocus=view.focusPoint
+        view.panX,view.panY,view.stackX,view.stackY=0,0,nil,nil
+        if ns.Main and ns.Main.QueueJournalRefresh then ns.Main.QueueJournalRefresh() end
+    end
+    return u,v,h,reverse
+end
 function R.Target(floor,x,y,z)
     local view=ns.DungeonView
     local path=view and view.followPath
@@ -718,6 +872,11 @@ function R.Target(floor,x,y,z)
     path=R.GuidingPath(floor,x,y)
     local rejoining=path~=view.followPath
     local u,v,h,returning,why,index=R.Next(floor,x,y,z,path,not rejoining and view.followPart or nil,d)
+    if not u and not path.leg and view.followPart then
+        local a,b,c,reverse=rejoinSection(view,path,floor,x,y,z,why)
+        if a then u,v,h,returning,why=a,b,c,reverse,nil
+        elseif view.followPart.missing and why=="away" then why,index="gap",view.followPart.first+2 end
+    end
     local rule=ns.Data.routeInstructions[path.encounter]
     local target=returning and "Ghostly Attendant" or rule and rule.name or "Dungeon path"
     if rejoining then target="Rejoin at Faldrim's tomb" end
@@ -731,7 +890,7 @@ function R.Target(floor,x,y,z)
         local hint=path.leg and (up and "Climb on foot. Resume on the landing by Faldrim's tomb." or
             path.leg==2 and "Descend on foot. Resume in the lower east gallery." or
             "Descend on foot. Resume in the west gallery by the attendant.") or
-            "Check the passage. Resume at the next marked section."
+            R.CrossingHint(directed.personal or directed,index)
         status(name,hint)
     elseif why=="end" then
         status(target,returning and "Turn in An Ancient Grudge or defer the hand-in."

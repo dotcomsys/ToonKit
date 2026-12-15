@@ -7,6 +7,18 @@ if ($manifest.ruleset -ne 'forever' -or $manifest.interface -ne 16001 -or !$mani
     throw 'Missing Forever catalog identity'
 }
 if (($IncludeTravelAndRaids -or $Python) -and $IndexOnly) { throw 'Choose index only or a domain refresh' }
+if (!$IndexOnly -and $manifest.profile -eq 'redistributable') {
+    # Build only from the pinned, redistributable inputs in a fresh stage.
+    if ($Python) {
+        & $Python -B (Join-Path $PSScriptRoot 'Import-TrainerRanks.py')
+        if ($LASTEXITCODE -ne 0) { throw 'Trainer import failed' }
+    }
+    & node (Join-Path $PSScriptRoot 'Import-FlightRevisions.cjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Flight import failed' }
+    & node (Join-Path $PSScriptRoot 'Prepare-Distribution.cjs') --refresh
+    if ($LASTEXITCODE -ne 0) { throw 'Redistributable refresh failed' }
+    return
+}
 if (!$IndexOnly) {
     $inputs = @('SkillLine','SkillLineAbility','SpellName','SpellReagents','TradeSkillCategory') |
         ForEach-Object { "reagent-uses/1.60.1.71427/$_.csv" }

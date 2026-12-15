@@ -210,7 +210,8 @@ end
 -- guaranteed input price for the auction calculator.
 local visiting
 local function observeVendor()
-    if not visiting or not ns.char or not ns.Forever.BuildMatches(ns.Data.reagentRecipeIndex)
+    local index=ns.Data.reagentRecipeIndex
+    if not visiting or not ns.char or not index or not (ns.Forever.BuildMatches(index) or index.native and ns.API.Client().supported)
         or type(GetMerchantNumItems)~="function" or type(GetMerchantItemLink)~="function" then return end
     local count=ns.Safe(GetMerchantNumItems())
     local merchant=ns.Safe(UnitName("npc"))

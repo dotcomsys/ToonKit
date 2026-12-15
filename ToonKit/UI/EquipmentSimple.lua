@@ -128,7 +128,7 @@ local function sources()
                     coroutine.yield(ns.Journal.DropSource(d,boss,item))
                 end end
                 if raid and boss.eventID then
-                    for _,observed in ipairs(ns.Journal.ObservedRaidDrops(d,boss)) do coroutine.yield(observed) end
+                    for _,observed in ipairs(ns.Journal.RaidEvidence(d,boss)) do coroutine.yield(observed) end
                 end
             end
         end

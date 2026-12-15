@@ -66,8 +66,9 @@ local function weaponNumbers(facts,left,right,english)
     if dps then facts.dps=tonumber((dps:gsub(",","."))) end
 end
 function G.Facts(link)
-    if not link then return {lines={},effects={},gems={},sockets=0} end
+    link=ns.Safe(link)
     if type(link)=="number" then link="item:"..link end
+    if type(link)~="string" then return {lines={},effects={},gems={},sockets=0,pending=true} end
     local info=ns.API.Item(link)
     if not info then return {lines={},effects={},gems={},sockets=0,pending=true} end
     if G.factRevision~=ns.State.inventoryRevision or not G.factCache or G.factCount>=256 then
@@ -82,11 +83,19 @@ function G.Facts(link)
     local english=locale=="enUS" or locale=="enGB"
     armorNumberPattern=armorNumberPattern or localizedPattern(_G.ARMOR_TEMPLATE,314159)
     local lines=type(data)=="table" and ns.Safe(data.lines)
+    -- An ID-only tooltip is valid for a base item, never for an enchanted
+    -- or random-suffix link whose own tooltip has not loaded yet.
+    if id and link:match("^item:%d+$") and (type(lines)~="table" or #lines==0) then
+        data=ns.Safe(ns.API.Call("C_TooltipInfo","GetItemByID",id))
+        lines=type(data)=="table" and ns.Safe(data.lines)
+    end
+    local kinds=Enum and Enum.TooltipDataLineType
     for index,line in ipairs(type(lines)=="table" and lines or {}) do
+        if type(ns.Safe(line))~="table" then line={};facts.pending=true end
         local left=plain(ns.Safe(line.leftText));local right=plain(ns.Safe(line.rightText))
         if left~="" or right~="" then facts.lines[#facts.lines+1]=left..(right~="" and "  |  "..right or "") end
         local color=ns.Safe(line.leftColor);local red,green
-        if color then
+        if type(color)=="table" or type(color)=="userdata" then
             if color.GetRGB then red,green=color:GetRGB() else red,green=color.r,color.g end
             red,green=ns.Safe(red),ns.Safe(green)
         end
@@ -96,9 +105,16 @@ function G.Facts(link)
             if not amount and english then amount=left:match("^%s*(%d+)%s+Armor%s*$") end
             facts.armor=amount and tonumber(amount)
         end
-        -- Item quality colors the title green too; the title is never an effect.
-        if index>1 and ((english and (left:match("^Equip:") or left:match("^Use:") or left:match("^Chance on hit:") or left:find("Set:",1,true))) or (red and green and green>.7 and green>red*1.3)) then
-            facts.effects[#facts.effects+1]=left..(right~="" and "  "..right or "")
+        -- Native triggers also work on non-English clients. Never silently
+        -- count a proc or on-use effect as a complete static comparison.
+        local kind=ns.Safe(line.type)
+        local trigger=kinds and kind and (kind==kinds.ItemSpellTriggerOnUse
+            or kind==kinds.ItemSpellTriggerOnEquip or kind==kinds.ItemSpellTriggerOnProc)
+        local named=english and (left:match("^Equip:") or left:match("^Use:") or left:match("^Chance on hit:") or left:find("Set:",1,true))
+        local greenText=type(red)=="number" and type(green)=="number" and green>.7 and green>red*1.3
+        if trigger or index>1 and (named or greenText) then
+            if left=="" and right=="" then facts.pending=true
+            else facts.effects[#facts.effects+1]=left..(right~="" and "  "..right or "") end
         end
     end
     local stats=ns.Safe(ns.API.Call("C_Item","GetItemStats",link))
@@ -119,7 +135,7 @@ function G.Facts(link)
         local name,gem=ns.API.Call("C_Item","GetItemGem",link,i)
         facts.gems[#facts.gems+1]=ns.Safe(gem) or ns.Safe(name) or "Empty socket"
     end
-    if type(lines)~="table" or #lines==0 then facts.pending=true end
+    if #facts.lines==0 then facts.pending=true end
     if not facts.pending then G.factCache[key]=facts;G.factCount=G.factCount+1 end
     return facts
 end
@@ -143,55 +159,101 @@ local armorSpells={[415]=9078,[414]=9077,[413]=8737,[293]=750,[433]=9116}
 local function maskContains(mask,bit)
     return math.floor(mask/2^bit)%2==1
 end
+local function matchingBuild(client)
+    return client.supported and type(ns.Data.proficiencyBuild)=="number"
+        and tonumber(client.build)==ns.Data.proficiencyBuild
+end
 function G.ItemClassRaceAllowed(id)
-    if tonumber(ns.API.Client().build)~=ns.Data.proficiencyBuild then return true end
-    local masks=ns.Data.equipmentItemMasks[id]
+    -- This is a veto only. The absence of a mask is not a native pass:
+    -- Forever.Equip still requires a positive C_PlayerInfo.CanUseItem.
+    if not matchingBuild(ns.API.Client()) then return true end
+    local masks=ns.Data.equipmentItemMasks and ns.Data.equipmentItemMasks[id]
     if not masks then return true end
     local classID=ns.State.classID
     if type(classID)=="number" and not maskContains(masks[1],classID-1) then return false end
-    local raceBit=ns.Data.proficiencyRaceBits[ns.State.raceID]
+    local bits=ns.Data.proficiencyRaceBits
+    local raceBit=bits and bits[ns.State.raceID]
     return raceBit==nil or maskContains(raceBit<32 and masks[2] or masks[3],raceBit%32)
 end
 function G.DualWieldTraining(info,slot)
     if info.equip~="INVTYPE_WEAPONOFFHAND" and (slot~=17 or info.equip~="INVTYPE_WEAPON") then return end
-    if tonumber(ns.API.Client().build)~=ns.Data.proficiencyBuild then return end
+    if not matchingBuild(ns.API.Client()) or not ns.Data.proficiencyRules then return end
     local minimum
     for _,rule in ipairs(ns.Data.proficiencyRules[118] or {}) do
         if ns.Rules.MaskAllows(rule[1],ns.State.classID) then minimum=math.min(minimum or rule[4],rule[4]) end
     end
     if minimum and (ns.State.level or 0)<minimum then return minimum end
 end
-function G.EquipmentProficiency(info)
-    if tonumber(ns.API.Client().build)~=ns.Data.proficiencyBuild then return end
-    local skill=info.classID==2 and G.weaponSkillLines[info.subID] or info.classID==4 and armorSkillLines[info.subID]
-    local rules=skill and ns.Data.proficiencyRules[skill]
-    local raceBit=ns.Data.proficiencyRaceBits[ns.State.raceID]
-    local classID=ns.State.classID
-    if not rules or raceBit==nil or type(classID)~="number" then return end
-    local revision=table.concat({classID,raceBit,ns.State.level or 0,ns.State.skillRevision or 0,ns.Talents.revision or 0},":")
-    if G.proficiencyRevision~=revision then G.proficiencyRevision=revision;G.proficiencies={} end
-    local cached=G.proficiencies[skill]
-    if cached~=nil then return cached end
-    local allowed,minimum,trainable=false,nil,false
-    for _,row in ipairs(rules) do
-        local raceMask=raceBit<32 and row[2] or row[3]
-        if maskContains(row[1],classID-1) and maskContains(raceMask,raceBit%32) then
-            allowed=true
-            minimum=math.min(minimum or row[4],row[4])
-            trainable=trainable or row[5]==0
+local function nativeSkill(skill)
+    local row=ns.Safe(ns.API.Call("C_SkillInfo","GetSkillLineInfoByID",skill))
+    if type(row)=="table" and ns.Safe(row.isHeader)~=true then
+        local id,rank=ns.Safe(row.skillID),ns.Safe(row.rank)
+        if (not id or id==skill) and type(rank)=="number" and rank>0 and rank<math.huge and rank==math.floor(rank) then
+            return true,ns.Safe(row.name)
         end
     end
-    if not allowed then G.proficiencies[skill]=false;return false end
-    local proficiency=ns.Safe(ns.API.Call("C_SkillInfo","GetSkillLineInfoByID",skill))
-    local rank=type(proficiency)=="table" and ns.Safe(proficiency.rank)
-    local learned=type(rank)=="number" and rank>0
-    local playerBank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
-    if not learned and armorSpells[skill] and playerBank then
-        learned=ns.Safe(ns.API.Call("C_SpellBook","IsSpellKnown",armorSpells[skill],playerBank))==true
+    local spell=armorSpells[skill]
+    if spell then
+        local bank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+        if ns.Safe(ns.API.Call("C_SpellBook","IsSpellKnown",spell,bank))==true then return true end
     end
-    local result={learned=learned,trainable=trainable,minimum=minimum,name=info.sub or "Equipment"}
+end
+function G.EquipmentProficiency(info)
+    local client=ns.API.Client()
+    if not client.supported or not info then return end
+    local skill=info.classID==2 and G.weaponSkillLines[info.subID] or info.classID==4 and armorSkillLines[info.subID]
+    if not skill then return end
+    local classID=ns.State.classID
+    local bits=ns.Data.proficiencyRaceBits
+    local raceBit=bits and bits[ns.State.raceID]
+    local rules=matchingBuild(client) and type(classID)=="number" and raceBit~=nil
+        and ns.Data.proficiencyRules and ns.Data.proficiencyRules[skill]
+    local revision=table.concat({client.build or "?",classID or 0,ns.State.raceID or 0,ns.State.level or 0,
+        ns.State.skillRevision or 0,ns.Talents.revision or 0},":")
+    if G.proficiencyRevision~=revision then
+        G.proficiencyRevision=revision;G.proficiencies={};G.proficiencyRetry={}
+    end
+    local cached=G.proficiencies[skill]
+    if cached~=nil then return cached end
+    if G.proficiencyRetry[skill] and GetTime()<G.proficiencyRetry[skill] then return end
+    local learned,name=nativeSkill(skill)
+    local minimum,trainable
+    if rules then
+        for _,row in ipairs(rules) do
+            local raceMask=raceBit<32 and row[2] or row[3]
+            if maskContains(row[1],classID-1) and maskContains(raceMask,raceBit%32) then
+                minimum=math.min(minimum or row[4],row[4])
+                trainable=trainable or row[5]==0
+            end
+        end
+        if not minimum and not learned then G.proficiencies[skill]=false;return false end
+    end
+    if not minimum and not learned then
+        -- An absent skill may be waiting for data. Do not infer a class
+        -- restriction, future training or a required level from it.
+        G.proficiencyRetry[skill]=GetTime()+1
+        return
+    end
+    local result={learned=learned==true,trainable=trainable,name=info.sub or name or "Equipment",
+        minimum=minimum}
     G.proficiencies[skill]=result
     return result
+end
+ns.On("SPELLS_CHANGED",function() G.proficiencyRevision=nil end)
+local function limitNumber(v)
+    v=ns.Safe(v)
+    if type(v)=="number" and v>0 and v<math.huge and v==math.floor(v) then return v end
+end
+local function limits(item,checkUnique)
+    local category,maximum=ns.API.Call("C_Item","GetItemUniqueness",item.link or item.id)
+    category,maximum=limitNumber(category),limitNumber(maximum)
+    if not checkUnique and category then return category end
+    local unique,_,count,id=ns.API.Call("C_Item","GetItemUniquenessByID",item.id)
+    id,count=limitNumber(id),limitNumber(count)
+    if category and id and (category~=id or maximum and count and maximum~=count) then
+        return nil,nil,nil,true
+    end
+    return category or id,category and maximum or count,ns.Safe(unique)==true
 end
 -- Slot and loadout checks also apply to prospective comparisons.
 function G.SlotCheck(candidate,slot,preview)
@@ -210,17 +272,14 @@ function G.SlotCheck(candidate,slot,preview)
         if main and main.id and not main.info then return nil,"Waiting for main-hand item data" end
         if main and main.info and main.info.equip=="INVTYPE_2HWEAPON" then return false,"Equip a compatible main-hand weapon before comparing this off-hand" end
     end
-    local category,maximum=ns.API.Call("C_Item","GetItemUniqueness",candidate.link or candidate.id)
-    category,maximum=ns.Safe(category),ns.Safe(maximum)
-    category=type(category)=="number" and category>0 and category or nil
-    maximum=type(maximum)=="number" and maximum>0 and maximum or 1
-    local unique=ns.Safe(ns.API.Call("C_Item","GetItemUniquenessByID",candidate.id))==true
+    local category,maximum,unique,conflict=limits(candidate,true)
+    if conflict or category and not maximum then return nil,"Check the unique-equipped category in the client" end
     if not unique and not category then return true end
     local count=0
     for equippedSlot,item in pairs(ns.State.equipment) do
         if item.id and equippedSlot~=slot and not (candidate.info.equip=="INVTYPE_2HWEAPON" and equippedSlot==17) then
             if unique and item.id==candidate.id then return false,"A unique copy is already equipped in another slot" end
-            if category and ns.Safe(ns.API.Call("C_Item","GetItemUniqueness",item.link or item.id))==category then count=count+1 end
+            if category and limits(item)==category then count=count+1 end
         end
     end
     if category and count>=maximum then return false,"Unique-equipped category limit reached" end

@@ -27,6 +27,7 @@ pics=(src/'Pictures.lua').read_text(encoding='utf8')
 routes=(src/'DefaultRoutes.lua').read_text(encoding='utf8')
 from DungeonArchitecture import Floors,Structures, hall_route
 structures=Structures()
+review_surface=None
 def survey(fd,id,floors):
  place=next(b for b in buildings(fd) if b['id']==id)
  conv=caves.placer(place)
@@ -75,6 +76,9 @@ def ground(fd,pts,h):
    ht=struct.unpack('<145f',dict(caves.chunks(chunk[128:]))['MCVT'])
    high=struct.unpack_from('<I',chunk)[0]&0x10000
    holes=int.from_bytes(chunk[20:28] if high else chunk[60:62],'little')
+   if review_surface is not None:
+    review_surface.chunk(x,y,z,ht,holes,high)
+    continue
    for i in range(math.ceil(x-8*unit),math.ceil(x)):
     for j in range(math.ceil(y-8*unit),math.ceil(y)):
      u,v=(x-i)/unit,(y-j)/unit
@@ -551,7 +555,8 @@ output=['local addonName, ns = ...','-- Forever build 71427. Rebuild with tools/
  '-- Guide anchors and frames from Forever Dungeon Routes (GPL-3.0-or-later).',
  '-- Map X, Y, relative height in map units, break before point (1 = guide only).',
  'ns.Data.floorSurveys={']
-review_only='--review-joins' in sys.argv
+verify_links='--verify-links' in sys.argv
+review_only='--review-joins' in sys.argv or verify_links
 only='--hall-only' in sys.argv or review_only
 for job in ([] if only else jobs):
  for fl,h,pts,fr in survey(*job):
@@ -645,6 +650,9 @@ def geometry(fd,id,fl,place=None):
  w=dict(caves.chunks(db.file(id)))
  heights=Floors()
  structures.begin(heights,w,conv,place)
+ if review_surface is not None:
+  for p,q,z,h,idx in heights.geometry[1]:
+   review_surface.barrier(p,q,z,h,True)
  for idx,(f,) in enumerate(list(struct.iter_unpack('<I',w['GFID']))[:len(w['MOGI'])//32]):
   if fl in groups and idx not in groups[fl]:continue
   if not f:continue
@@ -654,6 +662,9 @@ def geometry(fd,id,fl,place=None):
   for (a,b,c),(flag,mat) in zip(struct.iter_unpack('<HHH',d['MOVI']),flags):
    if not (flag&8 or (flag&32 and not flag&4)):continue
    x,y,z=verts[a];u,v,t=verts[b];r,s,h=verts[c]
+   if review_surface is not None:
+    review_surface.add((x,y,z),(u,v,t),(r,s,h))
+    continue
    a,b,c=u-x,v-y,t-z
    e,g,k=r-x,s-y,h-z
    det=a*g-b*e
@@ -765,6 +776,18 @@ for row in pics.split('DR.Floors[')[1:]:
  frame=row.split('frame = {')[1].split('}')[0]
  output.append('    [%s]={%s},'%(key,frame.strip()))
 output.append('}')
+if verify_links:
+ from VerifyDungeonLinks import check_all
+ def load_surface(surface,fd,id,fl,pts):
+  global review_surface
+  review_surface=surface
+  if id:
+   geometry(fd,id,fl,dict(scale=1024,flags=0,pos=(0,0,0)) if id==7732775 else None)
+  else:
+   ground(fd,pts,Floors())
+   exterior(fd,pts,Floors())
+ check_all([(0,7732775,[1030651])]+jobs+native_jobs,load_surface,native)
+ sys.exit(0)
 hall=geometry(None,7732775,None,dict(scale=1024,flags=0,pos=(0,0,0)))
 if review_only:
  from DungeonArchitecture import review_joins

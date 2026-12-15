@@ -1,6 +1,16 @@
 const fs=require('fs'), path=require('path'), crypto=require('crypto')
-process.chdir(path.join(__dirname,'..'))
-const manifest='ToonKit/SOURCE-MANIFEST.json', pins=JSON.parse(fs.readFileSync(manifest))
+// The licensed stage has no development-only table inputs or audit files.
+// Keep cwd there even when invoked through the checkout's absolute script.
+const licensed=process.argv.includes('--licensed')
+if(!licensed){
+  process.chdir(path.join(__dirname,'..'))
+  if(JSON.parse(fs.readFileSync('ToonKit/SOURCE-MANIFEST.json')).profile==='redistributable')
+    throw Error('Refresh the isolated Forever atlas with tools/Refresh-Forever.ps1')
+}
+if(licensed&&['portal-survey/1.60.1.71427/AreaTable.csv','portal-survey/1.60.1.71427/doors.json',
+  'network/1.60.1.71427/TaxiNodes.csv','network/1.60.1.71427/TaxiPath.csv']
+  .some(file=>fs.existsSync('.sources/content/'+file)))throw Error('Use --licensed only in a clean distribution stage')
+const manifest='ToonKit/SOURCE-MANIFEST.json', pins=licensed?{sources:[]}:JSON.parse(fs.readFileSync(manifest))
 const component='forever-travel'
 pins.sources=pins.sources.filter(x=>x.component!==component)
 function pin(repo,folder,revision,file,license){
@@ -364,14 +374,17 @@ for(const f of Object.values(frames)){
   out.push('    ['+f.id+']={c='+f.c+',top='+f.top+',left='+f.left+',w='+(f.left-f.right)+',h='+(f.top-f.bottom)+'},')
 }
 out.push('}','ns.Data.outdoorDoors={')
-const surveyFile='portal-survey/1.60.1.71427/doors.json'
-const areaFile='portal-survey/1.60.1.71427/AreaTable.csv'
-pins.sources.push({component,localFile:areaFile,revision:'1.60.1.71427',purpose:'Forever terrain area and parent zone identities',url:'https://wago.tools/db2/AreaTable/csv?build=1.60.1.71427',sha256:crypto.createHash('sha256').update(fs.readFileSync('.sources/content/'+areaFile)).digest('hex')})
+const surveyDir='portal-survey/1.60.1.71427/'
+const surveyFile=surveyDir+(licensed?'doors-geometry.json':'doors.json')
+if(!licensed){
+ const areaFile=surveyDir+'AreaTable.csv'
+ pins.sources.push({component,localFile:areaFile,revision:'1.60.1.71427',purpose:'Forever terrain area and parent zone identities',url:'https://wago.tools/db2/AreaTable/csv?build=1.60.1.71427',sha256:crypto.createHash('sha256').update(fs.readFileSync('.sources/content/'+areaFile)).digest('hex')})
+}
 const survey=fs.readFileSync('.sources/content/'+surveyFile)
-const thresholdFile=surveyFile.replace('doors.json','thresholds.json')
+const thresholdFile=surveyDir+'thresholds.json'
 const rawProbes=fs.readFileSync('.sources/content/'+thresholdFile)
 const probes=JSON.parse(rawProbes)
-const offsetFile=surveyFile.replace('doors.json','offsets.json')
+const offsetFile=surveyDir+'offsets.json'
 const rawOffsets=fs.readFileSync('.sources/content/'+offsetFile)
 const offsets=JSON.parse(rawOffsets)
 pins.sources.push({component,localFile:offsetFile,revision:'1.60.1.71427',license:'Numeric placement observations',url:'local:tools/Survey-Caves.py',sha256:crypto.createHash('sha256').update(rawOffsets).digest('hex')})
@@ -386,6 +399,64 @@ const interiors=[]
 for(const [,id,name,c,x0,y0,x1,y1] of microMaps.matchAll(/^\s*\[(\d+)\] = \{ "([^"]+)", ([01]), ([-.\d]+), ([-.\d]+), ([-.\d]+), ([-.\d]+),/gm)){
   interiors.push({id:+id,name,c:+c,x0:+x0,y0:+y0,x1:+x1,y1:+y1,doors:[]})
 }
+// In a licensed build names and owners come from GPL Polestar landmarks
+// and MIT OpenMap exploration criteria. The terrain ID comes from MCNK.
+// Discard ambiguous owners. Runtime C_Map can still resolve the area name.
+const landmarkAreas=new Map()
+function associate(id,name,zone){
+  if(!id||!zone)return
+  const prior=landmarkAreas.get(id)
+  if(prior)landmarkAreas.set(id,[id,prior[1]===name?name:null,prior[2]===zone?zone:null])
+  else landmarkAreas.set(id,[id,name,zone])
+}
+if(licensed){
+  for(const line of checkpoints.split('\n')){
+    const row=line.match(/name = "([^"]+)", (?:area = (\d+), )?zone = "([^"]+)"(?:, zoneArea = (\d+))?/)
+    if(!row)continue
+    associate(+row[2],row[1],row[3])
+    associate(+row[4],row[3],row[3])
+  }
+  // Accept local objectives under a reviewed area heading only when
+  // every kill or collection in that group agrees on one map. Travel
+  // notes and cross-zone quest hand-ins cannot establish ownership.
+  const names=new Map(),guides=[sharedGuide,hordeGuide,allianceGuide]
+  for(const src of guides){
+    for(const [,id,title] of src.matchAll(/\["area:(\d+)"\] = "([^"]+)"/g)){
+      names.set(+id,title)
+      if(zones[title])associate(+id,title,title)
+    }
+  }
+  for(const src of guides){
+    for(const block of src.split(/\n\t\t\t\t\{\r?\n/)){
+      const id=+block.match(/^\s*title = "\{area:(\d+)\}/)?.[1]
+      if(![479,499,2742,17044].includes(id))continue
+      const goals=block.split('goals = {')[1]?.split('\n\t\t\t\t\t}')[0]||''
+      const maps=new Set(Array.from(goals.matchAll(/ t = "(?:kill|collect|use)".*?map = (\d+)/g),m=>m[1]))
+      if(maps.size===1)associate(id,names.get(id)||null,frames[[...maps][0]]?.name)
+    }
+  }
+  const terrace=codex.entrances.find(e=>e.key==='the-shapers-terrace'&&e.source.kind==='recording')
+  if(terrace&&names.get(16985)===namesByKey[terrace.key])associate(16985,names.get(16985),frames[terrace.map]?.name)
+  const explore=pin('openmap-world/openmap','openmap','bd241ab0569f8c37ac732295188cbb5a3e70d43f','OpenMap/Data/Forever/Explore.lua','MIT')
+  const zoneByAchievement=new Map()
+  for(const [,achievement,map] of explore.matchAll(/^\s*\[(\d+)\] = \{ (\d+), \d+ \},\s+-- Explore /gm)){
+    if(frames[map])zoneByAchievement.set(achievement,frames[map].name)
+  }
+  if(!zoneByAchievement.size)throw Error('Review OpenMap exploration format')
+  for(const [,achievement,ids,title] of explore.matchAll(/^\s*\["[\d:]+"\] = \{ (\d+), \{ ([\d, ]+) \}.*?-- ([^\r\n]+)/gm)){
+    const areas=ids.split(',').map(Number)
+    for(const id of areas)associate(id,areas.length===1?title.trim():null,zoneByAchievement.get(achievement))
+  }
+}
+function licensedArea(id){
+  if(id==null)return null
+  if(!Number.isSafeInteger(id)||id<=0)throw Error('Expected the numeric MCNK area, before any external table join')
+  return landmarkAreas.get(id)||[id,null,null]
+}
+function uniqueOwner(c,wx,wy){
+  const owners=Object.values(frames).filter(f=>+f.c===c&&valid(pos(f.id,wx,wy)))
+  return owners.length===1?+owners[0].id:null
+}
 const doorAudit=[]
 let doors=0,candidates=0,paired=0,crypts=0,terrainZones=0,confirmedApproaches=0
 for(const {c,uid,name,score,points} of JSON.parse(survey)){
@@ -399,14 +470,16 @@ for(const {c,uid,name,score,points} of JSON.parse(survey)){
     if(score>=.2&&near(x,y)){paired++;return true}
     return false
   })
-  for(const [i,[wx,wy,height,up,face,area]] of openings.entries()){
+  for(const [i,[wx,wy,height,up,face,observedArea]] of openings.entries()){
+    const area=licensed?licensedArea(observedArea):observedArea
     const boxes=bounds.filter(b=>c===b.c&&wx>=b.x0&&wx<=b.x1&&wy>=b.y0&&wy<=b.y1)
     const kind=boxes.length===1?boxes[0].kind:null
     if(kind==='crypt')crypts++
     const nearby=mappedMouths.filter(m=>m.c===c&&Math.hypot(m.wx-wx,m.wy-wy)<=8)
     const approach=nearby.length===1?nearby[0]:null
     const frame=area&&zones[area[2]]
-    const terrain=frame&&+frame.c===c&&valid(pos(frame.id,wx,wy))?+frame.id:null
+    const terrain=frame&&+frame.c===c&&valid(pos(frame.id,wx,wy))?+frame.id
+      :licensed?(approach&&valid(pos(approach.map,wx,wy))?approach.map:uniqueOwner(c,wx,wy)):null
     // Only the individual matching face gains an independent approach.
     // A repeated building model does not confirm its other openings.
     const pairedFace=approach&&terrain===approach.map&&height>=2&&up<.8
@@ -491,13 +564,24 @@ const pint=f=>pin('Pints-Addons/PintsFlight','pintsflight','f65178652d9679a5da88
 const network=f=>pin('openmap-world/openmap','openmap','bd241ab0569f8c37ac732295188cbb5a3e70d43f',f,'MIT')
 fs.writeFileSync('ToonKit/Licenses/PintsFlight-GPL-3.0.txt',pint('LICENSE.txt'))
 fs.writeFileSync('ToonKit/Licenses/OpenMapFlights-MIT.txt',network('LICENSE'))
-const lookup=[]
-for(const [,id,name,c,mask] of network('OpenMap/Data/Forever/FlightData.lua').matchAll(/^\s*\[(\d+)\] = \{ "([^"]+)", (\d+), [-.\d]+, [-.\d]+, (\d+)/gm)){
-  lookup.push({id,name,c,mask:+mask})
+const lookup=[],openMapData=network('OpenMap/Data/Forever/FlightData.lua')
+for(const [,id,name,c,x,y,mask] of openMapData.matchAll(/^\s*\[(\d+)\] = \{ "([^"]+)", (\d+), ([-.\d]+), ([-.\d]+), (\d+)/gm)){
+  lookup.push({id,name,c,mask:+mask,x:+x,y:+y})
 }
-const table=require('./ClientTables.cjs')
-const latest=table(pins,component,'TaxiNodes')
-const links=table(pins,component,'TaxiPath')
+let latest,links,landingBuild
+if(licensed){
+  if(!openMapData.includes('1.60.1.70245'))throw Error('Review the licensed flight data build')
+  landingBuild=70245
+  latest=lookup.map(n=>({ID:n.id,Name_lang:n.name,ContinentID:n.c,Flags:n.mask,Pos_0:n.x,Pos_1:n.y}))
+  links=Array.from(openMapData.matchAll(/^\s*\{ (\d+), (\d+), \d+, \d+, \{/gm),
+    ([,FromTaxiNode,ToTaxiNode])=>({FromTaxiNode,ToTaxiNode}))
+  if(latest.length!==69||links.length!==290)throw Error('Review the licensed flight network')
+}else{
+  const table=require('./ClientTables.cjs')
+  landingBuild=71427
+  latest=table(pins,component,'TaxiNodes')
+  links=table(pins,component,'TaxiPath')
+}
 const current=latest.filter(n=>['0','1'].includes(n.ContinentID)&&(+n.Flags&3)&&!/^zzold/i.test(n.Name_lang)).map(n=>({
   id:n.ID,c:n.ContinentID,name:n.Name_lang,mask:+n.Flags&3,condition:+n.ConditionID}))
 const measured=[],ambiguous=[],endpoints={Alliance:{},Horde:{}}
@@ -726,13 +810,17 @@ for(const [key,name] of flightSources)out.push('    ["'+key+'"]='+q(name)+',')
 out.push('}','ns.Data.flightNames={')
 for(const node of current){ids.add(node.id);names[node.id]??=node.name}
 for(const id of ids)out.push('    ['+id+']='+q(names[id]||('#'+id))+',')
-out.push('}','ns.Data.flightLandings={build=71427,')
+out.push('}','ns.Data.flightLandings={build='+landingBuild+',')
 for(const node of latest)if(current.some(r=>r.id===node.ID)){
   out.push('    ['+node.ID+']={'+[node.ContinentID,+node.Pos_0,+node.Pos_1,+node.Flags&3].join(',')+'},')
 }
 out.push('}','')
 console.log(counts,{distinctAlliance:directed.Alliance.size,distinctHorde:directed.Horde.size})
 fs.writeFileSync('ToonKit/Data/TravelAtlas.lua',out.join('\n'))
+if(licensed){
+  console.log('Licensed staging atlas, OpenMap landing build',landingBuild)
+  return
+}
 fs.writeFileSync(manifest,(JSON.stringify(pins,null,2)+'\n').replaceAll('\n','\r\n'))
 fs.writeFileSync('audit/walking-crossings.json',JSON.stringify(approaches,null,2)+'\n')
 console.log({edges,mouths,doors,signs:signs.length})

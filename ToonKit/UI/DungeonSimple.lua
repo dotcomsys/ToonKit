@@ -562,9 +562,19 @@ local function drawPaths(parent,paths,project,overview,stacked,pins,band,dungeon
                         end
                     end
                     local length=math.sqrt(gap)
-                    if path.breaks and not walk and not dim and not overview then
-                        line(x-3,y-3,x+3,y+3,"guide");line(x+3,y-3,x-3,y+3,"guide")
-                        line(u-3,v-3,u+3,v+3,"guide");line(u+3,v-3,u-3,v+3,"guide")
+                    if path.breaks and not dim and not overview then
+                        -- Intermediate guide guesses in a single gap are
+                        -- neither landings nor places to start a capture.
+                        if not path.breaks[i-2] and not walk then
+                            line(x-3,y-3,x+3,y+3,"guide");line(x+3,y-3,x-3,y+3,"guide")
+                        end
+                        if not path.breaks[i+2] then
+                            local first=i
+                            while path.breaks[first-2] do first=first-2 end
+                            if not ns.DungeonCrossings.Trace(path,first) then
+                                line(u-3,v-3,u+3,v+3,"guide");line(u+3,v-3,u-3,v+3,"guide")
+                            end
+                        end
                     end
                     if walk or path.breaks then length=0 end
                     for at=-phase,length-0.01,9 do
@@ -965,12 +975,14 @@ local function traceControls(left,width,y,path,page,pins,d)
         -- Isolate unsupported spans so the step buttons never skip from
         -- one side of an unverified crossing into the next room.
         local boundary=path.breaks and path.breaks[i]~=path.breaks[i+2]
-        if boundary or length>=185 or stops[i] or i==#path-1 then
+        local insideGap=path.breaks and path.breaks[i] and path.breaks[i+2]
+        if not insideGap and (boundary or length>=185 or stops[i] or i==#path-1) then
             sections[#sections+1]={path=path,first=start,last=i,index=#sections+1,length=length,missing=missing}
             start,length,missing=i,0,false
         end
     end
     if #sections==0 or #sections<2 and not next(stops) and not path.heights then V.trace=nil;return y end
+    R.LinkSections(sections)
     if V.trace and V.trace.path~=path then V.trace=nil end
     local index=V.trace and V.trace.index or 0
     local function go(n)
@@ -1020,7 +1032,7 @@ local function traceControls(left,width,y,path,page,pins,d)
         end
         hint=("Your recorded walk is about %d yards. Check gates on this run."):format(math.floor(length*frame[3]+.5))
     elseif part and part.missing then
-        hint="Unconfirmed crossing. Orange crosses mark the two ends. Check the terrain before continuing."
+        hint=R.CrossingHint(path,part.first+2).." Walk between the orange marks to record your path."
     elseif part and frame and path.breaks then
         local rise=(path.heights[part.last]-path.heights[part.first])*frame[3]
         hint=("Floor trace about %d yards. "):format(math.floor(part.length*frame[3]+.5))
@@ -2671,8 +2683,8 @@ local function bossView(d,left,right,state)
         local count=#(boss.loot or {})
         local subtitle=count>0 and count.." drops" or state and "Loot unlisted" or nil
         if state then
-            local extra=#D.ObservedRaidDrops(d,boss,true)
-            if extra>0 then subtitle=(count>0 and count.." listed · " or "")..extra.." seen in group" end
+            local extra=#D.RaidEvidence(d,boss,true)
+            if extra>0 then subtitle=(count>0 and count.." listed + " or "")..extra.." additional" end
         end
         rows[#rows+1]={value=index,label=index..". "..boss.name,subtitle=subtitle,
             section=wing,icon="Interface\\TargetingFrame\\UI-TargetingFrame-Skull"}
@@ -2683,6 +2695,7 @@ local function bossView(d,left,right,state)
     C.JournalList(left,rows,V.boss,function(index) V.boss=index;V.item=nil;if state then M.raidBoss=index;M.raidItem=nil end;M.Render() end,V.reveal)
     V.reveal=nil
     local boss=D.LootGroup(d,V.boss);local selected
+    local requested=V.requestedItem
     local profile=ns.SpecItemAdvice.ProfileForSpec(ns.char.equipmentSpec)
     C.Read(right,function()
         if not boss then M.Line("No sourced encounters for this dungeon.");return end
@@ -2709,20 +2722,8 @@ local function bossView(d,left,right,state)
                 C.ItemTiles(items,function(item) V.item=item;if state then M.raidItem=item.id end;M.Render() end,function(item) ns.ItemCompare.Show(item) end,true,profile)
             end
         end
-        if state then
-            local observed=D.ObservedRaidDrops(d,boss)
-            if #observed>0 then
-                section("Group drops seen in this raid · "..#observed)
-                M.Line("Seen by a character on this account. Group drops may have gone to another player.","GameFontHighlightSmall")
-                C.ItemTiles(observed,function(item) ns.ItemCompare.Show(item) end)
-            end
-        end
-        if state and #drops==0 then
-            if boss.position and boss.position.locked then
-                M.Line("PytteRaidGuide marked this encounter as locked. Current access is unconfirmed.","GameFontNormal")
-            end
-            M.Line("No verified drops in this snapshot. Group observations are listed separately.")
-            if d.key=="the-barrow-deeps" then M.Line("Wowhead Forever - "..ns.Data.editorial.pages.barrow.revision,"GameFontHighlightSmall") end
+        if state and boss.eventID then
+            M.RaidLootEvidence(d,boss,section,requested)
         elseif #drops==0 then M.Line(boss.trash and "No sourced trash drops for this dungeon." or "No source-listed drops.") end
     end,d.slug..":boss:"..V.boss)
     local actions,summary={}

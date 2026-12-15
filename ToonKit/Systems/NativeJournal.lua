@@ -125,12 +125,121 @@ function D.NativeDifficulties(d,chosen)
     end
     return choices
 end
+-- Resolve the live JournalEncounterID through the game's raid instance
+-- and DungeonEncounterID. The two IDs are not interchangeable. In
+-- particular, "Torment of the Sayaad" and "Ravus and Darlissa" share
+-- one event. Names alone cannot authorize a loot association.
+function D.NativeRaidEncounter(d,boss)
+    if not D.CurrentRaidIdentity(d,boss) then return nil,"Check the Forever build and encounter." end
+    local journal=integer(ns.API.Call("C_EncounterJournal","GetInstanceForGameMap",d.instanceID))
+    if not journal or type(EJ_GetEncounterInfoByIndex)~="function" then
+        return nil,"This client has no raid journal for "..d.name.."."
+    end
+    local found
+    for i=1,128 do
+        local ok,name,desc,id,root,_,instance,event,map=pcall(EJ_GetEncounterInfoByIndex,i,journal)
+        if not ok then return nil,"The client could not read this encounter." end
+        name,id=plain(name),integer(id)
+        if not name or not id then break end
+        if integer(instance)==journal and integer(event)==boss.eventID and integer(map)==d.instanceID then
+            if found then return nil,"Multiple journal entries identify this event." end
+            found={id=id,journal=journal,name=name,description=plain(desc),root=integer(root),event=boss.eventID}
+        end
+    end
+    if found then return found end
+    return nil,"No matching encounter in the client journal."
+end
+
+-- Read only a player's explicit journal selection. Keep the results for
+-- this session, never in the catalog or the group-drop history.
+local scans={}
+function D.RaidJournalResult(d,boss)
+    if not D.CurrentRaidIdentity(d,boss) then return end
+    local scan=scans[boss.eventID]
+    if scan and scan.instance==d.instanceID and ns.Forever.BuildMatches(scan) then return scan end
+end
+
+local function numberFrom(fn,index)
+    if type(fn)~="function" then return end
+    local ok,value
+    if index then ok,value=pcall(fn,index) else ok,value=pcall(fn) end
+    if ok then return integer(value) end
+end
+local function readRaidLoot(scan)
+    local n=numberFrom(EJ_GetNumLoot)
+    if not n or n>1024 then return end
+    local season=integer(ns.API.Call("C_SeasonInfo","GetCurrentDisplaySeasonID"))
+    for i=1,n do
+        -- Shared items are listed once, with one entry per encounter.
+        local total=numberFrom(EJ_GetNumEncountersForLootByIndex,i) or 1
+        if total<=64 then
+            for sub=1,total do
+                local item
+                if sub==1 then item=ns.Safe(ns.API.Call("C_EncounterJournal","GetLootInfoByIndex",i))
+                else item=ns.Safe(ns.API.Call("C_EncounterJournal","GetLootInfoByIndex",i,sub)) end
+                if type(item)=="table" and integer(item.encounterID)==scan.journalBoss then
+                    local id,link=integer(item.itemID),plain(item.link)
+                    local display=integer(item.displaySeasonID)
+                    if id and not scan.items[id] and (not display or display==season)
+                        and (not link or D.LootLinkMatches(id,link)) then
+                        scan.items[id]={id=id,name=plain(item.name),link=link}
+                        scan.count=scan.count+1
+                    end
+                end
+            end
+        end
+    end
+end
+
+function D.CanCheckRaidLoot(d,boss)
+    return D.CurrentRaidIdentity(d,boss) and type(EJ_SelectInstance)=="function"
+        and type(EJ_SelectEncounter)=="function" and type(EJ_GetNumLoot)=="function"
+        and type(EJ_GetEncounterInfoByIndex)=="function" and type(C_EncounterJournal)=="table"
+        and type(C_EncounterJournal.GetLootInfoByIndex)=="function"
+        and integer(ns.API.Call("C_EncounterJournal","GetInstanceForGameMap",d.instanceID))~=nil
+end
+
+function D.CheckRaidLoot(d,boss)
+    if type(InCombatLockdown)~="function" or InCombatLockdown() then
+        return nil,"Check the raid journal after combat."
+    end
+    if EncounterJournal and EncounterJournal.IsShown and EncounterJournal:IsShown() then
+        return nil,"Close the Adventure Guide before switching its encounter."
+    end
+    if not D.CanCheckRaidLoot(d,boss) then
+        return nil,"Native raid loot is unavailable on this client."
+    end
+    local match,why=D.NativeRaidEncounter(d,boss)
+    if not match then return nil,why end
+    if not pcall(EJ_SelectInstance,match.journal) or not pcall(EJ_SelectEncounter,match.id) then
+        return nil,"The client could not select that raid encounter."
+    end
+    local scan={instance=d.instanceID,journalBoss=match.id,build=ns.API.Client().build,
+        difficulty=numberFrom(EJ_GetDifficulty),count=0,items={}}
+    scans[boss.eventID]=scan
+    readRaidLoot(scan)
+    -- One bounded follow-up for asynchronous item loads. Never select an
+    -- encounter from a timer or reset the player's slot and class filters.
+    ns.After("raidJournal:"..boss.eventID,function()
+        if D.RaidJournalResult(d,boss)~=scan or InCombatLockdown() or scan.difficulty~=numberFrom(EJ_GetDifficulty) then return end
+        local previous=scan.count
+        readRaidLoot(scan)
+        if previous~=scan.count then ns.Emit("STATE_CHANGED","encounters") end
+    end,.8)
+    return scan
+end
+
 function D.NativeDetails(d,boss)
     if not boss or type(EJ_GetEncounterInfo)~="function" then return end
     local matched
-    for _,map in ipairs(D.NativeMaps(d)) do
-        for _,record in ipairs(D.NativeMapEncounters(map)) do if identity(record.name)==identity(boss.name) then matched=record;break end end
-        if matched then break end
+    if d.kind=="raid" then
+        matched=D.NativeRaidEncounter(d,boss)
+        if not matched then return end
+    else
+        for _,map in ipairs(D.NativeMaps(d)) do
+            for _,record in ipairs(D.NativeMapEncounters(map)) do if identity(record.name)==identity(boss.name) then matched=record;break end end
+            if matched then break end
+        end
     end
     if not matched and d.instanceID and type(EJ_GetEncounterInfoByIndex)=="function" then
         local journal=integer(ns.API.Call("C_EncounterJournal","GetInstanceForGameMap",d.instanceID))

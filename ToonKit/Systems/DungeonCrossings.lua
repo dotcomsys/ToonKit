@@ -103,7 +103,11 @@ function C.Observe()
     if not active() or type(UnitPosition)~="function" or ns.Safe(UnitIsDeadOrGhost("player"),true)
         or ns.Safe(UnitOnTaxi("player"),true) or ns.Safe(IsMounted(),true) then walk=nil;return end
     local floor,x,y=ns.API.Position()
-    if not C.byFloor[floor] then floor,x,y=C.picture() end
+    local view=ns.DungeonView
+    if not C.byFloor[floor] or view and view.followFloor and view.followFloor~=floor then
+        local picture,u,v=C.picture()
+        if picture then floor,x,y=picture,u,v end
+    end
     local rows=C.byFloor[floor]
     if not rows or not ns.Forever.Point(floor,x,y) then walk=nil;return end
     local ok,_,_,z,instance=pcall(UnitPosition,"player")
@@ -158,7 +162,9 @@ end
 local function sample()
     if not running then return end
     if ns.db.settings.modules.dungeons==false then walk=nil else C.Observe() end
-    ns.After("dungeonWalk",sample,.25)
+    -- Short stair runs can pass both capture radii in two ordinary
+    -- ticks. Increase cadence only during a short recording.
+    ns.After("dungeonWalk",sample,walk and walk.row.span<14 and .1 or .25)
 end
 ns.On("PLAYER_LEAVING_WORLD",function() running=nil;walk=nil;C.last=nil end)
 ns.On("PLAYER_ENTERING_WORLD",function()

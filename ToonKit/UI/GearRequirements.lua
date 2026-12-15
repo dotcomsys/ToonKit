@@ -366,17 +366,19 @@ local function publishedPlan(rows,start,record,profession,current,cap)
     local steps,teachingItems={},{}
     local reached=rows[#rows].last
     for _,step in ipairs(rows) do
-        if start<step.last then
+        if start<step.last or step.task=="prepare" and start==step.first then
             local first=math.max(start,step.first)
             local range=first.."-"..step.last
-            if step.task=="disenchant" then
+            if step.task=="prepare" then
+                steps[#steps+1]={tostring(step.first),R.RecipeName(step.spell),step.crafts,"Prepare if needed"}
+            elseif step.task=="disenchant" then
                 steps[#steps+1]={range,"Disenchant uncommon or better gear","-","Keep recovered materials"}
             elseif step.task=="mine" then
                 steps[#steps+1]={range,"Mine deposits","-","See Gather ore for locations"}
             else
                 local row=R.CraftStep(step,profession,start,current,cap)
-                row[1],row[2],row[3]=range,R.RecipeName(step.spell),row.crafts or "-"
-                row[4]=row.eligible and (step.prepare and "Learned - save extras" or "Learned") or row.why or row.basis
+                row[1],row[2],row[3]=row.eligible and (row.first.."-"..row.last) or range,R.RecipeName(step.spell),row.crafts or "-"
+                row[4]=row.eligible and (row.single and "Craft once" or (step.prepare or step.keep) and "Learned - save extras" or "Learned") or row.why or row.basis
                 if not row.learned and step.teaching then teachingItems[step.teaching]=true end
                 steps[#steps+1]=row
             end
@@ -552,9 +554,9 @@ local function professionGuideView(guide)
     local stepsPane=C.Pane(M.body,leftWidth,height,8,top,"professionLevelingSteps")
     local materialsPane=C.Pane(M.body,M.width-leftWidth-26,height,leftWidth+18,top,"professionShopping")
     C.Read(stepsPane,function()
-        M.Heading("Leveling steps"):SetTextColor(unpack(skillColor))
+        M.Heading(ns.Data.distributionProfile and guide.id~=186 and "Polestar leveling steps" or "Leveling steps"):SetTextColor(unpack(skillColor))
         if #steps>0 then
-            M.Line("Estimated crafts. Select a recipe to check skill gains and materials.","GameFontHighlightSmall")
+            M.Line(ns.Data.distributionProfile and "Shopping uses verified recipes. Check skill after each craft when the range is unknown." or "Estimated crafts. Select a recipe to check skill gains and materials.","GameFontHighlightSmall")
             professionTable({{"Skill",.16,false,skillColor},{"Recipe or action",.39},{"Crafts ~",.13,true,needColor},{"Access",.32,false,sourceColor}},steps,
                 function(row)
                     record.stepKey=key
@@ -575,8 +577,7 @@ local function professionGuideView(guide)
             M.Line("Plan "..selected[1]..(selected.crafts and " - about "..selected.crafts.." crafts" or "").." - "..selected.basis,"GameFontHighlightSmall")
             M.Line("Recipe source","GameFontNormal")
             local step=selected.step
-            local info=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeInfo",step.spell))
-            local required,_,problem=R.RequiredRank(step.spell,guide.name,info)
+            local required,_,problem=R.RequiredRank(step.spell,guide.name)
             M.Line(problem or required and ("Requires "..guide.name.." "..required) or R.TrainerLine(step.spell,guide.name),"GameFontHighlightSmall")
             M.Line(R.Difficulty(step.spell,guide.name) or "Difficulty thresholds unavailable","GameFontHighlightSmall")
             for _,line in ipairs(R.AutomaticRanks(step.spell,guide.name)) do M.Line(line,"GameFontHighlightSmall") end
@@ -701,6 +702,7 @@ local function reagentLookup(record)
     M.Heading("Reagent uses"):SetTextColor(unpack(haveColor))
     local index=ns.Data.reagentRecipeIndex
     if not index then M.Line("Recipe data is unavailable.");return end
+    if index.native then M.Line("Open your profession to check learned recipes and their materials.","GameFontHighlightSmall") end
     local query=record.query
     local field=U.Edit(M.body,M.width-24,query,function(value)
         record.query=value:match("^%s*(.-)%s*$");record.itemID=nil
@@ -717,7 +719,7 @@ local function reagentLookup(record)
         local items,seen={},{}
         for _,item in ipairs(ns.State.bags) do
             local info=item.info
-            if item.id and not seen[item.id] and (index.items[item.id] or info and (info.reagent or info.classID==7)) then
+            if item.id and not seen[item.id] and (index.items[item.id] or index.references and index.references[item.id] or info and (info.reagent or info.classID==7)) then
                 local name=info and info.name or "Item #"..item.id
                 if name:lower():find(query:lower(),1,true) then
                     items[#items+1]={id=item.id,name=name};seen[item.id]=true

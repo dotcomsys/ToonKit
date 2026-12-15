@@ -102,19 +102,63 @@ function D.RecordEnd(id,name,difficulty,size,success)
     else r.wipes=r.wipes+1 end
     ns.After("encounterHistory",function() ns.Emit("STATE_CHANGED","encounters") end)
 end
-function D.RecordLoot(id,itemID,link,quantity)
-    itemID,link,quantity=ns.Safe(itemID),ns.Safe(link),ns.Safe(quantity)
-    if type(itemID)~="number" or itemID<1 or type(link)~="string" or type(quantity)~="number" or quantity<1 then return end
-    local linked=tonumber(link:match("item:(%d+)"))
-    if linked and linked~=itemID then ns.Forever.Conflict("Encounter item link",itemID,linked,itemID);return end
-    local r=record(id);if not r then return end
+local function positive(n)
+    return type(n)=="number" and n>0 and n<math.huge and n==math.floor(n)
+end
+function D.LootLinkMatches(id,link)
+    if type(link)~="string" then return false end
+    local payload=link:match("|H(item:[^|]+)|h") or link:match("^(item:[^|]+)$")
+    if not payload then return false end
+    local number,rest=payload:match("^item:(%d+)(.*)$")
+    return tonumber(number)==id and (rest=="" or rest:sub(1,1)==":")
+end
+-- An encounter event ID, journal entry ID and NPC ID are distinct.
+-- Resolve only within the recorded raid and never by display order.
+local function raidBoss(d,event)
+    local match
+    for _,b in ipairs(d.encounters or {}) do
+        if b.eventID==event and b.instanceID==d.instanceID then
+            if match then return end
+            match=b
+        end
+    end
+    return match
+end
+function D.CurrentRaidIdentity(d,boss)
+    if not d or d.kind~="raid" or not boss or not positive(boss.eventID)
+        or not positive(d.instanceID) or boss.instanceID~=d.instanceID then return false end
+    local match=raidBoss(d,boss.eventID)
     local client=ns.API.Client()
+    return client.supported and match~=nil and match.id==boss.id and positive(tonumber(client.build))
+        and tonumber(match.eventBuild)==tonumber(client.build)
+end
+
+function D.RecordLoot(id,itemID,link,quantity)
+    id,itemID,link,quantity=ns.Safe(id),ns.Safe(itemID),ns.Safe(link),ns.Safe(quantity)
+    if not positive(id) or not positive(itemID) or not positive(quantity) then return end
+    if not D.LootLinkMatches(itemID,link) then
+        ns.Forever.Conflict("Encounter item link",itemID,id,itemID)
+        return
+    end
+    local client=ns.API.Client()
+    if not client.supported or not positive(tonumber(client.build)) then return end
     local instance
-    if client.supported and type(GetInstanceInfo)=="function" then
+    if type(GetInstanceInfo)=="function" then
         local _,kind,_,_,_,_,_,map=GetInstanceInfo()
         map=ns.Safe(map)
-        if ns.Safe(kind)=="raid" and type(map)=="number" and map>0 then instance=map end
+        if ns.Safe(kind)=="raid" and positive(map) then
+            for _,raid in ipairs(ns.Data.foreverRaids or {}) do
+                if raid.instanceID~=map and raidBoss(raid,id) then
+                    ns.Forever.Conflict("Raid loot instance",id,raid.instanceID,map)
+                    return
+                end
+                if raid.instanceID==map then instance=map end
+            end
+        end
     end
+    -- Keep an unmatched event in History, such as a new boss with no
+    -- journal row. It cannot populate another encounter or the trash list.
+    local r=record(id);if not r then return end
     local key=instance and table.concat({instance,client.build,link},":") or link
     local item=r.loot[key]
     if not item then
@@ -130,42 +174,83 @@ function D.RecordLoot(id,itemID,link,quantity)
     -- This event may report group loot. It never proves that this player owns the item.
     ns.After("encounterHistory",function() ns.Emit("STATE_CHANGED","encounters") end)
 end
--- Separate observed group drops from the imported source table and ownership.
-function D.ObservedRaidDrops(d,boss,countOnly)
+-- Saved reports remain in character history. Only a current, complete
+-- event identity may enter the raid browser as a read-only reference.
+local function raidReferences(d,boss,countOnly,includeJournal,includeListed)
     local rows,seen,best={},{},{}
-    if d.kind~="raid" or not boss or not boss.eventID then return rows end
-    for _,item in ipairs(boss.loot or {}) do seen[item.id]=true end
+    if not D.CurrentRaidIdentity(d,boss) then return rows end
+    local build=tonumber(ns.API.Client().build)
+    if not includeListed then for _,item in ipairs(boss.loot or {}) do seen[item.id]=true end end
     local function collect(char)
-        local history=type(char)=="table" and (char.encounters or {})[boss.eventID]
-        if not history then return end
-        for _,entry in pairs(history.loot or {}) do
-            if d.instanceID and entry.foreverRaid==d.instanceID and entry.id and not seen[entry.id] then
+        local history=type(char)=="table" and type(char.encounters)=="table" and char.encounters[boss.eventID]
+        if type(history)~="table" or type(history.loot)~="table" then return end
+        for _,entry in pairs(history.loot) do
+            if type(entry)=="table" and entry.foreverRaid==d.instanceID and tonumber(entry.observedBuild)==build
+                and positive(entry.id) and positive(entry.count) and D.LootLinkMatches(entry.id,entry.link)
+                and not seen[entry.id] then
                 local previous=best[entry.id]
-                if not previous or (tonumber(entry.observedBuild) or 0)>(tonumber(previous.observedBuild) or 0)
-                    or entry.observedBuild==previous.observedBuild and (entry.observed or 0)>(previous.observed or 0) then
+                if not previous or (tonumber(entry.observed) or 0)>(tonumber(previous.observed) or 0) then
                     best[entry.id]=entry
                 end
             end
         end
     end
     collect(ns.char)
-    for _,char in pairs(ns.db.characters or {}) do
+    for _,char in pairs(ns.db and ns.db.characters or {}) do
         if char~=ns.char then collect(char) end
     end
-    for _,entry in pairs(best) do
-        if countOnly then rows[#rows+1]=entry.id
+    local journal=includeJournal and D.RaidJournalResult and D.RaidJournalResult(d,boss)
+    for id,entry in pairs(journal and journal.items or {}) do
+        if not seen[id] and not best[id] then best[id]=entry end
+    end
+    for id,entry in pairs(best) do
+        if countOnly then rows[#rows+1]=id
         else
-                    local info=ns.Forever.Item(entry.link or entry.id)
-                    rows[#rows+1]={id=entry.id,link=entry.link,info=info,name=info and info.name or "Item #"..entry.id,
-                        dungeon=d.key,boss=boss.name,bossKey=boss.id,sourceKind="raid",sourceKnown=false,
-                        ruleset="forever",observedBuild=entry.observedBuild,observedAt=entry.observed,
-                        provenance="Group loot event "..boss.eventID.." / build "..tostring(entry.observedBuild or "unknown"),
-                        source=d.name.." · "..boss.name.." · Group loot event",referenceOnly=true,actionable=false}
+            local info=ns.Forever.Item(entry.link or id)
+            local group=entry.foreverRaid~=nil
+            local native=journal and journal.items[id]~=nil or false
+            local origin=group and (native and "Group drop and client journal" or "Group drop") or "Client journal"
+            rows[#rows+1]={id=id,link=entry.link,info=info,name=info and info.name or entry.name or "Item #"..id,
+                dungeon=d.key,boss=boss.name,bossKey=boss.id,sourceKind="raid",sourceKnown=false,
+                eventID=boss.eventID,groupDrop=group,nativeJournal=native,
+                ruleset="forever",observedBuild=build,observedAt=entry.observed,
+                provenance=origin.." / event "..boss.eventID.." / build "..build,
+                source=d.name.." - "..boss.name.." - "..origin,referenceOnly=true,actionable=false}
         end
     end
-    if countOnly then table.sort(rows);return rows end
-    table.sort(rows,function(a,b) return a.id<b.id end)
+    if countOnly then table.sort(rows) else table.sort(rows,function(a,b) return a.id<b.id end) end
     return rows
+end
+function D.ObservedRaidDrops(d,boss,countOnly)
+    return raidReferences(d,boss,countOnly,false)
+end
+function D.RaidEvidence(d,boss,countOnly)
+    return raidReferences(d,boss,countOnly,true)
+end
+-- Selected encounter only. The report contains no character names,
+-- account identifiers, item links, or records from unrelated raids.
+function D.RaidReport(d,boss)
+    local build=ns.API.Client().build
+    local lines={d.name.." - "..boss.name,
+        "Forever build "..tostring(build)..", instance "..d.instanceID..", event "..boss.eventID}
+    if boss.eventName and boss.eventName~=boss.name then lines[#lines+1]="Event name - "..boss.eventName end
+    if not D.CurrentRaidIdentity(d,boss) then
+        lines[#lines+1]="Encounter mapping unavailable for this build."
+        return table.concat(lines,"\n")
+    end
+    local scan=D.RaidJournalResult(d,boss)
+    lines[#lines+1]="Published entries - "..#boss.loot
+    lines[#lines+1]=scan and ("Journal encounter "..scan.journalBoss..", difficulty "..tostring(scan.difficulty or "?")
+        ..", matching items "..scan.count) or "No client journal check for this encounter in this session."
+    lines[#lines+1]="Source,build,instance,event,item"
+    local rows=raidReferences(d,boss,false,true,true)
+    for _,row in ipairs(rows) do
+        local ids=table.concat({build,d.instanceID,boss.eventID,row.id},",")
+        if row.groupDrop then lines[#lines+1]="group,"..ids end
+        if row.nativeJournal then lines[#lines+1]="journal,"..ids end
+    end
+    if #rows==0 then lines[#lines+1]="No matching evidence yet." end
+    return table.concat(lines,"\n")
 end
 function D.Note(d,e,text)
     ns.char.encounterNotes=ns.char.encounterNotes or {}

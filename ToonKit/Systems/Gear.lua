@@ -60,7 +60,7 @@ function G.PreferredArmor(level)
     level=level or ns.State.level or 0
     for tier=4,preferred+1,-1 do
         local proficiency=G.EquipmentProficiency({classID=4,subID=tier,sub=armorNames[tier]})
-        if proficiency and proficiency.minimum<=level and (proficiency.learned or proficiency.trainable) then return tier end
+        if proficiency and (proficiency.learned or proficiency.trainable and proficiency.minimum and proficiency.minimum<=level) then return tier end
     end
     for _,r in pairs(ns.State.equipment or {}) do local e=r.info
         if e and e.classID==4 and armorSlots[e.equip] and type(e.subID)=="number" and e.subID<=4 then

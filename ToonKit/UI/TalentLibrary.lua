@@ -226,7 +226,25 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         cell.icon=cell.icon or cell:CreateTexture(nil,"ARTWORK")
         cell.icon:ClearAllPoints()
         cell.icon:SetPoint("TOPLEFT",2,-2);cell.icon:SetPoint("BOTTOMRIGHT",-2,2)
-        cell.icon:SetTexture(talent.nativeIcon or "Interface\\Icons\\"..(talent.icon or "INV_Misc_QuestionMark"))
+        local texture=talent.nativeIcon or talent.icon and "Interface\\Icons\\"..talent.icon
+        cell.initials=cell.initials or cell:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+        cell.initials:ClearAllPoints()
+        cell.initials:SetPoint("CENTER",0,2)
+        if texture then
+            cell.icon:SetTexture(texture)
+            cell.initials:SetText("")
+        else
+            -- Other classes may have no exact live spell match. Keep the
+            -- publisher's positions and label each cell without guessing art.
+            local letters=""
+            for word in talent.name:gmatch("%a+") do
+                letters=letters..word:sub(1,1):upper()
+                if #letters==2 then break end
+            end
+            cell.icon:SetColorTexture(.15,.095,.03,1)
+            cell.initials:SetText(letters)
+            cell.initials:SetAlpha((ranks[talent] or 0)>0 and 1 or .55)
+        end
         cell.cap=cell.cap or cell:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall")
         cell.cap:ClearAllPoints();cell.cap:SetPoint("BOTTOMRIGHT",-2,2);local target=ranks[talent] or 0
         cell.cap:SetText(target>0 and target or "")

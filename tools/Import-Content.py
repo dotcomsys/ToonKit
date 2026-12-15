@@ -391,6 +391,8 @@ def catalog_support():
     manifest["counts"]["announcedDungeonNames"] = len(data["records"])
 
 if __name__ == "__main__":
+    if json.loads((DEST / "SOURCE-MANIFEST.json").read_text(encoding="utf-8-sig")).get("profile") == "redistributable":
+        raise SystemExit("Historical research importer. Use Import-LiveForever.py and Refresh-Forever.ps1.")
     previous = json.loads((DEST / "SOURCE-MANIFEST.json").read_text(encoding="utf-8-sig"))
     manifest["sources"].extend(record for record in previous["sources"]
                                if (record.get("localFile") or "").startswith("everythingquests-route-metadata/"))

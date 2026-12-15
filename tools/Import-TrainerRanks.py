@@ -1,6 +1,5 @@
 """Import recorded Forever profession trainer requirements by recipe spell ID."""
 
-import csv
 import hashlib
 import json
 from pathlib import Path
@@ -36,13 +35,10 @@ def manifest_entry(path, url):
 
 
 def main():
-    skill_path = CONTENT / "reagent-uses/1.60.1.71427/SkillLine.csv"
-    with skill_path.open(encoding="utf-8-sig", newline="") as file:
-        skills = {
-            row["DisplayName_lang"]: int(row["ID"])
-            for row in csv.DictReader(file)
-            if int(row["ID"]) in PROFESSION_IDS
-        }
+    # Canonical skill identities shared with the Forever guide registry.
+    skills = json.loads((ROOT / "tools/ForeverProfessions.json").read_text(encoding="utf-8"))
+    if set(skills.values()) != set(PROFESSION_IDS):
+        raise ValueError("Trainer skill identities differ from the guide registry")
 
     observations = {}
     trainer_names = {}
