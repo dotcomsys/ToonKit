@@ -29,7 +29,7 @@ if TooltipDataProcessor and Enum and Enum.TooltipDataType then
         if ns.QuestRewards.TooltipOwner(tooltip) then return end
         local id=ns.Safe(data and data.id);if type(id)~="number" or tooltip.tkHuntRank==id then return end
         tooltip.tkHuntRank=id
-        for _,rank in ipairs(G.huntRanks and G.huntRanks[id] or {}) do
+        for _,rank in ipairs(ns.TooltipDetails() and G.huntRanks and G.huntRanks[id] or {}) do
             local name="Slot";for _,slot in ipairs(ns.Data.slots) do if slot[1]==rank.slot then name=slot[2] end end
             tooltip:AddLine(name..": catalog rank #"..rank.rank.." / "..rank.total..(rank.delta and string.format("  (%+.1f stats)",rank.delta) or ""),.86,.77,.5,true)
         end

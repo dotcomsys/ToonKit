@@ -150,11 +150,32 @@ end
 function Q.AppendTooltip(tooltip,id)
     id=ns.Safe(id)
     if not ns.char or type(id)~="number" or tooltip.tkQuestItem==id then return end
-    local lines=Q.Lines(id)
-    if #lines==0 then return end
     tooltip.tkQuestItem=id
-    tooltip:AddLine(ns.Brand.shortName.." - Quest supplies",1,.82,.42)
-    for _,line in ipairs(lines) do tooltip:AddLine(line,1,.82,.42,true) end
+    local expanded=ns.TooltipDetails()
+    local keep=ns.InventoryRules.AttunementReason(id,not expanded)
+    if not keep and ns.TripPlanning then
+        keep=ns.TripPlanning.KeepLines(id,not expanded)[1]
+    end
+    local shown=0
+    if keep then
+        tooltip:AddLine(keep,1,.82,.42,true)
+        shown=1
+    end
+    local seen={}
+    for _,row in ipairs(Q.ForItem(id)) do
+        if shown>=(expanded and 3 or 1) then break end
+        if not seen[row.quest] and (expanded or row.scope=="Quest log" or row.scope=="Your quest plan") then
+            local name=Q.Name(row.quest)
+            if name:match("^Quest #") then name="your quest" end
+            local prefix=expanded and row.count and ("Keep "..row.count.." for ") or "Keep for "
+            local text=prefix..name
+            if expanded and row.scope~="Quest log" then text=text.." ("..row.scope..")" end
+            tooltip:AddLine(text,1,.82,.42,true)
+            seen[row.quest]=true
+            shown=shown+1
+        end
+    end
+    if shown==0 then return end
     tooltip:Show()
 end
 -- Native item tooltips can be populated after OnEnter (including async item loads).

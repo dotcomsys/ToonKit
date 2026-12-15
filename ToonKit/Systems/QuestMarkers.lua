@@ -107,6 +107,7 @@ function Q.Projected(map,stitched)
         local known={}
         local function project(point)
             if type(point.map)~="number" or type(point.x)~="number" or type(point.y)~="number" then return end
+            if not stitched and ns.Data.doorFrames[map] and point.map~=map then return end
             local key=point.map..":"..point.x..":"..point.y
             if known[key]~=nil then return known[key] or nil end
             local p=stitched and point or ns.Travel.Project(point,map)
@@ -184,6 +185,7 @@ function Q.Markers(map,stitched,minimap)
     local rows,seen,contacts,flights={},{},{},{}
     local function add(goal,point,title,source)
         if not valid(point) then return end
+        if not stitched and ns.Data.doorFrames[map] and (point.markerOrigin or point).map~=map then return end
         local p=stitched and point or ns.Travel.Project(point,map);if not valid(p) then return end
         if goal.t=="getfp" then
             for _,prior in ipairs(flights) do

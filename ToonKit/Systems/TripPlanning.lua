@@ -60,18 +60,18 @@ function P.CollectionGoals(slug)
     end
     return {}
 end
-function P.KeepLines(id)
-    if id==4371 and ns.Journey.OnQuest(174) and not ns.Journey.QuestDone(174) then return {"Keep one Bronze Tube for Viktori's Look To The Stars handoff before the shared Blind Mary / Ghost Hair Thread visit."} end
+function P.KeepLines(id,brief)
+    if id==4371 and ns.Journey.OnQuest(174) and not ns.Journey.QuestDone(174) then return {brief and "Keep for Look To The Stars" or "Keep one Bronze Tube for Viktori's Look To The Stars handoff before the shared Blind Mary / Ghost Hair Thread visit."} end
     if id==2251 and ns.State.faction=="Alliance" and not ns.Journey.QuestDone(93) then
         local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
-        if map==1431 or ns.Journey.OnQuest(5) or ns.Journey.OnQuest(93) then return {"Keep 6 Gooey Spider Legs for Chef Grual's Dusky Crab Cakes. Future preparation is not quest completion."} end
+        if map==1431 or ns.Journey.OnQuest(5) or ns.Journey.OnQuest(93) then return {brief and "Keep for Dusky Crab Cakes" or "Keep 6 Gooey Spider Legs for Chef Grual's Dusky Crab Cakes. Future preparation is not quest completion."} end
     end
     if ns.Journey.OnQuest(116) then
-        if id==1274 and (ns.State.owned[1262] or 0)==0 then return {"Keep five Hops: exchange them with Grimbooze Thunderbrew in Westfall for the Keg of Thunderbrew needed by Dry Times."} end
-        if id==1262 or id==1939 or id==1941 or id==1942 then return {"Keep one for Dry Times. Deliver the four different drinks to Barkeep Daniels in Lakeshire."} end
+        if id==1274 and (ns.State.owned[1262] or 0)==0 then return {brief and "Keep for Dry Times" or "Keep five Hops: exchange them with Grimbooze Thunderbrew in Westfall for the Keg of Thunderbrew needed by Dry Times."} end
+        if id==1262 or id==1939 or id==1941 or id==1942 then return {brief and "Keep for Dry Times" or "Keep one for Dry Times. Deliver the four different drinks to Barkeep Daniels in Lakeshire."} end
     end
-    if id==276561 then return {"Keep: Black Tome becomes Tome of Dalaran at Ambermill's Leyline Focus. Optional Dalaran boss preparation."} end
-    if id==275989 then return {"Keep: Tome of Dalaran is used for Lyn the Ignored in the City of Dalaran sewers."} end
+    if id==276561 then return {brief and "Keep for the City of Dalaran" or "Keep: Black Tome becomes Tome of Dalaran at Ambermill's Leyline Focus. Optional Dalaran boss preparation."} end
+    if id==275989 then return {brief and "Keep for the City of Dalaran" or "Keep: Tome of Dalaran is used for Lyn the Ignored in the City of Dalaran sewers."} end
     return {}
 end
 local questFacts

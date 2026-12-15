@@ -12,7 +12,10 @@ local attunementItems={
     [12337]=sealGem, -- Gemstone of Bloodaxe
     [12219]="Don't delete: Turn in the Unadorned Seal of Ascension to Vaelan with all three gemstones for Upper Blackrock Spire attunement.",
 }
-function I.AttunementReason(id)
+function I.AttunementReason(id,brief)
+    if brief and attunementItems[id] then
+        return id==16309 and "Keep for Onyxia's Lair" or "Keep for Upper Blackrock Spire"
+    end
     return attunementItems[id]
 end
 function I.IsReagentBag(item)
@@ -234,9 +237,16 @@ function I.Ownership(id)
     return rows
 end
 function I.AppendOwnershipTooltip(tooltip,id)
-    if not tooltip or tooltip.tkBagOwnership==id then return end
+    if not tooltip or tooltip.tkBagOwnership==id or not ns.TooltipDetails() then return end
     tooltip.tkBagOwnership=id
+    local current,others=0,0
     for _,record in ipairs(I.Ownership(id)) do
-        tooltip:AddLine(record.name.." - "..record.realm..": "..record.count..(record.current and " carried/equipped" or " in recorded bags/equipment"),.8,.8,.72,true)
+        if record.current then current=record.count else others=others+record.count end
     end
+    if others>0 then
+        tooltip:AddLine("On hand "..current.."  /  Recorded on alts "..others,.8,.8,.72,true)
+    end
+end
+if GameTooltip and GameTooltip.HookScript then
+    GameTooltip:HookScript("OnTooltipCleared",function(self) self.tkBagOwnership=nil end)
 end

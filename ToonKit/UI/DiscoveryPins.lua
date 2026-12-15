@@ -2,6 +2,7 @@ local addonName, ns = ...
 local P={buttons={},points={}};ns.DiscoveryPins=P
 local function enabled()
     local s=ns.db and ns.db.settings
+    if s and s.mapBoatPins~=false then return true end
     return s and (s.mapGuidePins~=false and ns.WalkingNavigation.route or (s.modules.dungeons and s.mapDungeonPins~=false) or s.discoveryMinimap or s.journeyMinimap or s.flightMapPins and s.modules.journey or s.mapWalkExits~=false or s.mapGuidePins~=false and ns.Navigation.mapStop or s.mapPassagePins~=false or s.mapAccessPins~=false)
 end
 -- Sample only completed terrain segments. Clip in minimap pixel space so
@@ -119,6 +120,7 @@ function P.Pulse()
             local py=(-dx*sine+dy*cosine)/radius*pixels
             -- Never clamp an off-map point onto the edge as though its position were exact.
             if px*px+py*py<(pixels-button:GetWidth()/2)^2 and not overlaps(entry,px,py,button:GetWidth()) then
+                if entry.angle then ns.Navigation.RotateCrossing(button.icon,entry.angle,facing) end
                 px,py=math.floor(px+.5),math.floor(py+.5)
                 if button.pinX~=px or button.pinY~=py then
                     button:ClearAllPoints();button:SetPoint("CENTER",Minimap,"CENTER",px,py)
@@ -142,6 +144,13 @@ function P.Rebuild()
         return
     end
     P.retries=nil
+    if ns.db.settings.mapBoatPins~=false then
+        for _,entry in ipairs(ns.Travel.BoardingPoints(map,false,true)) do
+            local r=entry.route
+            P.points[#P.points+1]={record={name=r.name,detail=r.description},point=entry.point,
+                style="boat",boarding=r,journey=true}
+        end
+    end
     if map and ns.db.settings.discoveryMinimap and ns.db.settings.modules.world then
         local world=ns.World
         for _,entry in ipairs(world.LocationsOnMap(map)) do
@@ -172,10 +181,20 @@ function P.Rebuild()
         for _,p in ipairs(ns.Travel.AccessPoints(map)) do addPassage(p) end
     end
     if ns.db.settings.mapWalkExits~=false then
+        local shared={}
         for _,p in ipairs(ns.Travel.WalkExits(map)) do
-            if p.map==map then
-                P.points[#P.points+1]={record={name=p.label,detail=p.provenance},point=p,
-                    style="road",journey=true,passage=true}
+            if p.map==map and not p.farSide then
+                local key=p.x..":"..p.y
+                local entry={record={name=p.label,detail=ns.World.CrossingHint(p)},point=p,
+                    style=ns.World.CrossingStyle(p),angle=p.angle,journey=true,passage=true}
+                if shared[key] then
+                    local first=shared[key]
+                    first.branches=first.branches or {ns.Copy(first)}
+                    first.branches[#first.branches+1]=entry
+                else
+                    shared[key]=entry
+                    P.points[#P.points+1]=entry
+                end
             end
         end
     end
@@ -203,7 +222,9 @@ function P.Rebuild()
     end
     if stop and stop.map==map then
         for _,entry in ipairs(P.points) do
-            if entry.journey and math.abs(entry.point.x-stop.x)<.0001 and math.abs(entry.point.y-stop.y)<.0001 then
+            local samePass=stop.passStop and stop.atCrossing and entry.point.tunnelHint and entry.point.connection
+                and (entry.point.x-stop.x)^2+(entry.point.y-stop.y)^2<.01^2
+            if entry.journey and (samePass or math.abs(entry.point.x-stop.x)<.0001 and math.abs(entry.point.y-stop.y)<.0001) then
                 entry.active=true
                 stop=nil
                 break
@@ -215,7 +236,7 @@ function P.Rebuild()
         local title=stop.label or stop.passage or (goal and ns.Journey.GoalText(goal)) or "Next stop"
         local style=ns.World.StopStyle(stop) or (not ns.char.customWaypoint and ns.World.MarkerStyle(goal)) or nil
         P.points[#P.points+1]={record={name=title,detail="Current path destination"},point=stop,
-            icon=goal and not ns.char.customWaypoint and ns.QuestMarkers.Icon(goal) or "Interface\\Icons\\Ability_Tracking",style=style,journey=true,active=true}
+            icon=goal and not ns.char.customWaypoint and ns.QuestMarkers.Icon(goal) or "Interface\\Icons\\Ability_Tracking",style=style,angle=stop.crossingAngle,journey=true,active=true}
     end
     -- Prefer the active stop over nearby background markers. Keep observing
     -- crossings even in places that have no previously mapped openings.
@@ -228,27 +249,44 @@ function P.Rebuild()
         local button=P.buttons[i]
         if not button then
             button=CreateFrame("Button",nil,Minimap);button:SetSize(18,18);button:SetFrameLevel(Minimap:GetFrameLevel()+4)
+            button:RegisterForClicks("LeftButtonUp","RightButtonUp")
             button.icon=button:CreateTexture(nil,"ARTWORK");button.icon:SetAllPoints();button.icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
             button:SetScript("OnEnter",function(self)
                 local e=self.entry;GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText(ns.UI.DisplayText(e.record.name))
                 local hint=e.journey and (e.record.detail or "Waypoint") or ns.World.BookHint(e.record,e.point)
-                GameTooltip:AddLine(ns.UI.DisplayText(hint),1,.82,.5,true)
+                hint=ns.World.PinHint(e.style,hint,e.boarding or e.passage and e.point)
+                if hint and hint~=e.record.name then GameTooltip:AddLine(ns.UI.DisplayText(hint),1,.82,.5,true) end
+                if self.branches then
+                    local nextBranch=self.branches[self.branchIndex%#self.branches+1]
+                    GameTooltip:AddLine(ns.UI.DisplayText("Right-click for "..nextBranch.point.name),1,.82,.4,true)
+                end
                 if e.style=="wing" and e.marker then ns.Travel.FlightHover(GameTooltip,e.marker.goal.node,true) end
-                GameTooltip:AddLine(e.instance and "Click to navigate - Shift-click for the interior map" or e.marker and "Click to follow the path" or e.journey and "Click: waypoint" or "Click: location - Shift-click: details",.8,.8,.8,true);GameTooltip:Show()
+                if ns.TooltipDetails() then
+                    GameTooltip:AddLine(e.instance and "Shift-click for the interior map" or e.marker and "Click to follow the path" or e.journey and "Click for waypoint" or "Shift-click for details",.8,.8,.8,true)
+                end
+                GameTooltip:Show()
             end)
             button:SetScript("OnLeave",function() GameTooltip:Hide() end)
-            button:SetScript("OnClick",function(self)
+            button:SetScript("OnClick",function(self,mouse)
+                if mouse=="RightButton" then
+                    if self.branches then
+                        self.branchIndex=self.branchIndex%#self.branches+1
+                        self.entry=self.branches[self.branchIndex]
+                        self:GetScript("OnEnter")(self)
+                    end
+                    return
+                end
                 if self.entry.style=="wing" and self.entry.marker and self.entry.marker.goal.node and IsShiftKeyDown() then
                     ns.Travel.CompareFlight(self.entry.marker.goal.node)
                     self:GetScript("OnEnter")(self)
+                elseif self.entry.boarding then
+                    ns.Travel.FollowBoardingPoint(self.entry.boarding)
                 elseif self.entry.instance then
                     local e=self.entry
                     if IsShiftKeyDown() then return ns.Main.OpenInstanceMap(e.instance) end
                     ns.Navigation.SetCustomWaypoint({map=e.point.map,x=e.point.x,y=e.point.y,passage=e.instance.name.." entrance"},false)
                 elseif self.entry.passage then
-                    local p=self.entry.point
-                    ns.Navigation.SetCustomWaypoint({map=p.map,x=p.x,y=p.y,z=p.z,passage=p.label,connection=p.connection,returnToDoor=p==ns.Travel.returnDoor,
-                        from=p.from or p.map,to=p.to,arrival=p.arrival},false)
+                    ns.Travel.FollowPassage(self.entry.point,false)
                 elseif self.entry.marker then ns.Navigation.FollowMarker(self.entry.marker,false)
                 elseif self.entry.journey then
                     local p=self.entry.point;ns.API.MapPoint(p.map,p.x,p.y)
@@ -259,7 +297,13 @@ function P.Rebuild()
             end)
             P.buttons[i]=button
         end
-        button.entry=entry
+        local prior=button.entry and button.entry.point
+        if not entry.branches or not prior or prior.x~=entry.point.x or prior.y~=entry.point.y or prior.map~=entry.point.map
+            or not entry.branches[button.branchIndex] then
+            button.branchIndex=1
+        end
+        button.branches=entry.branches
+        button.entry=button.branches and button.branches[button.branchIndex] or entry
         local icon=entry.icon or "Interface\\Icons\\INV_Misc_Book_09"
         local level=entry.active and 25 or entry.style=="exit" and 23 or entry.instance and 21 or entry.style=="access" and 12 or entry.style and 18 or 4
         button:SetFrameLevel(Minimap:GetFrameLevel()+level)

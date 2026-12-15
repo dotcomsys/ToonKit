@@ -49,25 +49,107 @@ const q=JSON.stringify
 out.push('ns.Data.roadSigns={')
 const signs=[]
 for(const [,map,line] of roads.matchAll(/\[(\d+)\] = \{ (.+)/g)){
-  for(const [,x,y,to,note,place] of line.matchAll(/\{ ([\d.]+), ([\d.]+), [-\d.]+, (\d+)(?:, ("[^"]*"|nil))?(?:, ("[^"]*"))? \}/g)){
-    if(!frames[to])continue
-    signs.push({map:+map,x:+x,y:+y,to:+to})
-    out.push('    {map='+map+',x='+x+',y='+y+',to='+to+',name='+(place||q(frames[to].name))+',note='+(note||'nil')+'},')
+  for(const [,x,y,angle,to,note,place] of line.matchAll(/\{ ([\d.]+), ([\d.]+), ([-\d.]+), (\d+)(?:, ("[^"]*"|nil))?(?:, ("[^"]*"))? \}/g)){
+    // OpenMap Plus marks the mountain shortcut above Gnomeregan as
+    // fatal. It is not an entrance, even as an optional road sign.
+    if(!frames[to]||note==='"You will die!"')continue
+    signs.push({map:+map,x:+x,y:+y,to:+to,note:JSON.parse(note||'null'),angle:+angle+Math.PI/2})
+    // Source angles are anticlockwise from north. The pin texture faces east.
+    out.push('    {map='+map+',x='+x+',y='+y+',angle='+(+angle+Math.PI/2).toFixed(6)+',to='+to+',name='+(place||q(frames[to].name))+',note='+(note||'nil')+'},')
   }
 }
 out.push('}','ns.Data.walkExits={')
 let edges=0
-function edge(a,b,oneWay){
+// Keep source identities and landmarks on both directions, including
+// approaches without a matching sign on the destination map.
+const landmarks={
+  'carbonite-arathi-highlands--wetlands':'Thandol Span',
+  'carbonite-ashenvale--stonetalon-mountains':'The Talondeep Path',
+  'carbonite-searing-gorge--burning-steppes':'Blackrock Mountain',
+  'carbonite-tirisfal-glades--western-plaguelands':'The Bulwark',
+  'carbonite-the-barrens--thousand-needles':'The Great Lift',
+  'carbonite-redridge-mountains--burning-steppes':'Blackrock Pass',
+  'carbonite-loch-modan--dun-morogh':'South Gate Pass',
+  'carbonite-loch-modan--dun-morogh-2':'North Gate Pass',
+  'carbonite-loch-modan--wetlands':'Dun Algaz',
+  'redridge-mountains--riverglades':'Blackrock Pass',
+  'riverglades--badlands':"Twilight's Shroud",
+  'dustwallow-marsh--the-barrens-north':'North crossing',
+  'western-plaguelands--eastern-plaguelands-north':'Thondroril River',
+  'orgrimmar--ashenvale-west-gate':'Southfury River',
+  'stranglethorn-vale--duskwood-west':'West crossing',
+  'westfall--stranglethorn-vale-river':'River crossing',
+  'alterac-mountains--silverpine-forest-lake':'Lordamere Lake',
+  'riverglades--swamp-of-sorrows':"South of Wheeler's Grange",
+  'winterspring--mount-hyjal':'East entrance',
+  'mulgore--stonetalon-mountains-north-pass':'North pass',
+  'swamp-of-sorrows--blasted-lands-misty-reed-strand':'Misty Reed Strand',
+  'desolace--shendralas-north':'North crossing',
+  'desolace--shendralas-west':'West crossing',
+  'mulgore--desolace-west':'West crossing',
+  'mulgore--desolace-north':'North crossing',
+  'undercity-south-lift':'South lift'
+}
+const timber=new Set(['carbonite-felwood--moonglade','carbonite-felwood--winterspring','carbonite-moonglade--winterspring'])
+const approaches=[]
+function edge(a,b,oneWay,id,via=landmarks[id],manual=false){
   if(!valid(a)&&!valid(b))throw Error("No usable crossing endpoint")
   const start=valid(a)?point(a):point(b)+',from='+a.map+',farSide=true'
-  out.push('    {'+start+',to='+b.map+',name='+q(frames[b.map].name)+(oneWay?',oneWay=true':'')+(valid(b)?',arrival={'+point(b)+'}':'')+'},')
+  const east=a.wy-b.wy,north=b.wx-a.wx
+  const angle=valid(a)&&a.c===b.c&&Math.hypot(east,north)>=1?',angle='+Math.atan2(north,east).toFixed(6):''
+  out.push('    {'+start+angle+',to='+b.map+',name='+q(frames[b.map].name)+',routeID='+q(id)+(via?',via='+q(via):'')+(manual?',manual=true':'')+(oneWay?',oneWay=true':'')+(valid(b)?',arrival={'+point(b)+'}':'')+'},')
+  approaches.push({id,from:a.map,to:b.map,departure:valid(a)?a:null,arrival:valid(b)?b:null,via,manual:manual||oneWay})
   edges++
 }
+function worldPoint(p){
+  const f=frames[p.map]
+  return {...p,c:f.c,wx:f.top-p.y*(f.top-f.bottom),wy:f.left-p.x*(f.left-f.right)}
+}
 for(const row of travel.split('crossings = {')[1].split('\n\t},')[0].split('\n')){
-  const ends=[...row.matchAll(/map = (\d+), c = \d+, wx = ([-.\d]+), wy = ([-.\d]+)/g)].map(m=>pos(...m.slice(1)))
+  const ends=[...row.matchAll(/map = (\d+), c = (\d+), wx = ([-.\d]+), wy = ([-.\d]+)/g)].map(([,id,c,wx,wy])=>({...pos(id,wx,wy),c,wx:+wx,wy:+wy}))
   if(!ends.length)continue
+  const id=row.match(/id = "([^"]+)"/)[1]
+  // A border can fall outside one zone's map rectangle. Repair only
+  // with a unique sign for that direction close to the original point.
+  for(const p of ends){
+    if(valid(p))continue
+    const other=ends.find(e=>e!==p)
+    const signed=signs.filter(s=>s.map===p.map&&s.to===other.map).map(worldPoint)
+      .filter(s=>valid(s)&&Math.hypot(s.wx-p.wx,s.wy-p.wy)<=180)
+    if(signed.length===1)Object.assign(p,signed[0])
+  }
+  // The interior branch targets prevent backtracking (Polestar #4186).
+  // Travel.lua uses the exterior guide mouth only for the displayed pin.
+  if(timber.has(id))landmarks[id]='Timbermaw Hold'
   const [a,b]=ends,one=row.includes('oneWay = true')
-  edge(a,b,one);if(!one)edge(b,a,false)
+  edge(a,b,one,id);if(!one)edge(b,a,false,id)
+}
+// The city entry is stored as a multi-node walk, outside crossings.
+// Only its first adjacent pair changes zones. The lift is farther inside.
+const city=travel.split('id = "undercity-south-lift"')[1].split('\n\t\t}')[0]
+const [outer,inner]=[...city.matchAll(/map = (\d+), c = (\d+), wx = ([-.\d]+), wy = ([-.\d]+)/g)].slice(0,2)
+  .map(([,id,c,wx,wy])=>({...pos(id,wx,wy),c,wx:+wx,wy:+wy}))
+if(outer.map===1420&&inner.map===1458&&valid(outer)&&valid(inner)){
+  edge(outer,inner,false,'undercity-south-lift')
+  edge(inner,outer,false,'undercity-south-lift')
+}
+// Explicitly paired signs only. A lone sign, a matching zone pair, or
+// proximity alone cannot establish a road. Keep gated roads opt-in.
+for(const [a,b,note,manual] of [[1416,1424,'Ravenholdt Manor'],[1433,2548,'Redridge Pass'],[1427,1432,'Requires Key to Searing Gorge',true]]){
+  const pair=signs.filter(s=>s.note===note&&(s.map===a&&s.to===b||s.map===b&&s.to===a))
+  if(pair.length!==2||pair[0].map===pair[1].map)continue
+  for(const s of pair)edge(worldPoint(s),worldPoint(pair.find(t=>t!==s)),false,'signs-'+a+'-'+b,note,manual)
+}
+// Two additional lanes on the Ashenvale / Darkshore border. Match
+// their local signs in world yards, not by source order or % on the map.
+for(const s of signs.filter(s=>s.map===1439&&s.to===1440&&s.x<.4)){
+  const a=worldPoint(s)
+  const matches=signs.filter(r=>r.map===1440&&r.to===1439).map(worldPoint)
+    .filter(b=>Math.hypot(a.wx-b.wx,a.wy-b.wy)<160)
+  if(matches.length!==1)continue
+  const b=matches[0],id='signs-darkshore-'+s.x
+  edge(a,b,false,id,b.note||'Middle crossing')
+  edge(b,a,false,id,a.note||'Middle crossing')
 }
 out.push('}','ns.Data.caveMouths={')
 let mouths=0
@@ -337,7 +419,7 @@ for(const {c,uid,name,score,points} of JSON.parse(survey)){
         alternateSamples:tentative?offsets[c+'-'+uid+':'+face]:undefined,
       reviewed,probe:reviewed?probe:undefined,reason:reviewed?threshold?'two-sided floor support, access unobserved':!terrain?'no unique zone projection':'no continuous two-sided floor':undefined})
     out.push('    {c='+c+',wx='+wx+',wy='+wy+',site='+q(c+'-'+uid)+',number='+(i+1)+',total='+openings.length+
-      (home?',zone='+home:'')+(area?',areaID='+area[0]:'')+(tentative?',candidate=true':'')+(threshold?',threshold=true':'')+(landmark?',name='+q(landmark):'')+(kind?',kind='+q(kind):'')+'},')
+      (home?',zone='+home:'')+(area?',areaID='+area[0]:'')+(area&&area[1]&&area[1]!==area[2]?',areaName='+q(area[1]):'')+(tentative?',candidate=true':'')+(threshold?',threshold=true':'')+(landmark?',name='+q(landmark):'')+(kind?',kind='+q(kind):'')+'},')
     if(tentative)candidates++
     doors++
     if(!tentative&&name)for(const m of interiors){
@@ -628,6 +710,7 @@ out.push('}','')
 console.log(counts,{distinctAlliance:directed.Alliance.size,distinctHorde:directed.Horde.size})
 fs.writeFileSync('ToonKit/Data/TravelAtlas.lua',out.join('\n'))
 fs.writeFileSync(manifest,(JSON.stringify(pins,null,2)+'\n').replaceAll('\n','\r\n'))
+fs.writeFileSync('audit/walking-crossings.json',JSON.stringify(approaches,null,2)+'\n')
 console.log({edges,mouths,doors,signs:signs.length})
 fs.mkdirSync('audit',{recursive:true})
 fs.writeFileSync('audit/openings.json',JSON.stringify(doorAudit,null,2)+'\n')

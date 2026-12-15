@@ -524,10 +524,10 @@ function T.FlightHover(tip,id,canChoose)
             if prior then tip:AddLine("Last offered itinerary",.76,.86,1,true) end
             addTime(tip,origin,id,prior)
         end
-        if canChoose then
+        if canChoose and ns.TooltipDetails() then
             tip:AddLine(compareFrom==id and "Shift-click to clear departure" or "Shift-click to compare from here",.75,.87,1,true)
         end
-        if compareFrom and compareFrom~=id then return true end
+        if origin and origin~=id and (compareFrom or not ns.TooltipDetails()) then return true end
     end
     -- With no selected destination show departures from the hovered node.
     local side=ns.State.faction
@@ -535,7 +535,11 @@ function T.FlightHover(tip,id,canChoose)
     local function add(to,time,detail)
         if not time or seen[to] then return end
         seen[to]=true
-        rows[#rows+1]={name=nodeName(to),text=ns.UI.DisplayText(time.." - "..detail)}
+        local text=time
+        if ns.TooltipDetails() then text=text.." - "..detail
+        elseif detail:find("resumed",1,true) then text=text.." (resumed)"
+        elseif detail:find("stops unknown",1,true) then text=text.." (stops unknown)" end
+        rows[#rows+1]={name=nodeName(to),text=ns.UI.DisplayText(text)}
     end
     for _,trip in ipairs(T.AccountFlights(side)) do
         local path=trip.nodes
@@ -551,13 +555,13 @@ function T.FlightHover(tip,id,canChoose)
     end
     if #rows==0 then tip:AddLine("No recorded departures here",.86,.8,.68,true);return end
     table.sort(rows,function(a,b) return a.name<b.name end)
-    tip:AddLine("Recorded departures from "..nodeName(id),1,.82,.4,true)
+    tip:AddLine("Recorded departures",1,.82,.4,true)
     local limit=IsShiftKeyDown and IsShiftKeyDown() and 15 or 3
     for i=1,math.min(limit,#rows) do
         tip:AddDoubleLine(rows[i].name:match("^[^,]+"),rows[i].text,.9,.86,.74,.65,.9,1)
     end
     if #rows>limit then
-        local more=limit==3 and "Hold Shift on hover for more departures"
+        local more=limit==3 and "Shift for more routes"
             or ("Open Flight times in Journey for %d more."):format(#rows-limit)
         tip:AddLine(more,.8,.8,.8,true)
     end

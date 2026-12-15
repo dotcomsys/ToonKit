@@ -1,7 +1,9 @@
 // Original ToonKit UI glyphs. Coordinates in a 32-unit square, Y down.
 const fs=require("fs"),path=require("path")
 const colors={Cave:[255,202,91],Crypt:[213,167,255],Exit:[102,247,168],Gate:[106,218,255],Road:[255,219,126],Turn:[255,218,105],Wing:[155,230,255],Rim:[241,197,119],Mask:[255,255,255]}
+colors.Boat=[112,222,255]
 const glyphs={
+ Boat:[[[5,19],[27,19],[22,25],[10,25]],[[15,5],[15,17],[7,17]],[[17,6],[25,17],[17,17]]],
  Cave:[[[4,23],[8,14],[14,8],[19,8],[25,15],[28,23],[21,23],[20,17],[17,14],[14,15],[11,19],[11,23]]],
  Crypt:[[[7,24],[7,21],[9,21],[9,12],[11,9],[14,7],[18,7],[21,9],[23,12],[23,21],[25,21],[25,24]]],
  Exit:[[[6,14],[18,14],[13,9],[16,6],[26,16],[16,26],[13,23],[18,18],[6,18]]],
@@ -22,6 +24,12 @@ const ink=[24,17,13],shadow=[11,7,5,155]
 function sample(name,x,y){
  const r=Math.hypot(x-16,y-16),gold=colors[name]
  if(name==='Mask')return r<15.8?gold:null
+ // If the client cannot supply the cave atlas, keep the mouth open
+ // and the background transparent instead of drawing a resource disc.
+ if(name==='Cave'){
+  if(inside(x,y,glyphs.Cave[0]))return gold
+  return inside(x,y,[[1,25],[6,13],[13,6],[20,6],[27,14],[31,25]])?ink:null
+ }
  if(name==='Turn'){
   if(inside(x,y,glyphs.Turn[0]))return gold
   return inside(x,y,[[1,0],[31,16],[1,32],[7,16]])?ink:null

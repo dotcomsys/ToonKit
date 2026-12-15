@@ -44,7 +44,7 @@ function ns.LoadStore()
     if not db.previousMapLayers then
         db.previousMapLayers={}
         for _,key in ipairs({"questMapPins","questPickupPins","journeyMinimap",
-            "mapBookPins","discoveryMinimap","mapWalkExits","mapTransportPins","mapAccessPins","gearHuntPins"}) do
+            "mapBookPins","discoveryMinimap","mapTransportPins","mapAccessPins","gearHuntPins"}) do
             db.previousMapLayers[key]=db.settings[key]
             db.settings[key]=false
         end
@@ -53,6 +53,10 @@ function ns.LoadStore()
     if not db.flightLayerRestored then
         db.settings.flightMapPins=true
         db.flightLayerRestored=true
+    end
+    if not db.zoneArrowsRestored then
+        db.settings.mapWalkExits=true
+        db.zoneArrowsRestored=true
     end
     defaults(db.settings,ns.Defaults)
     if db.settings.foreverIntegration~=1 then

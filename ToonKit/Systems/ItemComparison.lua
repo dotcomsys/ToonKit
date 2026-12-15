@@ -124,13 +124,15 @@ function I.AppendStatus(tooltip,advice,upgrade)
     local text=I.StatusText(advice,upgrade)
     if not text then return end
     tooltip:AddLine(text,upgrade and .3 or .9,upgrade and 1 or .85,upgrade and .3 or .65,true)
-    if advice.enhancementWeaponDelta and advice.enhancementWeaponDelta~=0 then
+    if ns.TooltipDetails() and advice.enhancementWeaponDelta and advice.enhancementWeaponDelta~=0 then
         local scope=advice.removesOffhandWeapon and "Main hand only" or "Base weapon damage"
         tooltip:AddLine(string.format("%s with Stormstrike every 8 sec: %+.2f/s",scope,advice.enhancementWeaponDelta),.8,.8,.7,true)
     end
 end
 function I.Append(tooltip,id,link)
     if not tooltip or not ns.char or ns.db.settings.gearItemAdvice==false or ns.db.settings.modules.gear==false then return end
+    local info=ns.Forever.Item(link or id)
+    if not info or not ns.Data.equipSlots[info.equip] then return end
     local key=link or id
     if tooltip.tkBuildComparison==key then return end
     if ns.QuestRewards and ns.QuestRewards.TooltipOwner(tooltip) then return end

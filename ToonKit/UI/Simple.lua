@@ -311,11 +311,10 @@ local function travelPage()
     if not i then M.Line("No mapped locations for this selection.");return end
     local p=rows[i].point
     M.Line(rows[i].name,"GameFontNormal")
-    M.Line(p.source or p.provenance,"GameFontHighlightSmall")
+    M.Line(p.tunnelHint or p.source or p.provenance,"GameFontHighlightSmall")
     M.Action("Preview on map",function() ns.World.PreviewStop(p,p.label) end,180)
     M.Action("Navigate here",function()
-        ns.Navigation.SetCustomWaypoint({map=p.map,x=p.x,y=p.y,z=p.z,passage=p.label,connection=p.connection,
-            from=p.from or p.map,to=p.to,arrival=p.arrival},true)
+        T.FollowPassage(p,true)
     end,180)
     if p.personal then
         M.Action("Forget my marker",function() T.ForgetOpening(p);M.travelPlace=nil;M.Render() end,180)

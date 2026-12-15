@@ -2,6 +2,14 @@
 
 WoW Forever, Interface 16001.
 
+**Tooltips.** Hover a material for its professions. Hold Shift while hovering for learned recipe examples, recorded alt stock and available auction data. Find full recipe lists in Professions > Reagent uses. Shift-hover map pins for extra details.
+
+**Map layers.** Open ToonKit layers on the world map to toggle zone arrows, boats and ferries, or cave and tomb markers. Hover a gold arrow for the destination and click to mark the crossing. Red arrowheads warn of one-way drops. Road approaches without a confirmed crossing are labeled separately. Zoom into a zone to see local crossings and caves.
+
+**Dun Morogh to Wetlands.** Take North Gate Pass or South Gate Pass east into Loch Modan, then follow Dun Algaz north. Select the Dun Algaz crossing to follow the four tunnels in order. Each mouth names the destination for someone entering from that side. The shortcut above Gnomeregan involves a fatal fall and is excluded from walking directions.
+
+**Crossings and caves.** Hover a crossing for its destination and a short direction. At a shared entrance such as Timbermaw Hold, right-click on either map to switch destinations, then left-click to navigate. A cave's "west side" label describes the opening's position. Only documented paths name a destination. The walking guide skips one-way drops, the locked Searing Gorge gate and crossings with no known departure. You can select a marked gate or drop manually. ToonKit saves nearby ground crossings for your character and client build.
+
 **Local observations.** Use /tk flightreport for route averages, /tk flightlog for the last 512 individual measurements and /tk observations for dungeon walks, entrances and encounter loot. Reports stay local. An untimed destination has no applicable recording yet. A resumed trip cannot drive a countdown. On dungeon maps, orange dashes indicate a break in survey coverage. Green traces show a walk recorded by this character. Gates and boss requirements can still change between runs.
 
 **License and credits.** ToonKit is distributed under GPL-3.0-only. Journey includes independently authored ToonKit routes and an optional GPL-licensed Polestar guide source. Choose it in Journey > Leveling campaign. Quest facts and other datasets retain their original notices. See [LICENSE.txt](LICENSE.txt), [SOURCES.md](SOURCES.md) and [Licenses](Licenses/).

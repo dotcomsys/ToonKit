@@ -3,6 +3,9 @@ local A = {}; ns.API = A
 A.requested,A.queued,A.failed,A.itemQueue,A.loading={},{},{},{},0
 A.catalogQueue={};A.itemHead=1;A.catalogHead=1;A.itemCache={};A.itemVersions={}
 A.errors={}
+function ns.TooltipDetails()
+    return type(IsShiftKeyDown)=="function" and ns.Safe(IsShiftKeyDown(),false)==true
+end
 function A.Client()
     local version,build,_,interface=GetBuildInfo()
     version,build,interface=ns.Safe(version),ns.Safe(build),ns.Safe(interface)

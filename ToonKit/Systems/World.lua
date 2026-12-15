@@ -273,11 +273,12 @@ local function walkingTrail(canvas,map,workspace,stitched)
     end
 end
 local media="Interface\\AddOns\\"..addonName.."\\Media\\Pin"
-local glyphs={cave="Cave",exit="Exit",crypt="Crypt",access="Gate",road="Road",wing="Wing"}
--- Native UiTextureAtlasMember names from Forever 1.60.1.71346. Only
+local glyphs={cave="Cave",exit="Exit",crypt="Crypt",access="Gate",road="Road",wing="Wing",boat="Boat"}
+-- Native UiTextureAtlasMember names from Forever 1.60.1.71346.
+-- The paired underground markers are 21186 and 21187 on 71427. Only
 -- reference the client's art. The bundled glyphs remain the fallback.
 local pinAtlas={
-    cave="ui-eventpoi-cave",exit="caveunderground-up",wing="flightpath",
+    cave="caveunderground-down",exit="caveunderground-up",wing="flightpath",
     dungeon="dungeon",raid="raid",portal="portalblue",building="poi-door",
     pickup="questnormal",progress="quest-in-progress-icon-brown",turnin="questturnin",
 }
@@ -327,6 +328,7 @@ end
 function W.ShowPassage(p)
     if not p.instance then
         if p==ns.Travel.pendingOpening then return p==ns.Navigation.mapStop end
+        if p.atCrossing and ns.db.settings.mapWalkExits~=false and p~=ns.Travel.returnDoor then return false end
         if p==ns.Travel.returnDoor or p.personal or p.observedExit or p.observedEntry or p==ns.Navigation.mouth then return true end
         local door=p.door and ns.Data.outdoorDoors[p.door]
         if door and (door.candidate or p.unassigned) then return false end
@@ -391,19 +393,70 @@ function W.PassageStyle(p)
     return "cave"
 end
 function W.StopStyle(stop)
+    if stop.dock then return "boat" end
+    if stop.crossingAngle then return stop.oneWay and "drop" or "crossing" end
     if stop.connection then return "road" end
     local custom=ns.char.customWaypoint
     if stop.trailID or stop==ns.Navigation.mouth or stop.questEntrance or custom and stop==custom.via then
         return W.PassageStyle(stop)
     end
 end
-function W.SetPinIcon(button,icon,style)
+function W.CrossingStyle(p)
+    if p.angle then return p.oneWay and "drop" or "crossing" end
+    return "road"
+end
+function W.CrossingHint(p)
+    local detail=string.format("%.1f, %.1f",p.x*100,p.y*100)
+    if p.oneWay then return detail.." - One-way drop. No return climb." end
+    if p.farSide then return detail.." - Arrival side only. Approach unknown." end
+    if p.tunnelHint then return p.tunnelHint.." - "..detail end
+    if not p.connection then return detail.." - "..(p.note or "Road approach only. Access unconfirmed.") end
+    return detail.." - "..(p.observed and "Walked on this character" or "Zone crossing")
+end
+-- Both maps use the same brief label. Keep location clues and safety
+-- warnings on first hover. Shift exposes the full source and controls.
+function W.PinHint(style,detail,point)
+    if ns.TooltipDetails() then return detail end
+    if style=="wing" then
+        if detail and detail:find("undiscovered",1,true) then return "Undiscovered" end
+        return
+    end
+    if style=="dungeon" then return "Dungeon entrance" end
+    if style=="raid" then return "Raid entrance" end
+    if point then
+        if point.origin and point.destination then return "Board at "..point.origin end
+        if point.oneWay then return "One-way drop" end
+        if point.farSide then return "Arrival only" end
+        if point.tunnelHint then return point.tunnelHint end
+        if point.door then
+            local door=ns.Data.outdoorDoors[point.door]
+            if point.unassigned then return "Zone unconfirmed" end
+            if door and door.candidate then return "Unconfirmed passage" end
+            if point.observedEntry or point.observedExit or point==ns.Travel.returnDoor then return end
+            if door and door.threshold then return "Access unverified" end
+            return point.nearby
+        end
+        if point.connection then return end
+        if point.note then return point.note end
+        if style=="crossing" then return "Approach only" end
+        if point.personal then return end
+        if point.source then return point.hint or point.source end
+    end
+    if not detail or detail=="" or detail=="Current path destination" or detail=="Waypoint" then return end
+    return (detail:gsub(" %- %d+%.%d+, %d+%.%d+$",""):gsub(" Click to follow the path%.$",""))
+end
+function W.SetPinIcon(button,icon,style,angle)
     local tex=button.icon
     -- The same texture can become a cave, book or quest on the next redraw.
     if style=="wing" then tex:SetVertexColor(.34,1,.42) else tex:SetVertexColor(1,1,1) end
     if button.masked then tex:RemoveMaskTexture(button.disc);button.masked=nil end
     if button.rim then button.rim:Hide() end
-    tex:ClearAllPoints();tex:SetTexCoord(0,1,0,1);tex:Show()
+    tex:ClearAllPoints();tex:SetRotation(0);tex:SetTexCoord(0,1,0,1);tex:Show()
+    if style=="crossing" or style=="drop" then
+        tex:SetAllPoints(button)
+        ns.Navigation.SetCrossingArrow(tex,angle,style=="drop")
+        return
+    end
     if nativePin(tex,button,style or questStyles[icon]) then return end
     if style=="building" then style="access" end
     if style=="dungeon" or style=="raid" then icon="Interface\\LFGFrame\\LFGIcon-Dungeon" end
@@ -527,8 +580,8 @@ function W.DrawPins()
     if scale and scale>0 then size=size*UIParent:GetEffectiveScale()/scale end
     -- Group overlapping entrances at the current zoom. Keep the journal
     -- action first and preserve each surveyed destination for right-click.
-    local entrances={}
-    local function pin(name,source,p,icon,callback,contact,quest,style,node)
+    local entrances,docks={},{}
+    local function pin(name,source,p,icon,callback,contact,quest,style,node,angle,location)
 
         if not p.x or not p.y then return end
         local x,y
@@ -537,8 +590,15 @@ function W.DrawPins()
         elseif p.map==map then x,y=p.x,p.y end
         if type(x)~="number" or type(y)~="number" then return end
         local key=string.format("%.4f:%.4f",x,y)
-        local entry={title=name,source=source or "",action=callback,icon=icon,quest=quest,style=style,node=node}
+        local entry={title=name,source=source or "",action=callback,icon=icon,quest=quest,style=style,node=node,angle=angle,location=location}
         local existing=at[key]
+        if style=="boat" and not existing then
+            for _,dock in ipairs(docks) do
+                if ((dock.x-x)*canvas:GetWidth())^2+((dock.y-y)*canvas:GetHeight())^2<size^2 then
+                    existing=dock.button;break
+                end
+            end
+        end
         local entrance=style=="cave" or style=="crypt" or style=="exit" or style=="dungeon" or style=="raid" or style=="target"
         if entrance and not existing then
             local px,py=x*canvas:GetWidth(),y*canvas:GetHeight()
@@ -574,11 +634,16 @@ function W.DrawPins()
 
             button:SetScript("OnEnter",function(self)
                 GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(ns.UI.DisplayText(self.title))
-                GameTooltip:AddLine(ns.UI.DisplayText(self.source),1,.82,.4,true)
+                local selected=self.entries[self.entryIndex]
+                local hint=W.PinHint(selected.style,self.source,selected.location)
+                if hint and hint~=self.title then GameTooltip:AddLine(ns.UI.DisplayText(hint),1,.82,.4,true) end
                 if #self.entries>1 then
-                    for i=1,math.min(8,#self.entries) do GameTooltip:AddLine(ns.UI.DisplayText(self.entries[i].title),.85,.85,.75,true) end
-                    if #self.entries>8 then GameTooltip:AddLine((#self.entries-8).." more at this location.",.85,.85,.75) end
-                    GameTooltip:AddLine("Right-click: cycle markers. Left-click: selected destination.",1,.82,.4,true)
+                    local limit=ns.TooltipDetails() and 7 or 2
+                    for offset=1,math.min(limit,#self.entries-1) do
+                        local other=self.entries[(self.entryIndex-1+offset)%#self.entries+1]
+                        GameTooltip:AddLine(ns.UI.DisplayText(other.title),.85,.85,.75,true)
+                    end
+                    GameTooltip:AddLine("Right-click to cycle",1,.82,.4,true)
                 end
                 ns.UI.AppendQuestParty(GameTooltip,self.entries[self.entryIndex].quest)
                 ns.Travel.FlightHover(GameTooltip,self.entries[self.entryIndex].node or self.flightNode,self.entries[self.entryIndex].node~=nil)
@@ -595,7 +660,7 @@ function W.DrawPins()
                     self:GetScript("OnEnter")(self)
                 elseif mouse=="RightButton" and #self.entries>1 then
                     self.entryIndex=self.entryIndex%#self.entries+1;local selected=self.entries[self.entryIndex]
-                    self.title=selected.title;self.source=selected.source;self.action=selected.action;W.SetPinIcon(self,selected.icon,selected.style)
+                    self.title=selected.title;self.source=selected.source;self.action=selected.action;W.SetPinIcon(self,selected.icon,selected.style,selected.angle)
                     self:GetScript("OnEnter")(self)
                 elseif mouse=="LeftButton" then self.action() end
             end)
@@ -607,8 +672,9 @@ function W.DrawPins()
         button.title=name; button.source=source or ""; button.action=callback
         if button:GetParent()~=layer then button:SetParent(layer) end
         if entrance then entrances[#entrances+1]={x=x*canvas:GetWidth(),y=y*canvas:GetHeight(),button=button} end
-        button:SetSize(size,size);W.SetPinIcon(button,icon,style)
+        button:SetSize(size,size);W.SetPinIcon(button,icon,style,angle)
         button.entries={entry};button.entryIndex=1;button.flightNode=node;at[key]=button
+        if style=="boat" then docks[#docks+1]={x=x,y=y,button=button} end
         if contact then questContacts[#questContacts+1]={phase=contact,x=x,y=y,button=button} end
         button:SetFrameLevel(layer:GetFrameLevel()+(style=="exit" and 5 or style=="crypt" and 4 or style=="cave" and 3 or style and 2 or 1))
 
@@ -618,35 +684,39 @@ function W.DrawPins()
 
     end
 
+    local spans={}
+    local function localDetail(id)
+        if not stitched then return true end
+        if spans[id]==nil then
+            local a=workspace.CanvasPoint({map=id,x=.25,y=.5},map)
+            local b=workspace.CanvasPoint({map=id,x=.75,y=.5},map)
+            spans[id]=a and b and math.abs(b-a)*canvas:GetWidth()*2 or 0
+        end
+        return spans[id]==0 or spans[id]>=size*16
+    end
     local stop=ns.db.settings.mapGuidePins~=false and ns.Navigation.mapStop
-    if stop and (stop.connection or stop==ns.Navigation.mouth or ns.char.customWaypoint) then
+    if stop and (not zone or stop.map==map) and not (stop.dock and ns.db.settings.mapBoatPins~=false)
+        and not ((stop.crossingAngle or stop.connection and stop.angle) and ns.db.settings.mapWalkExits~=false
+            and (stitched or stop.map==map) and localDetail(stop.map))
+        and not (stop.passStop and (ns.db.settings.mapPassagePins~=false or stop.atCrossing and ns.db.settings.mapWalkExits~=false))
+        and (stop.passStop or stop.connection or stop==ns.Navigation.mouth or ns.char.customWaypoint) then
         local projected=project(stop,map)
         if projected then
             local title=stop.label or stop.passage or "Current destination"
             local style=W.StopStyle(stop) or "target"
             pin(title,"Current walking target - Click to mark it.",projected,"Interface\\GossipFrame\\AvailableQuestIcon",
-                function() ns.API.MapPoint(stop.map,stop.x,stop.y) end,nil,nil,style)
+                function() ns.API.MapPoint(stop.map,stop.x,stop.y) end,nil,nil,style,nil,stop.crossingAngle)
         end
     end
-    local spans={}
     local function passage(p)
         if zone and p.map~=map then return end
-        if stitched and not p.instance and not p.personal and p~=ns.Travel.returnDoor then
-            -- Hide local openings when an entire zone occupies only a
-            -- small portion of the seamless continent map.
-            if spans[p.map]==nil then
-                local a=workspace.CanvasPoint({map=p.map,x=.25,y=.5},map)
-                local b=workspace.CanvasPoint({map=p.map,x=.75,y=.5},map)
-                spans[p.map]=a and b and math.abs(b-a)*canvas:GetWidth()*2 or 0
-            end
-            if spans[p.map]>0 and spans[p.map]<size*16 then return end
-        end
+        if not p.instance and not p.personal and p~=ns.Travel.returnDoor and not localDetail(p.map) then return end
         local projected=project(p,map)
         if not projected then return end
         local text=(p.source or "Forever")..string.format(" - %.1f, %.1f",p.x*100,p.y*100)
         pin(p.label,text.." - Click to navigate.",projected,nil,function()
-            ns.Navigation.SetCustomWaypoint({map=p.map,x=p.x,y=p.y,z=p.z,passage=p.label,returnToDoor=p==ns.Travel.returnDoor},true)
-        end,nil,nil,W.PassageStyle(p))
+            ns.Travel.FollowPassage(p,true)
+        end,nil,nil,W.PassageStyle(p),nil,nil,p)
     end
     local function drawLocations(getPoints)
         for _,p in ipairs(getPoints(map,stitched or overview)) do
@@ -677,33 +747,24 @@ function W.DrawPins()
 
     end
 
-    if ns.Travel and ns.db.settings.mapWalkExits~=false and map then
-        for _,exit in ipairs(ns.Travel.WalkExits(map,stitched or overview)) do
+    if ns.Travel and ns.db.settings.mapWalkExits~=false and map and not overview then
+        for _,exit in ipairs(ns.Travel.WalkExits(map,stitched)) do
             local p=exit
-            local at=p
-            if p.farSide and not stitched then at=ns.Travel.Project(p,map) end
-            if at then
-                local caption=p.provenance..string.format(" - %.1f, %.1f",p.x*100,p.y*100)
-                if p.farSide then caption=caption.." on the far side" end
-                if p.oneWay then caption=caption.." - Drop only. No return climb." end
-                pin(p.label,caption..(p.connection and " - Click to follow this crossing." or " - Road marker only. Click to navigate."),at,"Interface\\Icons\\Ability_Tracking",function()
-                    ns.Navigation.SetCustomWaypoint({map=p.map,x=p.x,y=p.y,passage=p.label,to=p.to,
-                        from=p.from or p.map,arrival=p.arrival,connection=p.connection},true)
-                end,nil,nil,"road")
+            if not p.farSide and localDetail(p.map) then
+                pin(p.label,W.CrossingHint(p).." - Click to navigate.",p,"Interface\\Icons\\Ability_Tracking",function()
+                    ns.Travel.FollowPassage(p,true)
+                end,nil,nil,W.CrossingStyle(p),nil,p.angle,p)
             end
         end
     end
-    if ns.Travel and ns.db.settings.mapTransportPins~=false then
-
-        for _,r in ipairs(ns.Travel.Markers()) do if not r.faction or r.faction==ns.State.faction then
-
-            local point=project(r,map)
-
-            if point then local p=point;pin(r.name,r.description~="" and r.description or "Source-listed transport boarding location",p,"Interface\\Icons\\INV_Misc_Map_01",function() ns.API.MapPoint(p.map,p.x,p.y) end) end
-
-        end end
-
-
+    if ns.Travel and (ns.db.settings.mapBoatPins~=false or ns.db.settings.mapTransportPins~=false) then
+        for _,entry in ipairs(ns.Travel.BoardingPoints(map,stitched,false)) do
+            local r=entry.route
+            if not zone or r.map==map then
+                pin(r.name,r.description.." - Click to navigate.",entry.point,"Interface\\Icons\\INV_Misc_Map_01",
+                    function() ns.Travel.FollowBoardingPoint(r,true) end,nil,nil,r.water and "boat" or nil,nil,nil,r)
+            end
+        end
     end
 
     if ns.db.settings.modules.gear and ns.db.settings.gearHuntPins~=false and ns.Gear.HuntMarkers then
@@ -791,7 +852,7 @@ function W.DrawPins()
         end
         local goal=not ns.char.customWaypoint and not (stop and (stop.connection or stop==ns.Navigation.mouth)) and ns.Journey.Action()
         local point=goal and (goal.t=="accept" and markers.PickupEligible(goal) or goal.t~="accept" and not ns.Journey.Blocked(goal)) and ns.Navigation.Location(goal)
-        local guidePoint=point and (stitched and point or project(point,map))
+        local guidePoint=point and (not zone or point.map==map) and (stitched and point or project(point,map))
         local guideShown
         if guidePoint and ns.db.settings.mapGuidePins~=false and not covered(goal,guidePoint) then
             guideShown=pin(point.connection and point.label or ns.Journey.GoalText(goal),point.connection and ns.Journey.GoalText(goal) or ns.Travel.ContactHint(goal) or "Next route action",guidePoint,markers.Icon(goal),

@@ -160,3 +160,20 @@ end
 function T.Markers()
     return ns.Data.transportPOIs
 end
+function T.BoardingPoints(map,stitched,mini)
+    local list={}
+    local s=ns.db.settings
+    for _,r in ipairs(T.Markers()) do
+        local visible=r.water and s.mapBoatPins~=false or not r.water and not mini and s.mapTransportPins~=false
+        if visible and (not r.faction or r.faction==ns.State.faction) then
+            local point=stitched and r or T.Project(r,map)
+            if point then list[#list+1]={route=r,point=point} end
+        end
+    end
+    return list
+end
+function T.FollowBoardingPoint(r,openMap)
+    -- Retain the departure zone even on continent and seamless maps.
+    ns.Navigation.SetCustomWaypoint({map=r.map,x=r.x,y=r.y,passage=r.origin.." - "..r.name,
+        dock=r.water and r.description or nil},openMap==true)
+end

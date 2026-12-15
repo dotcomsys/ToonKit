@@ -94,13 +94,11 @@ local function tsmPrice(item)
     if price then return price,"TradeSkillMaster minimum buyout" end
 end
 function M.AppendBagPrice(tooltip,item)
+    if not ns.TooltipDetails() then return end
     local marker=item.link or item.id
     if tooltip.tkMarketPrice==marker then return end
     tooltip.tkMarketPrice=marker
-    if item.boundKnown and item.bound then
-        tooltip:AddLine("AH price unavailable for bound items.",.7,.7,.7,true)
-        return
-    end
+    if item.boundKnown and item.bound then return end
     local sample=M.BagPrice(item)
     local provider
     if not sample or not sample.lowest then
@@ -116,10 +114,7 @@ function M.AppendBagPrice(tooltip,item)
             if estimate then sample={lowest=estimate};provider=label end
         end
     end
-    if not sample then
-        tooltip:AddLine(ns.Auction and ns.Auction.open and "AH price unknown. Use Bags > Options > More tools > Check bag AH prices." or "AH price unknown. Open the auction house to look it up.",.7,.7,.7,true)
-        return
-    end
+    if not sample or not sample.lowest then return end
     local context=provider
     if not context then
         local minutes=math.floor(math.max(0,ns.Safe(GetServerTime(),sample.time)-sample.time)/60)

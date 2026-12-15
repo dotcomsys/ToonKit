@@ -4,9 +4,11 @@ local addonName, ns = ...
 -- https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships
 local markers = {}
 local function add(map, x, y, origin, destination, kind, faction)
+    local water=kind=="Boat" or kind=="Ferry"
     markers[#markers+1] = {map=map,x=x/100,y=y/100,faction=faction,
-        name=origin.." · "..kind.." to "..destination,
-        description="WoW Forever boarding point"}
+        origin=origin,destination=destination,kind=kind,water=water,
+        name=kind.." to "..destination,
+        description=string.format("Board at %s (%.1f, %.1f)",origin,x,y)}
 end
 
 add(1437, 4.7, 63.8, "Menethil Harbor", "Theramore", "Boat", "Alliance")

@@ -14,6 +14,18 @@ local function arrowTexture(texture,useNativeSize)
     texture:SetSnapToPixelGrid(false)
     texture:SetTexelSnappingBias(0)
 end
+local function waypointColor(texture,close)
+    texture:SetVertexColor(close and .25 or 1,close and 1 or .8,.25,1)
+end
+function N.RotateCrossing(texture,angle,facing)
+    -- Travel bearings start at east. The waypoint atlas points north.
+    texture:SetRotation((angle or 0)-math.pi/2-(facing or 0))
+end
+function N.SetCrossingArrow(texture,angle,oneWay)
+    arrowTexture(texture,false)
+    if oneWay then texture:SetVertexColor(1,.38,.30,1) else waypointColor(texture,false) end
+    N.RotateCrossing(texture,angle)
+end
 local function validPoint(p)
     return type(p)=="table" and type(ns.Safe(p.map))=="number" and p.map>0 and type(ns.Safe(p.x))=="number" and type(ns.Safe(p.y))=="number"
         and p.x>=0 and p.x<=1 and p.y>=0 and p.y<=1
@@ -226,6 +238,41 @@ function N.FollowEntrance(entry,goal,openMap)
     return N.SetCustomWaypoint({map=entry.map,x=entry.x,y=entry.y,z=entry.z,hint=entry.hint,kind=entry.kind,access=entry.access,
         passage=entry.label,questEntrance=goal.id or true},openMap)
 end
+-- Stay on the surveyed road when the zone changes inside the last
+-- (or first) tunnel. A new destination always discards this cursor.
+local function passTarget(route,current)
+    local i,step=route.index,route.step
+    local target=route.road[i]
+    local here=Walking.Position(current)
+    local w,h=Walking.Scale(current)
+    -- Resume at a surveyed mouth if the player selected the route
+    -- from inside the pass. Do not skip bends based on distant bearings.
+    if not route.last and here and w and h then
+        local nearest=18^2
+        for j,face in ipairs(route.road) do
+            if face.map==current then
+                local d=((face.x-here.x)*w)^2+((face.y-here.y)*h)^2
+                if d<nearest then i,target,nearest=j,face,d end
+            end
+        end
+    end
+    if target.map==current and here and w and h
+        and ((target.x-here.x)*w)^2+((target.y-here.y)*h)^2<=18^2 then
+        i=i+step
+        target=route.road[i]
+        if not target then return end
+        route.index=i
+    end
+    if route.last~=i then
+        local entry=step==1 and i%2==1 or step==-1 and i%2==0
+        local first=i==(step==1 and 1 or 8)
+        route.hint=entry and (first and "Approach Dun Algaz" or "Follow the road to the next tunnel") or route.road[i-step].hint
+        route.target={map=target.map,x=target.x,y=target.y,passStop=true,atCrossing=target.crossing~=nil,
+            label=entry and target.label or "Tunnel exit toward "..(step==1 and "Loch Modan" or "Wetlands")}
+        route.last=i
+    end
+    return route.target,route.hint
+end
 function N.Pulse(arrowOnly)
     local now=GetTime()
     if not arrowOnly and ns.Travel and ns.Travel.ObserveCrossing and N.moving~=false then
@@ -258,7 +305,13 @@ function N.Pulse(arrowOnly)
                 ns.After("waypointGuide",ns.Main.UpdateGuide,.1)
             end
         end
+        local leg=N.leg
+        local goal=destination~=ns.char.customWaypoint and N.goal or nil
+        local continuing=leg and leg.pass and leg.destination==destination and leg.goal==goal
+            and current==leg.point.to and leg.pass.index==(leg.pass.step==1 and 8 or 7)
+        if continuing then leg.current=current end
         if destination==ns.char.customWaypoint and destination.connection and destination.to==current
+            and not (leg and leg.destination==destination and leg.pass and leg.current==current)
             and destination.from~=current and destination.started then
             N.ClearCustomWaypoint()
             ns.After("crossingResume",function() ns.Emit("STATE_CHANGED","location") end)
@@ -267,8 +320,6 @@ function N.Pulse(arrowOnly)
         if destination==ns.char.customWaypoint and destination.connection and destination.from==current then
             destination.started=true
         end
-        local leg=N.leg
-        local goal=destination~=ns.char.customWaypoint and N.goal or nil
         if not leg or leg.destination~=destination or leg.current~=current or leg.goal~=goal then
             local next=destination
             if current and current~=destination.map and ns.Travel and not (destination.connection and destination.from==current) then
@@ -276,11 +327,12 @@ function N.Pulse(arrowOnly)
                 next=connection(destination,goal)
             end
             leg={destination=destination,current=current,goal=goal,point=next or destination}
+            if leg.point.map==current then leg.pass=ns.Travel.AlgazRoute(leg.point) end
             N.leg=leg
         end
         -- Only steer an active quest on its own map. Visiting an
         -- approach changes the arrow, never the quest or step cursor.
-        if goal and current==destination.map and N.mouth and N.mouth.map==current and not N.passedMouth then
+        if not leg.pass and goal and current==destination.map and N.mouth and N.mouth.map==current and not N.passedMouth then
             if reachedApproach(N.mouth,destination,current) then
                 N.passedMouth=true
                 leg.point=destination
@@ -289,7 +341,7 @@ function N.Pulse(arrowOnly)
                 leg.point=N.mouth
             end
         end
-        if destination==ns.char.customWaypoint and destination.via and current==destination.map then
+        if not leg.pass and destination==ns.char.customWaypoint and destination.via and current==destination.map then
             local via=destination.via
             if reachedApproach(via,destination,current) then
                 destination.via=nil
@@ -298,20 +350,35 @@ function N.Pulse(arrowOnly)
                 leg.point=via
             end
         end
-        if N.mapStop~=leg.point then
-            N.mapStop=leg.point
+        local passPoint,passHint
+        if leg.pass then
+            passPoint,passHint=passTarget(leg.pass,current)
+            if not passPoint then
+                N.leg=nil
+                if destination==ns.char.customWaypoint and destination.connection and destination.to==current then
+                    N.ClearCustomWaypoint()
+                    ns.After("crossingResume",function() ns.Emit("STATE_CHANGED","location") end)
+                end
+                return
+            end
+        end
+        if N.mapStop~=(passPoint or leg.point) then
+            N.mapStop=passPoint or leg.point
             ns.World.RefreshPins()
             if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
         end
         local crossing=leg.point
-        if crossing.arrival and crossing.map==current and crossing.to~=current and not leg.entering then
+        if not passPoint and crossing.arrival and crossing.map==current and crossing.to~=current and not leg.entering then
             local here=Walking.Position(current)
             local w,h=Walking.Scale(current)
             if here and w and h and ((here.x-crossing.x)*w)^2+((here.y-crossing.y)*h)^2<=22^2 then
                 leg.entering=true
             end
         end
-        if trail and current==destination.map and destination.trailStep>1 then
+        if passPoint then
+            p=Walking.Next(passPoint,current,now)
+            pathCaption=passHint
+        elseif trail and current==destination.map and destination.trailStep>1 then
             if Walking.route then Walking.Reset() end
             p=destination
             pathCaption=Walking.HeightDelta(p) and "Follow the passage" or "Height unavailable - Select next point in Caves and exits"
@@ -319,7 +386,7 @@ function N.Pulse(arrowOnly)
             p,pathCaption=Walking.Next(leg.entering and crossing.arrival or crossing,current,now)
         end
         if leg.entering then
-            pathCaption=crossing.label or crossing.passage or "Continue across the border"
+            pathCaption=crossing.tunnelHint or crossing.contactHint or crossing.label or crossing.passage or "Continue across the border"
         end
         if not pathCaption and leg.point==N.mouth then
             pathCaption=N.mouth.hint or N.mouth.label or "Follow the approach"
@@ -406,7 +473,7 @@ function N.Pulse(arrowOnly)
     f.targetRotation=rotation and rotation%fullTurn
     if not rotation then f.drawnRotation=nil end
     if rotation and f.lastClose~=close then
-        f.arrow:SetVertexColor(close and .25 or 1,close and 1 or .8,.25,1)
+        waypointColor(f.arrow,close)
         f.lastClose=close
     end
     if f.lastCaption~=caption then

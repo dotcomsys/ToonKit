@@ -9,7 +9,8 @@ extra.questMapPins=false;extra.flightMapPins=true;extra.journeyMinimap=false
 extra.bagStableLayout=true
 extra.questPickupPins=false;extra.mapDungeonPins=true;extra.mapBookPins=false;extra.openMapIntegration=true
 extra.worldPinSize=22;extra.miniPinSize=18
-extra.mapAccessPins=false;extra.mapWalkExits=false;extra.mapPassagePins=true;extra.mapGuidePins=true;extra.mapTransportPins=false
+extra.mapBoatPins=true
+extra.mapAccessPins=false;extra.mapWalkExits=true;extra.mapPassagePins=true;extra.mapGuidePins=true;extra.mapTransportPins=false
 extra.questTrackerEnabled=true;extra.questTrackerCollapsed=false;extra.questTrackerZone=false;extra.trackerTransparent=true
 extra.barPosition="top";extra.barScale=1;extra.barWidth=1100;extra.barFontSize=13;extra.barOpacity=.9
 extra.barAlignment="split"

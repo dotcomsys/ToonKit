@@ -180,9 +180,9 @@ function G.ItemAdvice(id,link,container)
     local info=ns.API.Item(link or id);if not info then return end
     local quest=container and container.quest
     if info.classID==12 or type(quest)=="table" and (ns.Safe(quest.isQuestItem,false) or ns.Safe(quest.questID)) then
-        return {kind="keep",icon="Interface\\GossipFrame\\AvailableQuestIcon",text="Keep: quest item"}
+        return {kind="keep",icon="Interface\\GossipFrame\\AvailableQuestIcon",text="Keep: quest item",questItem=true}
     end
-    if ns.QuestSupplies and #ns.QuestSupplies.Lines(id)>0 then return {kind="keep",icon="Interface\\GossipFrame\\AvailableQuestIcon",text="Keep: known quest requirement"} end
+    if ns.QuestSupplies and #ns.QuestSupplies.Lines(id)>0 then return {kind="keep",icon="Interface\\GossipFrame\\AvailableQuestIcon",text="Keep: known quest requirement",supply=true} end
     if ns.char.farming[id] or (ns.char.itemGroups or {})[id] then return {kind="keep",icon="Interface\\Icons\\INV_Misc_Bag_08",text="Keep: tracked or assigned item"} end
     if container and ns.InventoryRules then
         local sellable,reason=ns.InventoryRules.SellableGear(container)
@@ -202,7 +202,10 @@ if TooltipDataProcessor and Enum and Enum.TooltipDataType then
             ns.ItemComparison.Append(tooltip,id,link)
         end
         local advice=G.ItemAdvice(id,link)
-        if advice then tooltip:AddLine("|T"..advice.icon..":14|t "..advice.text,.8,.9,.65,true);if advice.reason then tooltip:AddLine(advice.reason,.8,.8,.7,true) end end
+        if advice and not advice.supply and not advice.questItem then
+            tooltip:AddLine("|T"..advice.icon..":14|t "..advice.text,.8,.9,.65,true)
+            if advice.reason and ns.TooltipDetails() then tooltip:AddLine(advice.reason,.8,.8,.7,true) end
+        end
     end)
 end
 if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipCleared",function(self) self.tkGearAdvice=nil end) end

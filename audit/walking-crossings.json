@@ -1,0 +1,3416 @@
+[
+  {
+    "id": "carbonite-arathi-highlands--hillsbrad-foothills",
+    "from": 1417,
+    "to": 1424,
+    "departure": {
+      "map": 1417,
+      "x": 0.203398,
+      "y": 0.29732,
+      "c": "0",
+      "wx": -846.9,
+      "wy": -1598.9
+    },
+    "arrival": {
+      "map": 1424,
+      "x": 0.819615,
+      "y": 0.569109,
+      "c": "0",
+      "wx": -814.1,
+      "wy": -1556.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-arathi-highlands--hillsbrad-foothills",
+    "from": 1424,
+    "to": 1417,
+    "departure": {
+      "map": 1424,
+      "x": 0.819615,
+      "y": 0.569109,
+      "c": "0",
+      "wx": -814.1,
+      "wy": -1556.1
+    },
+    "arrival": {
+      "map": 1417,
+      "x": 0.203398,
+      "y": 0.29732,
+      "c": "0",
+      "wx": -846.9,
+      "wy": -1598.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-arathi-highlands--wetlands",
+    "from": 1417,
+    "to": 1437,
+    "departure": {
+      "map": 1417,
+      "x": 0.454509,
+      "y": 0.890611,
+      "c": "0",
+      "wx": -2270.8,
+      "wy": -2502.9
+    },
+    "arrival": {
+      "map": 1437,
+      "x": 0.510593,
+      "y": 0.119504,
+      "c": "0",
+      "wx": -2477.3,
+      "wy": -2501.1
+    },
+    "via": "Thandol Span",
+    "manual": false
+  },
+  {
+    "id": "carbonite-arathi-highlands--wetlands",
+    "from": 1437,
+    "to": 1417,
+    "departure": {
+      "map": 1437,
+      "x": 0.510593,
+      "y": 0.119504,
+      "c": "0",
+      "wx": -2477.3,
+      "wy": -2501.1
+    },
+    "arrival": {
+      "map": 1417,
+      "x": 0.454509,
+      "y": 0.890611,
+      "c": "0",
+      "wx": -2270.8,
+      "wy": -2502.9
+    },
+    "via": "Thandol Span",
+    "manual": false
+  },
+  {
+    "id": "carbonite-darkshore--ashenvale",
+    "from": 1439,
+    "to": 1440,
+    "departure": {
+      "map": 1439,
+      "x": 0.436896,
+      "y": 0.947,
+      "c": "1",
+      "wx": 4198.1,
+      "wy": 80
+    },
+    "arrival": {
+      "map": 1440,
+      "x": 0.291607,
+      "y": 0.14991,
+      "c": "1",
+      "wx": 4096.7,
+      "wy": 18.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-darkshore--ashenvale",
+    "from": 1440,
+    "to": 1439,
+    "departure": {
+      "map": 1440,
+      "x": 0.291607,
+      "y": 0.14991,
+      "c": "1",
+      "wx": 4096.7,
+      "wy": 18.4
+    },
+    "arrival": {
+      "map": 1439,
+      "x": 0.436896,
+      "y": 0.947,
+      "c": "1",
+      "wx": 4198.1,
+      "wy": 80
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-ashenvale--stonetalon-mountains",
+    "from": 1440,
+    "to": 1442,
+    "departure": {
+      "map": 1440,
+      "x": 0.423399,
+      "y": 0.709598,
+      "c": "1",
+      "wx": 1945.4,
+      "wy": -741.6
+    },
+    "arrival": {
+      "map": 1442,
+      "x": 0.782096,
+      "y": 0.42941,
+      "c": "1",
+      "wx": 1518.4,
+      "wy": -573.4
+    },
+    "via": "The Talondeep Path",
+    "manual": false
+  },
+  {
+    "id": "carbonite-ashenvale--stonetalon-mountains",
+    "from": 1442,
+    "to": 1440,
+    "departure": {
+      "map": 1442,
+      "x": 0.782096,
+      "y": 0.42941,
+      "c": "1",
+      "wx": 1518.4,
+      "wy": -573.4
+    },
+    "arrival": {
+      "map": 1440,
+      "x": 0.423399,
+      "y": 0.709598,
+      "c": "1",
+      "wx": 1945.4,
+      "wy": -741.6
+    },
+    "via": "The Talondeep Path",
+    "manual": false
+  },
+  {
+    "id": "carbonite-ashenvale--felwood",
+    "from": 1440,
+    "to": 1448,
+    "departure": {
+      "map": 1440,
+      "x": 0.558503,
+      "y": 0.317013,
+      "c": "1",
+      "wx": 3454.4,
+      "wy": -1520.7
+    },
+    "arrival": {
+      "map": 1448,
+      "x": 0.549107,
+      "y": 0.927113,
+      "c": "1",
+      "wx": 3579.4,
+      "wy": -1515.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-ashenvale--felwood",
+    "from": 1448,
+    "to": 1440,
+    "departure": {
+      "map": 1448,
+      "x": 0.549107,
+      "y": 0.927113,
+      "c": "1",
+      "wx": 3579.4,
+      "wy": -1515.7
+    },
+    "arrival": {
+      "map": 1440,
+      "x": 0.558503,
+      "y": 0.317013,
+      "c": "1",
+      "wx": 3454.4,
+      "wy": -1520.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-ashenvale--azshara",
+    "from": 1440,
+    "to": 1447,
+    "departure": {
+      "map": 1440,
+      "x": 0.945607,
+      "y": 0.475998,
+      "c": "1",
+      "wx": 2843.3,
+      "wy": -3753
+    },
+    "arrival": {
+      "map": 1447,
+      "x": 0.107205,
+      "y": 0.7527,
+      "c": "1",
+      "wx": 2796.6,
+      "wy": -3820.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-ashenvale--azshara",
+    "from": 1447,
+    "to": 1440,
+    "departure": {
+      "map": 1447,
+      "x": 0.107205,
+      "y": 0.7527,
+      "c": "1",
+      "wx": 2796.6,
+      "wy": -3820.7
+    },
+    "arrival": {
+      "map": 1440,
+      "x": 0.945607,
+      "y": 0.475998,
+      "c": "1",
+      "wx": 2843.3,
+      "wy": -3753
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-ashenvale--the-barrens",
+    "from": 1440,
+    "to": 1413,
+    "departure": {
+      "map": 1440,
+      "x": 0.686306,
+      "y": 0.862495,
+      "c": "1",
+      "wx": 1357.7,
+      "wy": -2257.7
+    },
+    "arrival": {
+      "map": 1413,
+      "x": 0.484403,
+      "y": 0.113302,
+      "c": "1",
+      "wx": 847,
+      "wy": -2285.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-ashenvale--the-barrens",
+    "from": 1413,
+    "to": 1440,
+    "departure": {
+      "map": 1413,
+      "x": 0.484403,
+      "y": 0.113302,
+      "c": "1",
+      "wx": 847,
+      "wy": -2285.7
+    },
+    "arrival": {
+      "map": 1440,
+      "x": 0.686306,
+      "y": 0.862495,
+      "c": "1",
+      "wx": 1357.7,
+      "wy": -2257.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-felwood--moonglade",
+    "from": 1448,
+    "to": 1450,
+    "departure": {
+      "map": 1448,
+      "x": 0.653994,
+      "y": 0.010991,
+      "c": "1",
+      "wx": 7091.2,
+      "wy": -2118.8
+    },
+    "arrival": {
+      "map": 1450,
+      "x": 0.357682,
+      "y": 0.721992,
+      "c": "1",
+      "wx": 7380.1,
+      "wy": -2206.9
+    },
+    "via": "Timbermaw Hold",
+    "manual": false
+  },
+  {
+    "id": "carbonite-felwood--moonglade",
+    "from": 1450,
+    "to": 1448,
+    "departure": {
+      "map": 1450,
+      "x": 0.357682,
+      "y": 0.721992,
+      "c": "1",
+      "wx": 7380.1,
+      "wy": -2206.9
+    },
+    "arrival": {
+      "map": 1448,
+      "x": 0.653994,
+      "y": 0.010991,
+      "c": "1",
+      "wx": 7091.2,
+      "wy": -2118.8
+    },
+    "via": "Timbermaw Hold",
+    "manual": false
+  },
+  {
+    "id": "carbonite-felwood--winterspring",
+    "from": 1448,
+    "to": 1452,
+    "departure": {
+      "map": 1448,
+      "x": 0.679299,
+      "y": 0.046991,
+      "c": "1",
+      "wx": 6953.2,
+      "wy": -2264.3
+    },
+    "arrival": {
+      "map": 1452,
+      "x": 0.279596,
+      "y": 0.345599,
+      "c": "1",
+      "wx": 6897.5,
+      "wy": -2301.8
+    },
+    "via": "Timbermaw Hold",
+    "manual": false
+  },
+  {
+    "id": "carbonite-felwood--winterspring",
+    "from": 1452,
+    "to": 1448,
+    "departure": {
+      "map": 1452,
+      "x": 0.279596,
+      "y": 0.345599,
+      "c": "1",
+      "wx": 6897.5,
+      "wy": -2301.8
+    },
+    "arrival": {
+      "map": 1448,
+      "x": 0.679299,
+      "y": 0.046991,
+      "c": "1",
+      "wx": 6953.2,
+      "wy": -2264.3
+    },
+    "via": "Timbermaw Hold",
+    "manual": false
+  },
+  {
+    "id": "carbonite-durotar--orgrimmar",
+    "from": 1411,
+    "to": 1454,
+    "departure": {
+      "map": 1411,
+      "x": 0.455395,
+      "y": 0.12279,
+      "c": "1",
+      "wx": 1375.5,
+      "wy": -4370.4
+    },
+    "arrival": {
+      "map": 1454,
+      "x": 0.52488,
+      "y": 0.843985,
+      "c": "1",
+      "wx": 1484.4,
+      "wy": -4416.8
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-durotar--orgrimmar",
+    "from": 1454,
+    "to": 1411,
+    "departure": {
+      "map": 1454,
+      "x": 0.52488,
+      "y": 0.843985,
+      "c": "1",
+      "wx": 1484.4,
+      "wy": -4416.8
+    },
+    "arrival": {
+      "map": 1411,
+      "x": 0.455395,
+      "y": 0.12279,
+      "c": "1",
+      "wx": 1375.5,
+      "wy": -4370.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-durotar--the-barrens",
+    "from": 1411,
+    "to": 1413,
+    "departure": {
+      "map": 1411,
+      "x": 0.371991,
+      "y": 0.429995,
+      "c": "1",
+      "wx": 292.6,
+      "wy": -3929.4
+    },
+    "arrival": {
+      "map": 1413,
+      "x": 0.608005,
+      "y": 0.197994,
+      "c": "1",
+      "wx": 274.8,
+      "wy": -3538.2
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-durotar--the-barrens",
+    "from": 1413,
+    "to": 1411,
+    "departure": {
+      "map": 1413,
+      "x": 0.608005,
+      "y": 0.197994,
+      "c": "1",
+      "wx": 274.8,
+      "wy": -3538.2
+    },
+    "arrival": {
+      "map": 1411,
+      "x": 0.371991,
+      "y": 0.429995,
+      "c": "1",
+      "wx": 292.6,
+      "wy": -3929.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-stranglethorn-vale--duskwood",
+    "from": 1434,
+    "to": 1431,
+    "departure": {
+      "map": 1434,
+      "x": 0.408107,
+      "y": 0.0419,
+      "c": "0",
+      "wx": -11347,
+      "wy": -383.4
+    },
+    "arrival": {
+      "map": 1431,
+      "x": 0.445012,
+      "y": 0.875074,
+      "c": "0",
+      "wx": -11291.8,
+      "wy": -368.2
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-stranglethorn-vale--duskwood",
+    "from": 1431,
+    "to": 1434,
+    "departure": {
+      "map": 1431,
+      "x": 0.445012,
+      "y": 0.875074,
+      "c": "0",
+      "wx": -11291.8,
+      "wy": -368.2
+    },
+    "arrival": {
+      "map": 1434,
+      "x": 0.408107,
+      "y": 0.0419,
+      "c": "0",
+      "wx": -11347,
+      "wy": -383.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-duskwood--westfall",
+    "from": 1431,
+    "to": 1436,
+    "departure": {
+      "map": 1431,
+      "x": 0.106012,
+      "y": 0.638019,
+      "c": "0",
+      "wx": -10865.1,
+      "wy": 547.1
+    },
+    "arrival": {
+      "map": 1436,
+      "x": 0.688991,
+      "y": 0.63,
+      "c": "0",
+      "wx": -10870,
+      "wy": 605.2
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-duskwood--westfall",
+    "from": 1436,
+    "to": 1431,
+    "departure": {
+      "map": 1436,
+      "x": 0.688991,
+      "y": 0.63,
+      "c": "0",
+      "wx": -10870,
+      "wy": 605.2
+    },
+    "arrival": {
+      "map": 1431,
+      "x": 0.106012,
+      "y": 0.638019,
+      "c": "0",
+      "wx": -10865.1,
+      "wy": 547.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-westfall--elwynn-forest",
+    "from": 1436,
+    "to": 1429,
+    "departure": {
+      "map": 1436,
+      "x": 0.608991,
+      "y": 0.189986,
+      "c": "0",
+      "wx": -9843.3,
+      "wy": 885.2
+    },
+    "arrival": {
+      "map": 1429,
+      "x": 0.223006,
+      "y": 0.782006,
+      "c": "0",
+      "wx": -9749.6,
+      "wy": 761.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-westfall--elwynn-forest",
+    "from": 1429,
+    "to": 1436,
+    "departure": {
+      "map": 1429,
+      "x": 0.223006,
+      "y": 0.782006,
+      "c": "0",
+      "wx": -9749.6,
+      "wy": 761.4
+    },
+    "arrival": {
+      "map": 1436,
+      "x": 0.608991,
+      "y": 0.189986,
+      "c": "0",
+      "wx": -9843.3,
+      "wy": 885.2
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-elwynn-forest--stormwind-city",
+    "from": 1429,
+    "to": 1453,
+    "departure": {
+      "map": 1429,
+      "x": 0.323299,
+      "y": 0.498585,
+      "c": "0",
+      "wx": -9093.6,
+      "wy": 413.3
+    },
+    "arrival": {
+      "map": 1453,
+      "x": 0.764211,
+      "y": 0.946415,
+      "c": "0",
+      "wx": -9092.1,
+      "wy": 395.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-elwynn-forest--stormwind-city",
+    "from": 1453,
+    "to": 1429,
+    "departure": {
+      "map": 1453,
+      "x": 0.764211,
+      "y": 0.946415,
+      "c": "0",
+      "wx": -9092.1,
+      "wy": 395.1
+    },
+    "arrival": {
+      "map": 1429,
+      "x": 0.323299,
+      "y": 0.498585,
+      "c": "0",
+      "wx": -9093.6,
+      "wy": 413.3
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-elwynn-forest--redridge-mountains",
+    "from": 1429,
+    "to": 1433,
+    "departure": {
+      "map": 1429,
+      "x": 0.932086,
+      "y": 0.722686,
+      "c": "0",
+      "wx": -9612.3,
+      "wy": -1699.7
+    },
+    "arrival": {
+      "map": 1433,
+      "x": 0.038626,
+      "y": 0.719033,
+      "c": "0",
+      "wx": -9616.1,
+      "wy": -1765.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-elwynn-forest--redridge-mountains",
+    "from": 1433,
+    "to": 1429,
+    "departure": {
+      "map": 1433,
+      "x": 0.038626,
+      "y": 0.719033,
+      "c": "0",
+      "wx": -9616.1,
+      "wy": -1765.1
+    },
+    "arrival": {
+      "map": 1429,
+      "x": 0.932086,
+      "y": 0.722686,
+      "c": "0",
+      "wx": -9612.3,
+      "wy": -1699.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-duskwood--redridge-mountains",
+    "from": 1431,
+    "to": 1433,
+    "departure": {
+      "map": 1431,
+      "x": 0.937494,
+      "y": 0.114297,
+      "c": "0",
+      "wx": -9922.4,
+      "wy": -1697.9
+    },
+    "arrival": {
+      "map": 1433,
+      "x": 0.020154,
+      "y": 0.892593,
+      "c": "0",
+      "wx": -9867.4,
+      "wy": -1725
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-duskwood--redridge-mountains",
+    "from": 1433,
+    "to": 1431,
+    "departure": {
+      "map": 1433,
+      "x": 0.020154,
+      "y": 0.892593,
+      "c": "0",
+      "wx": -9867.4,
+      "wy": -1725
+    },
+    "arrival": {
+      "map": 1431,
+      "x": 0.937494,
+      "y": 0.114297,
+      "c": "0",
+      "wx": -9922.4,
+      "wy": -1697.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-duskwood--deadwind-pass",
+    "from": 1431,
+    "to": 1430,
+    "departure": {
+      "map": 1431,
+      "x": 0.89879,
+      "y": 0.412519,
+      "c": "0",
+      "wx": -10459.2,
+      "wy": -1593.4
+    },
+    "arrival": {
+      "map": 1430,
+      "x": 0.330507,
+      "y": 0.3596,
+      "c": "0",
+      "wx": -10466,
+      "wy": -1659.6
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-duskwood--deadwind-pass",
+    "from": 1430,
+    "to": 1431,
+    "departure": {
+      "map": 1430,
+      "x": 0.330507,
+      "y": 0.3596,
+      "c": "0",
+      "wx": -10466,
+      "wy": -1659.6
+    },
+    "arrival": {
+      "map": 1431,
+      "x": 0.89879,
+      "y": 0.412519,
+      "c": "0",
+      "wx": -10459.2,
+      "wy": -1593.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-deadwind-pass--swamp-of-sorrows",
+    "from": 1430,
+    "to": 1435,
+    "departure": {
+      "map": 1430,
+      "x": 0.582907,
+      "y": 0.41438,
+      "c": "0",
+      "wx": -10557.3,
+      "wy": -2290.6
+    },
+    "arrival": {
+      "map": 1435,
+      "x": 0.058412,
+      "y": 0.607826,
+      "c": "0",
+      "wx": -10550.3,
+      "wy": -2356.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-deadwind-pass--swamp-of-sorrows",
+    "from": 1435,
+    "to": 1430,
+    "departure": {
+      "map": 1435,
+      "x": 0.058412,
+      "y": 0.607826,
+      "c": "0",
+      "wx": -10550.3,
+      "wy": -2356.9
+    },
+    "arrival": {
+      "map": 1430,
+      "x": 0.582907,
+      "y": 0.41438,
+      "c": "0",
+      "wx": -10557.3,
+      "wy": -2290.6
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-blasted-lands--swamp-of-sorrows",
+    "from": 1419,
+    "to": 1435,
+    "departure": {
+      "map": 1419,
+      "x": 0.520308,
+      "y": 0.055985,
+      "c": "0",
+      "wx": -10691.7,
+      "wy": -2984.7
+    },
+    "arrival": {
+      "map": 1435,
+      "x": 0.338303,
+      "y": 0.66073,
+      "c": "0",
+      "wx": -10631.2,
+      "wy": -2998.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-blasted-lands--swamp-of-sorrows",
+    "from": 1435,
+    "to": 1419,
+    "departure": {
+      "map": 1435,
+      "x": 0.338303,
+      "y": 0.66073,
+      "c": "0",
+      "wx": -10631.2,
+      "wy": -2998.9
+    },
+    "arrival": {
+      "map": 1419,
+      "x": 0.520308,
+      "y": 0.055985,
+      "c": "0",
+      "wx": -10691.7,
+      "wy": -2984.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-redridge-mountains--burning-steppes",
+    "from": 1433,
+    "to": 1428,
+    "departure": {
+      "map": 1433,
+      "x": 0.414334,
+      "y": 0.085571,
+      "c": "0",
+      "wx": -8698.9,
+      "wy": -2580.7
+    },
+    "arrival": {
+      "map": 1428,
+      "x": 0.788495,
+      "y": 0.824991,
+      "c": "0",
+      "wx": -8641.7,
+      "wy": -2576.3
+    },
+    "via": "Blackrock Pass",
+    "manual": false
+  },
+  {
+    "id": "carbonite-redridge-mountains--burning-steppes",
+    "from": 1428,
+    "to": 1433,
+    "departure": {
+      "map": 1428,
+      "x": 0.788495,
+      "y": 0.824991,
+      "c": "0",
+      "wx": -8641.7,
+      "wy": -2576.3
+    },
+    "arrival": {
+      "map": 1433,
+      "x": 0.414334,
+      "y": 0.085571,
+      "c": "0",
+      "wx": -8698.9,
+      "wy": -2580.7
+    },
+    "via": "Blackrock Pass",
+    "manual": false
+  },
+  {
+    "id": "carbonite-searing-gorge--burning-steppes",
+    "from": 1427,
+    "to": 1428,
+    "departure": {
+      "map": 1427,
+      "x": 0.348093,
+      "y": 0.837378,
+      "c": "0",
+      "wx": -7345.6,
+      "wy": -1099.6
+    },
+    "arrival": {
+      "map": 1428,
+      "x": 0.318293,
+      "y": 0.50441,
+      "c": "0",
+      "wx": -8015.9,
+      "wy": -1199
+    },
+    "via": "Blackrock Mountain",
+    "manual": false
+  },
+  {
+    "id": "carbonite-searing-gorge--burning-steppes",
+    "from": 1428,
+    "to": 1427,
+    "departure": {
+      "map": 1428,
+      "x": 0.318293,
+      "y": 0.50441,
+      "c": "0",
+      "wx": -8015.9,
+      "wy": -1199
+    },
+    "arrival": {
+      "map": 1427,
+      "x": 0.348093,
+      "y": 0.837378,
+      "c": "0",
+      "wx": -7345.6,
+      "wy": -1099.6
+    },
+    "via": "Blackrock Mountain",
+    "manual": false
+  },
+  {
+    "id": "carbonite-searing-gorge--badlands",
+    "from": 1427,
+    "to": 1418,
+    "departure": {
+      "map": 1427,
+      "x": 0.766289,
+      "y": 0.566723,
+      "c": "0",
+      "wx": -6943,
+      "wy": -2032.7
+    },
+    "arrival": {
+      "map": 1418,
+      "x": 0.010908,
+      "y": 0.629196,
+      "c": "0",
+      "wx": -6933,
+      "wy": -2106.3
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-searing-gorge--badlands",
+    "from": 1418,
+    "to": 1427,
+    "departure": {
+      "map": 1418,
+      "x": 0.010908,
+      "y": 0.629196,
+      "c": "0",
+      "wx": -6933,
+      "wy": -2106.3
+    },
+    "arrival": {
+      "map": 1427,
+      "x": 0.766289,
+      "y": 0.566723,
+      "c": "0",
+      "wx": -6943,
+      "wy": -2032.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-loch-modan--badlands",
+    "from": 1432,
+    "to": 1418,
+    "departure": {
+      "map": 1432,
+      "x": 0.471897,
+      "y": 0.808227,
+      "c": "0",
+      "wx": -5974.3,
+      "wy": -3295.4
+    },
+    "arrival": {
+      "map": 1418,
+      "x": 0.493601,
+      "y": 0.079729,
+      "c": "0",
+      "wx": -6021.8,
+      "wy": -3307
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-loch-modan--badlands",
+    "from": 1418,
+    "to": 1432,
+    "departure": {
+      "map": 1418,
+      "x": 0.493601,
+      "y": 0.079729,
+      "c": "0",
+      "wx": -6021.8,
+      "wy": -3307
+    },
+    "arrival": {
+      "map": 1432,
+      "x": 0.471897,
+      "y": 0.808227,
+      "c": "0",
+      "wx": -5974.3,
+      "wy": -3295.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-loch-modan--dun-morogh",
+    "from": 1432,
+    "to": 1426,
+    "departure": {
+      "map": 1432,
+      "x": 0.196115,
+      "y": 0.628077,
+      "c": "0",
+      "wx": -5642.9,
+      "wy": -2534.7
+    },
+    "arrival": {
+      "map": 1426,
+      "x": 0.861296,
+      "y": 0.511589,
+      "c": "0",
+      "wx": -5556.8,
+      "wy": -2439.8
+    },
+    "via": "South Gate Pass",
+    "manual": false
+  },
+  {
+    "id": "carbonite-loch-modan--dun-morogh",
+    "from": 1426,
+    "to": 1432,
+    "departure": {
+      "map": 1426,
+      "x": 0.861296,
+      "y": 0.511589,
+      "c": "0",
+      "wx": -5556.8,
+      "wy": -2439.8
+    },
+    "arrival": {
+      "map": 1432,
+      "x": 0.196115,
+      "y": 0.628077,
+      "c": "0",
+      "wx": -5642.9,
+      "wy": -2534.7
+    },
+    "via": "South Gate Pass",
+    "manual": false
+  },
+  {
+    "id": "carbonite-loch-modan--dun-morogh-2",
+    "from": 1432,
+    "to": 1426,
+    "departure": {
+      "map": 1432,
+      "x": 0.192308,
+      "y": 0.172104,
+      "c": "0",
+      "wx": -4804.1,
+      "wy": -2524.2
+    },
+    "arrival": {
+      "map": 1426,
+      "x": 0.843692,
+      "y": 0.310909,
+      "c": "0",
+      "wx": -4897.9,
+      "wy": -2353.1
+    },
+    "via": "North Gate Pass",
+    "manual": false
+  },
+  {
+    "id": "carbonite-loch-modan--dun-morogh-2",
+    "from": 1426,
+    "to": 1432,
+    "departure": {
+      "map": 1426,
+      "x": 0.843692,
+      "y": 0.310909,
+      "c": "0",
+      "wx": -4897.9,
+      "wy": -2353.1
+    },
+    "arrival": {
+      "map": 1432,
+      "x": 0.192308,
+      "y": 0.172104,
+      "c": "0",
+      "wx": -4804.1,
+      "wy": -2524.2
+    },
+    "via": "North Gate Pass",
+    "manual": false
+  },
+  {
+    "id": "carbonite-ironforge--dun-morogh",
+    "from": 1455,
+    "to": 1426,
+    "departure": {
+      "map": 1455,
+      "x": 0.216169,
+      "y": 0.777966,
+      "c": "0",
+      "wx": -4979.7,
+      "wy": -884.5
+    },
+    "arrival": {
+      "map": 1426,
+      "x": 0.534007,
+      "y": 0.350107,
+      "c": "0",
+      "wx": -5026.6,
+      "wy": -827.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-ironforge--dun-morogh",
+    "from": 1426,
+    "to": 1455,
+    "departure": {
+      "map": 1426,
+      "x": 0.534007,
+      "y": 0.350107,
+      "c": "0",
+      "wx": -5026.6,
+      "wy": -827.9
+    },
+    "arrival": {
+      "map": 1455,
+      "x": 0.216169,
+      "y": 0.777966,
+      "c": "0",
+      "wx": -4979.7,
+      "wy": -884.5
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-loch-modan--wetlands",
+    "from": 1432,
+    "to": 1437,
+    "departure": {
+      "map": 1432,
+      "x": 0.255716,
+      "y": 0.104698,
+      "c": "0",
+      "wx": -4680.1,
+      "wy": -2699.1
+    },
+    "arrival": {
+      "map": 1437,
+      "x": 0.539708,
+      "y": 0.703304,
+      "c": "0",
+      "wx": -4086.4,
+      "wy": -2621.5
+    },
+    "via": "Dun Algaz",
+    "manual": false
+  },
+  {
+    "id": "carbonite-loch-modan--wetlands",
+    "from": 1437,
+    "to": 1432,
+    "departure": {
+      "map": 1437,
+      "x": 0.539708,
+      "y": 0.703304,
+      "c": "0",
+      "wx": -4086.4,
+      "wy": -2621.5
+    },
+    "arrival": {
+      "map": 1432,
+      "x": 0.255716,
+      "y": 0.104698,
+      "c": "0",
+      "wx": -4680.1,
+      "wy": -2699.1
+    },
+    "via": "Dun Algaz",
+    "manual": false
+  },
+  {
+    "id": "carbonite-alterac-mountains--hillsbrad-foothills",
+    "from": 1416,
+    "to": 1424,
+    "departure": {
+      "map": 1416,
+      "x": 0.512012,
+      "y": 0.655982,
+      "c": "0",
+      "wx": 275.5,
+      "wy": -650.3
+    },
+    "arrival": {
+      "map": 1424,
+      "x": 0.55499,
+      "y": 0.165984,
+      "c": "0",
+      "wx": 45.9,
+      "wy": -709.3
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-alterac-mountains--hillsbrad-foothills",
+    "from": 1424,
+    "to": 1416,
+    "departure": {
+      "map": 1424,
+      "x": 0.55499,
+      "y": 0.165984,
+      "c": "0",
+      "wx": 45.9,
+      "wy": -709.3
+    },
+    "arrival": {
+      "map": 1416,
+      "x": 0.512012,
+      "y": 0.655982,
+      "c": "0",
+      "wx": 275.5,
+      "wy": -650.3
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-hinterlands--hillsbrad-foothills",
+    "from": 1425,
+    "to": 1424,
+    "departure": {
+      "map": 1425,
+      "x": 0.096597,
+      "y": 0.557714,
+      "c": "0",
+      "wx": 35.2,
+      "wy": -1946.9
+    },
+    "arrival": {
+      "map": 1424,
+      "x": 0.850615,
+      "y": 0.312703,
+      "c": "0",
+      "wx": -267.1,
+      "wy": -1655.3
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-hinterlands--hillsbrad-foothills",
+    "from": 1424,
+    "to": 1425,
+    "departure": {
+      "map": 1424,
+      "x": 0.850615,
+      "y": 0.312703,
+      "c": "0",
+      "wx": -267.1,
+      "wy": -1655.3
+    },
+    "arrival": {
+      "map": 1425,
+      "x": 0.096597,
+      "y": 0.557714,
+      "c": "0",
+      "wx": 35.2,
+      "wy": -1946.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-hinterlands--western-plaguelands",
+    "from": 1425,
+    "to": 1422,
+    "departure": {
+      "map": 1425,
+      "x": 0.249403,
+      "y": 0.457117,
+      "c": "0",
+      "wx": 293.4,
+      "wy": -2535.2
+    },
+    "arrival": {
+      "map": 1422,
+      "x": 0.654806,
+      "y": 0.886384,
+      "c": "0",
+      "wx": 825.7,
+      "wy": -2399
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-hinterlands--western-plaguelands",
+    "from": 1422,
+    "to": 1425,
+    "departure": {
+      "map": 1422,
+      "x": 0.654806,
+      "y": 0.886384,
+      "c": "0",
+      "wx": 825.7,
+      "wy": -2399
+    },
+    "arrival": {
+      "map": 1425,
+      "x": 0.249403,
+      "y": 0.457117,
+      "c": "0",
+      "wx": 293.4,
+      "wy": -2535.2
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-alterac-mountains--western-plaguelands",
+    "from": 1416,
+    "to": 1422,
+    "departure": {
+      "map": 1416,
+      "x": 0.806583,
+      "y": 0.364179,
+      "c": "0",
+      "wx": 820.2,
+      "wy": -1475.1
+    },
+    "arrival": {
+      "map": 1422,
+      "x": 0.440504,
+      "y": 0.861895,
+      "c": "0",
+      "wx": 895.9,
+      "wy": -1477.5
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-alterac-mountains--western-plaguelands",
+    "from": 1422,
+    "to": 1416,
+    "departure": {
+      "map": 1422,
+      "x": 0.440504,
+      "y": 0.861895,
+      "c": "0",
+      "wx": 895.9,
+      "wy": -1477.5
+    },
+    "arrival": {
+      "map": 1416,
+      "x": 0.806583,
+      "y": 0.364179,
+      "c": "0",
+      "wx": 820.2,
+      "wy": -1475.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-tirisfal-glades--western-plaguelands",
+    "from": 1420,
+    "to": 1422,
+    "departure": {
+      "map": 1420,
+      "x": 0.840904,
+      "y": 0.704896,
+      "c": "0",
+      "wx": 1714,
+      "wy": -766.5
+    },
+    "arrival": {
+      "map": 1422,
+      "x": 0.286202,
+      "y": 0.574593,
+      "c": "0",
+      "wx": 1719.5,
+      "wy": -814
+    },
+    "via": "The Bulwark",
+    "manual": false
+  },
+  {
+    "id": "carbonite-tirisfal-glades--western-plaguelands",
+    "from": 1422,
+    "to": 1420,
+    "departure": {
+      "map": 1422,
+      "x": 0.286202,
+      "y": 0.574593,
+      "c": "0",
+      "wx": 1719.5,
+      "wy": -814
+    },
+    "arrival": {
+      "map": 1420,
+      "x": 0.840904,
+      "y": 0.704896,
+      "c": "0",
+      "wx": 1714,
+      "wy": -766.5
+    },
+    "via": "The Bulwark",
+    "manual": false
+  },
+  {
+    "id": "carbonite-eastern-plaguelands--western-plaguelands",
+    "from": 1423,
+    "to": 1422,
+    "departure": {
+      "map": 1423,
+      "x": 0.062888,
+      "y": 0.558477,
+      "c": "0",
+      "wx": 2090.7,
+      "wy": -2526.8
+    },
+    "arrival": {
+      "map": 1422,
+      "x": 0.69669,
+      "y": 0.502384,
+      "c": "0",
+      "wx": 1926.5,
+      "wy": -2579.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-eastern-plaguelands--western-plaguelands",
+    "from": 1422,
+    "to": 1423,
+    "departure": {
+      "map": 1422,
+      "x": 0.69669,
+      "y": 0.502384,
+      "c": "0",
+      "wx": 1926.5,
+      "wy": -2579.1
+    },
+    "arrival": {
+      "map": 1423,
+      "x": 0.062888,
+      "y": 0.558477,
+      "c": "0",
+      "wx": 2090.7,
+      "wy": -2526.8
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-silverpine-forest--hillsbrad-foothills",
+    "from": 1421,
+    "to": 1424,
+    "departure": {
+      "map": 1421,
+      "x": 0.663595,
+      "y": 0.797988,
+      "c": "0",
+      "wx": -567.7,
+      "wy": 662.9
+    },
+    "arrival": {
+      "map": 1424,
+      "x": 0.14349,
+      "y": 0.462,
+      "c": "0",
+      "wx": -585.6,
+      "wy": 607.5
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-silverpine-forest--hillsbrad-foothills",
+    "from": 1424,
+    "to": 1421,
+    "departure": {
+      "map": 1424,
+      "x": 0.14349,
+      "y": 0.462,
+      "c": "0",
+      "wx": -585.6,
+      "wy": 607.5
+    },
+    "arrival": {
+      "map": 1421,
+      "x": 0.663595,
+      "y": 0.797988,
+      "c": "0",
+      "wx": -567.7,
+      "wy": 662.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-silverpine-forest--tirisfal-glades",
+    "from": 1421,
+    "to": 1420,
+    "departure": {
+      "map": 1421,
+      "x": 0.675595,
+      "y": 0.054488,
+      "c": "0",
+      "wx": 1514.1,
+      "wy": 612.5
+    },
+    "arrival": {
+      "map": 1420,
+      "x": 0.541396,
+      "y": 0.75771,
+      "c": "0",
+      "wx": 1554.9,
+      "wy": 586.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-silverpine-forest--tirisfal-glades",
+    "from": 1420,
+    "to": 1421,
+    "departure": {
+      "map": 1420,
+      "x": 0.541396,
+      "y": 0.75771,
+      "c": "0",
+      "wx": 1554.9,
+      "wy": 586.9
+    },
+    "arrival": {
+      "map": 1421,
+      "x": 0.675595,
+      "y": 0.054488,
+      "c": "0",
+      "wx": 1514.1,
+      "wy": 612.5
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-orgrimmar--the-barrens",
+    "from": 1454,
+    "to": 1413,
+    "departure": {
+      "map": 1454,
+      "x": 0.180021,
+      "y": 0.604305,
+      "c": "1",
+      "wx": 1708.6,
+      "wy": -3933.1
+    },
+    "arrival": {
+      "map": 1413,
+      "x": 0.638804,
+      "y": 0,
+      "c": "1",
+      "wx": 1612.5,
+      "wy": -3850.3
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-orgrimmar--the-barrens",
+    "from": 1413,
+    "to": 1454,
+    "departure": {
+      "map": 1413,
+      "x": 0.638804,
+      "y": 0,
+      "c": "1",
+      "wx": 1612.5,
+      "wy": -3850.3
+    },
+    "arrival": {
+      "map": 1454,
+      "x": 0.180021,
+      "y": 0.604305,
+      "c": "1",
+      "wx": 1708.6,
+      "wy": -3933.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-barrens--stonetalon-mountains",
+    "from": 1413,
+    "to": 1442,
+    "departure": {
+      "map": 1413,
+      "x": 0.394196,
+      "y": 0.296807,
+      "c": "1",
+      "wx": -392.8,
+      "wy": -1371.6
+    },
+    "arrival": {
+      "map": 1442,
+      "x": 0.827802,
+      "y": 0.969387,
+      "c": "1",
+      "wx": -239.9,
+      "wy": -796.6
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-barrens--stonetalon-mountains",
+    "from": 1442,
+    "to": 1413,
+    "departure": {
+      "map": 1442,
+      "x": 0.827802,
+      "y": 0.969387,
+      "c": "1",
+      "wx": -239.9,
+      "wy": -796.6
+    },
+    "arrival": {
+      "map": 1413,
+      "x": 0.394196,
+      "y": 0.296807,
+      "c": "1",
+      "wx": -392.8,
+      "wy": -1371.6
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-desolace--stonetalon-mountains",
+    "from": 1443,
+    "to": 1442,
+    "departure": {
+      "map": 1443,
+      "x": 0.533991,
+      "y": 0.055199,
+      "c": "1",
+      "wx": 286.6,
+      "wy": 1832.6
+    },
+    "arrival": {
+      "map": 1442,
+      "x": 0.302096,
+      "y": 0.756105,
+      "c": "1",
+      "wx": 454.6,
+      "wy": 1770.6
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-desolace--stonetalon-mountains",
+    "from": 1442,
+    "to": 1443,
+    "departure": {
+      "map": 1442,
+      "x": 0.302096,
+      "y": 0.756105,
+      "c": "1",
+      "wx": 454.6,
+      "wy": 1770.6
+    },
+    "arrival": {
+      "map": 1443,
+      "x": 0.533991,
+      "y": 0.055199,
+      "c": "1",
+      "wx": 286.6,
+      "wy": 1832.6
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-desolace--feralas",
+    "from": 1443,
+    "to": 1444,
+    "departure": {
+      "map": 1443,
+      "x": 0.409097,
+      "y": 0.907191,
+      "c": "1",
+      "wx": -2267.6,
+      "wy": 2394.1
+    },
+    "arrival": {
+      "map": 1444,
+      "x": 0.454499,
+      "y": 0.028194,
+      "c": "1",
+      "wx": -2497.3,
+      "wy": 2282.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-desolace--feralas",
+    "from": 1444,
+    "to": 1443,
+    "departure": {
+      "map": 1444,
+      "x": 0.454499,
+      "y": 0.028194,
+      "c": "1",
+      "wx": -2497.3,
+      "wy": 2282.9
+    },
+    "arrival": {
+      "map": 1443,
+      "x": 0.409097,
+      "y": 0.907191,
+      "c": "1",
+      "wx": -2267.6,
+      "wy": 2394.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-feralas--thousand-needles",
+    "from": 1444,
+    "to": 1441,
+    "departure": {
+      "map": 1444,
+      "x": 0.891002,
+      "y": 0.411396,
+      "c": "1",
+      "wx": -4272.8,
+      "wy": -750.8
+    },
+    "arrival": {
+      "map": 1441,
+      "x": 0.079811,
+      "y": 0.109307,
+      "c": "1",
+      "wx": -4287.3,
+      "wy": -784.5
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-feralas--thousand-needles",
+    "from": 1441,
+    "to": 1444,
+    "departure": {
+      "map": 1441,
+      "x": 0.079811,
+      "y": 0.109307,
+      "c": "1",
+      "wx": -4287.3,
+      "wy": -784.5
+    },
+    "arrival": {
+      "map": 1444,
+      "x": 0.891002,
+      "y": 0.411396,
+      "c": "1",
+      "wx": -4272.8,
+      "wy": -750.8
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-barrens--thousand-needles",
+    "from": 1413,
+    "to": 1441,
+    "departure": {
+      "map": 1413,
+      "x": 0.441495,
+      "y": 0.912296,
+      "c": "1",
+      "wx": -4551.2,
+      "wy": -1850.9
+    },
+    "arrival": {
+      "map": 1441,
+      "x": 0.319197,
+      "y": 0.242193,
+      "c": "1",
+      "wx": -4677.1,
+      "wy": -1837.8
+    },
+    "via": "The Great Lift",
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-barrens--thousand-needles",
+    "from": 1441,
+    "to": 1413,
+    "departure": {
+      "map": 1441,
+      "x": 0.319197,
+      "y": 0.242193,
+      "c": "1",
+      "wx": -4677.1,
+      "wy": -1837.8
+    },
+    "arrival": {
+      "map": 1413,
+      "x": 0.441495,
+      "y": 0.912296,
+      "c": "1",
+      "wx": -4551.2,
+      "wy": -1850.9
+    },
+    "via": "The Great Lift",
+    "manual": false
+  },
+  {
+    "id": "carbonite-tanaris--thousand-needles",
+    "from": 1446,
+    "to": 1441,
+    "departure": {
+      "map": 1446,
+      "x": 0.506804,
+      "y": 0.242891,
+      "c": "1",
+      "wx": -6992.3,
+      "wy": -3715.7
+    },
+    "arrival": {
+      "map": 1441,
+      "x": 0.742402,
+      "y": 0.936216,
+      "c": "1",
+      "wx": -6712.9,
+      "wy": -3699.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-tanaris--thousand-needles",
+    "from": 1441,
+    "to": 1446,
+    "departure": {
+      "map": 1441,
+      "x": 0.742402,
+      "y": 0.936216,
+      "c": "1",
+      "wx": -6712.9,
+      "wy": -3699.9
+    },
+    "arrival": {
+      "map": 1446,
+      "x": 0.506804,
+      "y": 0.242891,
+      "c": "1",
+      "wx": -6992.3,
+      "wy": -3715.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-tanaris--un-goro-crater",
+    "from": 1446,
+    "to": 1449,
+    "departure": {
+      "map": 1446,
+      "x": 0.270804,
+      "y": 0.572,
+      "c": "1",
+      "wx": -8506.2,
+      "wy": -2087.3
+    },
+    "arrival": {
+      "map": 1449,
+      "x": 0.714387,
+      "y": 0.772311,
+      "c": "1",
+      "wx": -7871.7,
+      "wy": -2109.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-tanaris--un-goro-crater",
+    "from": 1449,
+    "to": 1446,
+    "departure": {
+      "map": 1449,
+      "x": 0.714387,
+      "y": 0.772311,
+      "c": "1",
+      "wx": -7871.7,
+      "wy": -2109.9
+    },
+    "arrival": {
+      "map": 1446,
+      "x": 0.270804,
+      "y": 0.572,
+      "c": "1",
+      "wx": -8506.2,
+      "wy": -2087.3
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-un-goro-crater--silithus",
+    "from": 1449,
+    "to": 1451,
+    "departure": {
+      "map": 1449,
+      "x": 0.294306,
+      "y": 0.224203,
+      "c": "1",
+      "wx": -6519.7,
+      "wy": -555.6
+    },
+    "arrival": {
+      "map": 1451,
+      "x": 0.836813,
+      "y": 0.142608,
+      "c": "1",
+      "wx": -6289.6,
+      "wy": -377.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-un-goro-crater--silithus",
+    "from": 1451,
+    "to": 1449,
+    "departure": {
+      "map": 1451,
+      "x": 0.836813,
+      "y": 0.142608,
+      "c": "1",
+      "wx": -6289.6,
+      "wy": -377.4
+    },
+    "arrival": {
+      "map": 1449,
+      "x": 0.294306,
+      "y": 0.224203,
+      "c": "1",
+      "wx": -6519.7,
+      "wy": -555.6
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-dustwallow-marsh--the-barrens",
+    "from": 1445,
+    "to": 1413,
+    "departure": {
+      "map": 1445,
+      "x": 0.30019,
+      "y": 0.471105,
+      "c": "1",
+      "wx": -3682.2,
+      "wy": -2551
+    },
+    "arrival": {
+      "map": 1413,
+      "x": 0.495298,
+      "y": 0.784104,
+      "c": "1",
+      "wx": -3685.1,
+      "wy": -2396.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-dustwallow-marsh--the-barrens",
+    "from": 1413,
+    "to": 1445,
+    "departure": {
+      "map": 1413,
+      "x": 0.495298,
+      "y": 0.784104,
+      "c": "1",
+      "wx": -3685.1,
+      "wy": -2396.1
+    },
+    "arrival": {
+      "map": 1445,
+      "x": 0.30019,
+      "y": 0.471105,
+      "c": "1",
+      "wx": -3682.2,
+      "wy": -2551
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-barrens--mulgore",
+    "from": 1413,
+    "to": 1412,
+    "departure": {
+      "map": 1413,
+      "x": 0.418699,
+      "y": 0.586198,
+      "c": "1",
+      "wx": -2348,
+      "wy": -1619.9
+    },
+    "arrival": {
+      "map": 1412,
+      "x": 0.642665,
+      "y": 0.637424,
+      "c": "1",
+      "wx": -2348.1,
+      "wy": -1475.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-the-barrens--mulgore",
+    "from": 1412,
+    "to": 1413,
+    "departure": {
+      "map": 1412,
+      "x": 0.642665,
+      "y": 0.637424,
+      "c": "1",
+      "wx": -2348.1,
+      "wy": -1475.9
+    },
+    "arrival": {
+      "map": 1413,
+      "x": 0.418699,
+      "y": 0.586198,
+      "c": "1",
+      "wx": -2348,
+      "wy": -1619.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-moonglade--winterspring",
+    "from": 1450,
+    "to": 1452,
+    "departure": {
+      "map": 1450,
+      "x": 0.357682,
+      "y": 0.721992,
+      "c": "1",
+      "wx": 7380.1,
+      "wy": -2206.9
+    },
+    "arrival": {
+      "map": 1452,
+      "x": 0.279596,
+      "y": 0.345599,
+      "c": "1",
+      "wx": 6897.5,
+      "wy": -2301.8
+    },
+    "via": "Timbermaw Hold",
+    "manual": false
+  },
+  {
+    "id": "carbonite-moonglade--winterspring",
+    "from": 1452,
+    "to": 1450,
+    "departure": {
+      "map": 1452,
+      "x": 0.279596,
+      "y": 0.345599,
+      "c": "1",
+      "wx": 6897.5,
+      "wy": -2301.8
+    },
+    "arrival": {
+      "map": 1450,
+      "x": 0.357682,
+      "y": 0.721992,
+      "c": "1",
+      "wx": 7380.1,
+      "wy": -2206.9
+    },
+    "via": "Timbermaw Hold",
+    "manual": false
+  },
+  {
+    "id": "carbonite-teldrassil--darnassus",
+    "from": 1438,
+    "to": 1457,
+    "departure": {
+      "map": 1438,
+      "x": 0.363198,
+      "y": 0.543808,
+      "c": "1",
+      "wx": 9985.7,
+      "wy": 1965.3
+    },
+    "arrival": {
+      "map": 1457,
+      "x": 0.857257,
+      "y": 0.359367,
+      "c": "1",
+      "wx": 9984.7,
+      "wy": 2031.1
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-teldrassil--darnassus",
+    "from": 1457,
+    "to": 1438,
+    "departure": {
+      "map": 1457,
+      "x": 0.857257,
+      "y": 0.359367,
+      "c": "1",
+      "wx": 9984.7,
+      "wy": 2031.1
+    },
+    "arrival": {
+      "map": 1438,
+      "x": 0.363198,
+      "y": 0.543808,
+      "c": "1",
+      "wx": 9985.7,
+      "wy": 1965.3
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-mulgore--thunder-bluff",
+    "from": 1412,
+    "to": 1456,
+    "departure": {
+      "map": 1412,
+      "x": 0.383881,
+      "y": 0.407321,
+      "c": "1",
+      "wx": -1404.2,
+      "wy": 116.7
+    },
+    "arrival": {
+      "map": 1456,
+      "x": 0.356855,
+      "y": 0.630755,
+      "c": "1",
+      "wx": -1288.9,
+      "wy": 144.2
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-mulgore--thunder-bluff",
+    "from": 1456,
+    "to": 1412,
+    "departure": {
+      "map": 1456,
+      "x": 0.356855,
+      "y": 0.630755,
+      "c": "1",
+      "wx": -1288.9,
+      "wy": 144.2
+    },
+    "arrival": {
+      "map": 1412,
+      "x": 0.383881,
+      "y": 0.407321,
+      "c": "1",
+      "wx": -1404.2,
+      "wy": 116.7
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-mulgore--thunder-bluff-2",
+    "from": 1412,
+    "to": 1456,
+    "departure": {
+      "map": 1412,
+      "x": 0.358825,
+      "y": 0.364563,
+      "c": "1",
+      "wx": -1228.8,
+      "wy": 270.9
+    },
+    "arrival": {
+      "map": 1456,
+      "x": 0.356855,
+      "y": 0.630755,
+      "c": "1",
+      "wx": -1288.9,
+      "wy": 144.2
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-mulgore--thunder-bluff-2",
+    "from": 1456,
+    "to": 1412,
+    "departure": {
+      "map": 1456,
+      "x": 0.356855,
+      "y": 0.630755,
+      "c": "1",
+      "wx": -1288.9,
+      "wy": 144.2
+    },
+    "arrival": {
+      "map": 1412,
+      "x": 0.358825,
+      "y": 0.364563,
+      "c": "1",
+      "wx": -1228.8,
+      "wy": 270.9
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-mulgore--thunder-bluff-3",
+    "from": 1412,
+    "to": 1456,
+    "departure": {
+      "map": 1412,
+      "x": 0.395402,
+      "y": 0.290917,
+      "c": "1",
+      "wx": -926.7,
+      "wy": 45.8
+    },
+    "arrival": {
+      "map": 1456,
+      "x": 0.511681,
+      "y": 0.315449,
+      "c": "1",
+      "wx": -1069.5,
+      "wy": -17.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-mulgore--thunder-bluff-3",
+    "from": 1456,
+    "to": 1412,
+    "departure": {
+      "map": 1456,
+      "x": 0.511681,
+      "y": 0.315449,
+      "c": "1",
+      "wx": -1069.5,
+      "wy": -17.4
+    },
+    "arrival": {
+      "map": 1412,
+      "x": 0.395402,
+      "y": 0.290917,
+      "c": "1",
+      "wx": -926.7,
+      "wy": 45.8
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-mulgore--thunder-bluff-4",
+    "from": 1412,
+    "to": 1456,
+    "departure": {
+      "map": 1412,
+      "x": 0.421774,
+      "y": 0.300205,
+      "c": "1",
+      "wx": -964.8,
+      "wy": -116.5
+    },
+    "arrival": {
+      "map": 1456,
+      "x": 0.511681,
+      "y": 0.315449,
+      "c": "1",
+      "wx": -1069.5,
+      "wy": -17.4
+    },
+    "manual": false
+  },
+  {
+    "id": "carbonite-mulgore--thunder-bluff-4",
+    "from": 1456,
+    "to": 1412,
+    "departure": {
+      "map": 1456,
+      "x": 0.511681,
+      "y": 0.315449,
+      "c": "1",
+      "wx": -1069.5,
+      "wy": -17.4
+    },
+    "arrival": {
+      "map": 1412,
+      "x": 0.421774,
+      "y": 0.300205,
+      "c": "1",
+      "wx": -964.8,
+      "wy": -116.5
+    },
+    "manual": false
+  },
+  {
+    "id": "redridge-mountains--riverglades",
+    "from": 1433,
+    "to": 2548,
+    "departure": {
+      "map": 1433,
+      "x": 0.416545,
+      "y": 0.148213,
+      "c": "0",
+      "wx": -8789.6,
+      "wy": -2585.5
+    },
+    "arrival": {
+      "map": 2548,
+      "x": 0.156791,
+      "y": 0.697804,
+      "c": "0",
+      "wx": -8722.9,
+      "wy": -2652.1
+    },
+    "via": "Blackrock Pass",
+    "manual": false
+  },
+  {
+    "id": "redridge-mountains--riverglades",
+    "from": 2548,
+    "to": 1433,
+    "departure": {
+      "map": 2548,
+      "x": 0.156791,
+      "y": 0.697804,
+      "c": "0",
+      "wx": -8722.9,
+      "wy": -2652.1
+    },
+    "arrival": {
+      "map": 1433,
+      "x": 0.416545,
+      "y": 0.148213,
+      "c": "0",
+      "wx": -8789.6,
+      "wy": -2585.5
+    },
+    "via": "Blackrock Pass",
+    "manual": false
+  },
+  {
+    "id": "riverglades--badlands",
+    "from": 2548,
+    "to": 1418,
+    "departure": {
+      "map": 2548,
+      "x": 0.304605,
+      "y": 0.355,
+      "c": "0",
+      "wx": -7614.5,
+      "wy": -3369
+    },
+    "arrival": {
+      "map": 1418,
+      "x": 0.548,
+      "y": 0.925,
+      "c": "0",
+      "wx": -7423.541950000001,
+      "wy": -3442.317,
+      "to": 2548,
+      "note": "Twilight's Shroud",
+      "angle": 4.670796326794896
+    },
+    "via": "Twilight's Shroud",
+    "manual": false
+  },
+  {
+    "id": "riverglades--badlands",
+    "from": 1418,
+    "to": 2548,
+    "departure": {
+      "map": 1418,
+      "x": 0.548,
+      "y": 0.925,
+      "c": "0",
+      "wx": -7423.541950000001,
+      "wy": -3442.317,
+      "to": 2548,
+      "note": "Twilight's Shroud",
+      "angle": 4.670796326794896
+    },
+    "arrival": {
+      "map": 2548,
+      "x": 0.304605,
+      "y": 0.355,
+      "c": "0",
+      "wx": -7614.5,
+      "wy": -3369
+    },
+    "via": "Twilight's Shroud",
+    "manual": false
+  },
+  {
+    "id": "riverglades--swamp-of-sorrows",
+    "from": 2548,
+    "to": 1435,
+    "departure": {
+      "map": 2548,
+      "x": 0.541698,
+      "y": 0.902701,
+      "c": "0",
+      "wx": -9385.4,
+      "wy": -4518.9
+    },
+    "arrival": null,
+    "via": "South of Wheeler's Grange",
+    "manual": false
+  },
+  {
+    "id": "riverglades--swamp-of-sorrows",
+    "from": 1435,
+    "to": 2548,
+    "departure": null,
+    "arrival": {
+      "map": 2548,
+      "x": 0.541698,
+      "y": 0.902701,
+      "c": "0",
+      "wx": -9385.4,
+      "wy": -4518.9
+    },
+    "via": "South of Wheeler's Grange",
+    "manual": false
+  },
+  {
+    "id": "dustwallow-marsh--the-barrens-north",
+    "from": 1445,
+    "to": 1413,
+    "departure": {
+      "map": 1445,
+      "x": 0.554305,
+      "y": 0.049305,
+      "c": "1",
+      "wx": -2205.9,
+      "wy": -3885.1
+    },
+    "arrival": {
+      "map": 1413,
+      "x": 0.632498,
+      "y": 0.593702,
+      "c": "1",
+      "wx": -2398.7,
+      "wy": -3786.4
+    },
+    "via": "North crossing",
+    "manual": false
+  },
+  {
+    "id": "dustwallow-marsh--the-barrens-north",
+    "from": 1413,
+    "to": 1445,
+    "departure": {
+      "map": 1413,
+      "x": 0.632498,
+      "y": 0.593702,
+      "c": "1",
+      "wx": -2398.7,
+      "wy": -3786.4
+    },
+    "arrival": {
+      "map": 1445,
+      "x": 0.554305,
+      "y": 0.049305,
+      "c": "1",
+      "wx": -2205.9,
+      "wy": -3885.1
+    },
+    "via": "North crossing",
+    "manual": false
+  },
+  {
+    "id": "western-plaguelands--eastern-plaguelands-north",
+    "from": 1422,
+    "to": 1423,
+    "departure": {
+      "map": 1422,
+      "x": 0.699899,
+      "y": 0.169802,
+      "c": "0",
+      "wx": 2879.9,
+      "wy": -2592.9
+    },
+    "arrival": {
+      "map": 1423,
+      "x": 0.085482,
+      "y": 0.273756,
+      "c": "0",
+      "wx": 2906.9,
+      "wy": -2624
+    },
+    "via": "Thondroril River",
+    "manual": false
+  },
+  {
+    "id": "western-plaguelands--eastern-plaguelands-north",
+    "from": 1423,
+    "to": 1422,
+    "departure": {
+      "map": 1423,
+      "x": 0.085482,
+      "y": 0.273756,
+      "c": "0",
+      "wx": 2906.9,
+      "wy": -2624
+    },
+    "arrival": {
+      "map": 1422,
+      "x": 0.699899,
+      "y": 0.169802,
+      "c": "0",
+      "wx": 2879.9,
+      "wy": -2592.9
+    },
+    "via": "Thondroril River",
+    "manual": false
+  },
+  {
+    "id": "orgrimmar--ashenvale-west-gate",
+    "from": 1454,
+    "to": 1440,
+    "departure": null,
+    "arrival": {
+      "map": 1440,
+      "x": 0.915798,
+      "y": 0.662404,
+      "c": "1",
+      "wx": 2126.8,
+      "wy": -3581.1
+    },
+    "via": "Southfury River",
+    "manual": false
+  },
+  {
+    "id": "orgrimmar--ashenvale-west-gate",
+    "from": 1440,
+    "to": 1454,
+    "departure": {
+      "map": 1440,
+      "x": 0.915798,
+      "y": 0.662404,
+      "c": "1",
+      "wx": 2126.8,
+      "wy": -3581.1
+    },
+    "arrival": null,
+    "via": "Southfury River",
+    "manual": false
+  },
+  {
+    "id": "stranglethorn-vale--duskwood-west",
+    "from": 1434,
+    "to": 1431,
+    "departure": {
+      "map": 1434,
+      "x": 0.307907,
+      "y": 0.008803,
+      "c": "0",
+      "wx": -11206.2,
+      "wy": 256
+    },
+    "arrival": {
+      "map": 1431,
+      "x": 0.209012,
+      "y": 0.820686,
+      "c": "0",
+      "wx": -11193.9,
+      "wy": 269
+    },
+    "via": "West crossing",
+    "manual": false
+  },
+  {
+    "id": "stranglethorn-vale--duskwood-west",
+    "from": 1431,
+    "to": 1434,
+    "departure": {
+      "map": 1431,
+      "x": 0.209012,
+      "y": 0.820686,
+      "c": "0",
+      "wx": -11193.9,
+      "wy": 269
+    },
+    "arrival": {
+      "map": 1434,
+      "x": 0.307907,
+      "y": 0.008803,
+      "c": "0",
+      "wx": -11206.2,
+      "wy": 256
+    },
+    "via": "West crossing",
+    "manual": false
+  },
+  {
+    "id": "westfall--stranglethorn-vale-river",
+    "from": 1436,
+    "to": 1434,
+    "departure": {
+      "map": 1436,
+      "x": 0.729905,
+      "y": 0.771,
+      "c": "0",
+      "wx": -11199,
+      "wy": 462
+    },
+    "arrival": {
+      "map": 1434,
+      "x": 0.280593,
+      "y": 0.008498,
+      "c": "0",
+      "wx": -11204.9,
+      "wy": 430.3
+    },
+    "via": "River crossing",
+    "manual": false
+  },
+  {
+    "id": "westfall--stranglethorn-vale-river",
+    "from": 1434,
+    "to": 1436,
+    "departure": {
+      "map": 1434,
+      "x": 0.280593,
+      "y": 0.008498,
+      "c": "0",
+      "wx": -11204.9,
+      "wy": 430.3
+    },
+    "arrival": {
+      "map": 1436,
+      "x": 0.729905,
+      "y": 0.771,
+      "c": "0",
+      "wx": -11199,
+      "wy": 462
+    },
+    "via": "River crossing",
+    "manual": false
+  },
+  {
+    "id": "alterac-mountains--silverpine-forest-lake",
+    "from": 1416,
+    "to": 1421,
+    "departure": {
+      "map": 1416,
+      "x": 0.280083,
+      "y": 0.429107,
+      "c": "0",
+      "wx": 699,
+      "wy": -0.9
+    },
+    "arrival": {
+      "map": 1421,
+      "x": 0.80881,
+      "y": 0.363488,
+      "c": "0",
+      "wx": 648.9,
+      "wy": 53
+    },
+    "via": "Lordamere Lake",
+    "manual": false
+  },
+  {
+    "id": "alterac-mountains--silverpine-forest-lake",
+    "from": 1421,
+    "to": 1416,
+    "departure": {
+      "map": 1421,
+      "x": 0.80881,
+      "y": 0.363488,
+      "c": "0",
+      "wx": 648.9,
+      "wy": 53
+    },
+    "arrival": {
+      "map": 1416,
+      "x": 0.280083,
+      "y": 0.429107,
+      "c": "0",
+      "wx": 699,
+      "wy": -0.9
+    },
+    "via": "Lordamere Lake",
+    "manual": false
+  },
+  {
+    "id": "mulgore--stonetalon-mountains-north-pass",
+    "from": 1412,
+    "to": 1442,
+    "departure": {
+      "map": 1412,
+      "x": 0.417273,
+      "y": 0.163275,
+      "c": "1",
+      "wx": -403.1,
+      "wy": -88.8
+    },
+    "arrival": null,
+    "via": "North pass",
+    "manual": false
+  },
+  {
+    "id": "mulgore--stonetalon-mountains-north-pass",
+    "from": 1442,
+    "to": 1412,
+    "departure": null,
+    "arrival": {
+      "map": 1412,
+      "x": 0.417273,
+      "y": 0.163275,
+      "c": "1",
+      "wx": -403.1,
+      "wy": -88.8
+    },
+    "via": "North pass",
+    "manual": false
+  },
+  {
+    "id": "swamp-of-sorrows--blasted-lands-misty-reed-strand",
+    "from": 1435,
+    "to": 1419,
+    "departure": {
+      "map": 1435,
+      "x": 0.644003,
+      "y": 0.832981,
+      "c": "0",
+      "wx": -10894.6,
+      "wy": -3700.1
+    },
+    "arrival": {
+      "map": 1419,
+      "x": 0.71589,
+      "y": 0.146791,
+      "c": "0",
+      "wx": -10894.5,
+      "wy": -3639.9
+    },
+    "via": "Misty Reed Strand",
+    "manual": false
+  },
+  {
+    "id": "swamp-of-sorrows--blasted-lands-misty-reed-strand",
+    "from": 1419,
+    "to": 1435,
+    "departure": {
+      "map": 1419,
+      "x": 0.71589,
+      "y": 0.146791,
+      "c": "0",
+      "wx": -10894.5,
+      "wy": -3639.9
+    },
+    "arrival": {
+      "map": 1435,
+      "x": 0.644003,
+      "y": 0.832981,
+      "c": "0",
+      "wx": -10894.6,
+      "wy": -3700.1
+    },
+    "via": "Misty Reed Strand",
+    "manual": false
+  },
+  {
+    "id": "winterspring--mount-hyjal",
+    "from": 1452,
+    "to": 2482,
+    "departure": {
+      "map": 1452,
+      "x": 0.512005,
+      "y": 0.836901,
+      "c": "1",
+      "wx": 4572,
+      "wy": -3951.9
+    },
+    "arrival": {
+      "map": 2482,
+      "x": 0.85121,
+      "y": 0.734502,
+      "c": "1",
+      "wx": 4604.1,
+      "wy": -3879.1
+    },
+    "via": "East entrance",
+    "manual": false
+  },
+  {
+    "id": "winterspring--mount-hyjal",
+    "from": 2482,
+    "to": 1452,
+    "departure": {
+      "map": 2482,
+      "x": 0.85121,
+      "y": 0.734502,
+      "c": "1",
+      "wx": 4604.1,
+      "wy": -3879.1
+    },
+    "arrival": {
+      "map": 1452,
+      "x": 0.512005,
+      "y": 0.836901,
+      "c": "1",
+      "wx": 4572,
+      "wy": -3951.9
+    },
+    "via": "East entrance",
+    "manual": false
+  },
+  {
+    "id": "desolace--shendralas-north",
+    "from": 1443,
+    "to": 2652,
+    "departure": {
+      "map": 1443,
+      "x": 0.64089,
+      "y": 0.803886,
+      "c": "1",
+      "wx": -1957.9,
+      "wy": 1352
+    },
+    "arrival": {
+      "map": 2652,
+      "x": 0.329805,
+      "y": 0.058463,
+      "c": "1",
+      "wx": -1979.9,
+      "wy": 1348.9
+    },
+    "via": "North crossing",
+    "manual": false
+  },
+  {
+    "id": "desolace--shendralas-north",
+    "from": 2652,
+    "to": 1443,
+    "departure": {
+      "map": 2652,
+      "x": 0.329805,
+      "y": 0.058463,
+      "c": "1",
+      "wx": -1979.9,
+      "wy": 1348.9
+    },
+    "arrival": {
+      "map": 1443,
+      "x": 0.64089,
+      "y": 0.803886,
+      "c": "1",
+      "wx": -1957.9,
+      "wy": 1352
+    },
+    "via": "North crossing",
+    "manual": false
+  },
+  {
+    "id": "desolace--shendralas-west",
+    "from": 1443,
+    "to": 2652,
+    "departure": {
+      "map": 1443,
+      "x": 0.583904,
+      "y": 0.882307,
+      "c": "1",
+      "wx": -2193,
+      "wy": 1608.2
+    },
+    "arrival": {
+      "map": 2652,
+      "x": 0.210195,
+      "y": 0.223903,
+      "c": "1",
+      "wx": -2206,
+      "wy": 1594.1
+    },
+    "via": "West crossing",
+    "manual": false
+  },
+  {
+    "id": "desolace--shendralas-west",
+    "from": 2652,
+    "to": 1443,
+    "departure": {
+      "map": 2652,
+      "x": 0.210195,
+      "y": 0.223903,
+      "c": "1",
+      "wx": -2206,
+      "wy": 1594.1
+    },
+    "arrival": {
+      "map": 1443,
+      "x": 0.583904,
+      "y": 0.882307,
+      "c": "1",
+      "wx": -2193,
+      "wy": 1608.2
+    },
+    "via": "West crossing",
+    "manual": false
+  },
+  {
+    "id": "shendralas--mulgore-drop",
+    "from": 2652,
+    "to": 1412,
+    "departure": {
+      "map": 2652,
+      "x": 0.787805,
+      "y": 0.228293,
+      "c": "1",
+      "wx": -2212,
+      "wy": 410
+    },
+    "arrival": {
+      "map": 1412,
+      "x": 0.345972,
+      "y": 0.604441,
+      "c": "1",
+      "wx": -2212.8,
+      "wy": 350
+    },
+    "manual": true
+  },
+  {
+    "id": "mulgore--desolace-west",
+    "from": 1412,
+    "to": 1443,
+    "departure": {
+      "map": 1412,
+      "x": 0.315082,
+      "y": 0.227145,
+      "c": "1",
+      "wx": -665.1,
+      "wy": 540.1
+    },
+    "arrival": {
+      "map": 1443,
+      "x": 0.8082,
+      "y": 0.37799,
+      "c": "1",
+      "wx": -681.1,
+      "wy": 599.8
+    },
+    "via": "West crossing",
+    "manual": false
+  },
+  {
+    "id": "mulgore--desolace-west",
+    "from": 1443,
+    "to": 1412,
+    "departure": {
+      "map": 1443,
+      "x": 0.8082,
+      "y": 0.37799,
+      "c": "1",
+      "wx": -681.1,
+      "wy": 599.8
+    },
+    "arrival": {
+      "map": 1412,
+      "x": 0.315082,
+      "y": 0.227145,
+      "c": "1",
+      "wx": -665.1,
+      "wy": 540.1
+    },
+    "via": "West crossing",
+    "manual": false
+  },
+  {
+    "id": "mulgore--desolace-north",
+    "from": 1412,
+    "to": 1443,
+    "departure": {
+      "map": 1412,
+      "x": 0.318348,
+      "y": 0.103329,
+      "c": "1",
+      "wx": -157.2,
+      "wy": 520
+    },
+    "arrival": {
+      "map": 1443,
+      "x": 0.817097,
+      "y": 0.204203,
+      "c": "1",
+      "wx": -160.1,
+      "wy": 559.8
+    },
+    "via": "North crossing",
+    "manual": false
+  },
+  {
+    "id": "mulgore--desolace-north",
+    "from": 1443,
+    "to": 1412,
+    "departure": {
+      "map": 1443,
+      "x": 0.817097,
+      "y": 0.204203,
+      "c": "1",
+      "wx": -160.1,
+      "wy": 559.8
+    },
+    "arrival": {
+      "map": 1412,
+      "x": 0.318348,
+      "y": 0.103329,
+      "c": "1",
+      "wx": -157.2,
+      "wy": 520
+    },
+    "via": "North crossing",
+    "manual": false
+  },
+  {
+    "id": "undercity-south-lift",
+    "from": 1420,
+    "to": 1458,
+    "departure": {
+      "map": 1420,
+      "x": 0.618608,
+      "y": 0.649494,
+      "c": "0",
+      "wx": 1880.9,
+      "wy": 238
+    },
+    "arrival": {
+      "map": 1458,
+      "x": 0.66355,
+      "y": 0.045063,
+      "c": "0",
+      "wx": 1849.1,
+      "wy": 236.6
+    },
+    "via": "South lift",
+    "manual": false
+  },
+  {
+    "id": "undercity-south-lift",
+    "from": 1458,
+    "to": 1420,
+    "departure": {
+      "map": 1458,
+      "x": 0.66355,
+      "y": 0.045063,
+      "c": "0",
+      "wx": 1849.1,
+      "wy": 236.6
+    },
+    "arrival": {
+      "map": 1420,
+      "x": 0.618608,
+      "y": 0.649494,
+      "c": "0",
+      "wx": 1880.9,
+      "wy": 238
+    },
+    "via": "South lift",
+    "manual": false
+  },
+  {
+    "id": "signs-1416-1424",
+    "from": 1416,
+    "to": 1424,
+    "departure": {
+      "map": 1416,
+      "x": 0.817,
+      "y": 0.775,
+      "to": 1424,
+      "note": "Ravenholdt Manor",
+      "angle": 3.7707963267948967,
+      "c": "0",
+      "wx": 53.33307500000001,
+      "wy": -1504.2669999999998
+    },
+    "arrival": {
+      "map": 1424,
+      "x": 0.755,
+      "y": 0.246,
+      "to": 1416,
+      "note": "Ravenholdt Manor",
+      "angle": 1.5707963267948966,
+      "c": "0",
+      "wx": -124.79991800000005,
+      "wy": -1349.333
+    },
+    "via": "Ravenholdt Manor",
+    "manual": false
+  },
+  {
+    "id": "signs-1416-1424",
+    "from": 1424,
+    "to": 1416,
+    "departure": {
+      "map": 1424,
+      "x": 0.755,
+      "y": 0.246,
+      "to": 1416,
+      "note": "Ravenholdt Manor",
+      "angle": 1.5707963267948966,
+      "c": "0",
+      "wx": -124.79991800000005,
+      "wy": -1349.333
+    },
+    "arrival": {
+      "map": 1416,
+      "x": 0.817,
+      "y": 0.775,
+      "to": 1424,
+      "note": "Ravenholdt Manor",
+      "angle": 3.7707963267948967,
+      "c": "0",
+      "wx": 53.33307500000001,
+      "wy": -1504.2669999999998
+    },
+    "via": "Ravenholdt Manor",
+    "manual": false
+  },
+  {
+    "id": "signs-1433-2548",
+    "from": 1433,
+    "to": 2548,
+    "departure": {
+      "map": 1433,
+      "x": 0.664,
+      "y": 0.186,
+      "to": 2548,
+      "note": "Redridge Pass",
+      "angle": 1.8707963267948966,
+      "c": "0",
+      "wx": -8844.312376,
+      "wy": -3122.683776
+    },
+    "arrival": {
+      "map": 2548,
+      "x": 0.253,
+      "y": 0.728,
+      "to": 1433,
+      "note": "Redridge Pass",
+      "angle": 4.770796326794897,
+      "c": "0",
+      "wx": -8820.533152,
+      "wy": -3118.716
+    },
+    "via": "Redridge Pass",
+    "manual": false
+  },
+  {
+    "id": "signs-1433-2548",
+    "from": 2548,
+    "to": 1433,
+    "departure": {
+      "map": 2548,
+      "x": 0.253,
+      "y": 0.728,
+      "to": 1433,
+      "note": "Redridge Pass",
+      "angle": 4.770796326794897,
+      "c": "0",
+      "wx": -8820.533152,
+      "wy": -3118.716
+    },
+    "arrival": {
+      "map": 1433,
+      "x": 0.664,
+      "y": 0.186,
+      "to": 2548,
+      "note": "Redridge Pass",
+      "angle": 1.8707963267948966,
+      "c": "0",
+      "wx": -8844.312376,
+      "wy": -3122.683776
+    },
+    "via": "Redridge Pass",
+    "manual": false
+  },
+  {
+    "id": "signs-1427-1432",
+    "from": 1427,
+    "to": 1432,
+    "departure": {
+      "map": 1427,
+      "x": 0.785,
+      "y": 0.174,
+      "to": 1432,
+      "note": "Requires Key to Searing Gorge",
+      "angle": 6.970796326794897,
+      "c": "0",
+      "wx": -6358.825,
+      "wy": -2074.44825
+    },
+    "arrival": {
+      "map": 1432,
+      "x": 0.184,
+      "y": 0.83,
+      "to": 1427,
+      "note": "Requires Key to Searing Gorge",
+      "angle": 4.170796326794896,
+      "c": "0",
+      "wx": -6014.353889999999,
+      "wy": -2501.2832719999997
+    },
+    "via": "Requires Key to Searing Gorge",
+    "manual": true
+  },
+  {
+    "id": "signs-1427-1432",
+    "from": 1432,
+    "to": 1427,
+    "departure": {
+      "map": 1432,
+      "x": 0.184,
+      "y": 0.83,
+      "to": 1427,
+      "note": "Requires Key to Searing Gorge",
+      "angle": 4.170796326794896,
+      "c": "0",
+      "wx": -6014.353889999999,
+      "wy": -2501.2832719999997
+    },
+    "arrival": {
+      "map": 1427,
+      "x": 0.785,
+      "y": 0.174,
+      "to": 1432,
+      "note": "Requires Key to Searing Gorge",
+      "angle": 6.970796326794897,
+      "c": "0",
+      "wx": -6358.825,
+      "wy": -2074.44825
+    },
+    "via": "Requires Key to Searing Gorge",
+    "manual": true
+  },
+  {
+    "id": "signs-darkshore-0.375",
+    "from": 1439,
+    "to": 1440,
+    "departure": {
+      "map": 1439,
+      "x": 0.375,
+      "y": 0.948,
+      "to": 1440,
+      "note": null,
+      "angle": 4.670796326794896,
+      "c": "1",
+      "wx": 4193.7336319999995,
+      "wy": 485.4169999999999
+    },
+    "arrival": {
+      "map": 1440,
+      "x": 0.206,
+      "y": 0.161,
+      "to": 1439,
+      "note": null,
+      "angle": 7.670796326794896,
+      "c": "1",
+      "wx": 4054.0732500000004,
+      "wy": 512.0665980000001
+    },
+    "via": "Middle crossing",
+    "manual": false
+  },
+  {
+    "id": "signs-darkshore-0.375",
+    "from": 1440,
+    "to": 1439,
+    "departure": {
+      "map": 1440,
+      "x": 0.206,
+      "y": 0.161,
+      "to": 1439,
+      "note": null,
+      "angle": 7.670796326794896,
+      "c": "1",
+      "wx": 4054.0732500000004,
+      "wy": 512.0665980000001
+    },
+    "arrival": {
+      "map": 1439,
+      "x": 0.375,
+      "y": 0.948,
+      "to": 1440,
+      "note": null,
+      "angle": 4.670796326794896,
+      "c": "1",
+      "wx": 4193.7336319999995,
+      "wy": 485.4169999999999
+    },
+    "via": "Middle crossing",
+    "manual": false
+  },
+  {
+    "id": "signs-darkshore-0.277",
+    "from": 1439,
+    "to": 1440,
+    "departure": {
+      "map": 1439,
+      "x": 0.277,
+      "y": 0.929,
+      "to": 1440,
+      "note": "The Zoram Strand",
+      "angle": 4.070796326794897,
+      "c": "1",
+      "wx": 4276.700285999999,
+      "wy": 1127.3169999999998
+    },
+    "arrival": {
+      "map": 1440,
+      "x": 0.095,
+      "y": 0.107,
+      "to": 1439,
+      "note": "Twilight Shore",
+      "angle": 6.870796326794896,
+      "c": "1",
+      "wx": 4261.63575,
+      "wy": 1152.166635
+    },
+    "via": "Twilight Shore",
+    "manual": false
+  },
+  {
+    "id": "signs-darkshore-0.277",
+    "from": 1440,
+    "to": 1439,
+    "departure": {
+      "map": 1440,
+      "x": 0.095,
+      "y": 0.107,
+      "to": 1439,
+      "note": "Twilight Shore",
+      "angle": 6.870796326794896,
+      "c": "1",
+      "wx": 4261.63575,
+      "wy": 1152.166635
+    },
+    "arrival": {
+      "map": 1439,
+      "x": 0.277,
+      "y": 0.929,
+      "to": 1440,
+      "note": "The Zoram Strand",
+      "angle": 4.070796326794897,
+      "c": "1",
+      "wx": 4276.700285999999,
+      "wy": 1127.3169999999998
+    },
+    "via": "The Zoram Strand",
+    "manual": false
+  }
+]

@@ -225,18 +225,18 @@ function B.Button(item)
         end
 
         if item and item.id and GameTooltip:IsShown() then
-            if not InCombatLockdown() then GameTooltip:AddLine("Alt-left-click to lock in ToonKit.",.9,.9,.9) end
-
-            local sellable,reason=I.SellableGear(item)
-
-            if sellable then
-                local value=item.info.sellPrice*(item.count or 1)
-                GameTooltip:AddLine("Verified vendor value · "..ns.Gold.Format(value).." total",.85,.75,.45,true)
-                GameTooltip:AddLine(reason,.85,.8,.7,true)
+            if ns.TooltipDetails() then
+                if not InCombatLockdown() then GameTooltip:AddLine("Alt-click to lock",.9,.9,.9) end
+                local sellable,reason=I.SellableGear(item)
+                if sellable then
+                    GameTooltip:AddLine(reason,.85,.8,.7,true)
+                end
             end
 
             if ns.ItemComparison then ns.ItemComparison.Append(GameTooltip,item.id,item.link) end
-            if self.tkAdviceText then GameTooltip:AddLine(self.tkAdviceText,.9,.85,.65,true) end
+            if self.tkAdviceText and GameTooltip.tkGearAdvice~=item.id then
+                GameTooltip:AddLine(self.tkAdviceText,.9,.85,.65,true)
+            end
             if ns.GearRequirements then ns.GearRequirements.AppendReagentUses(GameTooltip,item) end
             I.AppendOwnershipTooltip(GameTooltip,item.id)
             ns.Market.AppendBagPrice(GameTooltip,item)
@@ -296,8 +296,12 @@ function B.PaintLockShield(button,id,bag,slot)
             GameTooltip:SetOwner(self,"ANCHOR_LEFT")
             GameTooltip:SetBagItem(self.bag,self.slot)
             if self.userLocked then GameTooltip:AddLine("Locked in ToonKit",1,.79,.28) end
-            if not InCombatLockdown() then
-                GameTooltip:AddLine(self.userLocked and "Alt-left-click to unlock." or "Alt-left-click to lock.",.9,.9,.9)
+            if ns.TooltipDetails() and not InCombatLockdown() then
+                GameTooltip:AddLine(self.userLocked and "Alt-click to unlock" or "Alt-click to lock",.9,.9,.9)
+                if button.item and button.item.id then
+                    I.AppendOwnershipTooltip(GameTooltip,button.item.id)
+                    ns.Market.AppendBagPrice(GameTooltip,button.item)
+                end
             end
             GameTooltip:Show()
         end)
@@ -916,7 +920,7 @@ local function paintGearBadges(queue)
                 elseif advice and advice.kind=="keep" then
                     button.tkAdvice:SetVertexColor(1,1,1);button.tkAdvice:SetTexCoord(0,1,0,1)
                     button.tkAdvice:SetTexture(advice.icon);button.tkAdvice:Show()
-                    button.tkAdviceText=advice.text
+                    if not advice.supply and not advice.questItem then button.tkAdviceText=advice.text end
                 elseif vendorDecision(result,advice) and safeVendorCandidate(item) then
                     comparison.Badge(button.tkAdvice,"sell")
                     button.tkAdviceText="Vendor candidate for your current build."

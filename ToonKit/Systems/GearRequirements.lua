@@ -571,13 +571,6 @@ ns.On("TRAINER_SHOW",function()
 end)
 ns.On("TRAINER_UPDATE",function() if trainerGUID then ns.After("readProfessionTrainer",observeTrainer) end end)
 ns.On("TRAINER_CLOSED",function() trainerGUID=nil end)
-local function recipeLine(spell,profession)
-    local label=R.RecipeName(spell).." · "..R.TrainerLine(spell,profession)
-    if ns.Data.recipeUnverifiedOutputs[spell] and not isLearned(spell) then
-        label=label.." · Output unconfirmed"
-    end
-    return label
-end
 function R.ReagentDetails(spell,itemID)
     local schema=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeSchematic",spell,false))
     local slots=type(schema)=="table" and ns.Safe(schema.reagentSlotSchematics)
@@ -629,73 +622,40 @@ for _,event in ipairs({"SPELLS_CHANGED","SKILL_LINES_CHANGED","TRADE_SKILL_SHOW"
 end
 function R.AppendReagentUses(tooltip,item)
     if tooltip.tkReagentUses==item.id then return end
-    local index=ns.Data.reagentRecipeIndex
-    local uses,hidden=R.ReagentUses(item.id)
-    local character=ns.State.name or "the active character"
-    local unknown="No learned recipe confirmed for "..character
-    if not uses then
-        if hidden>0 then
-            tooltip.tkReagentUses=item.id
-            tooltip:AddLine("Only unconfirmed recipe references · Open Reagent uses to review",.68,.76,.82,true)
-            return
-        end
-        local info=item.info or ns.API.Item(item.link or item.id)
-        if info and (info.reagent or info.classID==7) then
-            tooltip.tkReagentUses=item.id
-            tooltip:AddLine((info.reagent and "Crafting reagent" or "Trade goods").." · recipe uses unknown",.62,.86,1,true)
-            tooltip:AddLine(unknown,.72,.77,.83,true)
-        end
-        return
-    end
-
     tooltip.tkReagentUses=item.id
-    local exact=ns.Forever.BuildMatches(index)
+    local uses=R.ReagentUses(item.id)
+    if not uses then return end
     local professions={}
     for name in pairs(uses) do professions[#professions+1]=name end
     table.sort(professions)
-    local personal=personalUses[item.id]
-    if personal==nil then
+    local expanded=ns.TooltipDetails()
+    local summary=table.concat(professions,", ",1,expanded and #professions or math.min(#professions,2))
+    if not expanded and #professions>2 then summary=summary.." and others" end
+    tooltip:AddLine("Used in "..summary,.62,.86,1,true)
+    if not expanded then return end
+
+    -- Only inspect learned recipes on request. Full lists and trainer
+    -- requirements belong in Professions, including uncertain references.
+    local recipes=personalUses[item.id]
+    if not recipes then
+        recipes={}
+        local seen={}
         for _,name in ipairs(professions) do
             for _,spell in ipairs(uses[name]) do
-                if isLearned(spell) and (exact or #R.ReagentDetails(spell,item.id).uses>0) then personal={spell=spell,profession=name};break end
-            end
-            if personal then break end
-        end
-        personalUses[item.id]=personal
-    end
-    if personal then tooltip:AddLine("Known by "..character.." · "..recipeLine(personal.spell,personal.profession),.43,1,.55,true)
-    else tooltip:AddLine(unknown,.72,.77,.83,true) end
-    local expanded=type(IsShiftKeyDown)=="function" and IsShiftKeyDown()
-    local source=exact and "Crafting uses" or ("Forever recipe reference · Build "..index.build)
-    if not expanded then
-        tooltip:AddLine(source.." · "..table.concat(professions,", "),.62,.86,1,true)
-        if not personal then
-            local example
-            for _,name in ipairs(professions) do
-                for _,spell in ipairs(uses[name]) do
-                    if not ns.Data.recipeUnverifiedOutputs[spell] then example=recipeLine(spell,name);break end
+                if not seen[spell] and isLearned(spell) then
+                    seen[spell]=true
+                    recipes[#recipes+1]=spell
+                    if #recipes==3 then break end
                 end
-                if example then break end
             end
-            tooltip:AddLine(example or "Listed recipe outputs are unconfirmed.",.82,.9,.95,true)
+            if #recipes==3 then break end
         end
-        tooltip:AddLine("Hold Shift for recipes. Professions > Reagent uses.",.68,.76,.82,true)
-        return
+        if #recipes>0 then personalUses[item.id]=recipes end
     end
-    tooltip:AddLine(source,.62,.86,1,true)
-    local remaining=24
-    local perProfession=10
-    for _,name in ipairs(professions) do
-        local spells=uses[name]
-        local count=math.min(#spells,perProfession,remaining)
-        tooltip:AddLine(name.." ("..#spells..")",.62,.86,1,true)
-        for i=1,count do
-            tooltip:AddLine(recipeLine(spells[i],name),.82,.9,.95,true)
-        end
-        remaining=remaining-count
-        if #spells>count then tooltip:AddLine((#spells-count).." more recipes",.68,.76,.82,true) end
+    for _,spell in ipairs(recipes) do
+        local label=R.RecipeName(spell)
+        if not label:match("^Recipe #") then tooltip:AddLine("Learned - "..label,.43,1,.55,true) end
     end
-    tooltip:AddLine("Trainer requirements are separate. Browse all listed recipes in Bags > Options > Reagent uses.",.68,.76,.82,true)
 end
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then
