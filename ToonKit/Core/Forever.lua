@@ -59,20 +59,78 @@ function F.PickupRestriction(id,ceiling)
         if met~=true then return "Check maximum reputation - "..name end
     end
 end
+-- Evaluate one source, never merge the evidence of two items/variants.
+-- At the cap this is planning eligibility, not current possession or use.
+function F.Acquisition(item,ceiling,dungeon)
+    local level=math.min(ceiling or ns.State.level,ns.Rules.Cap())
+    local a={reachable=false,listed=false,level=level,owned=false}
+    local function stop(reason) a.reason=reason;return a end
+    if not item or not ns.Rules.ForeverContent(item) then return stop("Outside Forever") end
+    if type(item.id)~="number" or item.id<1 then return stop("Unknown item") end
+    a.owned=item.owned==true or ((ns.State.owned or {})[item.id] or 0)>0
+    a.required=math.max(item.required or 0,item.req or 0,item.min or 0)
+    local current=F.Current(item)
+    a.listed=item.sourceKnown==true and text(item.provenance) or current or item.nativeReward==true
+    if not ns.API.Client().supported then return stop("Check Forever client build") end
+    local allowed,reason=F.Restrictions(item)
+    if not allowed then return stop(reason) end
+    if item.only and item.only~=ns.State.class then return stop("Other class") end
+    if item.verifiedBuild and not current or item.observedBuild and tonumber(item.observedBuild)~=tonumber(ns.API.Client().build) then
+        return stop("Different client build")
+    end
+    if item.referenceOnly or item.reference or not a.listed or item.sourceKnown==false then return stop("Source reference") end
+    if item.dungeon or dungeon then
+        local d=dungeon or ns.Journal.Get(item.dungeon)
+        if not d or not d.foreverLive or d.announcement or d.nativeOnly then return stop("Check instance access") end
+        a.required=math.max(a.required,d.required or d.min or 0)
+    end
+    if a.required>level then return stop("Requires level "..a.required) end
+    if item.quest and not item.nativeReward then
+        local J=ns.Journey
+        if J.QuestDone(item.quest) then return stop("Quest already completed") end
+        if not J.OnQuest(item.quest) then
+            if not F.Quest(item.quest) then return stop("Quest requirements unknown") end
+            local blocked=F.PickupRestriction(item.quest,level)
+            if blocked then return stop(blocked) end
+            a.missing=J.MissingPrerequisites({quest=item.quest})
+            if a.missing[1] then return stop("Prerequisite quest required") end
+        end
+    elseif item.sourceKind=="quest" and not item.nativeReward then return stop("Reward quest unknown") end
+    a.reachable=true
+    return a
+end
+function F.DungeonReward(q,reward,dungeon,kind)
+    local known=q.foreverLive==true and not q.rewardLayoutUnknown
+    return {id=reward.id,name=reward.name,quest=q.id,dungeon=dungeon,sourceKind="quest",
+        source=q.title.." - Quest reward",rewardType=known and kind or "listed",
+        faction=q.side,classes=q.class and {q.class} or q.classes,races=q.races,required=q.req,
+        foreverLive=q.foreverLive,sourceKnown=known,referenceOnly=not known,provenance=q.rewardSource or q.source,
+        requirements=not known and "Check the native quest panel for reward choices." or nil}
+end
+function F.GearSource(r)
+    if r.sourceKind~="quest" or not r.sourceKnown or F.Current(r) then return r end
+    local _,quest=F.Quest(r.quest)
+    for _,id in ipairs(quest and quest.rewards or {}) do if id==r.id then return r end end
+    local copy=ns.Copy(r)
+    copy.sourceKnown=false;copy.referenceOnly=true
+    return copy
+end
+function F.BagSource(id,link)
+    return {id=id,link=link,source="In your bags",owned=true,live=true,ruleset="forever",
+        availability="confirmed",verifiedBuild=ns.API.Client().build,provenance="Observed in player bags"}
+end
+function F.CopySource(dst,src)
+    for _,k in ipairs({"quest","dungeon","boss","bossKey","class","classes","races","faction","side","only","source","sourceKind",
+        "requirements","map","x","y","locations","sourceNPC","catalog","foreverLive","rewardType","referenceOnly","provenance",
+        "availability","ruleset","sourceKnown","capSourceKnown","verifiedBuild","observedBuild","recipe","recipeSpell"}) do
+        if type(src[k])=="table" then dst[k]=ns.Copy(src[k]) else dst[k]=src[k] end
+    end
+    if src.link then dst.link=src.link end
+    dst.bossKey=dst.bossKey or src.encounter and src.encounter.id
+    return dst
+end
 function F.CatalogGear(item,cap)
-    if not item or item.classic or item.referenceOnly or not ns.Rules.ForeverContent(item) then return false end
-    if item.verifiedBuild and not F.Current(item) then return false end
-    if not F.Restrictions(item) then return false end
-    if item.quest and ns.Journey then
-        if ns.Journey.QuestDone(item.quest) then return false end
-        if not ns.Journey.OnQuest(item.quest) and (not F.Quest(item.quest) or F.PickupRestriction(item.quest,cap)
-            or ns.Journey.MissingPrerequisites({quest=item.quest})[1]) then return false end
-    end
-    if item.catalog and item.dungeon then
-        local dungeon=ns.Journal.Get(item.dungeon)
-        if not dungeon or (dungeon.required or dungeon.min or 0)>cap or not dungeon.foreverLive then return false end
-    end
-    return item.actionable==true or item.live==true or item.sourceKnown==true
+    return F.Acquisition(item,cap).reachable
 end
 function F.BookQuest(record)
     if record.availability=="native-character-confirmed" then return record.quest end
@@ -200,7 +258,7 @@ function F.Ride(key,r)
     local function duration(n) return type(n)=="number" and n>=5 and n<=3600 end
     if r==nil then return end
     local build,side,path,unknown,nodes=F.RideIdentity(key)
-    if build and type(r)=="table" and type(r.count)=="number"
+    if build and type(r)=="table" and not r.resumed and r.note~="resumed" and not r.interrupted and type(r.count)=="number"
         and (r.build==nil or tostring(r.build)==build) and (r.side==nil or r.side==side)
         and (r.origin==nil or r.origin==nodes[1]) and (r.destination==nil or r.destination==nodes[#nodes])
         and (r.sequence==nil or not unknown and r.sequence==path)

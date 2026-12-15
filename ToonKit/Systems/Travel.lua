@@ -106,35 +106,55 @@ for _,p in ipairs(ns.Data.walkExits) do
     p.connection=true
     exits[from][#exits[from]+1]=p
 end
--- Signs describe approaches. Only a paired crossing or a walk observed
--- on this build can supply a zone arrow.
-local signs={}
-for _,p in ipairs(ns.Data.roadSigns) do
-    local match,nearest=nil,math.huge
+-- The road layer describes what is signed on the departure map. A sign
+-- alone supplies neither an arrival nor an edge for the route planner.
+local signs,signed,approaches={},{},{}
+local function excludedBorder(map,to)
+    return map==1426 and to==1437 or map==1437 and to==1426
+end
+local function matchingEdge(p)
     for _,edge in ipairs(exits[p.map] or {}) do
-        local distance=distanceSquared(p,edge)
-        local limit=p.note and p.note==edge.via and 250 or 90
-        if edge.to==p.to and edge.map==p.map and distance<=limit^2 and distance<nearest
-            and (distance<1 or not p.note or not edge.via or p.note==edge.via) and not edge.signMatched then
-            match,nearest=edge,distance
+        if edge.map==p.map and edge.to==p.to and not edge.farSide and not signed[edge] then
+            -- Paired signs use the exact published coordinates. The independent
+            -- Polestar approach can be farther down the same named pass.
+            if edge.x==p.x and edge.y==p.y then return edge end
+            if p.note and edge.via and (p.note==edge.via or p.note=="North of "..edge.via)
+                and distanceSquared(p,edge)<=250^2 then return edge end
+            if not p.note and (edge.routeID=="undercity-south-lift"
+                or edge.routeID=="mulgore--stonetalon-mountains-north-pass")
+                and distanceSquared(p,edge)<=150^2 then return edge end
         end
     end
-    if match then
-        match.signMatched=true
-        if nearest<=90^2 and p.angle and (not match.angle or math.cos(p.angle-match.angle)>0) then match.angle=p.angle end
-        match.via=match.via or p.note
-        if not match.routeID:find("^signs%-") then match.provenance=match.provenance.." - OpenMap Plus" end
-    else
-        p.label=p.map==p.to and (p.note or p.name) or "Approach to "..p.name
+end
+for _,p in ipairs(ns.Data.roadSigns) do
+    if p.map==p.to then
+        p.label=p.note or p.name
         p.access=true
         p.kind="pass"
-        p.source=p.note or "Road approach only"
-        if p.map==p.to and p.note and p.note:find("Horde Only",1,true) then
+        p.source=p.note or "Local landmark"
+        if p.note and p.note:find("Horde Only",1,true) then
             p.label=p.name.." - Horde only"
             p.hordeOnly=true
         end
-        p.provenance="OpenMap Plus · road marker"..(p.note and " · "..p.note or "")
+        p.provenance="OpenMap Plus - local landmark"
         signs[#signs+1]=p
+    elseif valid(p) and type(p.angle)=="number" and p.name and ns.Data.doorFrames[p.to]
+        and not excludedBorder(p.map,p.to) then
+        local edge=matchingEdge(p)
+        if edge then
+            signed[edge]=p
+            if edge.x==p.x and edge.y==p.y then edge.angle=p.angle end
+            edge.via=edge.via or p.note
+            if not edge.routeID:find("^signs%-") then edge.provenance=edge.provenance.." - OpenMap Plus" end
+        end
+        if not edge or edge.x~=p.x or edge.y~=p.y then
+            p.approach=true
+            p.signedRoute=edge and edge.routeID
+            p.label="To "..p.name
+            p.tunnelHint=p.note or "Head "..direction(p.angle).."."
+            p.provenance="OpenMap Plus - road approach"
+            approaches[#approaches+1]=p
+        end
     end
 end
 for _,p in ipairs(ns.Data.walkExits) do
@@ -150,10 +170,6 @@ for _,p in ipairs(ns.Data.walkExits) do
         p.tunnelHint="Take the "..p.name.." branch inside Timbermaw Hold."
     elseif via=="The Great Lift" then
         p.tunnelHint=p.to==1441 and "Ride the lift down." or "Ride the lift up."
-    elseif p.routeID:find("^carbonite%-mulgore%-%-thunder%-bluff") then
-        local side=p.routeID:match("%-[34]$") and "North" or "South"
-        via=side.." lift"
-        p.tunnelHint=p.to==1456 and "Ride the lift up." or "Ride the lift down."
     elseif p.routeID=="undercity-south-lift" then
         p.tunnelHint=p.to==1458 and "Enter the ruins and take the south lift down." or "Take the south lift up and leave the ruins."
     elseif via=="Thandol Span" then
@@ -169,26 +185,48 @@ end
 -- A fall from the Gnomeregan mountains can produce a native link or
 -- a saved movement sample. Neither makes this a walkable border.
 local function walkableBorder(map,to)
-    return not (map==1426 and to==1437 or map==1437 and to==1426
+    return not (excludedBorder(map,to)
         or manualBorders[map] and manualBorders[map][to] or manualBorders[to] and manualBorders[to][map])
 end
--- Use the same build, direction and duplicate rules for map pins and
--- automatic navigation. Preserve genuinely separate observed paths.
+-- Keep genuinely separate observed paths in the travel journal and planner.
+-- An arbitrary boundary step is not a public road marker.
+local function sameCrossing(a,b)
+    if a.map~=b.map or a.to~=b.to or not valid(a.arrival) or not valid(b.arrival)
+        or a.build and b.build and tonumber(a.build)~=tonumber(b.build) then return false end
+    local function same(p,q)
+        if p.map~=q.map or p.z and q.z and math.abs(p.z-q.z)>3 then return false end
+        local w,h=ns.WalkingNavigation.Scale(p.map)
+        if not w or not h then return distanceSquared(p,q)<12^2 end
+        return ((p.x-q.x)*w)^2+((p.y-q.y)*h)^2<12^2
+    end
+    return same(a,b) and same(a.arrival,b.arrival)
+end
 local function observedCrossing(map,p,rows)
     if not valid(p) or p.map~=map or p.to==map or not valid(p.arrival) or p.arrival.map~=p.to
         or not walkableBorder(map,p.to) or not ns.Forever.BuildMatches(p) then return end
-    for _,prior in ipairs(rows) do
-        if prior.map==map and prior.to==p.to and (prior.via or distanceSquared(prior,p)<80^2) then return end
+    local replace
+    for i,prior in ipairs(rows) do
+        if sameCrossing(prior,p) then
+            if prior.observed and (prior.z or not p.z) then return end
+            replace=i;break
+        end
     end
     local copy=ns.Copy(p)
-    copy.label="To "..mapName(p.to)
+    copy.observed=true;copy.connection=true
+    copy.label="Recorded crossing to "..mapName(p.to)
     local a,b=ns.Data.doorFrames[map],ns.Data.doorFrames[p.to]
     if a and b and a.c==b.c then
         local east=(a.left-p.x*a.w)-(b.left-p.arrival.x*b.w)
         local north=(b.top-p.arrival.y*b.h)-(a.top-p.y*a.h)
         if east^2+north^2>=1 then copy.angle=math.atan2(north,east) end
     end
-    return copy
+    if replace then
+        local prior=rows[replace]
+        copy.label=prior.label or copy.label
+        copy.via,copy.angle=prior.via,prior.angle or copy.angle
+        copy.routeID,copy.tunnelHint=prior.routeID,prior.tunnelHint
+        rows[replace]=copy
+    else return copy end
 end
 local function links(map)
     local result={}
@@ -224,34 +262,30 @@ for _,p in ipairs(ns.Data.caveMouths) do
     p.source="Polestar · mapped approach"
     mouths[#mouths+1]=p
 end
-function T.WalkExits(map,stitched)
+-- Walking entrances retains the full set of selectable alternatives,
+-- including swimming routes and this character's build-matched crossings.
+function T.WalkExits(map)
     local rows,seen={},{}
-    -- Multiple arrival paths can share one physical departure (lifts).
-    -- Retain the alternatives for routing, not as stacked arrows.
-    for _,p in ipairs(stitched and ns.Data.walkExits or exits[map] or {}) do
+    local function add(p)
         local key=table.concat({p.map,p.x,p.y,p.to},":")
-        if not p.farSide and not seen[key] then
-            if p.mouth then
-                local pin=ns.Copy(p)
-                pin.x,pin.y,pin.branch=p.mouth.x,p.mouth.y,p
-                rows[#rows+1]=pin
-            else
-                rows[#rows+1]=p
-            end
+        if not seen[key] then
+            rows[#rows+1]=p
             seen[key]=true
         end
     end
-    local function observations(id,list)
-        if not zone(id) or interiors[id] then return end
-        for _,p in ipairs(list) do
-            local copy=observedCrossing(id,p,rows)
+    -- Use the same selectable approach as the map. A planning node
+    -- farther along that road is not a second entrance in the journal.
+    for _,p in ipairs(T.MapExits(map)) do add(p) end
+    for _,p in ipairs(exits[map] or {}) do
+        if not p.farSide and not signed[p] then add(p) end
+    end
+    local saved=ns.char and ns.char.zoneCrossings
+    if saved and saved[map] and zone(map) and not interiors[map] then
+        for _,p in ipairs(saved[map]) do
+            local copy=observedCrossing(map,p,rows)
             if copy and copy.angle and zone(copy.to) and not interiors[copy.to] then rows[#rows+1]=copy end
         end
     end
-    local saved=ns.char and ns.char.zoneCrossings or {}
-    if stitched then
-        for id,list in pairs(saved) do observations(id,list) end
-    else observations(map,saved[map] or {}) end
     return rows
 end
 -- Adjacent zone rectangles overlap. Ask the client which zone owns an
@@ -411,43 +445,87 @@ do
         end
     end
 end
--- The same surveyed entrance serves two branches. Both arrows use
--- the same local bearing and preserve their individual destinations.
+-- One mouth per zone at Timbermaw Hold. The sign is a waypoint to
+-- that entrance, not a fabricated route through either internal branch.
 local timberDestinations={
     [1448]="Moonglade and Winterspring",
     [1450]="Felwood and Winterspring",
     [1452]="Felwood and Moonglade",
 }
-for map,names in pairs(timberDestinations) do
-    local angle
-    for _,sign in ipairs(ns.Data.roadSigns) do
-        if sign.map==map and sign.note=="Timbermaw Hold" then angle=sign.angle;break end
-    end
-    for _,edge in ipairs(exits[map] or {}) do
-        if edge.via=="Timbermaw Hold" then edge.angle=angle or edge.angle end
-    end
-    for _,p in ipairs(ns.Data.recordedEntrances) do
-        if p.map==map and p.tunnel=="timbermaw" then
-            p.label="Timbermaw Hold - "..names
-            p.tunnelHint="Choose the branch inside the tunnel."
-            p.atCrossing=true
-            if map==1448 then
-                for _,edge in ipairs(exits[map] or {}) do
-                    if edge.via=="Timbermaw Hold" then edge.mouth={map=map,x=p.x,y=p.y} end
-                end
-            end
-        end
+local function timberMouth(p)
+    p.label="Timbermaw Hold - "..timberDestinations[p.map]
+    p.tunnelHint="Choose the branch inside the tunnel."
+    p.timber=true
+end
+for _,p in ipairs(ns.Data.recordedEntrances) do
+    if timberDestinations[p.map] and p.tunnel=="timbermaw" then
+        timberMouth(p)
+        p.atCrossing=true
     end
 end
+-- Both map surfaces use this index. Include the additional Forever
+-- crossings backed by player recordings in Polestar's crossings.json.
+-- Do not turn a grid boundary, a swim or a character sample into a road.
+local roads,allRoads={},{}
+do
+    local recorded={
+        ["winterspring--mount-hyjal"]=true,
+        ["desolace--shendralas-north"]=true,["desolace--shendralas-west"]=true,
+        ["shendralas--mulgore-drop"]=true,
+        ["mulgore--desolace-west"]=true,["mulgore--desolace-north"]=true,
+    }
+    local seen={}
+    local function add(p)
+        if p.farSide or not valid(p) or not p.angle or p.map==p.to or excludedBorder(p.map,p.to) then return end
+        local key=table.concat({p.map,p.x,p.y,p.to},":")
+        if seen[key] then return end
+        seen[key]=true
+        roads[p.map]=roads[p.map] or {}
+        table.insert(roads[p.map],p)
+        allRoads[#allRoads+1]=p
+    end
+    for _,edge in ipairs(ns.Data.walkExits) do
+        local sign=signed[edge]
+        if (sign and not sign.approach) or recorded[edge.routeID] then add(edge) end
+    end
+    for _,p in ipairs(approaches) do
+        if p.note=="Timbermaw Hold" and timberDestinations[p.map] then
+            timberMouth(p)
+        elseif p.signedRoute=="undercity-south-lift" then
+            p.tunnelHint=p.to==1458 and "Take the south lift down." or "Take the south lift up."
+        elseif p.signedRoute=="mulgore--stonetalon-mountains-north-pass" then
+            p.tunnelHint="North pass"
+        end
+        add(p)
+    end
+end
+function T.MapExits(map,stitched)
+    return stitched and allRoads or roads[map] or {}
+end
+-- Compare endpoints in the departure map only. Far-side points and
+-- unrelated personal samples must not suppress an active guide target.
+function T.SameExit(stop,p)
+    if not stop or stop.map~=p.map then return false end
+    if stop.passStop and stop.atCrossing then
+        return p.connection and p.tunnelHint and distanceSquared(stop,p)<=25^2
+    end
+    if stop.to~=p.to then return false end
+    if stop.x==p.x and stop.y==p.y then return true end
+    return stop.routeID and (stop.routeID==p.routeID or stop.routeID==p.signedRoute)
+        and distanceSquared(stop,p)<12^2
+end
+function T.ReachedExit(point,map)
+    return map and map~=point.from and (point.to==map or point.timber and timberDestinations[map]~=nil)
+end
 function T.FollowPassage(p,openMap)
-    p=p.branch or p
     local returning=p==T.returnDoor
     local face=tunnelFaces[p.door]
     local edge=not returning and p.atCrossing and face and face.crossing or p
     return ns.Navigation.SetCustomWaypoint({
         map=p.map,x=p.x,y=p.y,z=p.z,passage=p.label,contactHint=p.tunnelHint,returnToDoor=returning,
         from=edge.from or edge.map,to=edge.to,arrival=edge.arrival,connection=edge.connection,
-        crossingAngle=edge.connection and edge.angle or nil,oneWay=edge.oneWay,
+        approach=edge.approach,routeID=edge.routeID,timber=edge.timber,
+        crossingAngle=(edge.connection or edge.approach) and edge.angle or nil,oneWay=edge.oneWay,
     },openMap)
 end
 function T.AlgazRoute(p)
@@ -921,47 +999,66 @@ function T.Connection(destination,goal)
     -- Preserve explicit boat/hearth/taxi instructions and native arrival evidence.
     local kind=goal and goal.t
     if kind=="fly" or kind=="hearth" or kind=="boat" or kind=="zeppelin" or kind=="portal" then return destination end
-    local key=table.concat({current,destination.map,destination.x or "",destination.y or "",T.connectionRevision or 0},":")
+    local key=table.concat({current,math.floor((x or 0)*100),math.floor((y or 0)*100),destination.map,destination.x or "",destination.y or "",T.connectionRevision or 0},":")
     local now=type(GetTime)=="function" and ns.Safe(GetTime()) or 0
     local cached=T.connectionCache
     if not cached or cached.key~=key or now-cached.time>30 then
-        local queue,head,seen,found={{map=current}},1,{[current]=true},nil
-        while head<=#queue and head<=64 do
-            local node=queue[head];head=head+1
-            local edges=links(node.map)
-            local origin=node.via and node.via.arrival or node.map==current and {x=x,y=y}
-            if origin and origin.x and origin.y then
-                local function cost(p)
-                    local n=(p.x-origin.x)^2+(p.y-origin.y)^2
-                    if p.to==destination.map and p.arrival and destination.x and destination.y then
-                        n=n+(p.arrival.x-destination.x)^2+(p.arrival.y-destination.y)^2
-                    end
-                    return n
-                end
-                table.sort(edges,function(a,b) return cost(a)<cost(b) end)
-            end
-            for _,p in ipairs(edges) do
-                if not seen[p.to] then
-                    local child={map=p.to,via=p,previous=node}
-                    if p.to==destination.map then
-                        local stages={}
-                        while child.via do
-                            table.insert(stages,1,child.via)
-                            child=child.previous
+        -- Each arrival, not each zone, is a distinct state. All costs are
+        -- horizontal yards. A link without an arrival is useful only as a
+        -- last native indoor exit, never as a free intermediate shortcut.
+        local graph,best,queue={},{},{}
+        local start={map=current,x=x,y=y}
+        local found,fallback,winner=nil,nil,math.huge
+        local function distance(a,b)
+            if not a.x or not a.y or not b.x or not b.y then return math.huge end
+            local w,h=ns.WalkingNavigation.Scale(a.map)
+            if w and h then return math.sqrt(((a.x-b.x)*w)^2+((a.y-b.y)*h)^2) end
+            return math.sqrt(distanceSquared(a,b))
+        end
+        local function length(edge)
+            local a,b=ns.Data.doorFrames[edge.map],ns.Data.doorFrames[edge.to]
+            if not a or not b or a.c~=b.c then return 0 end
+            local dest=edge.arrival
+            return math.sqrt((a.left-a.w*edge.x-b.left+b.w*dest.x)^2+(a.top-a.h*edge.y-b.top+b.h*dest.y)^2)
+        end
+        queue[1]={at=start,cost=0}
+        while #queue>0 do
+            local k=1
+            for i=2,#queue do if queue[i].cost<queue[k].cost then k=i end end
+            local node=table.remove(queue,k)
+            if node.cost>=winner then break end
+            if not node.via or node.cost==best[node.via] then
+                local map=node.at.map
+                if map==destination.map then
+                    local tail=destination.x and destination.y and distance(node.at,destination) or 0
+                    if node.cost+tail<winner then found,winner=node,node.cost+tail end
+                else
+                    graph[map]=graph[map] or links(map)
+                    for _,p in ipairs(graph[map]) do
+                        local cost=node.cost+distance(node.at,p)
+                        if valid(p.arrival) and p.arrival.map==p.to then
+                            cost=cost+length(p)
+                            if cost<math.min(best[p] or math.huge,winner) then
+                                best[p]=cost
+                                queue[#queue+1]={at=p.arrival,cost=cost,via=p,previous=node}
+                            end
+                        elseif p.native and p.to==destination.map and (not fallback or cost<fallback.cost) then
+                            fallback={cost=cost,via=p,previous=node}
                         end
-                        found=ns.Copy(stages[1])
-                        found.stages=stages
-                        break
                     end
-                    if #queue<64 then seen[p.to]=true;queue[#queue+1]=child end
                 end
             end
-            if found then break end
+        end
+        local child=found or fallback
+        if child then
+            local stages={}
+            while child.via do table.insert(stages,1,child.via);child=child.previous end
+            found=ns.Copy(stages[1]);found.stages=stages
         end
         cached={key=key,time=now,point=found};T.connectionCache=cached
     end
     if not cached.point then
-        return destination,"Travel to "..mapName(destination.map).." from "..mapName(current)..". No verified connection directions are available for this trip yet. The map pin marks the final objective."
+        return destination,"Direct bearing only. Travel to "..mapName(destination.map).." from "..mapName(current)..". No verified connection directions are available for this trip yet. The map pin marks the final objective."
     end
     local p=cached.point
     if not p.label then p=ns.Copy(p);p.label=(interiors[current] and "Exit to " or "Cross to ")..mapName(p.to) end
@@ -997,6 +1094,7 @@ function T.ObserveCrossing()
         if ns.DiscoveryPins then ns.DiscoveryPins.Refresh() end
     end
     observeDoor(old,point)
+    if old and type(point.z)=="number" and type(old.z)=="number" and math.abs(point.z-old.z)>12 then return end
     if not old or old.map==map or now-old.time>2 or now<old.time or not walkableBorder(old.map,map) then return end
     -- Project the new position into the previous map to reject hearths, portals
     -- and distant jumps. A map change alone is never crossing evidence.
@@ -1042,9 +1140,15 @@ function T.ObserveCrossing()
     ns.char.zoneCrossings=ns.char.zoneCrossings or {}
     local function save(from,to)
         local rows=ns.char.zoneCrossings[from.map] or {};ns.char.zoneCrossings[from.map]=rows
-        for _,p in ipairs(rows) do if p.to==to.map and ns.Forever.BuildMatches(p) and ((p.x-from.x)*w)^2+((p.y-from.y)*h)^2<12^2 then return end end
-        if #rows>=128 then return end
-        rows[#rows+1]={map=from.map,x=from.x,y=from.y,to=to.map,arrival={map=to.map,x=to.x,y=to.y},build=ns.API.Client().build,connection=true,observed=true,provenance="Observed nearby ground crossing"}
+        local sample={map=from.map,x=from.x,y=from.y,z=from.z,to=to.map,arrival={map=to.map,x=to.x,y=to.y,z=to.z},
+            build=ns.API.Client().build,connection=true,observed=true,provenance="Observed nearby ground crossing"}
+        for i,p in ipairs(rows) do
+            if ns.Forever.BuildMatches(p) and sameCrossing(p,sample) then
+                if not p.z and sample.z then rows[i]=sample end
+                return
+            end
+        end
+        if #rows<128 then rows[#rows+1]=sample end
     end
     local function recordInteriorSide(from,to,iw,ih)
         if not interiors[from.map] then return end
@@ -1073,11 +1177,21 @@ ns.On("PLAYER_ENTERING_WORLD",function()
     if p and p.map==1426 and p.x==.305 and p.y==.345 and p.to==1437
         and (p.passage=="Approach to Wetlands" or p.passage=="To Wetlands" or p.passage=="Walk to Wetlands") then
         ns.Navigation.ClearCustomWaypoint()
+    elseif p and valid(p) and type(p.passage)=="string" and (p.approach or p.passage:find("^Approach to ")) then
+        -- Preserve an already selected road sign across an update.
+        for _,sign in ipairs(roads[p.map] or {}) do
+            if p.to==sign.to and p.x==sign.x and p.y==sign.y then
+                p.passage,p.contactHint,p.crossingAngle=sign.label,sign.tunnelHint,sign.angle
+                p.approach,p.timber,p.from=sign.approach,sign.timber,sign.map
+                p.connection,p.routeID,p.arrival=sign.connection,sign.routeID,sign.arrival
+                break
+            end
+        end
     elseif p and valid(p) and type(p.passage)=="string" and (p.passage:find("^Cave opening") or p.connection) then
         for _,edge in ipairs(exits[p.map] or {}) do
             if p.connection and not edge.farSide and edge.to==p.to and p.x==edge.x and p.y==edge.y then
                 p.passage,p.contactHint,p.crossingAngle=edge.label,edge.tunnelHint,edge.angle
-                p.arrival=edge.arrival
+                p.arrival,p.routeID=edge.arrival,edge.routeID
                 break
             end
         end

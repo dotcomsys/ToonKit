@@ -49,8 +49,8 @@ end
 -- Temporary diversion inside an automatic leveling route only. Retain the
 -- real step index for skips and never persist completion of the blocked step.
 local function localWork(goal,index,route,steps)
-    if not goal or not index or ns.char.routeMode~="auto" or ns.char.journeyPaused or ns.char.routeReturn
-        or (goal.t~="accept" and goal.t~="level") then return end
+    if not goal or not index or J.focusGoal or ns.char.routeMode~="auto" or ns.char.journeyPaused or ns.char.routeReturn
+        or goal.dungeon or goal.requiresDungeon or goal.optional or (goal.t~="accept" and goal.t~="level" and not goal.quest) then return end
     local short=goal.t=="level" and type(goal.level)=="number" and goal.level>ns.State.level
     if not short and not J.Blocked(goal) then return end
     route=route or J.Get(ns.char.route)
@@ -58,7 +58,7 @@ local function localWork(goal,index,route,steps)
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
     if not map then return end
     steps=steps or J.Steps(route)
-    local pickup
+    local pickup,objective
     for i=index+1,math.min(index+24,#steps) do
         local step=steps[i]
         if not step.superseded and not J.Status(route,i) and ns.Rules.ForeverContent(step) and J.Applies(step.only)
@@ -69,7 +69,8 @@ local function localWork(goal,index,route,steps)
                     and J.Applies(g.only) and ns.Rules.ForeverContent(g) and not J.Blocked(g) and not J.GoalDone(g) then
                     if J.OnQuest(g.quest) and (g.t=="turnin" and J.ReadyToTurnIn(g.quest)
                         or g.oi and (g.t=="complete" or g.t=="kill" or g.t=="collect" or g.t=="interact")) then
-                        return g,step,i
+                        if g.t=="turnin" then return g,step,i end
+                        objective=objective or {g,step,i}
                     end
                     local meta=ns.Forever.Quest(g.quest)
                     if not pickup and g.t=="accept" and meta and not meta.classic and not g.item
@@ -78,6 +79,7 @@ local function localWork(goal,index,route,steps)
             end
         end
     end
+    if objective then return unpack(objective) end
     if pickup then return unpack(pickup) end
 end
 function J.Action(route,steps)
@@ -86,7 +88,7 @@ function J.Action(route,steps)
     local alternate,group,cursor=localWork(goal,index,route,steps)
     if alternate then
         if ns.ActionEvidence then ns.ActionEvidence.Watch(alternate) end
-        return alternate,group,cursor
+        return alternate,group,cursor,{index=index,goal=goal,reason=J.Blocked(goal) or ("Reach level "..tostring(goal.level))}
     end
     local retained=J.focusGoal
     if focus and focus.route==ns.char.route and focus.index==index then J.focusGoal=focus end

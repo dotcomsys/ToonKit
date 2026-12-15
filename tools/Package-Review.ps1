@@ -41,6 +41,9 @@ foreach ($scriptName in @('Import-TalentGuides.cjs','Refresh-SourceIndex.cjs','R
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-WalkingTerrain.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-DungeonMinimaps.ps1'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Survey-Caves.py'))
+foreach ($name in @('DungeonArchitecture.py','hall-3065.json','Editorial-Forever.cjs')) {
+    [void]$sourceFiles.Add((Join-Path $reviewRoot "tools/$name"))
+}
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Draw-MapPins.cjs'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-Travel.cjs'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-Raids.cjs'))

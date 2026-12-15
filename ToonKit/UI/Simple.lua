@@ -311,7 +311,9 @@ local function travelPage()
     if not i then M.Line("No mapped locations for this selection.");return end
     local p=rows[i].point
     M.Line(rows[i].name,"GameFontNormal")
-    M.Line(p.tunnelHint or p.source or p.provenance,"GameFontHighlightSmall")
+    local hint=p.tunnelHint or p.source or p.provenance
+    if p.approach then hint=(hint or p.name).." - Waypoint to the approach." end
+    M.Line(hint,"GameFontHighlightSmall")
     M.Action("Preview on map",function() ns.World.PreviewStop(p,p.label) end,180)
     M.Action("Navigate here",function()
         T.FollowPassage(p,true)

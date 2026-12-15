@@ -74,40 +74,14 @@ local function questLocation(title,npc,point,action)
 end
 -- A drawn floor has no UIMap ID. Resolve it only from the active instance
 -- and a unique in-bounds projection. Overlapping floors need room evidence.
-local function picturePosition()
-    if type(UnitPosition)~="function" or not ns.Data.pictureProjection then return end
-    local ok,north,west,_,instance=pcall(UnitPosition,"player")
-    if not ok then return end
-    north,west,instance=ns.Safe(north),ns.Safe(west),ns.Safe(instance)
-    if type(north)~="number" or type(west)~="number" or not instance or (north==0 and west==0) then return end
-    local floors=ns.Data.dungeonMinimapFloors[instance]
-    if not floors then return end
-    local room=type(GetSubZoneText)=="function" and ns.Safe(GetSubZoneText())
-    local best,x,y,score,tie
-    for _,id in ipairs(floors) do
-        local f=ns.Data.pictureProjection[id]
-        if f then
-            local u=f[1]*north+f[2]*west+f[3]
-            local v=f[4]*north+f[5]*west+f[6]
-            if u>=0 and u<=1 and v>=0 and v<=1 then
-                local rank=#floors==1 and 1 or 0
-                for _,p in ipairs(ns.Data.floorDetails[id] or {}) do
-                    if p.room and room==p.room and p.w and p.h then
-                        local dx,dy=(u-p.x)*1002,(v-p.y)*668
-                        local c,s=math.cos(p.angle),math.sin(p.angle)
-                        if math.abs(dx*c+dy*s)<=p.w/2 and math.abs(dy*c-dx*s)<=p.h/2 then rank=2;break end
-                    end
-                end
-                if not score or rank>score then best,x,y,score,tie=id,u,v,rank,false
-                elseif rank==score then tie=true end
-            end
-        end
-    end
-    if best and score>0 and not tie then return "client:"..best,x,y,best end
-end
-ns.DungeonCrossings.picture=function()
-    local _,x,y,floor=picturePosition()
-    return floor,x,y
+local R=ns.DungeonModel
+local picturePosition=R.Picture
+local function follow(path,page,part,d)
+    V.followPath=path and path.heights and path or nil
+    V.followFloor=page and (page.floor or page.id)
+    V.followPart=part
+    V.followDungeon=d
+    if ns.Navigation and ns.char then ns.Navigation.UpdateTicker() end
 end
 local function mapPosition(id)
     if type(id)=="string" then return picturePosition() end
@@ -153,7 +127,12 @@ function V.MapPages(d)
     end
     if V.mapFloor~=floor then
         V.mapFloor=floor;V.maps={};V.artChecked=false
-        if not V.mapChosen then V.mapID=floor;V.zoom=1;V.panX=0;V.panY=0 end
+        if not V.mapChosen then
+            if floor and V.followFloor and floor~=V.followFloor and floor~="client:"..V.followFloor then
+                follow(nil);V.trace=nil
+            end
+            V.mapID=floor;V.zoom=1;V.panX=0;V.panY=0
+        end
     end
     if V.maps[d.slug] then return V.maps[d.slug] end
     local pages,seen={},{}
@@ -261,190 +240,10 @@ local function routeSketch(parent,page,width,height)
     return panel
 end
 
--- West corridor to Faldrim first, then east stairs to Magmatus.
-local thanesSteps={
-    "1. Turn left before the closed door. Descend the west corridor to the Ghostly Attendant. Pick up An Ancient Grudge. Go north, take the first stairs on the right and circle the tomb for Faldrim.",
-    "2. Stay south of the tomb. Descend the southeast stairs. Walk into the gallery, turn left, then right through the middle door. Turn left before the rubble to enter the cave.",
-    "3. Face west at Magmatus. Angle left (SW) to A. Avoid the south passage back to the tomb. Climb west, then bear left through B. Head west between the pillars. Pull Plunder back to the tunnel.",
-    "4. From Plunder's hall head north through the central arch. Cross the bridge, continue through both aligned doorways and enter the Reliquary of Kings for Durgen.",
-}
--- Forever 71346, WMO 7732775. Floor samples in local yards via portals
--- 14 and 21. Keep the two doorways even at low zoom. See SOURCES.md.
-local function hallPoint(x,y,z)
-    -- Hall frame from Forever Dungeon Routes, north=-x and west=-y.
-    return .509038392-.0000164361006*x+.00109565539*y,
-        .760488028+.00162749129*x-.0000102562766*y,z*1.09
-end
--- Each row is a section across the climb (y, north x/z, south x/z).
--- Interior edges follow contiguous floor samples, not wall thickness.
-local passageSections={
-    {120,-164,-13.7,-143,-12.9},{110,-162,-11.9,-139,-11},
-    {105,-161,-11.7,-138,-11.3},{100,-174,-9.8,-136,-11.6},
-    {95,-165,-10.6,-136,-11.8},{90,-176,-10.3,-136,-11.6},
-    {85,-176,-9.7,-142,-11.9},{80,-173,-7.3,-148,-10.5},
-    {75,-169,-7.9,-140,-10},{70,-168,-7.3,-141,-8.8},
-    {65,-162,-6.5,-136,-6.2},{60,-160,-5.5,-136,-5.2},
-    {55,-157,-4.6,-137,-5},{50,-155,-3.1,-134,-3.4},
-    {44,-149,-1.7,-138,-1.3},
-}
--- Group 1 descends east into group 11. Show the lower gallery even
--- where the upper tomb tiles obscure the stair landing.
-local function westStairs(project,line)
-    local function flight(l,r,steps)
-        local a,b,c,d
-        for _,step in ipairs(steps) do
-            local x,y=project(hallPoint(l,step[1],step[2]))
-            local u,v=project(hallPoint(r,step[1],step[2]))
-            if a then line(a,b,x,y,"edge");line(c,d,u,v,"edge") end
-            line(x,y,u,v,"edge")
-            a,b,c,d=x,y,u,v
-        end
-    end
-    flight(9,15,{{-19,0},{-23,-2.2},{-27,-4.8},{-31,-7.5},{-35,-10.7},{-55,-10.6}})
-    flight(-29,-24,{{-59,-10.6},{-54,-8.3},{-47,-3.7},{-40,0}})
-end
-local function galleryOutline(project,line)
-    local function edge(x,y,z,u,v,w)
-        local a,b=project(hallPoint(x,y,z))
-        local c,d=project(hallPoint(u,v,w))
-        line(a,b,c,d,"edge")
-    end
-    for _,x in ipairs({-29,-24}) do edge(x,40,0,x,59,-10.6) end
-    for _,step in ipairs({{40,0},{47,-3.7},{54,-8.3},{59,-10.6}}) do
-        edge(-29,step[1],step[2],-24,step[1],step[2])
-    end
-    edge(-31,59,-10.6,-35,62,-10.6)
-    edge(-35,62,-10.6,-69,62,-10.6)
-    edge(-22,85,-10.6,-50,85,-10.6)
-    edge(-50,85,-10.6,-50,88,-10.6)
-    edge(-58,88,-10.6,-58,85,-10.6)
-    edge(-58,85,-10.6,-69,85,-10.6)
-end
-local function passageOutline(project,line)
-    local a,b,c,d
-    for _,row in ipairs(passageSections) do
-        local x,y=project(hallPoint(row[2],row[1],row[3]))
-        local u,v=project(hallPoint(row[4],row[1],row[5]))
-        if a then line(a,b,x,y,"edge");line(c,d,u,v,"edge") end
-        a,b,c,d=x,y,u,v
-    end
-    local function opening(x,y,u,v,base,top)
-        local l,bottom=project(hallPoint(x,y,base))
-        local r,other=project(hallPoint(u,v,base))
-        local p,q=project(hallPoint(x,y,top))
-        local s,t=project(hallPoint(u,v,top))
-        line(l,bottom,p,q,"gate");line(p,q,s,t,"gate");line(s,t,r,other,"gate")
-    end
-    opening(-165.4,118.4,-140,120.6,-14.9,-.9)
-    opening(-156.5,44.1,-134.4,44.1,-2.5,17.2)
-end
-local function plunderPath()
-    local leg={first=1,leg=3,heights={},doors={}}
-    local function point(x,y,z,door)
-        local i=#leg+1
-        leg[i],leg[i+1],leg.heights[i]=hallPoint(x,y,z)
-        leg.doors[i]=door
-    end
-    point(-170,187,-13.8);point(-168,182,-13.8);point(-167,177,-13.8)
-    point(-162,172,-13.8);point(-160,167,-13.8);point(-160,162,-13.9)
-    point(-160,157,-14);point(-157,152,-14);point(-157,142,-13.9)
-    point(-156,137,-14.2);point(-154,132,-14.8);point(-153,127,-14.9)
-    point(-153,120,-14.8,"A")
-    point(-153,115,-13.8);point(-153,110,-13);point(-153,105,-12.4)
-    point(-153,95,-12.3);point(-153,90,-12.2);point(-153,85,-11.7)
-    point(-153,80,-10.9);point(-152,75,-9.9);point(-152,70,-8.6)
-    point(-152,65,-7.3);point(-150,60,-6.5);point(-150,55,-5.5)
-    point(-149,50,-3.9);point(-145,44,-2.4,"B")
-    point(-145,39,-.9);point(-145,34,1.3);point(-146,29,.9)
-    point(-146,24,0);point(-146,-1,0);point(-149,-5,0)
-    return leg
-end
 local function focusPassage()
     local center={x=.611,y=.51}
     V.zoom=2.5;V.focusPoint=center
     V.stackZoom=2.5;V.stackFocus=center
-end
-local function surveyedLeg(number,samples)
-    local leg={first=number==1 and 0 or 1,leg=number,heights={}}
-    for _,point in ipairs(samples) do
-        local i=#leg+1
-        leg[i],leg[i+1],leg.heights[i]=hallPoint(point[1],point[2],point[3])
-    end
-    return leg
-end
-local thanesLegs={
-    surveyedLeg(1,{
-        {108,-3,10.9},{92,-3,10.9},{88,-3,9.6},{80,-3,6.5},{68,-3,1.9},
-        {65,0,.7},{63,-4,0},{60,-8,0},{58,-10,0},{54,-10,0},{50,-10,.5},
-        {26,-10,.5},{22,-10,0},{17,-10,0},{12,-10,0},
-        -- West descent through 17/18, north via 23, then east up 4/7.
-        -- Portal 0 is closed on approach. Do not cross the central door.
-        {12,-19,0},{12,-23,-2.2},{12,-27,-4.8},{12,-31,-7.5},
-        {12,-35,-10.7},{12,-55,-10.6},{12,-73,-10.6},
-        {-12,-73,-10.6},{-26,-73,-10.6},{-26,-59,-10.6},
-        {-26,-54,-8.3},{-26,-47,-3.7},{-26,-40,.1},{-26,-25,0},
-        {-38,-17,0},{-40,0,0},
-    }),
-    surveyedLeg(2,{
-        {-40,0,0},{-38,8,0},{-36,16,0},{-31,21,0},{-26,24,0},
-        {-26,40,.1},{-26,47,-3.7},{-26,54,-8.3},{-26,59,-10.6},
-        -- Clear the stair jamb before heading north. Portal 1 lies
-        -- midway down the gallery's east wall, not opposite the stairs.
-        {-26,74,-10.6},{-54,74,-10.6},{-54,88,-10.6},
-        {-57,98,-10.8},{-57,109,-12.8},{-57,140,-12.8},{-57,160,-12.8},
-        {-70,160,-12.8},{-72,160,-12.8},{-74,160,-11.3},{-81,160,-11.2},
-        {-88,165,-11.3},{-95,165,-10.5},{-102,165,-10.8},
-        {-109,171,-12.2},{-116,178,-12.2},{-123,178,-12.8},{-130,178,-13.3},
-        {-137,180,-13.8},{-144,181,-13.8},{-151,182,-13.8},{-165,182,-13.8},{-170,187,-13.8},
-    }),
-    plunderPath(),
-    surveyedLeg(4,{
-        {-149,-5,0},{-177,-5,0},{-184,-3,0},{-187,0,0},{-252,0,0},
-        {-266,0,0},{-273,0,.1},{-294,0,.1},{-301,0,0},{-314,0,0},
-        {-335,0,0},{-342,0,.6},{-356,0,.6},{-363,-3,.6},{-366,-6,0},
-    }),
-}
--- Replace only the surveyed main visit. Leave side trips, progress
--- boundaries and repeated-floor identities intact.
-local function installTrace(path,samples)
-    path.entry={x=path[1],y=path[2]}
-    path.exit={x=path[#path-1],y=path[#path]}
-    for i=#path,1,-1 do path[i]=nil end
-    path.heights={};path.breaks={}
-    for i=1,#samples,4 do
-        local j=#path+1
-        path[j],path[j+1]=samples[i],samples[i+1]
-        path.heights[j]=samples[i+2]
-        if j>1 and samples[i+3]==1 then path.breaks[j]=true end
-    end
-end
-for floor,samples in pairs(ns.Data.floorSurveys) do
-    for _,path in ipairs(ns.Data.dungeonFloorRoutes[floor] or {}) do
-        if path.route and not path.side then
-            installTrace(path,samples)
-            ns.Data.floorSurveys[floor]=true
-            break
-        end
-    end
-end
--- Several runs can share both an entrance and the same progress range.
--- Consume the native surveys once, in the source's authored run order.
-for floor,surveys in pairs(ns.Data.nativeSurveys) do
-    local cursor=1
-    for _,path in ipairs(ns.Data.dungeonFloorRoutes[floor] or {}) do
-        local row=surveys[cursor]
-        if path.route and not path.side and row then
-            cursor=cursor+1
-            if path.first==row.first and path.last==row.last and path[1]==row.startX and path[2]==row.startY
-                and #row.points>=8 then installTrace(path,row.points) end
-        end
-    end
-end
-ns.Data.nativeSurveys=nil
-for floor,paths in pairs(ns.Data.dungeonFloorRoutes) do
-    for _,path in ipairs(paths) do
-        if path.breaks then ns.DungeonCrossings.Index(floor,path) end
-    end
 end
 -- A route may visit one floor several times. Keep its individual visits
 -- separate and order them by the source's progress along the route.
@@ -481,7 +280,7 @@ local function routeVisits(pages,selected,boss)
     local visits={}
     for _,page in ipairs(pages) do
         for _,path in ipairs(page.paths or {}) do
-            if path.route and path.route>0 and path.first and path.last and #path>=4 then
+            if not path.leg and path.route and path.route>0 and path.first and path.last and #path>=4 then
                 visits[#visits+1]={page=page,path=path}
             end
         end
@@ -517,13 +316,13 @@ local function routeVisits(pages,selected,boss)
     return visits,nearest or current
 end
 local function floorRoutes(page)
-    local floor=page.floor or page.id
-    local paths=page.paths
-    if floor~=1030651 and V.routeVisit and page.id==V.mapID then
-        for _,path in ipairs(paths or {}) do if path==V.routeVisit then return {path} end end
+    if V.leg and page.id==V.mapID then
+        for _,path in ipairs(page.paths or {}) do if path.leg==V.leg then return {path} end end
     end
-    if floor~=1030651 or not paths or not paths[1] then return paths end
-    return V.thanesStep and {thanesLegs[V.thanesStep]} or thanesLegs
+    if V.routeVisit and page.id==V.mapID then
+        for _,path in ipairs(page.paths or {}) do if path==V.routeVisit then return {path} end end
+    end
+    return page.paths
 end
 -- Use distance along this visit rather than encounter table order. A
 -- boss in a different wing must not advance the line on this floor.
@@ -536,10 +335,11 @@ local function nearestStop(path,pin)
     return nearest
 end
 local function routeProgress(path,pins)
+    if path.returning then return 0,#path-1 end
     if not pins or path.side or V.trace then return end
     if path.leg then
-        if V.thanesStep then return end
-        local pin=pins[path.leg]
+        if V.leg then return end
+        local pin=R.Pin(pins,path.encounter)
         if pin and pin.cleared then return #path-1 end
         if pin and pin.upcoming then return 0,#path-1 end
         return
@@ -567,7 +367,7 @@ local function routeProgress(path,pins)
     pins[path]={from=reached}
     return reached
 end
-local function drawPaths(parent,paths,project,overview,stacked,pins)
+local function drawPaths(parent,paths,project,overview,stacked,pins,band)
     local layer=U.New("Frame",parent,nil,"floorPaths")
     layer:SetAllPoints();layer:SetFrameLevel(parent:GetFrameLevel()+3)
     if not layer.CreateLine then return end
@@ -591,13 +391,14 @@ local function drawPaths(parent,paths,project,overview,stacked,pins)
         edge:SetStartPoint("TOPLEFT",layer,x,-y);edge:SetEndPoint("TOPLEFT",layer,u,-v)
         edge:Show()
     end
-    for _,path in ipairs(paths or {}) do
-        if #path>=4 then
+    for _,original in ipairs(paths or {}) do
+        if #original>=4 then
+            local path=R.Directed(original)
             local section=not overview and V.trace and V.trace.path==path and V.trace
             local cleared,upcoming=routeProgress(path,pins)
-            if path.leg==1 and not overview then westStairs(project,line) end
-            if path.leg==2 and not overview then galleryOutline(project,line) end
-            if path.doors and V.thanesStep==3 then passageOutline(project,line) end
+            local ruleForLeg=ns.Data.routeInstructions[path.encounter]
+            local gate=ruleForLeg and ruleForLeg.requires and R.Pin(pins,ruleForLeg.requires)
+            local locked=ruleForLeg and ruleForLeg.requires and not (gate and gate.cleared)
             local x,y=project(path[1],path[2],path.heights and path.heights[1])
             local distance=path.doors and 18 or 40
             local stemX,stemY,phase=x,y,0
@@ -605,20 +406,22 @@ local function drawPaths(parent,paths,project,overview,stacked,pins)
                 local u,v=project(path[i],path[i+1],path.heights and path.heights[i])
                 local door=path.doors and path.doors[i]
                 local gap=(x-u)^2+(y-v)^2
-                if door and not overview and V.thanesStep==3 then
+                local outside=band and (not path.heights or math.max(path.heights[i-2],path.heights[i])<band.lo
+                    or math.min(path.heights[i-2],path.heights[i])>band.hi)
+                if not outside and (door=="A" or door=="B") and not overview and V.leg==3 then
                     local dy=door=="A" and (stacked and -44 or -22) or 28
                     line(u,v,u,v+dy)
                     local marker=U.Button(layer,door,26,function() focusPassage();M.Render() end,"passageDoor")
                     marker:SetPoint("CENTER",layer,"TOPLEFT",u,-v-dy)
                     U.Tooltip(marker,door=="A" and "West cave opening" or "Pillared hall entrance",
-                        {door=="A" and "Climb west about 75 yards. The tunnel rises 12 yards."
+                        {door=="A" and "Follow the rising tunnel west to B."
                             or "Bear left through the opening, then west to the patrol before the bridge.",
                          "Click to center the passage."})
                 end
-                local dim=section and (i<=section.first or i>section.last)
+                local dim=outside or locked or section and (i<=section.first or i>section.last)
                 local done=cleared and i<=cleared
                 if section and i==section.first+2 then distance=12 end
-                if path.breaks and path.breaks[i] then
+                if not path.heights or path.breaks and path.breaks[i] then
                     local walk=ns.DungeonCrossings.Trace(path,i)
                     if walk and not dim then
                         local ax,ay=project(walk[1],walk[2],walk[3])
@@ -629,8 +432,13 @@ local function drawPaths(parent,paths,project,overview,stacked,pins)
                         end
                     end
                     local length=math.sqrt(gap)
+                    if path.breaks and not walk and not dim and not overview then
+                        line(x-3,y-3,x+3,y+3,"guide");line(x+3,y-3,x-3,y+3,"guide")
+                        line(u-3,v-3,u+3,v+3,"guide");line(u+3,v-3,u-3,v+3,"guide")
+                    end
+                    if walk or path.breaks then length=0 end
                     for at=-phase,length-0.01,9 do
-                        if at+5>0 then
+                        if length>0 and at+5>0 then
                             local a,b=math.max(0,at/length),math.min(1,(at+5)/length)
                             line(x+(u-x)*a,y+(v-y)*a,x+(u-x)*b,y+(v-y)*b,dim and "muted" or "guide")
                         end
@@ -662,19 +470,21 @@ local function drawPaths(parent,paths,project,overview,stacked,pins)
                     x,y=u,v
                 end
             end
-            if path.leg==1 and not overview then
-                -- Room marker, not an exact spawn point. Leave the turn visible.
-                local x,y=project(hallPoint(12,-73,-10.6))
-                local dx=x>32 and -22 or 22
-                line(x,y,x+dx,y,"gate")
-                local quest=U.Button(layer,"!",22,function()
-                    V.thanesStep=1;V.room=nil;V.trace=nil
-                    local center={x=.461,y=.757}
-                    V.focusPoint=center;V.stackFocus=center;V.zoom=3;V.stackZoom=3
-                    V.stackX=nil;V.stackY=nil;M.Render()
-                end,"attendantRoom")
-                quest:SetPoint("CENTER",layer,"TOPLEFT",x+dx,-y)
-                U.Tooltip(quest,"An Ancient Grudge",{"Ghostly Attendant - west room","Turn north, then take the right stairs to Faldrim.","Click to focus the west corridor."})
+            local rule=ns.Data.routeInstructions[path.encounter]
+            local tip,state=R.Instruction(path)
+            if rule and rule.quest and not overview and (state=="pickup" or state=="return" or state=="unknown") then
+                for i,kind in pairs(path.doors or {}) do
+                    if kind=="questRoom" then
+                        local x,y=project(path[i],path[i+1],path.heights[i])
+                        local quest=U.Button(layer,state=="pickup" and "!" or "?",22,function()
+                            V.leg=path.leg;V.room=nil;V.trace=nil
+                            V.focusPoint={x=path[i],y=path[i+1],z=path.heights[i]}
+                            V.stackFocus=V.focusPoint;V.zoom=3;V.stackZoom=3;V.stackX=nil;V.stackY=nil;M.Render()
+                        end,"questRoom")
+                        quest:SetPoint("CENTER",layer,"TOPLEFT",x-14,-y)
+                        U.Tooltip(quest,"An Ancient Grudge",{"Ghostly Attendant - west room, approximate",tip})
+                    end
+                end
             end
             if section then
                 local i=section.first
@@ -739,7 +549,7 @@ local function bossMapPins(d,page)
     local function add(pin,name,index,approximate,source)
         if not name or name=="" then return end
         source=source or pin
-        rows[#rows+1]={sequence=order[source] or (#route+#rows+1),index=index,name=name,x=pin.x,y=pin.y,approximate=approximate,kind=source.kind,note=source.note}
+        rows[#rows+1]={encounter=source.ids and source.ids[1],sequence=order[source] or (#route+#rows+1),index=index,name=name,x=pin.x,y=pin.y,approximate=approximate,kind=source.kind,note=source.note}
         seen[nameKey(name)]=true
     end
     for index,boss in ipairs(d.encounters or {}) do
@@ -768,18 +578,18 @@ local function bossMapPins(d,page)
         local boss=pin.index and d.encounters[pin.index]
         if kills and boss then
             local mechanic=D.Mechanics(d,boss)
-            pin.cleared=kills[boss.eventID] or mechanic and kills[mechanic.encounterID]
+            pin.cleared=kills[pin.encounter] or kills[boss.eventID] or mechanic and kills[mechanic.encounterID]
                 or not boss.eventID and not (mechanic and mechanic.encounterID) and kills[boss.name]
         end
         if not first and not pin.cleared and pin.kind~="rare" and pin.kind~="optional" then
             first=pin
         end
     end
-    if V.routeVisit and page.id==V.mapID and floor~=1030651 then
+    if V.routeVisit and page.id==V.mapID then
         local _,_,upcoming=routeProgress(V.routeVisit,rows)
         first=upcoming
     end
-    if first and not V.trace and not V.thanesStep then first.upcoming=true end
+    if first and not V.trace and not V.leg then first.upcoming=true end
     V.mapPinCache[page]=rows
     return rows
 end
@@ -894,7 +704,7 @@ end
 -- Only connect matching progress values. "From" is map history.
 local function continuations(art,project,paths,pages,selected,choose,links)
     for _,path in ipairs(paths or {}) do
-        if path.route and path.route>0 and path.first and path.last and #path>=4 then
+        if not path.leg and path.route and path.route>0 and path.first and path.last and #path>=4 then
             for _,page in ipairs(pages) do
                 if page~=selected then
                     for _,other in ipairs(page.paths or {}) do
@@ -992,7 +802,7 @@ end
 -- Divide a long guide at existing samples, retaining every bend and the
 -- visit's original direction. This is manual inspection, not live tracking.
 local function traceControls(left,width,y,path,page,pins)
-    if not path or #path<6 then V.trace=nil;return y end
+    if not path or path.leg or #path<4 then V.trace=nil;return y end
     local stops={}
     for _,pin in ipairs(pins) do
         local i=nearestStop(path,pin)
@@ -1015,12 +825,13 @@ local function traceControls(left,width,y,path,page,pins)
             start,length,missing=i,0,false
         end
     end
-    if #sections<2 and not next(stops) then V.trace=nil;return y end
+    if #sections==0 or #sections<2 and not next(stops) and not path.heights then V.trace=nil;return y end
     if V.trace and V.trace.path~=path then V.trace=nil end
     local index=V.trace and V.trace.index or 0
     local function go(n)
         local part=sections[n]
         V.trace=part;V.room=nil
+        follow(part and path,page,part)
         V.panX=0;V.panY=0;V.stackX=nil;V.stackY=nil
         V.zoom=part and 2.5 or 1;V.stackZoom=V.zoom
         local center
@@ -1064,7 +875,7 @@ local function traceControls(left,width,y,path,page,pins)
         end
         hint=("Your recorded walk is about %d yards. Check gates on this run."):format(math.floor(length*frame[3]+.5))
     elseif part and part.missing then
-        hint="Unconfirmed crossing. Orange dashes mark a gap in the survey. Check the terrain before continuing."
+        hint="Unconfirmed crossing. Orange crosses mark the two ends. Check the terrain before continuing."
     elseif part and frame and path.breaks then
         local rise=(path.heights[part.last]-path.heights[part.first])*frame[3]
         hint=("Floor trace about %d yards. "):format(math.floor(part.length*frame[3]+.5))
@@ -1112,6 +923,7 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
         for _,page in ipairs(pages) do
             if page.id==V.mapFloor then
                 local current=U.Button(left,V.mapChosen and "Follow my floor" or "Following your floor",width,function()
+                    follow(nil);V.trace=nil;V.leg=nil
                     V.backVisit=V.routeVisit;V.routeVisit=nil;V.backFloor=selected.id;V.mapID=V.mapFloor;V.mapChosen=false;V.room=nil;V.zoom=1;V.stackZoom=1;V.stackX=nil;V.stackY=nil;V.panX=0;V.panY=0;M.Render()
                 end)
                 current:SetPoint("TOPLEFT",12,-y);y=y+32
@@ -1121,6 +933,7 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
     end
     if #selected.runs>1 then
         local selector=U.Cycle(left,selected.runs,selected.run,width,function(value)
+            follow(nil)
             V.run=value;V.routeVisit=nil;V.trace=nil;V.backVisit=nil;V.backFloor=nil
             V.pinStart=nil;V.room=nil;V.highlight=nil;V.focusPoint=nil;V.stackFocus=nil
             V.zoom=1;V.panX=0;V.panY=0;V.stackZoom=1;V.stackX=nil;V.stackY=nil
@@ -1128,10 +941,10 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
         end,"Run - ")
         selector.choiceTitle="Choose a run";selector:SetPoint("TOPLEFT",12,-y);y=y+32
     end
-    if selected.floor~=1030651 then
+    do
         local main
         for _,path in ipairs(floorRoutes(selected) or {}) do
-            if not path.side then main=path;break end
+            if not path.side and (not path.leg or V.leg==path.leg) then main=path;break end
         end
         y=traceControls(left,width,y,main,selected,pins)
     end
@@ -1159,37 +972,55 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
         end)
         b.choiceTitle="Highlight a room";b:SetPoint("TOPLEFT",12,-y);y=y+34
     end
-    if selected.floor==1030651 then
+    local legs=selected.paths
+    if legs and legs[1] and legs[1].leg then
+        local steps=R.Steps(legs)
+        local _,state=R.Instruction(legs[1])
         local function leg(i)
-            V.thanesStep=i>0 and i or nil
-            V.routeVisit=nil;V.highlight=pins[i] and pins[i].index
+            V.leg=i>0 and i or nil
+            follow(legs[i],selected,nil,d)
+            V.routeVisit=nil;local target=legs[i] and R.Pin(pins,legs[i].encounter);V.highlight=target and target.index
             V.zoom=1;V.panX=0;V.panY=0;V.room=nil;V.focusPoint=nil
             V.stackFocus=nil;V.stackZoom=1;V.stackX=nil;V.stackY=nil
             if i==3 then
                 focusPassage()
             elseif i>0 then
-                local path=thanesLegs[i]
+                local path=legs[i]
                 local center=i==1 and {x=.468,y=.804} or {x=(path[1]+path[#path-1])/2,y=(path[2]+path[#path])/2}
                 V.stackFocus=center;V.stackZoom=2
                 V.focusPoint=center;V.zoom=2
             end
             M.Render()
         end
-        local w=math.floor((width-16)/5)
-        for i=0,4 do
+        local w=math.floor((width-4*#legs)/(1+#legs))
+        for i=0,#legs do
             local step=i
-            if pins[step] then pins[step].approach=function() leg(step) end end
-            local b=U.Button(left,i==0 and "All" or tostring(i),w,function() leg(step) end,"thanesLeg")
+            local target=legs[i] and R.Pin(pins,legs[i].encounter)
+            if target then target.approach=function() leg(step) end end
+            local b=U.Button(left,i==0 and "All" or tostring(i),w,function() leg(step) end,"routeLeg")
             b:SetPoint("TOPLEFT",12+i*(w+4),-y)
-            if (V.thanesStep or 0)==i then b:LockHighlight() end
-            U.Tooltip(b,thanesSteps[i] or "Show the full route")
+            if (V.leg or 0)==i then b:LockHighlight() end
+            U.Tooltip(b,steps[i] or "Show the full route",{i==0 and "Stop following a selected leg." or "Follow surveyed turns while inside. Bearings stop at gaps."})
         end
         y=y+30
-        local tip=U.Label(left,thanesSteps[V.thanesStep] or "Start left through the west corridor. Pick up An Ancient Grudge before Faldrim. Select 1 for the turns.",12,-y,width,"GameFontHighlightSmall")
-        y=y+tip:GetStringHeight()+8
-        local key=U.Label(left,V.thanesStep==3 and "A - West tunnel     B - Hall entrance\nAbout 75 yards uphill, rising 12 yards."
-            or V.thanesStep==2 and "From the last stair go about 15 yards east, 28 north, then east through the door."
-            or "Gold follows the floor. Boss patrol positions can vary.",12,-y,width,"GameFontHighlightSmall")
+        local active=V.leg or 1
+        if not V.leg and state~="return" then
+            for i,path in ipairs(legs) do
+                local pin=R.Pin(pins,path.encounter)
+                if pin and pin.upcoming then active=i end
+            end
+        end
+        if state=="return" and not V.leg then active=1 end
+        local tip=U.Label(left,steps[active],12,-y,width,"GameFontHighlightSmall")
+        y=y+tip:GetStringHeight()+6
+        if state=="pickup" or state=="return" or state=="skipped" or state=="deferred" then
+            local id=ns.Data.routeInstructions[legs[1].encounter].quest
+            local b=U.Button(left,state=="pickup" and "Skip pickup" or state=="return" and "Defer turn-in" or "Resume quest",width,function() R.Defer(id);V.leg=nil;follow(nil);M.Render() end,"deferQuest")
+            b:SetPoint("TOPLEFT",12,-y);y=y+27
+        end
+        local requirement=ns.Data.routeInstructions[legs[active].encounter]
+        local gated=requirement and requirement.requires and not R.Cleared(d,requirement.requires)
+        local key=U.Label(left,gated and "Preview only. Plunder kill unconfirmed." or "Orange crosses mark unverified gaps.",12,-y,width,"GameFontHighlightSmall")
         y=y+key:GetStringHeight()+8
     end
     local n=#pins+#notes
@@ -1239,8 +1070,8 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
     for _,path in ipairs(floorRoutes(selected) or {}) do
         if path.breaks then surveyed=true;break end
     end
-    U.Label(left,surveyed and "|cffffce65Floor|r    |cffff8a49Dashed - gap|r    |cff60ff88Your walk|r"
-        or "|cffffce65Gold|r  Main path     |cff56dbffBlue|r  Side trip",12,-left:GetHeight()+51,width,"GameFontHighlightSmall")
+    U.Label(left,surveyed and "|cffffce65Floor|r    |cffff8a49X - gap|r    |cff60ff88Your walk|r"
+        or "|cffff8a49Dashed|r  Approximate guide only",12,-left:GetHeight()+51,width,"GameFontHighlightSmall")
     U.Label(left,"!  Route note      Up / Dn  Floor link",12,-left:GetHeight()+29,width,"GameFontHighlightSmall")
 end
 -- Each floor has its own local XY coordinates. Elevation separates pages
@@ -1318,40 +1149,10 @@ local function paintPlane(layer,tiles,project,depth)
 end
 -- Align nearby encounter icons with the elevated line. Never change the
 -- pin's horizontal location or pull it across a guide-only gap.
-local function routeHeight(paths,pin,mesh)
-    local limit,height=12*12,nil
-    for _,path in ipairs(paths or {}) do
-        if path.breaks then
-            for i=1,#path-1,2 do
-                if not path.breaks[i] and not path.breaks[i+2] then
-                    local dist=((pin.x-path[i])*1002)^2+((pin.y-path[i+1])*668)^2
-                    if dist<limit then height=path.heights[i];limit=dist end
-                end
-            end
-        end
-    end
-    if mesh then
-        local ax,ay,bx,by=unpack(mesh.axes)
-        local det=ax*by-ay*bx
-        local cells=mesh.cells
-        local match,delta=nil,math.huge
-        for i=1,#cells,6 do
-            local dx,dy=pin.x-cells[i],pin.y-cells[i+1]
-            local u,v=(dx*by-dy*bx)/det,(dy*ax-dx*ay)/det
-            if u>=0 and u<=1 and v>=0 and v<=1 then
-                local z=((1-u)*cells[i+2]+u*cells[i+3])*(1-v)+((1-u)*cells[i+4]+u*cells[i+5])*v
-                if not height and match and math.abs(z-match)>1 then return 0 end
-                local diff=height and math.abs(height-z) or 0
-                if diff<delta then match,delta=z,diff end
-            end
-        end
-        if match then return match end
-    end
-    return height or 0
-end
+local routeHeight=R.Height
 -- Survey cells use two local axes, including on rotated picture maps.
 -- Each vertex has its own height. Leave unsupported cells transparent.
-local function reliefLayer(layer,mesh,project,enabled)
+local function reliefLayer(layer,mesh,project,enabled,band)
     local pool=layer.facets or {}
     layer.facets=pool
     local n=0
@@ -1370,14 +1171,15 @@ local function reliefLayer(layer,mesh,project,enabled)
             -- Skip edge-on or folded quads. The route line stays visible.
             local cross=(c-a)*(f-b)-(d-b)*(e-a)
             local other=(e-g)*(d-j)-(f-j)*(c-g)
-            if r-l>.6 and u-t>.6 and cross*other>0 then
+            if (not band or math.max(z,h,k,m)>=band.lo and math.min(z,h,k,m)<=band.hi) and r-l>.6 and u-t>.6 and cross*other>0 then
                 if cross<0 then c,d,e,f=e,f,c,d end
                 n=n+1
                 local face=pool[n] or layer:CreateTexture(nil,"BORDER")
                 pool[n]=face
                 face:ClearAllPoints();face:SetSize(r-l,u-t);face:SetPoint("TOPLEFT",l,-t)
                 local light=math.max(.45,math.min(1.25,.87+(z-m)*.09))
-                face:SetColorTexture(.42*light,.65*light,.69*light,.68)
+                if math.max(z,h,k,m)-math.min(z,h,k,m)>1 then face:SetColorTexture(.12,.73*light,.72*light,.84)
+                else face:SetColorTexture(.35*light,.57*light,.77*light,.77) end
                 face:SetVertexOffset(v.UpperLeft,a-l,t-b)
                 face:SetVertexOffset(v.UpperRight,c-r,t-d)
                 face:SetVertexOffset(v.LowerLeft,e-l,u-f)
@@ -1616,13 +1418,28 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         end
         return door
     end
+    local band
+    if V.blueprint and mesh and rotate then
+        local floor=selected.floor or selected.id
+        local heights=R.Bands(floor,mesh)
+        if heights and #heights>2 then
+            local index=V.sliceFloor==floor and V.slice or 1
+            band=index>1 and heights[index] or nil
+            local selector=U.Cycle(panel,heights,index,110,function(value)
+                V.sliceFloor=floor;V.slice=value;M.Render()
+            end)
+            selector:SetPoint("TOPRIGHT",-270,-10)
+            selector.choiceTitle="Height above the lowest surveyed area"
+            U.Tooltip(selector,"Blueprint cutaway",{"Eight-yard slices, lowest first. Dim paths leave the slice. Bosses and links stay visible for context."})
+        end
+    end
     local links=U.New("Frame",canvas,nil,"floorLinks")
     if mesh and rotate then
-        local toggle=U.Button(panel,V.relief==false and "Relief off" or "Relief on",88,function()
-            V.relief=V.relief==false;M.Render()
+        local toggle=U.Button(panel,V.blueprint and "Textures" or "Blueprint",88,function()
+            ns.Preferences.Set("dungeonBlueprint",not V.blueprint);M.Render()
         end,"reliefToggle")
         toggle:SetPoint("TOPRIGHT",-176,-10)
-        U.Tooltip(toggle,"Floor relief",{"Blue surfaces show sampled terrain near routes. Gaps can include stairs, jumps or missing floor data."})
+        U.Tooltip(toggle,"Map style",{"Blue: sampled surfaces. Pale edges: collision walls. Amber: portal frames, access unknown.","Sloped cells are shaded teal. Blank areas are outside the survey."})
     end
     local front=canvas:GetFrameLevel()+(last-first+1)*5+1
     links:SetAllPoints();links:SetFrameLevel(front+5)
@@ -1635,19 +1452,25 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         layer:SetAllPoints();layer:SetFrameLevel(active and front or canvas:GetFrameLevel()+(i-first)*5+1)
         layer:SetAlpha(active and 1 or .57)
         local function xy(x,y,z) return project(page,x,y,z) end
-        local painted=paintPlane(layer,tilesByPage[page],xy,active and 7*lift)
-        if active and mesh and rotate and V.relief~=false and not turning then
+        local blueprint=active and mesh and rotate and V.blueprint
+        local painted=not blueprint and paintPlane(layer,tilesByPage[page],xy,active and 7*lift)
+        if blueprint then
+            layer.paper=layer.paper or layer:CreateTexture(nil,"BACKGROUND")
+            layer.paper:SetAllPoints();layer.paper:SetColorTexture(.025,.082,.145,.92);layer.paper:Show()
+        elseif layer.paper then layer.paper:Hide() end
+        if active and mesh and rotate and (blueprint or not turning and V.relief~=false) then
             -- One pool across all floor indices. Rotation uses the lighter
             -- route view until release, then projects the terrain once.
             local surface=U.New("Frame",canvas,nil,"routeSurface")
             surface:SetAllPoints();surface:SetFrameLevel(front+1)
-            reliefLayer(surface,mesh,xy,true)
+            reliefLayer(surface,mesh,xy,true,band)
+            R.Edges(surface,page.floor or page.id,xy,blueprint and (turning and 100 or 390) or 0,nil,band)
         end
         local paths=floorRoutes(page)
-        roomPlan(layer,page,xy,not painted,not active or not V.room,22*scale*lift)
+        if not blueprint or V.room then roomPlan(layer,page,xy,not painted,not active or not V.room,22*scale*lift) end
         local pins=active and bossMapPins(d,page)
         if active then
-            drawPaths(layer,paths,xy,false,true,pins)
+            drawPaths(layer,paths,xy,false,true,pins,band)
         elseif V.routeVisit and V.routeVisit.route then
             local context={}
             for _,path in ipairs(paths or {}) do
@@ -1669,16 +1492,17 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
                 U.Label(layer,"No mapped features for this floor.",width/2-125,-mid,260,"GameFontHighlight")
             end
             for ordinal,pin in ipairs(pins) do
-                local cave=(page.floor or page.id)==1030651 and ordinal==2
-                local x,y=xy(pin.x,pin.y,cave and -13.8*1.09 or routeHeight(paths,pin,mesh))
+                local levelZ=routeHeight(page.paths,pin,mesh)
+                local x,y=xy(pin.x,pin.y,levelZ)
                 local mark=U.New("Button",links,"BackdropTemplate","stackBoss")
                 mark:SetSize(24,24);mark:SetPoint("CENTER",links,"TOPLEFT",x,-y)
                 mark:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=9})
+                mark:SetAlpha(1)
                 if pin.cleared then mark:SetBackdropColor(.14,.16,.17,1);mark:SetAlpha(.65)
                 elseif pin.upcoming or pin.index and pin.index==V.highlight then mark:SetBackdropColor(.72,.28,.02,1)
                 else mark:SetBackdropColor(.1,.05,.02,1) end
                 mark:SetBackdropBorderColor(1,.8,.31,1)
-                local num=U.Label(mark,tostring(ordinal),0,0,24,"GameFontNormalSmall")
+                local num=U.Label(mark,(levelZ or not mesh) and tostring(ordinal) or "?",0,0,24,"GameFontNormalSmall")
                 num:ClearAllPoints();num:SetPoint("CENTER");num:SetJustifyH("CENTER")
                 bossActions(mark,d,pin)
             end
@@ -1721,8 +1545,10 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
                 marker.icon:SetAllPoints();marker.icon:SetTexture("Interface\\Minimap\\Rotating-MinimapArrow")
                 marker:EnableMouse(false);marker.map=page.id
                 marker.rooms=details(page);marker.plane=xy
-                marker.project=function(x,y,facing)
-                    local u,v=xy(x,y,routeHeight(paths,{x=x,y=y},mesh))
+                marker.project=function(x,y,facing,z)
+                    local height=R.LocalZ(page.floor or page.id,z) or routeHeight(page.paths,{x=x,y=y},mesh)
+                    if not height then return end
+                    local u,v=xy(x,y,height)
                     local angle=northAngle-facing
                     return u,v,math.atan2(-math.sin(angle),math.cos(angle)*tilt)
                 end
@@ -1737,7 +1563,7 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
             update();V.stackX=nil;V.stackY=nil
             if V.trace then
                 V.stackFocus=V.trace.center
-            elseif selected.floor==1030651 and V.thanesStep==3 and (V.stackZoom or 1)>1 then
+            elseif selected.floor==1030651 and V.leg==3 and (V.stackZoom or 1)>1 then
                 V.stackFocus={x=.611,y=.51}
             end
             M.Render()
@@ -1759,7 +1585,7 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
     end
     control("Reset",64,function()
         V.trace=nil;V.stackFocus=nil;V.focusPoint=nil;V.zoom=1;V.panX=0;V.panY=0
-        V.yaw=nil;V.pitch=nil;V.spread=nil;V.layers=nil
+        V.yaw=nil;V.pitch=nil;V.spread=nil;V.layers=nil;V.slice=nil;V.sliceFloor=nil
         V.stackZoom=nil;V.stackX=nil;V.stackY=nil
     end)
     if tracksPlayer(selected) then
@@ -1767,7 +1593,16 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
             local map,x,y=mapPosition(selected.id)
             if map==selected.id and x and y then
                 V.trace=nil;V.room=nil;V.layers=false
-                V.stackFocus={x=x,y=y};V.stackZoom=2.5
+                local floor,a,b,h=R.Player()
+                local key=selected.floor or selected.id
+                if floor~=key then h=nil end
+                V.sliceFloor=key;V.slice=1
+                if h and V.blueprint then
+                    for _,row in ipairs(R.Bands(key,mesh) or {}) do
+                        if row.lo and h>=row.lo and h<row.hi then V.slice=row.value;break end
+                    end
+                end
+                V.stackFocus={x=x,y=y,z=h};V.stackZoom=2.5
             elseif V.liveRoom then
                 for _,room in ipairs(selected.notes) do
                     if room.room==V.liveRoom then
@@ -1839,13 +1674,21 @@ end
 movePlayer=function()
     local marker=V.player
     if not marker or not marker:IsVisible() then return end
-    local map,x,y,picture=mapPosition(marker.map)
+    local map,x,y,picture,z=mapPosition(marker.map)
     local area=marker.area
     if map==marker.map and type(x)=="number" and type(y)=="number" and x>=0 and x<=1 and y>=0 and y<=1 then
         marker:ClearAllPoints()
         local facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing(),0) or 0
         local px,py
-        if marker.project then px,py,facing=marker.project(x,y,facing)
+        if marker.project then
+            if not picture and type(UnitPosition)=="function" then
+                local ok,_,_,height=pcall(UnitPosition,"player")
+                if ok then z=ns.Safe(height) end
+            end
+            px,py,facing=marker.project(x,y,facing,z)
+            if not px then
+                marker.icon:Hide();currentRoom(marker,x,y);ns.After("instanceMapPlayer",movePlayer,.2);return
+            end
         else
             px,py=area.x+x*area.width,area.y+y*area.height
             if picture then facing=facing-math.rad(ns.Data.floorNorth[picture] or 0) end
@@ -1888,11 +1731,13 @@ local function itinerary(panel,width,steps,active,choose)
     end
 end
 local function mapView(d,top,height)
+    V.blueprint=ns.db.settings.dungeonBlueprint~=false
     V.mapPinCache={}
     V.player=nil
     if V.mapContext~=d.slug then
+        follow(nil)
         V.highlight=nil;V.focusPoint=nil;V.trace=nil
-        V.thanesStep=nil;V.routeVisit=nil;V.backVisit=nil;V.backFloor=nil;V.mapContext=d.slug;V.stack=nil;V.room=nil;V.pinStart=nil
+        V.leg=nil;V.routeVisit=nil;V.backVisit=nil;V.backFloor=nil;V.mapContext=d.slug;V.stack=nil;V.room=nil;V.pinStart=nil
         V.run=nil;V.layers=nil;V.landing=nil
         V.zoom=1;V.panX=0;V.panY=0;V.artChecked=false
         V.mapID=nil;V.mapChosen=false;V.stackZoom=nil;V.stackFloor=nil;V.stackFocus=nil
@@ -1979,7 +1824,8 @@ local function mapView(d,top,height)
             end
         end
         V.backFloor=V.mapID;V.backVisit=V.routeVisit
-        V.routeVisit=path;V.focusPoint=nil;V.targetBoss=nil;V.trace=nil
+        follow(path,lookup[id],nil,d)
+        V.leg=nil;V.routeVisit=path;V.focusPoint=nil;V.targetBoss=nil;V.trace=nil
         V.stackFocus=nil;V.stackX=nil;V.stackY=nil
         if path and #path>=4 then
             local fromEnd=visit and sameRun(visits[visit].path,path) and visits[visit].path.first>=path.last
@@ -1992,11 +1838,13 @@ local function mapView(d,top,height)
     if V.lastFloor~=V.mapID then V.room=nil;V.pinStart=nil;V.highlight=nil;V.lastFloor=V.mapID end
     if focus then
         V.trace=nil;V.highlight=focus
-        if selected and selected.floor==1030651 then
-            V.thanesStep=nil
-            for i,pin in ipairs(bossMapPins(d,selected)) do
-                if pin.index==focus and thanesSteps[i] then
-                    V.thanesStep=i
+        if selected and selected.paths and selected.paths[1] and selected.paths[1].leg then
+            V.leg=nil
+            for i,path in ipairs(selected.paths) do
+                local pin=R.Pin(bossMapPins(d,selected),path.encounter)
+                if pin and pin.index==focus then
+                    V.leg=i
+                    follow(path,selected,nil,d)
                     if i==3 then focusPassage() end
                     break
                 end
@@ -2023,7 +1871,8 @@ local function mapView(d,top,height)
         title=title.."  -  "..V.liveRoom
     end
     if stacked then title="3D  -  "..title end
-    local heading=U.Label(panel,title,16,-14,panel:GetWidth()-(stacked and 290 or 275),"GameFontNormal")
+    if selected and not R.Current() and ns.Data.architecture[selected.floor or selected.id] then title="Reference "..ns.Data.surveyBuild.." - "..title end
+    local heading=U.Label(panel,title,16,-14,panel:GetWidth()-(stacked and (V.blueprint and 410 or 290) or 275),"GameFontNormal")
     heading:SetMaxLines(1)
     local vw,vh=panel:GetWidth()-24,height-97
     if step and #steps>1 then
@@ -2034,7 +1883,7 @@ local function mapView(d,top,height)
         local button=U.Button(panel,stacked and "2D" or "3D",78,function()
             V.stack=not stacked and d.slug or nil
             if V.trace then V.stackFocus=V.trace.center;V.focusPoint=V.trace.center end
-            if selected.floor==1030651 and V.thanesStep==3 then focusPassage() end
+            if selected.floor==1030651 and V.leg==3 then focusPassage() end
             M.Render()
         end)
         button:SetPoint("TOPRIGHT",stacked and -14 or -145,-10)
@@ -2105,7 +1954,7 @@ local function mapView(d,top,height)
                 return area.x+math.max(32,math.min(area.width-32,x*area.width)),
                     area.y+math.max(16,math.min(area.height-16,y*area.height))
             end,paths,pages,selected,chooseFloor,links)
-            U.Tooltip(fit,"Fit route",{selected.floor==1030651 and "Gold follows the client floor geometry. Patrols can move."
+            U.Tooltip(fit,"Fit route",{selected.floor==1030651 and "Gold follows surveyed terrain. Orange crosses mark gaps. Check doors in game."
                 or "Gold follows the approximate main route, blue marks side trips.","Start and Resume mark the direction of travel."})
         end
         if area and tracksPlayer(selected) then
@@ -2207,6 +2056,9 @@ local function refreshFloor()
 end
 ns.On("ZONE_CHANGED",refreshFloor)
 ns.On("ENCOUNTER_END",refreshFloor)
+ns.Listen("STATE_CHANGED",function(kind)
+    if ns.Changed(kind,"quests") then refreshFloor() end
+end)
 ns.On("ZONE_CHANGED_INDOORS",refreshFloor)
 ns.On("ZONE_CHANGED_NEW_AREA",refreshFloor)
 function M.DungeonMap(d,height)
@@ -2322,6 +2174,19 @@ local function questView(d,left,right)
         end
         M.Line(questGroups[state].name..(q.req and " · Level "..q.req.." required" or ""),"GameFontHighlightSmall")
         if reasons[q.id] and (state==4 or state==6) then M.Line(reasons[q.id],"GameFontHighlightSmall") end
+        for encounter,rule in pairs(ns.Data.routeInstructions) do
+            if rule.quest==q.id then
+                local fact=ns.Data.editorial.quests[q.id]
+                local tip,stage=R.Instruction({encounter=encounter})
+                if fact and fact.objective==encounter then
+                    local context=stage=="done" and "Turned in" or stage=="deferred" and "Return deferred"
+                        or stage=="skipped" and "Pickup skipped" or stage=="blocked" and "Check requirements"
+                        or "Turn-in - "..fact.returnNPC
+                    M.Line("Wowhead Forever - "..fact.count.." kill. "..context..".","GameFontNormalSmall")
+                end
+                if stage~="done" and stage~="blocked" then M.Line(tip,"GameFontHighlightSmall") end
+            end
+        end
         if state==1 then questLocation("Turn-in",q.turnIn,q.turnInAt,"Show turn-in") end
         local all,any,parent=prerequisites(q)
         if state==3 or state==4 then
@@ -2353,9 +2218,20 @@ local function questView(d,left,right)
         if not shown then M.Line(q.goal or "Objective details unavailable.") end
         if q.note and q.note~=q.goal then M.Line(q.note,"GameFontHighlightSmall") end
         if state~=1 then questLocation("Turn-in",q.turnIn,q.turnInAt,"Show turn-in") end
+        local fixed={}
+        for _,r in ipairs(q.rewards or {}) do
+            if type(r)=="table" and r.id then fixed[#fixed+1]=ns.Forever.DungeonReward(q,r,d.slug,"fixed") end
+        end
+        if #fixed>0 then
+            section(q.rewardLayoutUnknown and "Listed rewards" or "Fixed rewards")
+            C.ItemTiles(fixed,function(item) ns.ItemCompare.Show(item) end,nil,states[q.id]~=6,
+                ns.SpecItemAdvice.ProfileForSpec(ns.char.equipmentSpec))
+        end
         local rewards={}
-        for _,r in ipairs(q.choice or {}) do rewards[#rewards+1]={id=r.id,name=r.name,quest=q.id,dungeon=d.slug,source=d.name..": "..q.title,sourceKnown=true,foreverLive=true} end
-        local listedFallback=#rewards==0
+        for _,r in ipairs(q.choice or {}) do
+            rewards[#rewards+1]=ns.Forever.DungeonReward(q,r,d.slug,"choice")
+        end
+        local listedFallback=#rewards==0 and #fixed==0
         local support=listedFallback and ns.Data.questSupport and ns.Data.questSupport.quests[q.id]
         local seen={}
         for _,id in ipairs(support and support.rewards or {}) do
@@ -2456,7 +2332,8 @@ local function bossView(d,left,right,state)
             if boss.position and boss.position.locked then
                 M.Line("PytteRaidGuide marked this encounter as locked. Current access is unconfirmed.","GameFontNormal")
             end
-            M.Line("No published Forever loot table yet. Group drops recorded for this boss in this raid appear here separately.")
+            M.Line("No verified drops in this snapshot. Group observations are listed separately.")
+            if d.key=="barrow-deeps" then M.Line("Wowhead Forever - "..ns.Data.editorial.pages.barrow.revision,"GameFontHighlightSmall") end
         elseif #drops==0 then M.Line(boss.trash and "No sourced trash drops for this dungeon." or "No source-listed drops.") end
     end,d.slug..":boss:"..V.boss)
     local actions,summary={}

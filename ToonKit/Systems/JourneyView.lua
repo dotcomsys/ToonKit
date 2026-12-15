@@ -277,7 +277,7 @@ end
 function J.View(compact)
     local route=J.Selected()
     local steps=J.Steps(route)
-    local goal,step,index=J.Action(route,steps)
+    local goal,step,index,detour=J.Action(route,steps)
     -- A read can see a confirmed turn-in before the debounced quest refresh
     -- has advanced the cursor. Reconcile the completed stop before drawing it.
     if step and not goal and not route.live and not route.instanceHold and ns.db.settings.autoAdvance
@@ -286,7 +286,7 @@ function J.View(compact)
         J.Advance()
         if J.advanceRevision~=revision or ns.char.route~=route.id then
             route=J.Selected();steps=J.Steps(route)
-            goal,step,index=J.Action(route,steps)
+            goal,step,index,detour=J.Action(route,steps)
         end
     end
     local view={route=route,goal=goal,step=step,index=index,total=#steps,paused=ns.char.journeyPaused,
@@ -551,6 +551,12 @@ function J.View(compact)
         view.displayIndex=step.circuitOrdinal;view.displayTotal=step.circuitTotal
         view.progress=step.circuitPhase.." "..view.displayIndex.." of "..view.displayTotal
         if view.bundle then view.progress=view.progress.."  |  "..view.bundle.summary end
+    end
+    if detour and goal and not view.blocked and not view.paused then
+        view.status="Nearby work - resume step "..detour.index
+        view.hint=tostring(detour.reason).." - "..(view.hint~="" and view.hint or J.GoalText(goal))
+        view.actionNote=view.hint
+        view.recovery=detour
     end
     return view
 end

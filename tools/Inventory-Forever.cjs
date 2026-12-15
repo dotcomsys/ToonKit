@@ -15,6 +15,7 @@ function csv(name,rows){
   fs.writeFileSync(out+'/'+name+'.csv',rows.map(row=>row.map(escape).join(',')).join('\n')+'\n')
 }
 const evidence=[['component','path','revision','license','source','sha256','local evidence','missing metadata','project license','project notice']]
+const holds=[['path','revision','reason','required evidence','sha256']]
 const hashes=new Map(),paths=new Map()
 for(const r of require('./SourceEvidence.cjs')(manifest.sources)){
   const p=(r.localFile||(r.repository?r.repository.split('/').pop()+'/'+r.file:'sixty-books.json')).replaceAll('\\','/')
@@ -32,11 +33,19 @@ for(const r of require('./SourceEvidence.cjs')(manifest.sources)){
   const missing=['revision','component','license','url','sha256'].filter(k=>!r[k]&&!(k==='license'&&r.projectLicense))
   if(r.distribution==='blocked'||r.license==='NOASSERTION')missing.push('redistribution')
   if(r.distribution==='restricted')missing.push('restrictedExport')
+  if(missing.length||status!=='matched'){
+    const needed=status!=='matched'?'Restore exact pinned input':
+      r.distribution==='restricted'?'Separate licensed data from excluded text/art and review both archives':
+      /(?:-tree|\/tree)\.json$/.test(p)?'Repository metadata only. Obtain reuse terms or replace with original recorded revision facts':
+      'Obtain redistribution grant or replace derived data and remove dependency'
+    holds.push([p,r.revision,r.reason||missing.join(' ')||status,needed,r.sha256])
+  }
   evidence.push([r.component,p,r.revision,r.license,r.url,r.sha256,status,missing.join(' '),r.projectLicense,r.licenseEvidence])
   const prior=paths.get(p)||[]
   prior.push(r);paths.set(p,prior)
 }
 csv('inputs',evidence)
+csv('release-holds',holds)
 csv('shared-inputs',[['path','references','distinct recorded hashes','components'],...[...paths].filter(([,rows])=>rows.length>1)
   .map(([p,rows])=>[p,rows.length,new Set(rows.map(r=>r.sha256).filter(Boolean)).size,[...new Set(rows.map(r=>r.component||'unclassified'))].join(' / ')])])
 const modules=[['file','bytes','sha256','load position','direct dataset names','shared core calls','referenced output files']]

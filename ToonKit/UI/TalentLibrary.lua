@@ -183,7 +183,7 @@ local function guideTrees(token,guide)
         end
         ranks[node]=(ranks[node] or 0)+1;tree.total=tree.total+1
         local level=#steps+10
-        steps[#steps+1]={value=level,label="Level "..level.." - "..tree.name.." - "..node.name.." "..ranks[node].."/"..node.max,node=node}
+        steps[#steps+1]={value=level,label="Level "..level.." - "..tree.name.." - "..node.name.." "..ranks[node].."/"..node.max,node=node,tree=tree}
     end
     return trees,ranks,steps
 end
@@ -203,9 +203,9 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
     U.Label(panel,tree.published and tree.total.." published points" or "Reference tree",42,-29,width-54,"GameFontHighlightSmall")
     treeBackground(panel,classToken,tree)
     local top=59
-    local pitch=math.min(58,math.floor((height-top-14)/rows),math.floor((width-22)/columns))
+    local pitch=math.min(64,math.floor((height-top-14)/rows),math.floor((width-22)/columns))
     pitch=math.max(25,pitch)
-    local size=math.max(20,math.min(46,pitch-5))
+    local size=math.max(20,math.min(52,pitch-5))
     local origin=math.floor((width-columns*pitch)/2)
     local byName={}
     for _,talent in ipairs(tree.talents or {}) do byName[talent.name]=talent end
@@ -327,15 +327,26 @@ function M.TalentLibrary()
             local aligned=spent<=#order
             for key,rank in pairs(T.actual) do if rank~=(prefix[key] or 0) then aligned=false;break end end
             if aligned then
-                point=point or math.min(#steps+9,spent+10)
+                point=point or math.min(#steps+9,math.max(10,ns.State.level))
                 status=spent==#order and "Published ranks matched" or "Live ranks match through point "..spent
             else status="Learned ranks differ - review the order before spending" end
         elseif class[1]==ns.State.class then ns.Forever.Limit("Published talent order unmatched to native tree") end
         if #steps>0 then
-            point=math.min(point or 10,#steps+9)
+            local last=#steps+9
+            point=math.min(point or math.max(10,ns.State.level),last)
+            if point~=-1 then
+                ranks={}
+                for _,tree in ipairs(trees) do tree.total=0 end
+                for i=1,point-9 do
+                    local step=steps[i]
+                    ranks[step.node]=(ranks[step.node] or 0)+1
+                    step.tree.total=step.tree.total+1
+                end
+                steps[point-9].node.focus=true
+            end
+            steps[#steps+1]={value=-1,label="Full build - "..#steps.." points"}
             local choice=U.Cycle(panel,steps,point,half,function(value) M.guideID=guide.id;M.guidePoint=value;M.Render() end)
             choice:SetPoint("TOPRIGHT",-12,-9);choice.choiceTitle="Published point order"
-            steps[point-9].node.focus=true
         else status="Invalid source order - reference only" end
         showLink(panel,"https://wowforeverbuilds.com/guide/"..guide.id,"Copy published "..guide.kind.." guide",12,-height+36,
             (mode=="pve" or mode=="leveling") and half or width-24)
@@ -345,9 +356,18 @@ function M.TalentLibrary()
     if independent then
         local key=class[1]..":"..spec[2]..":"..(spec[2]=="feral" and spec[3]..":" or "")..mode
         local detail=guidePaths[key]
+        local fact=ns.Data.editorial.builds[key]
         local base="https://www.wowhead.com/forever/guide/classes/"..class[2]:lower().."/"..spec[2].."/"
         local url=base..(mode=="leveling" and spec[3].."-leveling-tips" or "talent-builds-pve-"..spec[3])
-        local link=showLink(panel,url,"Independent Wowhead guide",guide and width-half-12 or 12,-height+36,guide and half or width-24)
+        local caption="Independent Wowhead guide"
+        if fact then
+            local page=ns.Data.editorial.pages[fact.page]
+            url=page.url
+            local note=fact.talent and (fact.talent.." - "..fact.points.." points") or fact.variants and (fact.variants.." raid variants") or spec[1].." raid and dungeon notes"
+            caption="Wowhead - "..note
+            detail={note,fact.context.." ("..page.revision..")"}
+        end
+        local link=showLink(panel,url,caption,guide and width-half-12 or 12,-height+36,guide and half or width-24)
         if detail then U.Tooltip(link,detail[1],{detail[2],"Independent Wowhead reference. Select and copy the URL."}) end
     end
     local y=(guide and 45 or 22)+math.ceil(label:GetStringHeight())

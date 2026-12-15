@@ -1451,6 +1451,56 @@ ns.On("LOOT_OPENED",function()
     end
 end)
 
+local function shoppingItem(r)
+    local id=r.key.itemID
+    local info=ns.API.Item(r.link or id)
+    return (info and info.name or "Item #"..id).." x"..r.quantity
+end
+function B.Shopping(page)
+    local A=ns.Auction
+    local rows=A.Saved()
+    local entries={}
+    local last=math.max(1,math.ceil(#rows/8))
+    page=math.min(last,page or 1)
+    if not B.offlineKey and B.lastHoveredItem then
+        local item=B.lastHoveredItem
+        entries[#entries+1]={"Save hovered item",function() A.SaveItem(item);B.Shopping(page) end}
+    end
+    for i=8*(page-1)+1,math.min(8*page,#rows) do
+        local r=rows[i]
+        local value,note,change=ns.Market.Quote(r.key,r.link)
+        local label=shoppingItem(r)
+        local price=value and ns.Gold.Format(math.ceil(value*r.quantity)) or note
+        entries[#entries+1]={label.." - "..price,function()
+            local actions={{"Search AH - "..label,function() A.Find(r) end}}
+            if value then
+                local trend=change and (change==0 and "Unchanged" or (change<0 and "Down " or "Up ")..ns.Gold.Format(math.ceil(math.abs(change)))) or "No previous search"
+                actions[#actions+1]={trend.." - "..ns.Gold.Format(math.ceil(value)).." each",function()
+                    ns.Message("Lowest recent buyout per unit. Availability can change. Search again before buying.")
+                end}
+                if r.link then
+                    actions[#actions+1]={"Compare selling price",function()
+                        local amount,why=ns.Market.Quote(r.key,r.link)
+                        if not amount then ns.Message(why);return end
+                        ns.Message(label.." - match "..ns.Gold.Format(math.ceil(amount)).." per item"..
+                            (amount>1 and " or undercut by 1 copper at "..ns.Gold.Format(math.ceil(amount)-1) or "")..
+                            ". Check your own auctions, fees and deposit before posting in Sell.")
+                    end}
+                end
+            end
+            actions[#actions+1]={"Remove search",function()
+                if rows[i]==r then table.remove(rows,i) end
+                B.Shopping(page)
+            end}
+            actions[#actions+1]={"Back to shopping",function() B.Shopping(page) end}
+            ns.QuestWorkspace.Menu(B.tools,actions,326)
+        end}
+    end
+    if page>1 then entries[#entries+1]={"Previous",function() B.Shopping(page-1) end} end
+    if page<last then entries[#entries+1]={"Next page",function() B.Shopping(page+1) end} end
+    if #rows==0 then entries[#entries+1]={"Save bag items or profession materials here",B.MoreTools} end
+    ns.QuestWorkspace.Menu(B.tools,entries,330)
+end
 function B.MoreTools()
     ns.QuestWorkspace.Menu(B.tools,{
         {"Grouped / grid",function() ns.SetSetting("bagGrouped",not ns.db.settings.bagGrouped) end},
@@ -1460,6 +1510,7 @@ function B.MoreTools()
         {"Blizzard bags",B.OpenNative},
         {"Bag destinations",function() ns.InventoryOrganizer.BagPreferences(B.bagFilter or 0) end},
         {"Mark items seen",function() I.MarkSeen() end},
+        {"AH shopping and selling",function() B.Shopping(1) end},
         {"Check bag AH prices",function()
             if B.offlineKey then ns.Message("Select your live bags first.") else ns.Auction.LookupBags() end
         end},

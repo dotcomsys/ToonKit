@@ -1,6 +1,15 @@
 {
   "retrieved": "2026-11-17",
-  "catalogRevision": "2026-12-14.3",
+  "catalogRevision": "2026-12-15.1",
+  "localDevelopment": {
+    "client": "1.60.1.71427",
+    "editorial": "tools/Editorial-Forever.cjs",
+    "pageReferences": "ToonKit/Data/Editorial.lua",
+    "collision": "tools/Survey-DungeonFloors.py",
+    "geometry": "tools/DungeonArchitecture.py",
+    "hall": "tools/hall-3065.json",
+    "audit": "audit/release-holds.csv"
+  },
   "ruleset": "forever",
   "interface": 16001,
   "retrievalScope": "Original snapshot only. Individual revisions and hashes identify later inputs.",
@@ -9718,14 +9727,6 @@
       "reason": "No redistribution grant recorded for this snapshot"
     },
     {
-      "component": "talent-guides",
-      "revision": "48fc3f91610e26c94ffa8fceface176f7d332830",
-      "localFile": "fresh/WoWForeverBuilds-Addon/48fc3f91610e26c94ffa8fceface176f7d332830/Guides.lua",
-      "license": "MIT",
-      "url": "https://github.com/Boco10/WoWForeverBuilds-Addon/blob/48fc3f91610e26c94ffa8fceface176f7d332830/Guides.lua",
-      "sha256": "d2ba0b4c004ecfac9be4aca1772c54cea72d3526d00c8a3122157bc3a8b3098b"
-    },
-    {
       "localFile": "raid-att/c36cf7b62d21b8caf4748cd616bbb987006a61b9/LICENSE",
       "revision": "c36cf7b62d21b8caf4748cd616bbb987006a61b9",
       "component": "forever-raids",
@@ -9820,6 +9821,14 @@
       "url": "https://github.com/ATTWoWAddon/AllTheThings/blob/c36cf7b62d21b8caf4748cd616bbb987006a61b9/.contrib/.db/forever/dungeons & raids/1.0 - onyxia's lair.lua",
       "license": "MIT",
       "sha256": "0a1e98b68e652e2604521ba05d1807adbffc25aae2c6bcec8b7f5dc2915c2698"
+    },
+    {
+      "component": "talent-guides",
+      "revision": "48fc3f91610e26c94ffa8fceface176f7d332830",
+      "localFile": "fresh/WoWForeverBuilds-Addon/48fc3f91610e26c94ffa8fceface176f7d332830/Guides.lua",
+      "license": "MIT",
+      "url": "https://github.com/Boco10/WoWForeverBuilds-Addon/blob/48fc3f91610e26c94ffa8fceface176f7d332830/Guides.lua",
+      "sha256": "d2ba0b4c004ecfac9be4aca1772c54cea72d3526d00c8a3122157bc3a8b3098b"
     },
     {
       "component": "forever-travel",
@@ -10197,6 +10206,14 @@
       "license": "Numeric flight observations",
       "url": "local:ToonKit/Systems/FlightTimes.lua",
       "sha256": "f6e03fa76fb343fb191900335027a4f8ebde9fdaa70e74a486db8a244213fd5e"
+    },
+    {
+      "component": "forever-travel",
+      "localFile": "flight-observations/2026-12-15/toonkit-71427.json",
+      "revision": "1.60.1.71427",
+      "license": "Numeric flight observations",
+      "url": "local:ToonKit/Systems/FlightTimes.lua",
+      "sha256": "d0438c733ea152e5c986e9897e003d8cc63830eedec7f0f7e71b0da32ac99558"
     }
   ],
   "counts": {
@@ -10246,7 +10263,7 @@
     "soloLevelingRoutes": 69,
     "soloLevelingSteps": 4602,
     "soloLevelingGoals": 9441,
-    "publishedTalentOrders": 143
+    "publishedTalentOrders": 140
   },
   "liveIntegration": {
     "revision": "forever-live-20261117",

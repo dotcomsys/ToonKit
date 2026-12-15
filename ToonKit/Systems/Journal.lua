@@ -143,7 +143,11 @@ function D.SourceAllowed(d,item)
     if d.foreverLive~=true then return false,"Forever acquisition not confirmed" end
     if d.required>ns.Rules.Cap() then return false,"Above active content cap" end
     if d.required>ns.State.level then return false,"Requires level "..d.required end
-    if item and not ns.Forever.ListedDrop(d,item) then return false,"Unverified loot association" end
+    if item then
+        if not ns.Forever.ListedDrop(d,item) then return false,"Unverified loot association" end
+        local access=ns.Forever.Acquisition(item,nil,d)
+        return access.reachable,access.reason
+    end
     return true
 end
 function D.Trash(d)
@@ -156,9 +160,30 @@ function D.LootGroup(d,index)
     if index==0 then return D.Trash(d) end
     return (d.encounters or {})[index or 1]
 end
+-- Both the paged equipment scan and the journal build this exact source
+-- before querying native item information. Keep cache misses browsable.
+function D.DropSource(d,e,item)
+    local listed=ns.Forever.ListedDrop(d,item)
+    local raid=d.kind=="raid" or d.isRaid==true or d.raid==true
+    local name=d.name..": "..e.name
+    if e.trash and item.wing and item.wing~="" and item.wing~=d.name then name=name.." - "..item.wing end
+    return {id=item.id,source=name,dungeon=d.slug or d.key,sourceKind=raid and "raid" or "dungeon",
+        boss=e.name,bossKey=e.id or e.eventID,trash=e.trash,wing=item.wing,catalog=true,
+        required=math.max(d.required or d.min or 0,item.required or 0,item.req or 0),
+        class=item.class,classes=item.classes,only=item.only,faction=item.faction or item.side,races=item.races,
+        sourceKnown=listed,referenceOnly=not listed,foreverLive=d.foreverLive==true,corroborated=item.corroborated,
+        provenance=item.provenance,availability=item.availability,verifiedBuild=item.verifiedBuild,observedBuild=item.observedBuild,
+        acquisitionConfirmed=ns.Forever.Current(item),catalogRevision=d.catalogRevision,ruleset=d.ruleset,alsoListed=item.alsoListed}
+end
 function D.Drops(d,query,encounter)
     local drops={}; query=(query or ""):lower()
-    local encounters=encounter and {encounter} or d.encounters
+    local encounters={}
+    if encounter then encounters[1]=encounter
+    else
+        for _,boss in ipairs(d.encounters or {}) do encounters[#encounters+1]=boss end
+        local trash=D.Trash(d)
+        if #trash.loot>0 then encounters[#encounters+1]=trash end
+    end
     for _,e in ipairs(encounters or {}) do
         for _,item in ipairs(ns.Rules.ForeverContent(e) and e.loot or {}) do if ns.Rules.ForeverContent(item) then
             local info=ns.API.Item(item.id,encounter==nil)
@@ -168,18 +193,16 @@ function D.Drops(d,query,encounter)
                 if not info then allowed=false; reason="Item data not yet available" end
                 local applies,restriction=ns.Forever.Restrictions(item)
                 if not applies then allowed=false;reason=restriction end
-                if info and info.required>math.min(ns.State.level,ns.Rules.Cap()) then allowed=false; reason="Requires level "..info.required end
+                if info and info.required and info.required>math.min(ns.State.level,ns.Rules.Cap()) then allowed=false; reason="Requires level "..info.required end
                 if info and ns.Data.equipSlots[info.equip] then
                     local usable,eligibility=ns.Forever.Equip(item.id,info)
                     if usable~=true then allowed=false; reason=eligibility end
                 end
-                drops[#drops+1]={id=item.id,info=info,name=name,link=info and info.link,source=d.name..": "..e.name,
-                    dungeon=d.slug,sourceKind=d.kind=="raid" and "raid" or "dungeon",boss=e.name,encounter=e,classes=item.classes,actionable=allowed,reason=reason,corroborated=item.corroborated,
-                    required=info and info.required or d.required,catalog=true,live=(ns.State.owned[item.id] or 0)>0,
-                    foreverLive=d.foreverLive==true,sourceKnown=ns.Forever.ListedDrop(d,item),
-                    referenceOnly=not ns.Forever.ListedDrop(d,item),trash=e.trash,
-                    wing=item.wing,provenance=item.provenance,acquisitionConfirmed=ns.Forever.Current(item),
-                    catalogRevision=d.catalogRevision,ruleset=d.ruleset,alsoListed=item.alsoListed,faction=item.faction,races=item.races}
+                local row=D.DropSource(d,e,item)
+                row.info=info;row.name=name;row.link=info and info.link;row.encounter=e
+                row.required=math.max(row.required,info and info.required or 0)
+                row.actionable=allowed;row.reason=reason;row.live=(ns.State.owned[item.id] or 0)>0
+                drops[#drops+1]=row
             end
         end end
     end

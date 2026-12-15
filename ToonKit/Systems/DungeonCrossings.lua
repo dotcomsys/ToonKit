@@ -1,4 +1,4 @@
-local _,ns=...
+local addonName, ns = ...
 -- Personal traces are a separate overlay. Never mutate a survey or infer
 -- reverse travel, gate access or completion from a recorded walk.
 local C={byFloor={}}
@@ -16,10 +16,12 @@ function C.Index(floor,path)
             while path.breaks[i+2] do i=i+2 end
             local key=table.concat({floor,path.variant or "",path.first or "",path.last or "",
                 path[start],path[start+1],path[i],path[i+1],path.heights[start],path.heights[i]},":")
+            local legacy=key
+            key=table.concat({ns.Data.surveyBuild,path.instance or "",path.route or "",path.visit or "",path.leg or "",path.encounter or "",key},":")
             local scale=frame[3]
             local distance=math.sqrt(((path[i]-path[start])*1002)^2+((path[i+1]-path[start+1])*668)^2)*scale
-            if distance>=5 then
-                entries[key]={first=start,last=i,path=path,scale=scale,key=key,limit=distance*4+30}
+            if distance>=5 or path.leg and distance>=4 then
+                entries[key]={first=start,last=i,path=path,scale=scale,legacy=legacy,key=key,span=distance,limit=distance*4+30}
                 path.crossingKeys[start+2]=key
             end
         end
@@ -49,8 +51,14 @@ end
 function C.Trace(path,index)
     local key=path.crossingKeys and path.crossingKeys[index]
     if not key or not ns.char then return end
-    local r=(ns.char.floorWalks or {})[key]
-    if type(r)=="table" and r.build==ns.Data.surveyBuild and active() then return C.Points(r) end
+    local traces=ns.char.floorWalks or {}
+    local r=traces[key]
+    if not r and not path.leg then
+        for _,floor in pairs(C.byFloor) do
+            if floor[key] then r=traces[floor[key].legacy];break end
+        end
+    end
+    if type(r)=="table" and (not path.instance or path.instance==r.instance) and r.build==ns.Data.surveyBuild and active() then return C.Points(r) end
 end
 local walk,running
 local function distance(x,y,u,v,scale)
@@ -66,23 +74,27 @@ local function observe()
     local ok,_,_,z,instance=pcall(UnitPosition,"player")
     z,instance=ns.Safe(z),ns.Safe(instance)
     if not ok or type(z)~="number" or type(instance)~="number" then walk=nil;return end
+    local localZ=ns.DungeonModel.LocalZ(floor,z)
+    if not localZ then walk=nil;return end
     local now=GetTime()
     if walk and (walk.floor~=floor or instance~=walk.instance or now-walk.at>1 or now-walk.start>65) then walk=nil end
     if not walk then
         local best,nearest,second=nil,math.huge,math.huge
         for _,r in pairs(rows) do
             local gap=distance(x,y,r.path[r.first],r.path[r.first+1],r.scale)
+            if math.abs(localZ-r.path.heights[r.first])*r.scale>2 then gap=math.huge end
+            if r.path.instance and r.path.instance~=instance then gap=math.huge end
             if gap<nearest then best,nearest,second=r,gap,nearest
             elseif gap<second then second=gap end
         end
-        if not best or nearest>=2.5 or second-nearest<.5 or C.Trace(best.path,best.first+2) then return end
+        if not best or nearest>=math.min(best.span*.32,2.5) or second-nearest<.5 or C.Trace(best.path,best.first+2) then return end
         walk={floor=floor,instance=instance,row=best,at=now,start=now,z=z,length=0,
-            points={x,y,best.path.heights[best.first]}}
+            points={x,y,localZ}}
         return
     end
     local r,points=walk.row,walk.points
     local n=#points
-    local height=r.path.heights[r.first]+(z-walk.z)/r.scale
+    local height=localZ
     local moved=distance(x,y,points[n-2],points[n-1],r.scale)
     walk.at=now
     if moved>5 or math.abs(height-points[n])*r.scale>3 or n>=480 then walk=nil;return end
@@ -90,12 +102,13 @@ local function observe()
     walk.length=walk.length+moved
     if walk.length>r.limit then walk=nil;return end
     points[n+1],points[n+2],points[n+3]=x,y,height
-    if distance(x,y,r.path[r.last],r.path[r.last+1],r.scale)<=2.5 and n>=6 then
-        if math.abs(height-r.path.heights[r.last])*r.scale<=3 and walk.length>=4 then
+    if distance(x,y,r.path[r.last],r.path[r.last+1],r.scale)<=math.min(2.5,r.span*.32) and n>=6 then
+        if math.abs(height-r.path.heights[r.last])*r.scale<=2 and walk.length>=math.min(4,r.span*.75) then
             ns.char.floorWalks=ns.char.floorWalks or {}
+            C.revision=(C.revision or 0)+1
             ns.char.floorWalks[r.key]={build=ns.Data.surveyBuild,points=points,instance=instance}
+            walk=nil
         end
-        walk=nil
     end
 end
 local function sample()
@@ -106,7 +119,8 @@ end
 ns.On("PLAYER_LEAVING_WORLD",function() running=nil;walk=nil end)
 ns.On("PLAYER_ENTERING_WORLD",function()
     local _,kind=IsInInstance()
-    running=ns.Safe(kind)=="party" and C.picture~=nil
+    kind=ns.Safe(kind)
+    running=(kind=="party" or kind=="raid") and C.picture~=nil
     walk=nil
     if running then ns.After("dungeonWalk",sample,.25) end
 end)

@@ -409,6 +409,7 @@ function W.CrossingHint(p)
     local detail=string.format("%.1f, %.1f",p.x*100,p.y*100)
     if p.oneWay then return detail.." - One-way drop. No return climb." end
     if p.farSide then return detail.." - Arrival side only. Approach unknown." end
+    if p.approach then return (p.tunnelHint or p.name).." - Road approach - "..detail end
     if p.tunnelHint then return p.tunnelHint.." - "..detail end
     if not p.connection then return detail.." - "..(p.note or "Road approach only. Access unconfirmed.") end
     return detail.." - "..(p.observed and "Walked on this character" or "Zone crossing")
@@ -453,7 +454,11 @@ function W.SetPinIcon(button,icon,style,angle)
     if button.rim then button.rim:Hide() end
     tex:ClearAllPoints();tex:SetRotation(0);tex:SetTexCoord(0,1,0,1);tex:Show()
     if style=="crossing" or style=="drop" then
-        tex:SetAllPoints(button)
+        -- The player arrow has transparent margins. Keep its visible
+        -- point legible at the selected pin scale on either surface.
+        local diameter=button:GetWidth()*1.2
+        tex:SetSize(diameter,diameter)
+        tex:SetPoint("CENTER",button,"CENTER")
         ns.Navigation.SetCrossingArrow(tex,angle,style=="drop")
         return
     end
@@ -580,7 +585,8 @@ function W.DrawPins()
     if scale and scale>0 then size=size*UIParent:GetEffectiveScale()/scale end
     -- Group overlapping entrances at the current zoom. Keep the journal
     -- action first and preserve each surveyed destination for right-click.
-    local entrances,docks={},{}
+    local entrances,docks,arrows={},{},{}
+    local canvasWidth,canvasHeight=canvas:GetWidth(),canvas:GetHeight()
     local function pin(name,source,p,icon,callback,contact,quest,style,node,angle,location)
 
         if not p.x or not p.y then return end
@@ -590,7 +596,8 @@ function W.DrawPins()
         elseif p.map==map then x,y=p.x,p.y end
         if type(x)~="number" or type(y)~="number" then return end
         local key=string.format("%.4f:%.4f",x,y)
-        local entry={title=name,source=source or "",action=callback,icon=icon,quest=quest,style=style,node=node,angle=angle,location=location}
+        local entry={title=name,source=source or "",action=callback,icon=icon,quest=quest,style=style,node=node,angle=angle,location=location,
+            x=x*canvasWidth,y=y*canvasHeight}
         local existing=at[key]
         if style=="boat" and not existing then
             for _,dock in ipairs(docks) do
@@ -600,6 +607,17 @@ function W.DrawPins()
             end
         end
         local entrance=style=="cave" or style=="crypt" or style=="exit" or style=="dungeon" or style=="raid" or style=="target"
+        local arrow=style=="crossing" or style=="drop"
+        -- Keep the departure arrow on top of a coincident tunnel, lift
+        -- or gate. Preserve the other action in the normal pin cycle.
+        if not existing and (style=="cave" or style=="access" or style=="road" or arrow) then
+            local radius=arrow and not stitched and size*.7 or size
+            for _,prior in ipairs(arrows) do
+                if (prior.x-entry.x)^2+(prior.y-entry.y)^2<radius^2 then
+                    existing=prior.button;break
+                end
+            end
+        end
         if entrance and not existing then
             local px,py=x*canvas:GetWidth(),y*canvas:GetHeight()
             for _,prior in ipairs(entrances) do
@@ -660,7 +678,14 @@ function W.DrawPins()
                     self:GetScript("OnEnter")(self)
                 elseif mouse=="RightButton" and #self.entries>1 then
                     self.entryIndex=self.entryIndex%#self.entries+1;local selected=self.entries[self.entryIndex]
-                    self.title=selected.title;self.source=selected.source;self.action=selected.action;W.SetPinIcon(self,selected.icon,selected.style,selected.angle)
+                    self.title=selected.title;self.source=selected.source;self.action=selected.action
+                    W.SetPinIcon(self,selected.icon,selected.style,selected.angle)
+                    -- Two ends of a crossing can overlap on a stitched canvas.
+                    -- Use the selected entry's actual position as well as its bearing.
+                    if self.exitStack then
+                        self:ClearAllPoints()
+                        self:SetPoint("CENTER",self:GetParent(),"TOPLEFT",selected.x,-selected.y)
+                    end
                     self:GetScript("OnEnter")(self)
                 elseif mouse=="LeftButton" then self.action() end
             end)
@@ -673,10 +698,11 @@ function W.DrawPins()
         if button:GetParent()~=layer then button:SetParent(layer) end
         if entrance then entrances[#entrances+1]={x=x*canvas:GetWidth(),y=y*canvas:GetHeight(),button=button} end
         button:SetSize(size,size);W.SetPinIcon(button,icon,style,angle)
-        button.entries={entry};button.entryIndex=1;button.flightNode=node;at[key]=button
+        button.entries={entry};button.entryIndex=1;button.flightNode=node;button.exitStack=arrow;at[key]=button
+        if arrow then arrows[#arrows+1]={x=entry.x,y=entry.y,button=button} end
         if style=="boat" then docks[#docks+1]={x=x,y=y,button=button} end
         if contact then questContacts[#questContacts+1]={phase=contact,x=x,y=y,button=button} end
-        button:SetFrameLevel(layer:GetFrameLevel()+(style=="exit" and 5 or style=="crypt" and 4 or style=="cave" and 3 or style and 2 or 1))
+        button:SetFrameLevel(layer:GetFrameLevel()+(arrow and 4 or style=="exit" and 5 or style=="crypt" and 4 or style=="cave" and 3 or style and 2 or 1))
 
         button:ClearAllPoints(); button:SetPoint("CENTER",layer,"TOPLEFT",x*canvas:GetWidth(),-y*canvas:GetHeight()); button:Show()
         summary.pins=n
@@ -694,11 +720,35 @@ function W.DrawPins()
         end
         return spans[id]==0 or spans[id]>=size*16
     end
+    if W.preview and W.preview.point.map==map then
+        local preview=W.preview
+        pin(preview.title,"Route preview - Click to dismiss.",preview.point,"Interface\\Icons\\INV_Misc_Spyglass_03",function()
+            W.preview=nil;W.RefreshPins()
+        end)
+    end
     local stop=ns.db.settings.mapGuidePins~=false and ns.Navigation.mapStop
-    if stop and (not zone or stop.map==map) and not (stop.dock and ns.db.settings.mapBoatPins~=false)
-        and not ((stop.crossingAngle or stop.connection and stop.angle) and ns.db.settings.mapWalkExits~=false
-            and (stitched or stop.map==map) and localDetail(stop.map))
-        and not (stop.passStop and (ns.db.settings.mapPassagePins~=false or stop.atCrossing and ns.db.settings.mapWalkExits~=false))
+    local marked=false
+    if ns.Travel and ns.db.settings.mapWalkExits~=false and not overview then
+        local preferred=stitched and ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player")) or map
+        local function drawExit(p)
+            if localDetail(p.map) then
+                local shown=pin(p.label,W.CrossingHint(p).." - Click to navigate.",p,"Interface\\Icons\\Ability_Tracking",function()
+                    ns.Travel.FollowPassage(p,true)
+                end,nil,nil,W.CrossingStyle(p),nil,p.angle,p)
+                if shown and ns.Travel.SameExit(stop,p) then marked=true end
+            end
+        end
+        -- On a stitched map both ends may share a button. Present the
+        -- departure from the player's zone before the reverse direction.
+        if stitched then
+            for _,p in ipairs(ns.Travel.MapExits(preferred)) do drawExit(p) end
+        end
+        for _,p in ipairs(ns.Travel.MapExits(map,stitched)) do
+            if not stitched or p.map~=preferred then drawExit(p) end
+        end
+    end
+    if stop and not marked and (not zone or stop.map==map) and not (stop.dock and ns.db.settings.mapBoatPins~=false)
+        and not (stop.passStop and ns.db.settings.mapPassagePins~=false and (not stop.atCrossing or ns.db.settings.mapWalkExits==false))
         and (stop.passStop or stop.connection or stop==ns.Navigation.mouth or ns.char.customWaypoint) then
         local projected=project(stop,map)
         if projected then
@@ -725,12 +775,6 @@ function W.DrawPins()
     end
     if ns.db.settings.mapAccessPins~=false then ns.Invoke("mapApproaches",drawLocations,ns.Travel.AccessPoints) end
     if not overview and W.ShowTrail() then ns.Invoke("mapTrail",walkingTrail,layer,map,workspace,stitched) end
-    if W.preview and W.preview.point.map==map then
-        local preview=W.preview
-        pin(preview.title,"Route preview - Click to dismiss.",preview.point,"Interface\\Icons\\INV_Misc_Spyglass_03",function()
-            W.preview=nil;W.RefreshPins()
-        end)
-    end
     local browsingBooks=ns.BooksUI and ns.BooksUI.frame and ns.BooksUI.frame:IsVisible()
     if ns.db.settings.modules.world and (browsingBooks or ns.db.settings.mapBookPins~=false) then
 
@@ -747,16 +791,6 @@ function W.DrawPins()
 
     end
 
-    if ns.Travel and ns.db.settings.mapWalkExits~=false and map and not overview then
-        for _,exit in ipairs(ns.Travel.WalkExits(map,stitched)) do
-            local p=exit
-            if not p.farSide and localDetail(p.map) then
-                pin(p.label,W.CrossingHint(p).." - Click to navigate.",p,"Interface\\Icons\\Ability_Tracking",function()
-                    ns.Travel.FollowPassage(p,true)
-                end,nil,nil,W.CrossingStyle(p),nil,p.angle,p)
-            end
-        end
-    end
     if ns.Travel and (ns.db.settings.mapBoatPins~=false or ns.db.settings.mapTransportPins~=false) then
         for _,entry in ipairs(ns.Travel.BoardingPoints(map,stitched,false)) do
             local r=entry.route

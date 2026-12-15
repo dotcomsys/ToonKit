@@ -7,8 +7,11 @@ const bytes=fs.readFileSync('.sources/content/'+localFile)
 const source=bytes.toString().replace(/\r/g,'')
 const lines=['local addonName, ns = ...','-- WoW Forever Builds, MIT. See Licenses/WoWForeverBuilds-MIT.txt.',
   '-- Source indices are never native trait IDs.','ns.Data.referenceTalents={']
-let target='trees',count=0
+const guides=new Map()
+let target='trees',count=0,token
 for(const line of source.split('\n')){
+  const header=line.match(/^  ([A-Z]+) = /)
+  if(header) token=header[1]
   if(line==='ns.guides = {'){target='guides';lines.push('}','ns.Data.referenceBuilds={');continue}
   if(/^  ([A-Z]+ = \{|\},)$/.test(line)){lines.push(line);continue}
   if(target==='trees' && line.startsWith('    { name = ')){
@@ -18,6 +21,12 @@ for(const line of source.split('\n')){
   }
   if(target==='guides' && line.startsWith('    { id = ')){
     const [,id,title,spec,kind,start,end,order]=line.match(/id = "([\w-]+)", title = "(.*?)", spec = "([^"]+)", kind = "([^"]+)", from = (\d+), to = (\d+), order = "([a-z0-9]+)"/)
+    const signature=JSON.stringify([token,title,spec,kind,start,end,order])
+    if(guides.has(id)){
+      if(guides.get(id)!==signature) throw Error("Conflicting Forever talent guide "+id)
+      continue
+    }
+    guides.set(id,signature)
     const clean=title.replace(/[–—]/g,'-').replace(/[’]/g,"'").replace(/[^ -~]/g,'')
     lines.push('    {id="'+id+'",title='+JSON.stringify(clean)+',spec="'+spec+'",kind="'+kind+'",from='+start+',to='+end+',order="'+order+'"},')
     count++

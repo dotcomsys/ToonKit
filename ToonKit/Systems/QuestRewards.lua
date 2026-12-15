@@ -84,7 +84,8 @@ function R.Analyze(rows,complete,yieldRow)
                 end
             end
         end
-        entry.upgrade=ns.Forever.Upgrade(entry.advice) and row.usable~=false and info and ns.Forever.Equip(row.id,info)==true or false
+        entry.access=ns.Forever.Acquisition({id=row.id,nativeReward=true,sourceKind="quest"})
+        entry.upgrade=entry.access.reachable and ns.Forever.Upgrade(entry.advice) and row.usable~=false and info and ns.Forever.Equip(row.id,info)==true or false
         if row.type=="choice" then
             hasUpgrade=hasUpgrade or entry.upgrade
             choicePending=choicePending or not info or entry.advice and

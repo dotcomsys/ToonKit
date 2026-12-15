@@ -51,7 +51,7 @@ function I.Cached(id,link,slot,profile,preview)
 end
 function I.StatusText(advice,upgrade)
     if not advice then return end
-    local prefix=advice.percent and (advice.percent.." slot score · ") or ""
+    local prefix=advice.percent and (advice.percent.." slot score - ") or ""
     if advice.kind=="estimate" then return prefix..advice.text end
     local estimated=advice.effectsUnresolved or advice.profileFallback
     if upgrade then
@@ -140,6 +140,10 @@ function I.Append(tooltip,id,link)
     if not advice then return end
     tooltip.tkBuildComparison=key
     I.AppendStatus(tooltip,advice,advice.kind=="upgrade")
+    if advice.percent and ns.TooltipDetails() then
+        local profile=I.Profile()
+        tooltip:AddLine((profile.name or profile.gearSpec or "Current build").." - weighted stats vs equipped slot. Not DPS.",.82,.82,.73,true)
+    end
     if advice.reason and type(IsShiftKeyDown)=="function" and IsShiftKeyDown() then
         tooltip:AddLine(advice.reason,.8,.8,.7,true)
     end

@@ -4,6 +4,38 @@ local live=ns.Data.liveForever
 if live then
     ns.Data.journals=live.journals
     ns.Data.dungeons=live.dungeons
+    -- Supplement only documented fields. The original Spyglass export
+    -- and EverythingQuests snapshot remain independent offline inputs.
+    local evidence=ns.Data.editorial.quests
+    local support=ns.Data.questSupport
+    for _,group in ipairs(live.dungeons) do
+        for _,q in ipairs(group) do
+            local fact=evidence[q.id]
+            if fact and q.foreverLive and q.turnIn==fact.returnNPC and (not fact.requires or q.needsId==fact.requires) then
+                if fact.choices and fact.names and #fact.choices==#fact.names
+                    and #(q.choice or {})==0 and #(q.rewards or {})==0 then
+                    q.choice={}
+                    for i,id in ipairs(fact.choices) do q.choice[i]={id=id,name=fact.names[i]} end
+                end
+                if fact.choices and #fact.choices==#(q.choice or {}) then
+                    local verified=true
+                    for i,id in ipairs(fact.choices) do
+                        if q.choice[i].id~=id then verified=false end
+                    end
+                    if not verified then
+                        ns.Forever.Conflict("Quest choices",q.id,q.choice,fact.choices)
+                    else
+                        q.rewardLayoutUnknown=false
+                        q.rewardSource=ns.Data.editorial.pages[fact.page].url
+                    end
+                end
+                if support and not support.meta[q.id] and q.side=="both" and not q.class then
+                    support.meta[q.id]={name=q.title,min=q.req,level=q.level,preAll=ns.Copy(q.prerequisites or {}),
+                        source=q.source,revision=q.revision}
+                end
+            end
+        end
+    end
     local books={}
     for _,record in ipairs(ns.Data.collections or {}) do
         local quest=live.bookQuests[record.item]

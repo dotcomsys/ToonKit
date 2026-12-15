@@ -23,6 +23,8 @@ if (!$IndexOnly) {
             if ($LASTEXITCODE -ne 0) { throw "Import failed for $script" }
         }
     }
+    & node (Join-Path $PSScriptRoot 'Editorial-Forever.cjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Editorial import failed' }
     & node (Join-Path $PSScriptRoot 'Import-TalentGuides.cjs')
     if ($LASTEXITCODE -ne 0) { throw 'Talent import failed' }
     if ($IncludeTravelAndRaids) {

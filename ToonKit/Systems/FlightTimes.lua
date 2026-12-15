@@ -211,14 +211,23 @@ function T.AccountFlights(side)
     accountByFaction[side]=rows
     return rows
 end
-local function reportedSeconds(route)
-    return route and ns.Forever.Flight(ns.State.faction,table.concat(route,">"))
+local function reportedSeconds(route,countdown)
+    if not route then return end
+    local seq=table.concat(route,">")
+    local pinned=ns.Data.routeBuilds[ns.State.faction..":"..seq]
+    if countdown and pinned and tonumber(build)~=pinned then return end
+    return ns.Forever.Flight(ns.State.faction,seq)
 end
 local function timeForPath(a,b,route)
     local record=sample(route)
     if not record then
         local exact=reportedSeconds(route)
-        if exact then return duration(exact).." - "..T.RouteSource(ns.State.faction,table.concat(route,">"))..", matching stops" end
+        if exact then
+            local seq=table.concat(route,">")
+            local stamp=ns.Data.routeBuilds[ns.State.faction..":"..seq]
+            local kind=stamp and stamp~=tonumber(build) and "earlier build" or stamp and "matching stops" or "reported stops"
+            return duration(exact).." - "..T.RouteSource(ns.State.faction,seq)..", "..kind
+        end
         local own=personalEndpoint(a,b)
         if own then
             local time=own.count>1 and (duration(own.low).."-"..duration(own.high)) or duration(own.last)
@@ -284,7 +293,8 @@ local function tick()
     local ok,value=pcall(UnitOnTaxi,"player")
     if not ok or type(issecretvalue)=="function" and issecretvalue(value) then cancel();return end
     local flying=ns.Safe(value,false)
-    if now-ride.click>3600 then cancel();return end
+    if now-ride.click>3600 or ride.tick and now-ride.tick>10 then cancel();return end
+    ride.tick=now
     if flying then
         ride.landed=nil
         ride.start=ride.start or now
@@ -294,10 +304,8 @@ local function tick()
         if ride.report then
             local low,high=ride.report,ride.report
             if type(low)=="table" then low,high=low[1],high[2] end
-            if elapsed<high then
-                local lower=low==high and "" or (elapsed>=low and "0:00" or duration(low-elapsed)).."-"
-                text=lower..duration(high-elapsed).." left ("..ride.source.." - stops unknown)"
-            end
+            local range=duration(low)..(low~=high and "-"..duration(high) or "")
+            text=duration(elapsed).." elapsed - "..range.." reported (stops unknown)"
         end
         T.flightLabel:SetText(ride.name.."  -  "..text)
         T.flightLabel:Show()
@@ -432,6 +440,9 @@ local function shorterRide(tip,path)
 end
 local function addTime(tip,a,b,path)
     local text=timeForPath(a,b,path)
+    if path and not sample(path) and not reportedSeconds(path) and text:find("stops unknown",1,true) then
+        tip:AddLine("Current stops untimed - endpoint report only",1,.82,.4,true)
+    end
     -- A generic endpoint range can coexist with a timed itinerary.
     -- If the taxi UI hides stops, show the actual recorded itinerary.
     if not path or text=="Not timed" or text=="Stops unknown" then
@@ -778,14 +789,13 @@ ns.On("PLAYER_LOGIN",function()
         if ride and (ride.start or ride.a==r.a and ride.b==r.b) then return end
         if ride then cancel() end
         local previous=sample(r.path)
-        ride={a=r.a,b=r.b,path=r.path,key=rideKey(r.path,r.a,r.b),name=nodeName(r.b),click=GetTime(),expected=previous and previous.seconds or reportedSeconds(r.path),personal=previous~=nil}
+        ride={a=r.a,b=r.b,path=r.path,key=rideKey(r.path,r.a,r.b),name=nodeName(r.b),click=GetTime(),expected=previous and previous.seconds or reportedSeconds(r.path,true),personal=previous~=nil}
         if ride.expected and not previous then ride.routeSource=T.RouteSource(ns.State.faction,table.concat(r.path,">")) end
         if not ride.expected then
             local prior=personalEndpoint(r.a,r.b)
             ride.report=prior and {prior.low,prior.high} or endpoint(ns.State.faction,r.a,r.b)
             ride.source=prior and "past rides" or T.FlightSource(ns.State.faction,r.a,r.b)
-            -- A complete elapsed observation across a reconnect is useful
-            -- on hover but must not drive a normal-speed countdown.
+            -- Reject legacy interrupted trip records even if an older atlas is present.
             if ride.source:find("resumed",1,true) then ride.report=nil end
         end
         ns.After("flightTimer",tick,.1)

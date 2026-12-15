@@ -25,11 +25,14 @@ import re
 src=Path('../.sources/content/forever-dungeon-routes/10e1ba4c2b507617440a3b0a7f52ecd519f7766a/ForeverDungeonRoutes/Data')
 pics=(src/'Pictures.lua').read_text(encoding='utf8')
 routes=(src/'DefaultRoutes.lua').read_text(encoding='utf8')
+from DungeonArchitecture import Floors,Structures, hall_route
+structures=Structures()
 def survey(fd,id,floors):
  place=next(b for b in buildings(fd) if b['id']==id)
  conv=caves.placer(place)
  w=dict(caves.chunks(db.file(id)))
- heights=defaultdict(set)
+ heights=Floors()
+ structures.begin(heights,w,conv,place)
  for f, in list(struct.iter_unpack('<I',w['GFID']))[:len(w['MOGI'])//32]:
   if not f:continue
   d=dict(caves.chunks(db.file(f)[88:]))
@@ -41,6 +44,8 @@ def survey(fd,id,floors):
    a,b,c=u-x,v-y,t-z
    e,g,k=r-x,s-y,h-z
    det=a*g-b*e
+   if abs(det)<.1*math.hypot(b*k-c*g,c*e-a*k):
+    structures.wall(heights,(x,y,z),(u,v,t),(r,s,h))
    if det<=1e-5 or (b*k-c*g)**2+(c*e-a*k)**2>det*det:continue
    for i in range(math.ceil(min(x,u,r)),math.floor(max(x,u,r))+1):
     for j in range(math.ceil(min(y,v,s)),math.floor(max(y,v,s))+1):
@@ -490,6 +495,7 @@ def trace(fl,h,pts,fr,supplement=None):
   reason='missing sample' if any(point[2] not in h.get(point[:2],()) for point in (p,q)) else 'unresolved crossing'
   unresolved.append((fl,visit,n,*xy(p),*xy(q),reason))
  coverage.append((fl,before,sum(g for _,g in records[1:])))
+ structures.floor(fl,h,records,fr,base,scale)
  terrain(fl,h,records,fr,base,scale)
  data=[]
  for (x,y,z),gap in records:
@@ -545,7 +551,8 @@ output=['local addonName, ns = ...','-- Forever build 71427. Rebuild with tools/
  '-- Guide anchors and frames from Forever Dungeon Routes (GPL-3.0-or-later).',
  '-- Map X, Y, relative height in map units, break before point (1 = guide only).',
  'ns.Data.floorSurveys={']
-for job in jobs:
+only='--hall-only' in sys.argv
+for job in ([] if only else jobs):
  for fl,h,pts,fr in survey(*job):
   if fl not in bands:continue
   if fl!=1029591:ground(job[0],pts,h)
@@ -635,7 +642,8 @@ def geometry(fd,id,fl,place=None):
  scale=place['scale']/1024 if place['flags']&4 and place['scale'] else 1
  conv=caves.placer(place) if any(place['pos']) else lambda x,y:(-x,-y)
  w=dict(caves.chunks(db.file(id)))
- heights=defaultdict(set)
+ heights=Floors()
+ structures.begin(heights,w,conv,place)
  for idx,(f,) in enumerate(list(struct.iter_unpack('<I',w['GFID']))[:len(w['MOGI'])//32]):
   if fl in groups and idx not in groups[fl]:continue
   if not f:continue
@@ -648,7 +656,16 @@ def geometry(fd,id,fl,place=None):
    a,b,c=u-x,v-y,t-z
    e,g,k=r-x,s-y,h-z
    det=a*g-b*e
+   if abs(det)<.1*math.hypot(b*k-c*g,c*e-a*k):
+    structures.wall(heights,(x,y,z),(u,v,t),(r,s,h))
    if det<=1e-5 or (b*k-c*g)**2+(c*e-a*k)**2>det*det:continue
+   if id==7732775:
+    for xx,yy in ((-12,32),(26,56),(26,-56)):
+     if min(x,u,r)>xx+4 or max(x,u,r)<xx-4 or min(y,v,s)>yy+4 or max(y,v,s)<yy-4:continue
+     for i in range(xx-4,xx+5):
+      for j in range((yy-4)*16,(yy+4)*16+1):
+       p=((i-x)*g-(j/16-y)*e)/det;q=(a*(j/16-y)-b*(i-x))/det
+       if min(p,q,1-p-q)>=-1e-6:heights.ramps[i,j/16].append(round(z+p*c+q*k,3))
    for i in range(math.ceil(min(x,u,r)),math.floor(max(x,u,r))+1):
     for j in range(math.ceil(min(y,v,s)),math.floor(max(y,v,s))+1):
      p=((i-x)*g-(j-y)*e)/det;q=(a*(j-y)-b*(i-x))/det
@@ -664,8 +681,7 @@ def exterior(fd,pts,h):
   seen.add(p['uid'])
   x,y,u,v=caves.world_box(p)
   if not any(x-40<=a<=u+40 and y-40<=b<=v+40 for a,b in pts):continue
-  for cell,levels in geometry(fd,p['id'],None,p).items():
-   h[cell].update(levels)
+  h.absorb(geometry(fd,p['id'],None,p))
 from functools import lru_cache
 @lru_cache(maxsize=1)
 def whole_placement(fd,id):
@@ -675,7 +691,7 @@ def survey_native(fd,id,fl):
  if not row:return
  x0,y0,x1,y1=map(float,row[1].split(','))
  fr=(0,-1/(y1-y0),y1/(y1-y0),-1/(x1-x0),0,x1/(x1-x0))
- h=geometry(fd,id,fl) if id else defaultdict(set)
+ h=geometry(fd,id,fl) if id else Floors()
  visits=[]
  for match in re.finditer(r'kind="main", floor='+str(fl)+r', t0=([\d.]+), t1=([\d.]+), [^\n]*?pts=\{([^}]+)',routes):
   raw=list(map(float,match[3].split(',')))
@@ -710,7 +726,7 @@ def survey_native(fd,id,fl):
  output.append('    [%s]={\n%s\n    },'%(fl,'\n'.join(result)))
 
 output.append('ns.Data.nativeSurveys={')
-for fd,id,floors in native_jobs:
+for fd,id,floors in ([] if only else native_jobs):
  for fl in floors:
   survey_native(fd,id,fl)
 output.append('}')
@@ -742,12 +758,9 @@ for row in pics.split('DR.Floors[')[1:]:
  output.append('    [%s]={%s},'%(key,frame.strip()))
 output.append('}')
 hall=geometry(None,7732775,None,dict(scale=1024,flags=0,pos=(0,0,0)))
-guide=Path('UI/DungeonSimple.lua').read_text(encoding='utf8')
-parts=guide.split('local thanesLegs={')[1].split('local function installTrace')[0]
-passage=guide.split('local function plunderPath()')[1].split('local function focusPassage')[0]
-for text,pattern in [(parts,r'\{(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\}'),(passage,r'point\((-?[\d.]+),(-?[\d.]+),(-?[\d.]+)')]:
- points=[((-float(x),-float(y),float(z)),False) for x,y,z in re.findall(pattern,text)]
- terrain(1030651,hall,points,(.0000164361006,-.00109565539,.509038392,-.00162749129,.0000102562766,.760488028),0,1.09)
+frame=tuple(map(float,pics.split('DR.Floors[1030651]')[1].split('frame = {')[1].split('}')[0].split(',')))
+hall_route(hall,frame,structures,terrain,output)
+structures.emit(output)
 output.append('ns.Data.floorRelief={')
 for fl,faces in relief.items():
  output.append('    [%d]={axes={%.8f,%.8f,%.8f,%.8f},cells={'%((fl,)+axes[fl]))
@@ -755,6 +768,22 @@ for fl,faces in relief.items():
  output.append('    }},')
 output.append('}')
 print('Relief:',len(relief),'floors,',sum(map(len,relief.values())),'cells')
+if only:
+ # Replace only this instance in the baseline. Preserve the architecture
+ # and measured height datums from other floors in a full run.
+ target=Path('Data/DungeonSurveys.lua')
+ old=target.read_text(encoding='utf8')
+ rows='\n'.join(output)
+ section='ns.Data.surveyLegs='+rows.split('ns.Data.surveyLegs=')[1].split('ns.Data.floorRelief=')[0]
+ if 'ns.Data.architecture=' in old:
+  other=old.split('ns.Data.architecture={')[1].split('\n}')[0]
+  other=re.sub(r'\n \[1030651\]=.*?\n }},','',other,flags=re.S)
+  section=section.replace('ns.Data.architecture={','ns.Data.architecture={'+other)
+ mesh=old.split('ns.Data.floorRelief={')[1]
+ mesh=re.sub(r'\n    \[1030651\]=.*?\n    }},','',mesh,flags=re.S)
+ mesh=mesh.rstrip()[:-1]+rows.split('ns.Data.floorRelief={')[1].lstrip('\n')
+ target.write_text(old.split('ns.Data.surveyLegs=')[0].split('ns.Data.floorRelief=')[0]+section+'ns.Data.floorRelief={'+mesh+'\n',encoding='utf8')
+ sys.exit(0)
 reports=Path('../audit')
 reports.mkdir(exist_ok=True,parents=True)
 (reports/'components-71427.csv').write_text('floor,visit,originalPoint,x,y,z,nextX,nextY,nextZ,component,nextComponent,searches,result\n'+''.join(','.join(map(str,r))+'\n' for r in review),encoding='utf8')

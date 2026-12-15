@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local G=ns.Gear
 function G.CapTargets(level,profile)
-    local cap=math.max(1,math.min(ns.Rules.Cap(),tonumber(level) or ns.Rules.Cap()));local key=table.concat({ns.State.inventoryRevision or 0,ns.State.questRevision or 0,ns.State.itemRevision or 0,ns.Talents.revision or 0,cap,ns.State.class,G.ScoringKey(profile),ns.Simulation and ns.Simulation.modelRevision or 0},":")
+    local cap=math.max(1,math.min(ns.Rules.Cap(),tonumber(level) or ns.Rules.Cap()));local key=table.concat({ns.State.inventoryRevision or 0,ns.State.skillRevision or 0,ns.State.questRevision or 0,ns.State.itemRevision or 0,ns.Talents.revision or 0,ns.State.level or 0,cap,ns.State.class,G.ScoringKey(profile),ns.Simulation and ns.Simulation.modelRevision or 0},":")
     if G.capKey==key then return G.capTargets end
     local roleKnown=G.RoleKnown(profile)
     local role=profile and profile.role or ns.State.role
@@ -62,7 +62,7 @@ function G.CapTargets(level,profile)
             for _,r in ipairs(data[name]) do
                 local existing=seen[r.id]
                 if existing then
-                    local found=false;for _,source in ipairs(existing.acquisitions) do if source.source==r.source and source.quest==r.quest and source.dungeon==r.dungeon then found=true end end
+                    local found=false;for _,source in ipairs(existing.acquisitions) do if source.source==r.source and source.link==r.link and source.quest==r.quest and source.dungeon==r.dungeon then found=true end end
                     if not found then existing.acquisitions[#existing.acquisitions+1]=ns.Copy(r) end
                 else
                     local source=ns.Copy(r);r.acquisitions={source};seen[r.id]=r;unique[#unique+1]=r
@@ -91,8 +91,7 @@ function G.CapTargets(level,profile)
             selected.acquisitions=selected.acquisitions or {};table.insert(selected.acquisitions,1,source)
             selected.capPreferred=true;selected.capArmorAllowed=true;selected.capSourceKnown=known
             if not known then
-                selected.source=fact.source;selected.sourceKind=fact.sourceKind;selected.dungeon=fact.dungeon;selected.boss=fact.boss
-                selected.requirements=fact.requirements;selected.provenance=fact.provenance
+                ns.Forever.CopySource(selected,fact);selected.capSourceKnown=false
             end
             selected.required=math.max(selected.required or 1,fact.required)
             selected.capFuture=selected.required>ns.State.level
@@ -163,16 +162,14 @@ function G.SlotTarget(list)
 end
 function G.PlanSelectedTarget(r)
     if not r or not r.capPreferred then return false end
-    ns.char.farming[r.id]={id=r.id,source=r.source,quest=r.quest,dungeon=r.dungeon,boss=r.boss,
-        planned=true,reference=true,required=r.required,requirements=r.requirements,provenance=r.provenance,
-        map=r.map,x=r.x,y=r.y,sourceKind=r.sourceKind,obtained=(ns.State.owned[r.id] or 0)>0}
+    ns.char.farming[r.id]=ns.Forever.CopySource({id=r.id,planned=true,reference=not r.capSourceKnown,
+        required=r.required,obtained=(ns.State.owned[r.id] or 0)>0},r)
     ns.Emit("STATE_CHANGED");return true
 end
 function G.PlanTarget(r)
     if not r or not r.capUsable or not r.capSourceKnown or r.capEquipAllowed==false then return false end
-    ns.char.farming[r.id]={id=r.id,source=r.source,quest=r.quest,dungeon=r.dungeon,boss=r.boss,
-        bossKey=r.encounter and r.encounter.id,catalog=r.catalog,planned=true,required=r.required,
-        obtained=(ns.State.owned[r.id] or 0)>0}
+    ns.char.farming[r.id]=ns.Forever.CopySource({id=r.id,planned=true,required=r.required,
+        obtained=(ns.State.owned[r.id] or 0)>0},r)
     ns.Emit("STATE_CHANGED");return true
 end
 function G.ItemAdvice(id,link,container)

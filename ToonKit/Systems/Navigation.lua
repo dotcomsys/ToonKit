@@ -278,6 +278,23 @@ function N.Pulse(arrowOnly)
     if not arrowOnly and ns.Travel and ns.Travel.ObserveCrossing and N.moving~=false then
         if not N.crossingAt or now-N.crossingAt>=.25 then N.crossingAt=now;ns.Travel.ObserveCrossing() end
     end
+    local model=ns.DungeonModel
+    if model and model.Following() then
+        local angle,label,caption=model.Bearing()
+        if angle~=nil then
+            local frame=N.Display()
+            if not frame then return end
+            frame:SetShown(angle~=false)
+            if angle then
+                frame.map=nil;frame.arrow:Show();frame.elevation:Hide()
+                frame.targetRotation=angle%fullTurn
+                if frame.lastClose~=false then waypointColor(frame.arrow,false);frame.lastClose=false end
+                frame.arrowCaption:SetText(caption);frame.lastCaption=caption;frame.captionChanged=true
+                navigationText(frame,label)
+            end
+            return
+        end
+    end
     local destination=activePoint()
     local p,pathCaption,current=destination,nil,nil
     if destination then
@@ -310,14 +327,17 @@ function N.Pulse(arrowOnly)
         local continuing=leg and leg.pass and leg.destination==destination and leg.goal==goal
             and current==leg.point.to and leg.pass.index==(leg.pass.step==1 and 8 or 7)
         if continuing then leg.current=current end
-        if destination==ns.char.customWaypoint and destination.connection and destination.to==current
+        -- A road sign can resume Journey on actual arrival without
+        -- granting an unsurveyed crossing to the automatic route planner.
+        local selectedExit=destination==ns.char.customWaypoint and (destination.connection or destination.approach)
+        if selectedExit and ns.Travel.ReachedExit(destination,current)
             and not (leg and leg.destination==destination and leg.pass and leg.current==current)
-            and destination.from~=current and destination.started then
+            and destination.started then
             N.ClearCustomWaypoint()
             ns.After("crossingResume",function() ns.Emit("STATE_CHANGED","location") end)
             return
         end
-        if destination==ns.char.customWaypoint and destination.connection and destination.from==current then
+        if selectedExit and destination.from==current then
             destination.started=true
         end
         if not leg or leg.destination~=destination or leg.current~=current or leg.goal~=goal then
@@ -491,7 +511,7 @@ function N.Stop()
 end
 function N.UpdateTicker()
     refreshContacts()
-    if not activePoint() then
+    if not activePoint() and not (ns.DungeonModel and ns.DungeonModel.Following()) then
         if N.frame then N.frame:Hide() end
         N.Stop()
         return

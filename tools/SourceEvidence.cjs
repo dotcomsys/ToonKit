@@ -1,13 +1,14 @@
 // Preserve the source records as imported. Resolve omitted fields for
 // the inventory and runtime summaries using the exact pinned revision.
 const fs=require('fs'),path=require('path'),crypto=require('crypto')
-const root=path.resolve(__dirname,'../.sources/content')
+const defaultRoot=path.resolve(__dirname,'..')
 function local(row){
   return (row.localFile||(row.repository?row.repository.split('/').pop()+'/'+row.file:'sixty-books.json')).replaceAll('\\','/')
 }
 function repo(r){return r.repository||r.url?.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\//)?.[1]||
   r.url?.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\//)?.[1]}
-function resolve(rows){
+function resolve(rows,checkout=defaultRoot){
+  const root=path.resolve(checkout,'.sources/content')
   rows=rows.map(row=>{
     if(row.revision)return row
     const pin=row.url?.match(/^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([a-f0-9]{40})\//)

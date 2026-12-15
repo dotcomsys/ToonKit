@@ -12,6 +12,15 @@ local function track(key,sell)
     local identity=ns.Market.Key(key)
     A.search=id and identity and {id=id,key=ns.Copy(key),identity=identity,time=GetTime(),sell=sell} or nil
 end
+local function watch(search)
+    if not search or not C_Timer then return end
+    C_Timer.After(30,function()
+        if A.search==search and search.requestedLink then
+            ns.Message("No usable AH results returned for "..search.requestedLink..". Try again.")
+            A.search=nil
+        end
+    end)
+end
 local function install()
     if not C_AuctionHouse or type(hooksecurefunc)~="function" then return end
     A.hooks=A.hooks or {}
@@ -27,6 +36,20 @@ local function install()
         end
     end
 end
+-- One native request per user click. Advance only on full results,
+-- so a throttle, cancellation or timeout never skips a batch.
+local function prices(request)
+    local count=0
+    for _ in pairs(request.priced) do count=count+1 end
+    return count
+end
+local function summary(request,full)
+    local count=prices(request)
+    local left=request.total-request.last
+    return string.format("AH %d-%d of %d: %d priced, %d %s.",request.first,request.last,request.total,count,
+        request.last-request.first+1-count,full and "without buyouts" or "unresolved (partial)")..
+        (full and left>0 and " Check bag AH prices again for the next batch." or "")
+end
 function A.LookupBags()
     if not A.open then ns.Message("Open the auction house to check bag prices.");return end
     if InCombatLockdown() then ns.Message("Check auction prices after combat.");return end
@@ -38,7 +61,10 @@ function A.LookupBags()
     if ns.Safe(ns.API.Call("C_AuctionHouse","IsThrottledMessageSystemReady"))~=true then
         ns.Message("The auction house is busy. Try again in a moment.");return
     end
-    local keys,items={},{}
+    if A.bagBrowse and GetTime()-A.bagBrowse.time<20 then
+        ns.Message(summary(A.bagBrowse,false));return
+    end
+    local keys,items,identities={},{},{}
     for _,item in ipairs(ns.State.bags) do
         if item.id and item.link and not item.bound then
             local live=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",item.bag,item.slot))
@@ -48,23 +74,30 @@ function A.LookupBags()
                 local identity=type(key)=="table" and ns.Safe(key.itemID)==item.id and ns.Market.Key(key)
                 if identity and not items[identity] then
                     keys[#keys+1]=key;items[identity]=item.link
-                    if #keys>=100 then break end
+                    identities[#identities+1]=identity
                 end
             end
         end
     end
     if #keys==0 then ns.Message("No auctionable bag items with a search key were found.");return end
-    local ok=pcall(C_AuctionHouse.SearchForItemKeys,keys,{{sortOrder=sort,reverseSort=false}})
+    local signature=table.concat(identities,";")
+    local first=signature==A.signature and A.nextKey or 1
+    local last=math.min(#keys,first+99)
+    local batch,selected,byKey={},{},{}
+    for i=first,last do
+        batch[#batch+1]=keys[i];selected[identities[i]]=items[identities[i]];byKey[identities[i]]=keys[i]
+    end
+    local ok=pcall(C_AuctionHouse.SearchForItemKeys,batch,{{sortOrder=sort,reverseSort=false}})
     if not ok then ns.Message("The auction house rejected the bag price search.");return end
     A.search=nil
-    local request={items=items,time=GetTime(),priced={}}
+    local request={keys=byKey,items=selected,time=GetTime(),priced={},first=first,last=last,total=#keys,signature=signature}
     A.bagBrowse=request
     C_Timer.After(20,function()
         if A.bagBrowse~=request then return end
         A.bagBrowse=nil
-        if not request.reported then ns.Message("The auction house did not return a bag price result.") end
+        ns.Message(summary(request,false).." Retry to refresh this batch.")
     end)
-    ns.Message("Checking AH prices for "..#keys.." bag items.")
+    ns.Message("Checking AH prices "..first.."-"..last.." of "..#keys..".")
 end
 function A.LookupBagItem(item)
     if not A.open then ns.Message("Open the auction house to check a bag item's price.");return end
@@ -88,7 +121,7 @@ function A.LookupBagItem(item)
     local ok=pcall(C_AuctionHouse.SendSearchQuery,key,{{sortOrder=sort,reverseSort=false}},false)
     if not ok then ns.Message("The auction house rejected the price lookup.");return end
     if not A.hooks or not A.hooks.SendSearchQuery then track(key,false) end
-    if A.search then A.search.requestedLink=item.link;A.search.bagLink=item.link end
+    if A.search then A.search.requestedLink=item.link;A.search.bagLink=item.link;watch(A.search) end
 end
 local function record(search)
     if not search or not A.open or A.search~=search or GetTime()-search.time>30 then return end
@@ -99,23 +132,40 @@ local function record(search)
     if type(count)~="number" or count<0 then return end
     local rows={}
     local limit=100
+    local exactRows,unresolved={},false
     for index=1,math.min(count,limit) do
         local row=ns.Safe(ns.API.Call("C_AuctionHouse",commodity and "GetCommoditySearchResultInfo" or "GetItemSearchResultInfo",query,index))
         if type(row)=="table" then
             local quantity=positive(row.quantity)
             local buyout=positive(row.buyoutAmount)
             local unit=commodity and positive(row.unitPrice) or not commodity and buyout and quantity and buyout/quantity
-            if unit then rows[#rows+1]={unitPrice=unit} end
-        end
+            if commodity and not unit or not commodity and buyout and not quantity then unresolved=true end
+            if unit then
+                local offer={unitPrice=unit,
+                    quantity=quantity}
+                rows[#rows+1]=offer
+                if not commodity and search.bagLink then
+                    local link=ns.Safe(row.itemLink)
+                    if type(link)~="string" then unresolved=true
+                    elseif ns.Market.SameLink(link,search.bagLink) then exactRows[#exactRows+1]=offer end
+                end
+            end
+        else unresolved=true end
     end
     local full=ns.Safe(ns.API.Call("C_AuctionHouse",commodity and "HasFullCommoditySearchResults" or "HasFullItemSearchResults",query))==true
     if #rows==0 and not full then return end
     local key=commodity and {itemID=search.id} or search.key
-    ns.Market.Record(key,rows,full and count<=limit,commodity,search.bagLink)
+    local complete=full and count<=limit and not unresolved
+    ns.Market.Record(key,rows,complete,commodity,nil)
+    local exact
+    if search.bagLink and not commodity and (#exactRows>0 or complete) then
+        exact=ns.Market.Record(key,exactRows,complete,false,search.bagLink,false,true)
+    end
     if search.requestedLink then
-        local sample=ns.Market.Latest(key)
+        local sample=exact or ns.Market.Latest(key)
         local result=sample and sample.lowest and ns.Gold.Format(math.ceil(sample.lowest)).." each" or "no buyout listings found"
-        ns.Message(search.requestedLink.." - AH: "..result)
+        ns.Message(search.requestedLink.." - "..(commodity and "AH" or exact and "Exact link" or "AH key").." - "..result..
+            (complete and "" or " (partial)"))
         search.requestedLink=nil
     end
 end
@@ -168,22 +218,29 @@ local function readBrowsePrices()
                     ns.Market.Record({itemID=id},{{unitPrice=price}},false,true)
                 end
             elseif link and request.priced[identity]~=price then
-                ns.Market.Record(key,{{unitPrice=price}},false,false,link,true)
+                ns.Market.Record(key,{{unitPrice=price}},false,false,nil,true)
             end
             if link then request.priced[identity]=price end
         end
     end
-    if request and not request.reported then
-        local count=0
-        for _ in pairs(request.priced) do count=count+1 end
-        if count>0 or ns.Safe(ns.API.Call("C_AuctionHouse","HasFullBrowseResults"))==true then
-            request.reported=true
-            ns.Message(count>0 and "AH prices are available in bag tooltips." or "No matching AH prices were found for your bag items.")
+    if request then
+        local full=ns.Safe(ns.API.Call("C_AuctionHouse","HasFullBrowseResults"))==true
+        if full then
+            for identity,link in pairs(request.items) do
+                if not request.priced[identity] then
+                    local key=request.keys[identity]
+                    if key then ns.Market.Record(key,{},false,false,nil,true) end
+                end
+            end
+            A.signature=request.signature
+            A.nextKey=request.last<request.total and request.last+1 or 1
+            A.bagBrowse=nil
+            ns.Message(summary(request,true))
         end
     end
 end
 ns.On("AUCTION_HOUSE_SHOW",function() A.open=true;A.search=nil;install() end)
-ns.On("AUCTION_HOUSE_CLOSED",function() A.open=false;A.search=nil;A.bagBrowse=nil end)
+ns.On("AUCTION_HOUSE_CLOSED",function() A.open=false;A.search=nil;A.bagBrowse=nil;A.signature=nil;A.nextKey=nil end)
 ns.On("COMMODITY_SEARCH_RESULTS_UPDATED",function(id) updated(true,id) end)
 ns.On("COMMODITY_SEARCH_RESULTS_ADDED",function(id) updated(true,id) end)
 ns.On("ITEM_SEARCH_RESULTS_UPDATED",function(key,newAuctionID)
@@ -203,3 +260,50 @@ ns.On("AUCTION_HOUSE_NEW_RESULTS_RECEIVED",function(key)
 end)
 ns.On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",function() ns.After("auctionBrowsePrices",readBrowsePrices,.35) end)
 ns.On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED",function() ns.After("auctionBrowsePrices",readBrowsePrices,.35) end)
+
+-- Saved searches persist the complete auction key and optional link. A
+-- saved query never submits an order, posts an item or reserves funds.
+function A.Saved()
+    ns.char.marketSearches=ns.char.marketSearches or {}
+    local scope=ns.Market.Scope()
+    local rows=ns.char.marketSearches[scope] or {}
+    ns.char.marketSearches[scope]=rows
+    return rows
+end
+function A.SaveItem(item)
+    if not item or not item.link or not ItemLocation or not ItemLocation.CreateFromBagAndSlot then
+        ns.Message("Hover a live bag item first.");return
+    end
+    local live=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",item.bag,item.slot))
+    if type(live)~="table" or ns.Safe(live.hyperlink)~=item.link or ns.Safe(live.isBound)~=false then
+        ns.Message("Select an unbound item in your live bags.");return
+    end
+    local key=ns.Safe(ns.API.Call("C_AuctionHouse","GetItemKeyFromItem",ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)))
+    if not ns.Market.Key(key) or ns.Safe(key.itemID)~=item.id then ns.Message("No auction key available.");return end
+    A.Save(key,item.link,1)
+end
+function A.Save(key,link,quantity)
+    local rows=A.Saved()
+    local identity=ns.Market.Key(key)
+    if not identity then return end
+    for _,r in ipairs(rows) do
+        if ns.Market.Key(r.key)==identity and r.link==link then r.quantity=quantity;return end
+    end
+    rows[#rows+1]={key=ns.Copy(key),link=link,quantity=quantity}
+end
+function A.Find(row)
+    if not A.open or InCombatLockdown() or not ns.Market.Key(row.key)
+        or ns.Safe(ns.API.Call("C_AuctionHouse","IsThrottledMessageSystemReady"))~=true then
+        ns.Message("Open the auction house and wait until it is ready.");return
+    end
+    local sort=Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price
+    if not sort or not C_AuctionHouse or not C_AuctionHouse.SendSearchQuery or
+        not pcall(C_AuctionHouse.SendSearchQuery,row.key,{{sortOrder=sort,reverseSort=false}},false) then
+        ns.Message("Search unavailable for this item.");return
+    end
+    track(row.key,false)
+    if A.search then
+        A.search.requestedLink=row.link or "Item #"..row.key.itemID
+        A.search.bagLink=row.link;watch(A.search)
+    end
+end

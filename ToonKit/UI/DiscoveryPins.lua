@@ -120,7 +120,7 @@ function P.Pulse()
             local py=(-dx*sine+dy*cosine)/radius*pixels
             -- Never clamp an off-map point onto the edge as though its position were exact.
             if px*px+py*py<(pixels-button:GetWidth()/2)^2 and not overlaps(entry,px,py,button:GetWidth()) then
-                if entry.angle then ns.Navigation.RotateCrossing(button.icon,entry.angle,facing) end
+                if button.entry.angle then ns.Navigation.RotateCrossing(button.icon,button.entry.angle,facing) end
                 px,py=math.floor(px+.5),math.floor(py+.5)
                 if button.pinX~=px or button.pinY~=py then
                     button:ClearAllPoints();button:SetPoint("CENTER",Minimap,"CENTER",px,py)
@@ -170,19 +170,10 @@ function P.Rebuild()
             end
         end
     end
-    local function addPassage(p)
-        P.points[#P.points+1]={record={name=p.label,detail=p.source..string.format(" - %.1f, %.1f",p.x*100,p.y*100)},point=p,
-            style=ns.World.PassageStyle(p),journey=true,passage=true}
-    end
-    if map and ns.db.settings.mapPassagePins~=false then
-        for _,p in ipairs(ns.World.MapPassages(map)) do addPassage(p) end
-    end
-    if map and ns.db.settings.mapAccessPins~=false then
-        for _,p in ipairs(ns.Travel.AccessPoints(map)) do addPassage(p) end
-    end
+    -- Reserve the crossing before optional landmarks can hide its arrow.
     if ns.db.settings.mapWalkExits~=false then
         local shared={}
-        for _,p in ipairs(ns.Travel.WalkExits(map)) do
+        for _,p in ipairs(ns.Travel.MapExits(map)) do
             if p.map==map and not p.farSide then
                 local key=p.x..":"..p.y
                 local entry={record={name=p.label,detail=ns.World.CrossingHint(p)},point=p,
@@ -197,6 +188,16 @@ function P.Rebuild()
                 end
             end
         end
+    end
+    local function addPassage(p)
+        P.points[#P.points+1]={record={name=p.label,detail=p.source..string.format(" - %.1f, %.1f",p.x*100,p.y*100)},point=p,
+            style=ns.World.PassageStyle(p),journey=true,passage=true}
+    end
+    if map and ns.db.settings.mapPassagePins~=false then
+        for _,p in ipairs(ns.World.MapPassages(map)) do addPassage(p) end
+    end
+    if map and ns.db.settings.mapAccessPins~=false then
+        for _,p in ipairs(ns.Travel.AccessPoints(map)) do addPassage(p) end
     end
     if map and (ns.db.settings.journeyMinimap or ns.db.settings.flightMapPins) then
         local filters=Enum and Enum.MinimapTrackingFilter
@@ -222,9 +223,10 @@ function P.Rebuild()
     end
     if stop and stop.map==map then
         for _,entry in ipairs(P.points) do
-            local samePass=stop.passStop and stop.atCrossing and entry.point.tunnelHint and entry.point.connection
-                and (entry.point.x-stop.x)^2+(entry.point.y-stop.y)^2<.01^2
-            if entry.journey and (samePass or math.abs(entry.point.x-stop.x)<.0001 and math.abs(entry.point.y-stop.y)<.0001) then
+            local point=entry.point
+            local sameExit=entry.angle and ns.Travel.SameExit(stop,point)
+            local samePlace=point.map==stop.map and math.abs(point.x-stop.x)<.0001 and math.abs(point.y-stop.y)<.0001
+            if entry.journey and (sameExit or samePlace) then
                 entry.active=true
                 stop=nil
                 break
@@ -272,6 +274,10 @@ function P.Rebuild()
                     if self.branches then
                         self.branchIndex=self.branchIndex%#self.branches+1
                         self.entry=self.branches[self.branchIndex]
+                        ns.World.SetPinIcon(self,self.entry.icon,self.entry.style,self.entry.angle)
+                        self.style=self.entry.style
+                        P.lastX=nil
+                        P.Pulse()
                         self:GetScript("OnEnter")(self)
                     end
                     return
@@ -304,14 +310,15 @@ function P.Rebuild()
         end
         button.branches=entry.branches
         button.entry=button.branches and button.branches[button.branchIndex] or entry
-        local icon=entry.icon or "Interface\\Icons\\INV_Misc_Book_09"
-        local level=entry.active and 25 or entry.style=="exit" and 23 or entry.instance and 21 or entry.style=="access" and 12 or entry.style and 18 or 4
+        local selected=button.entry
+        local icon=selected.icon or "Interface\\Icons\\INV_Misc_Book_09"
+        local level=entry.active and 25 or entry.style=="exit" and 23 or entry.angle and 22 or entry.instance and 21 or entry.style=="access" and 12 or entry.style and 18 or 4
         button:SetFrameLevel(Minimap:GetFrameLevel()+level)
         local size=ns.World.PinSize(true)
-        if button.iconKey~=icon or button.style~=entry.style or button:GetWidth()~=size then
+        if button.iconKey~=icon or button.style~=selected.style or button:GetWidth()~=size then
             button:SetSize(size,size)
-            ns.World.SetPinIcon(button,icon,entry.style)
-            button.iconKey,button.style=icon,entry.style
+            ns.World.SetPinIcon(button,icon,selected.style,selected.angle)
+            button.iconKey,button.style=icon,selected.style
         end
     end
     P.Pulse()

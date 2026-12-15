@@ -68,7 +68,7 @@ local function sources()
     if E.sourceFocus then coroutine.yield(E.sourceFocus);if E.inspection then return end end
     for _,item in ipairs(ns.State.bags) do
         if item.id and (not item.info or ns.Data.equipSlots[item.info.equip]) then
-            coroutine.yield({id=item.id,link=item.link,source="In your bags",owned=true})
+            coroutine.yield(ns.Forever.BagSource(item.id,item.link))
         end
     end
     local support=ns.Data.questSupport
@@ -84,7 +84,7 @@ local function sources()
         end
     end
     for _,item in ipairs(ns.Data.gearSources or {}) do coroutine.yield(item) end
-    for _,item in ipairs(ns.Data.gear or {}) do coroutine.yield(item) end
+    for _,item in ipairs(ns.Data.gear or {}) do coroutine.yield(ns.Forever.GearSource(item)) end
     local knownRewards={}
     for _,dungeon in ipairs(ns.Data.dungeons or {}) do
         for _,quest in ipairs(dungeon) do
@@ -95,10 +95,8 @@ local function sources()
                     for _,reward in ipairs(rewards) do
                         if type(reward.id)=="number" and not rewardIDs[reward.id] then
                             rewardIDs[reward.id]=true
-                            coroutine.yield({id=reward.id,source=quest.title.." · Quest reward",sourceKind="quest",
-                                quest=quest.id,faction=quest.side,classes=quest.class and {quest.class},
-                                required=quest.req,foreverLive=true,sourceKnown=true,provenance=quest.source,
-                                requirements=quest.rewardLayoutUnknown and "Check the quest panel for the reward choices." or nil})
+                            coroutine.yield(ns.Forever.DungeonReward(quest,reward,dungeon.slug or dungeon.key,
+                                rewards==quest.choice and "choice" or "fixed"))
                         end
                     end
                 end
@@ -127,11 +125,7 @@ local function sources()
             local boss=ns.Journal.LootGroup(d,index)
             if ns.Rules.ForeverContent(boss) then
                 for _,item in ipairs(boss.loot or {}) do if ns.Rules.ForeverContent(item) then
-                    local source=d.name..": "..boss.name
-                    if boss.trash and item.wing and item.wing~="" and item.wing~=d.name then source=source.." · "..item.wing end
-                    coroutine.yield({id=item.id,source=source,dungeon=d.key,classes=item.classes,sourceKind=raid and "raid" or "dungeon",
-                        boss=boss.name,bossKey=boss.id,trash=boss.trash,referenceOnly=not ns.Forever.ListedDrop(d,item),provenance=item.provenance,
-                        faction=item.faction,races=item.races,foreverLive=d.foreverLive==true,sourceKnown=ns.Forever.ListedDrop(d,item)})
+                    coroutine.yield(ns.Journal.DropSource(d,boss,item))
                 end end
                 if raid and boss.eventID then
                     for _,observed in ipairs(ns.Journal.ObservedRaidDrops(d,boss)) do coroutine.yield(observed) end
@@ -140,11 +134,14 @@ local function sources()
         end
     end end
 end
+local function sourceID(r)
+    return table.concat({r.source or "",r.quest or "",r.dungeon or "",r.bossKey or "",r.rewardType or "",r.source=="In your bags" and r.link or ""},"|")
+end
 local function sourcePriority(raw)
     if raw.source=="In your bags" and raw.owned then return 3 end
-    if raw.referenceOnly or raw.sourceKnown==false or not G.SourceConditions(raw)
-        or raw.quest and ns.API.QuestDone(raw.quest) and (ns.State.owned[raw.id] or 0)==0 then return 0 end
-    return (raw.sourceKnown and raw.provenance or raw.capSourceKnown or ns.Forever.Current(raw)) and 2 or 1
+    local access=ns.Forever.Acquisition(raw)
+    if access.reachable then return 2 end
+    return access.listed and 1 or 0
 end
 local comparisonOrder={upgrade=4,estimate=3,conditional=3,noUpgrade=2,unusable=1,pending=0}
 local function better(a,b)
@@ -237,10 +234,10 @@ local function score(job,raw,recheck)
     local variant=existing and raw.source=="In your bags" and existing.source==raw.source and raw.link and raw.link~=existing.link
     if existing and not variant and not (recheck and raw.source==existing.source and (not raw.link or raw.link==existing.link))
         and sourcePriority(raw)<=existing.priority then
-        if raw.source and existing.source~=raw.source then
+        if raw.source and sourceID(existing)~=sourceID(raw) then
             existing.alternatives=existing.alternatives or {}
-            if existing.alternatives[raw.source]~=raw then
-                existing.alternatives[raw.source]=raw;job.sortedRows=nil
+            if existing.alternatives[sourceID(raw)]~=raw then
+                existing.alternatives[sourceID(raw)]=raw;job.sortedRows=nil
             end
         end
         return
@@ -272,6 +269,7 @@ local function score(job,raw,recheck)
     local record={}
     for key,value in pairs(raw) do if key~="alternatives" then record[key]=value end end
     record.info=info;record.link=raw.link or info.link
+    record.accessReason=ns.Forever.Acquisition(raw).reason
     record.priority=sourcePriority(raw)
     record.referenceOnly=record.priority<2
     local decision,comparison,requirement=ns.ItemComparison.GearDecision(record,info,nil,job.profile)
@@ -313,11 +311,14 @@ local function score(job,raw,recheck)
         end
     end
     if not recheck and retry then job.rechecks[#job.rechecks+1]=raw end
-    if variant and not better(record,existing) then return end
+    if variant and not better(record,existing) then
+        existing.alternatives[sourceID(record)]=record
+        return
+    end
     if existing then
         record.rowIndex=existing.rowIndex;record.alternatives=existing.alternatives or {}
-        if existing.source and existing.source~=record.source then record.alternatives[existing.source]=existing end
-        if record.source then record.alternatives[record.source]=nil end
+        if existing.source and sourceID(existing)~=sourceID(record) then record.alternatives[sourceID(existing)]=existing end
+        if record.source then record.alternatives[sourceID(record)]=nil end
         existing.alternatives=nil
     else record.rowIndex=#job.rows+1;record.alternatives={} end
     job.rows[record.rowIndex]=record;job.byID[record.id]=record;job.sortedRows=nil
@@ -444,6 +445,7 @@ local function sourceRecord(selected)
     local item=ns.Copy(alternate)
     item.info=ns.API.Item(item.link or item.id)
     item.link=item.link or item.info and item.info.link;item.slot=selected.slot;item.owned=selected.owned
+    item.accessReason=ns.Forever.Acquisition(item).reason
     item.referenceOnly=sourcePriority(item)<2
     return item
 end
@@ -846,7 +848,7 @@ function M.Equipment()
         end
         local ownership=item.owned and "Owned" or ns.char.farming[item.id] and "Tracked"
         local state=not fresh(job) and scope=="available" and "Updating"
-            or item.usable==false and "Check requirements" or item.referenceOnly and "Source reference"
+            or item.usable==false and "Check requirements" or item.referenceOnly and (item.accessReason or "Source reference")
             or (not E.slot or E.slot==item.slot) and item.decision or ("Best fit: "..(slotNames[item.slot] or "Gear"))
         if item.futureRequirement and (fresh(job) or scope~="available") then
             state=(item.decision or "Comparison pending").." · "..item.futureRequirement
@@ -944,7 +946,23 @@ function M.Equipment()
         M.Heading("Acquisition")
         M.Line(item.source or "No confirmed acquisition instructions available.")
         if item.requirements then M.Line(item.requirements) end
-        if item.referenceOnly or item.reference then M.Line("Source reference; current acquisition is unconfirmed.","GameFontHighlightSmall") end
+        local sourceFact=ns.Data.editorial.quests[item.quest]
+        if sourceFact and sourceFact.objectiveName and sourceFact.choices and (sourceFact.choices[1]==item.id or sourceFact.choices[2]==item.id) then
+            M.Line("Wowhead Forever - "..sourceFact.count.." "..sourceFact.objectiveName..". Choose your reward from "..sourceFact.returnNPC.." in the "..sourceFact.room..".","GameFontHighlightSmall")
+        end
+        local listing=ns.Data.editorial.listing[item.id]
+        if listing and item.catalog then
+            M.Line("Wowhead Forever - item level "..listing.level..", requires "..listing.requires..". Trash listing only.","GameFontHighlightSmall")
+        end
+        local access=ns.Forever.Acquisition(item)
+        if not access.reachable then
+            local text=item.accessReason or access.reason or "Acquisition unconfirmed"
+            if access.missing and access.missing[1] and type(access.missing[1])=="number" then
+                local questID=access.missing[1]
+                text="First complete "..(ns.Safe(ns.API.Call("C_QuestLog","GetTitleForQuestID",questID)) or "quest #"..questID)
+            end
+            M.Line(text,"GameFontHighlightSmall")
+        end
         if item.quest then M.Line("Quest: "..(ns.Safe(ns.API.Call("C_QuestLog","GetTitleForQuestID",item.quest)) or item.quest),"GameFontHighlightSmall") end
         if item.dungeon then local dungeon=ns.Journal.Get(item.dungeon);if dungeon then M.Line(dungeon.name,"GameFontHighlightSmall") end end
         M.Heading("Compared with equipped")
@@ -972,7 +990,9 @@ function M.Equipment()
         local item=sourceRecord(selected)
         local target=ns.char.farming[item.id]
         local actions={{label="Compare",run=function() ns.ItemCompare.Show(item) end}}
-        if selected.usable and not item.referenceOnly and not item.reference and (selected.priority or 0)>=2 then
+        local chosenSlot=scope=="available" and E.slot or selected.slot or 16
+        local usable=item.info and ns.Forever.Acquisition(item).reachable and G.EquipCheck(item,chosenSlot)==true
+        if usable then
             actions[#actions+1]={label="Save custom target",run=function()
                 local candidate=ns.Copy(item);candidate.capSourceKnown=true
                 local slot=scope=="available" and E.slot or selected.slot or 16
@@ -983,7 +1003,7 @@ function M.Equipment()
         end
         if not target then actions[#actions+1]={label=scope=="removed" and "Restore" or "Track",run=function()
             if G.PlanReference(item) then ns.char.gearRemovedTargets[item.id]=nil;M.Render() else ns.Message("Load current usable item data before tracking.") end
-        end,enabled=item.info~=nil and selected.usable~=false and not item.referenceOnly and not item.reference}
+        end,enabled=usable==true}
         else
             if ns.char.activeHunt==item.id then actions[#actions+1]={label="Return",run=G.StopFollowing}
             elseif not target.obtained and not item.owned then actions[#actions+1]={label="Start hunt",run=function() if not G.FollowHunt(item.id) then ns.Message("This hunt has no actionable current route yet.") end end} end
@@ -1005,14 +1025,18 @@ function M.Equipment()
             sources[#sources+1]={selected.source or "Original source",function() E.sourceChoice=nil;M.Render() end}
             local labels={}
             for label,alternate in pairs(selected.alternatives) do
-                if label~=selected.source and (scope~="prebis" or alternate.sourceKind~="raid") then
+                if label~=sourceID(selected) and (scope~="prebis" or alternate.sourceKind~="raid") then
                     labels[#labels+1]=label
                 end
             end
             table.sort(labels)
             for _,label in ipairs(labels) do
                 local alternative=selected.alternatives[label]
-                sources[#sources+1]={label,function() E.sourceChoice=alternative;M.Render() end}
+                local title=alternative.source or "Other source"
+                if alternative.source=="In your bags" and alternative.link then
+                    title=title.." - "..(alternative.decision or alternative.link)
+                elseif alternative.quest then title=title.." - quest "..alternative.quest end
+                sources[#sources+1]={title,function() E.sourceChoice=alternative;M.Render() end}
             end
         end
         local footer={actions[1]}

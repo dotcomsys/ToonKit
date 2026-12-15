@@ -114,6 +114,7 @@ function M.SettingsContent()
             check("guideProgress","Route progress","Show the step and action counts.")
         else
             check("autoAdvance","Automatic advancement","Advance using actual quest and objective evidence.")
+            check("dungeonOverlay","Dungeon overlay","Click-through local blueprint. Choose a surveyed section on the dungeon map to follow it.")
             check("guideArrow","Direction arrow","Straight-line direction to a known destination.")
         end
     elseif section=="Inventory" then
@@ -181,7 +182,7 @@ function M.SettingsContent()
             number("worldPinSize","World map icon size","12 to 40 pixels. Default 22. Continent views scale down to limit overlap.")
             number("miniPinSize","Minimap icon size","10 to 32 pixels. Default 18. Applies only to ToonKit markers.")
             check("mapGuidePins","Journey path and next stop","Follow the active destination. Paths appear for selected waypoints, crossings and hard-to-find contacts.")
-            check("mapWalkExits","Zone arrows","Gold arrows mark crossings. Red arrowheads warn of one-way drops. Hover for the destination.")
+            check("mapWalkExits","Zone arrows","Gold arrows show the way out of each zone. Hover for the destination. Red arrows warn of one-way drops.")
             check("minimap","Minimap button","Left-click: journal. Right-click: bags. Shift-click: guide.")
             check("mapPins","World map markers","Show sourced Journey and book destinations.")
             check("mapPassagePins","Caves, tombs and exits","Native cave entrances and exits, plus purple crypts on both maps.")

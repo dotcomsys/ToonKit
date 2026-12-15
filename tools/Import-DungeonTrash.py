@@ -112,7 +112,7 @@ def main():
         for item, (name, locations) in sorted(rows.items(), key=lambda row: (row[1][0].casefold(), row[0])):
             scope = ", ".join(location for location in locations if location)
             sources = " + ".join(sorted(set(locations.values())))
-            reference = ",referenceOnly=true" if "Spyglass" not in locations.values() else ""
+            reference = ",referenceOnly=true" if "Spyglass" not in locations.values() else ",foreverLive=true,sourceKnown=true,catalog=true"
             out.append(f"        {{id={item},name={lua_string(name)},wing={lua_string(scope)},provenance={lua_string(sources)}{reference}}},")
         out.append("    },")
     out.append("}")

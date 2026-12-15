@@ -180,12 +180,14 @@ function G.Evaluate(link,profile,slot)
 
 end
 function G.Candidates()
-    local cacheKey=table.concat({ns.State.inventoryRevision or 0,ns.State.questRevision or 0,ns.State.itemRevision or 0,ns.Rules.Cap(),ns.State.class,ns.State.level,ns.State.role or "unknown",ns.char and ns.char.gearArmor or "class"},":")
+    local cacheKey=table.concat({ns.State.inventoryRevision or 0,ns.State.skillRevision or 0,ns.State.questRevision or 0,ns.State.itemRevision or 0,ns.Rules.Cap(),ns.State.class,ns.State.level,ns.State.role or "unknown",ns.char and ns.char.gearArmor or "class"},":")
     if G.cacheKey==cacheKey then return G.candidates end
     local out,seen={},{}
     local function add(id,source,available,quest,dungeon,infoLink,conditions,owned)
         if not id or conditions and not ns.Rules.ForeverContent(conditions) then return end
-        local key=tostring(infoLink or id)..":"..source; if seen[key] then return end; seen[key]=true
+        quest=quest or conditions and conditions.quest
+        dungeon=dungeon or conditions and conditions.dungeon
+        local key=table.concat({tostring(infoLink or id),source,quest or "",dungeon or "",conditions and conditions.rewardType or ""},":"); if seen[key] then return end; seen[key]=true
         local info=ns.Forever.Item(infoLink or id,true)
         if not info or not ns.Data.equipSlots[info.equip] then return end
         local record={id=id,info=info,link=infoLink or info.link,source=source,quest=quest,dungeon=dungeon,required=info.required,
@@ -193,20 +195,23 @@ function G.Candidates()
         -- Possession is direct evidence. An accepted quest does not prove
         -- eligibility for every reward in the catalog.
         if owned then
-            record.live=true;record.ruleset="forever";record.availability="confirmed"
-            record.verifiedBuild=ns.API.Client().build;record.provenance="Observed in player bags"
+            record=ns.Forever.BagSource(id,record.link)
+            record.info=info;record.required=info.required
         end
         if conditions then
-            record.classic=conditions.classic;record.verifiedBuild=conditions.verifiedBuild
+            record.foreverLive=conditions.foreverLive;record.rewardType=conditions.rewardType
+            record.only=conditions.only;record.classic=conditions.classic;record.verifiedBuild=conditions.verifiedBuild
             record.referenceOnly=conditions.referenceOnly;record.catalog=conditions.catalog
             record.corroborated=conditions.corroborated;record.observedBuild=conditions.observedBuild
             record.class=conditions.class; record.faction=conditions.faction or conditions.side
             record.classes=conditions.classes;record.races=conditions.races;record.sourceKind=conditions.sourceKind
             record.map=conditions.map;record.x=conditions.x;record.y=conditions.y;record.locations=conditions.locations;record.sourceNPC=conditions.sourceNPC
             record.requirements=conditions.requirements;record.provenance=conditions.provenance;record.sourceKnown=conditions.sourceKnown;record.recipe=conditions.recipe;record.recipeSpell=conditions.recipeSpell
-            record.required=math.max(record.required,conditions.required or conditions.min or 1)
+            record.required=math.max(record.required or 0,conditions.required or conditions.min or 1)
         end
-        local allowed,reason=ns.Rules.Available(record,true); record.actionable=allowed; record.reason=reason
+        local access=ns.Forever.Acquisition(record)
+        record.actionable=access.reachable;record.reason=access.reason
+        record.required=access.required or record.required
         local usable,eligibility=ns.Forever.Equip(id,info)
         if usable~=true then record.actionable=false; record.reason=eligibility end
         if not G.ArmorAppropriate(info) then record.actionable=false;record.reason="Below class/role armor preference; compare manually" end
@@ -220,11 +225,13 @@ function G.Candidates()
                 local copy=ns.Copy(q)
                 if ns.Rules.Available(copy,false) and not ns.API.QuestDone(q.id) then
                     for _,reward in ipairs(q.rewards or {}) do
-                        add(reward.id,d.name..": "..q.title,live[q.id],q.id,d.slug)
+                        add(reward.id,d.name..": "..q.title,live[q.id],q.id,d.slug or d.key,nil,
+                            ns.Forever.DungeonReward(q,reward,d.slug or d.key,"fixed"))
                     end
                     for _,reward in ipairs(q.choice or {}) do
                         -- Quest acceptance proves the quest exists here, not eligibility for every choice.
-                        add(reward.id,d.name..": "..q.title,live[q.id],q.id,d.slug)
+                        add(reward.id,d.name..": "..q.title,live[q.id],q.id,d.slug or d.key,nil,
+                            ns.Forever.DungeonReward(q,reward,d.slug or d.key,"choice"))
                     end
                 end
             end
@@ -242,21 +249,16 @@ function G.Candidates()
         if meta and (meta.min or 1)<=ns.Rules.Cap() and maskAllows(meta.classes,ns.State.classID) and ns.Rules.QuestRaceAllowed(meta.races)
             and not ns.API.QuestDone(quest) then
             for _,id in ipairs(rewards.rewards or {}) do
-                add(id,"Quest reward: "..(meta.name or "Quest #"..quest),live[quest]==true,quest,nil,nil,{required=meta.min,sourceKnown=true,sourceKind="quest",provenance="EverythingQuests Forever MIT quest rewards"})
+                add(id,"Quest reward: "..(meta.name or "Quest #"..quest),live[quest]==true,quest,nil,nil,{required=meta.min,sourceKnown=false,referenceOnly=true,sourceKind="quest",provenance="EverythingQuests Forever MIT quest rewards"})
             end
         end
     end
     for _,r in ipairs(ns.Data.gear) do
-        local facts=r
-        if r.sourceKind=="quest" and r.sourceKnown then
-            facts=ns.Copy(r);facts.sourceKnown=false
-            local _,quest=ns.Forever.Quest(r.quest)
-            for _,reward in ipairs(quest and quest.rewards or {}) do if reward==r.id then facts.sourceKnown=true;break end end
-        end
+        local facts=ns.Forever.GearSource(r)
         add(r.id,r.source,r.availability=="confirmed",r.quest,r.dungeon,nil,facts)
     end
     for _,r in ipairs(ns.Data.gearSources or {}) do
-        if ns.Rules.Available(r,false) then add(r.id,r.source,false,nil,nil,nil,r) end
+        if ns.Rules.Available(r,false) then add(r.id,r.source,false,r.quest,r.dungeon,nil,r) end
     end
     if ns.Journal then
         for _,r in ipairs(ns.Journal.GearCandidates()) do

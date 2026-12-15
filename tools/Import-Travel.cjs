@@ -54,7 +54,8 @@ for(const [,map,line] of roads.matchAll(/\[(\d+)\] = \{ (.+)/g)){
     // fatal. It is not an entrance, even as an optional road sign.
     if(!frames[to]||note==='"You will die!"')continue
     signs.push({map:+map,x:+x,y:+y,to:+to,note:JSON.parse(note||'null'),angle:+angle+Math.PI/2})
-    // Source angles are anticlockwise from north. The pin texture faces east.
+    // Source angles run anticlockwise from north. Travel bearings
+    // start at east. Navigation rotates the north-facing waypoint art.
     out.push('    {map='+map+',x='+x+',y='+y+',angle='+(+angle+Math.PI/2).toFixed(6)+',to='+to+',name='+(place||q(frames[to].name))+',note='+(note||'nil')+'},')
   }
 }
@@ -94,6 +95,11 @@ const timber=new Set(['carbonite-felwood--moonglade','carbonite-felwood--winters
 const approaches=[]
 function edge(a,b,oneWay,id,via=landmarks[id],manual=false){
   if(!valid(a)&&!valid(b))throw Error("No usable crossing endpoint")
+  // Keep the converted ZoneConnections rows in the development ledger only.
+  if(id.startsWith("carbonite-")){
+    approaches.push({id,from:a.map,to:b.map,departure:a,arrival:b,via,candidate:true,origin:"Carbonite Classic via Polestar"})
+    return
+  }
   const start=valid(a)?point(a):point(b)+',from='+a.map+',farSide=true'
   const east=a.wy-b.wy,north=b.wx-a.wx
   const angle=valid(a)&&a.c===b.c&&Math.hypot(east,north)>=1?',angle='+Math.atan2(north,east).toFixed(6):''
@@ -118,8 +124,8 @@ for(const row of travel.split('crossings = {')[1].split('\n\t},')[0].split('\n')
       .filter(s=>valid(s)&&Math.hypot(s.wx-p.wx,s.wy-p.wy)<=180)
     if(signed.length===1)Object.assign(p,signed[0])
   }
-  // The interior branch targets prevent backtracking (Polestar #4186).
-  // Travel.lua uses the exterior guide mouth only for the displayed pin.
+  // These converted interior branches stay in the development ledger.
+  // The displayed entrance comes from the Forever road sign.
   if(timber.has(id))landmarks[id]='Timbermaw Hold'
   const [a,b]=ends,one=row.includes('oneWay = true')
   edge(a,b,one,id);if(!one)edge(b,a,false,id)
@@ -135,10 +141,12 @@ if(outer.map===1420&&inner.map===1458&&valid(outer)&&valid(inner)){
 }
 // Explicitly paired signs only. A lone sign, a matching zone pair, or
 // proximity alone cannot establish a road. Keep gated roads opt-in.
-for(const [a,b,note,manual] of [[1416,1424,'Ravenholdt Manor'],[1433,2548,'Redridge Pass'],[1427,1432,'Requires Key to Searing Gorge',true]]){
+for(const [a,b,note,manual] of [[1417,1437,'Thandol Span'],[1426,1432,'North Gate Pass'],[1426,1432,'South Gate Pass'],
+  [1432,1437,'Dun Algaz'],[1427,1428,'Blackrock Mountain'],[1440,1442,'The Talondeep Path'],
+  [1420,1422,'The Bulwark'],[1413,1441,'The Great Lift'],[1416,1424,'Ravenholdt Manor'],[1433,2548,'Redridge Pass'],[1427,1432,'Requires Key to Searing Gorge',true]]){
   const pair=signs.filter(s=>s.note===note&&(s.map===a&&s.to===b||s.map===b&&s.to===a))
   if(pair.length!==2||pair[0].map===pair[1].map)continue
-  for(const s of pair)edge(worldPoint(s),worldPoint(pair.find(t=>t!==s)),false,'signs-'+a+'-'+b,note,manual)
+  for(const s of pair)edge(worldPoint(s),worldPoint(pair.find(t=>t!==s)),false,'signs-'+a+'-'+b+'-'+note.toLowerCase().replace(/ /g,'-'),note,manual)
 }
 // Two additional lanes on the Ashenvale / Darkshore border. Match
 // their local signs in world yards, not by source order or % on the map.
@@ -558,9 +566,10 @@ for(const faction of Object.keys(counts)){
   for(const row of recorder){
     if(row.side!==faction||row.stops)continue
     const a=String(row.start),b=String(row.end),key=faction+':'+a+'>'+b
+    if(row.note==='resumed')continue // elapsed includes a reconnect, never a flight sample
     const prior=pairs[a]?.[b]?(flightSources.get(key)||'InFlight')+' + ':''
     if(row.note && (row.note!=='resumed'||row.complete!==true))throw Error('Incomplete recording '+key)
-    flightSources.set(key,prior+(row.note==='resumed'?'Flight Recorder (resumed, elapsed)':'Flight Recorder'))
+    flightSources.set(key,prior+'Flight Recorder')
     add(a,b,Math.round(row.seconds))
   }
   if(faction==='Alliance'){
@@ -662,7 +671,8 @@ for(const [seq,seconds] of Object.entries(tog.orderedSeconds)){
   togRoutes.push(seq)
 }
 const recorderSources=[]
-for(const {side,start,end,stops,seconds} of recorder){
+for(const {side,start,end,stops,seconds,note} of recorder){
+  if(note)continue
   if(!stops)continue
   const seq=stops.join('>')
   if(stops[0]!==start||stops.at(-1)!==end||!stops.every(id=>names[id])||!Number.isFinite(seconds)||seconds<5)throw Error('Review flight recording '+seq)
@@ -680,7 +690,17 @@ const newer='flight-observations/2026-12-14/toonkit-71427.json'
 const bytes71427=fs.readFileSync('.sources/content/'+newer)
 pins.sources.push({component,localFile:newer,revision:'1.60.1.71427',license:'Numeric flight observations',url:'local:ToonKit/Systems/FlightTimes.lua',sha256:crypto.createHash('sha256').update(bytes71427).digest('hex')})
 trips.push(...JSON.parse(bytes71427))
-for(const {build,side,stops,seconds} of trips){
+{
+const latest='flight-observations/2026-12-15/toonkit-71427.json'
+const saved=fs.readFileSync('.sources/content/'+latest)
+pins.sources.push({component,localFile:latest,revision:'1.60.1.71427',license:'Numeric flight observations',url:'local:ToonKit/Systems/FlightTimes.lua',sha256:crypto.createHash('sha256').update(saved).digest('hex')})
+for(const flight of JSON.parse(saved)){
+  if(flight.build!==71427||flight.evidence!=='world')throw Error('Check landing')
+  trips.push(flight)
+}
+}
+for(const {build,side,stops,seconds,note,resumed} of trips){
+  if(note||resumed)throw Error("Review interrupted trip before import")
   if(![71346,71427].includes(build)||!['Alliance','Horde'].includes(side)||!stops.every(id=>Number.isInteger(id)&&names[id])||stops.length<2||!Number.isFinite(seconds)||seconds<5)throw Error('Review timed ride')
   for(const id of stops)ids.add(String(id))
   directed[side].add(stops[0]+'>'+stops.at(-1))
@@ -697,6 +717,10 @@ for(const key of recorderSources)if(!trips.some(t=>t.side+':'+t.stops.join('>')=
 for(const seq of togRoutes)if(!trips.some(t=>t.side==='Alliance'&&t.stops.join('>')===seq))out.push('    ["Alliance:'+seq+'"]="TOG Tools",')
 for(const seq of Object.keys(horde.orderedSeconds))out.push('    ["Horde:'+seq+'"]="Travelcraft",')
 for(const {build,side,stops} of trips)out.push('    ["'+side+':'+stops.join('>')+'"]="ToonKit '+build+'",')
+out.push('}','ns.Data.routeBuilds={')
+const builds=new Map()
+for(const {build,side,stops} of trips)builds.set(side+':'+stops.join('>'),build)
+for(const [key,build] of builds)out.push('    ["'+key+'"]='+build+',')
 out.push('}','ns.Data.flightSources={')
 for(const [key,name] of flightSources)out.push('    ["'+key+'"]='+q(name)+',')
 out.push('}','ns.Data.flightNames={')

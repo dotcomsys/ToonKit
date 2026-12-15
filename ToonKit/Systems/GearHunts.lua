@@ -92,14 +92,9 @@ function G.HuntSummary(data,profile)
     return count>0 and sum/count or nil,recommendations,count
 end
 function G.PlanReference(r)
-    if not r or not r.info or r.classic or r.referenceOnly or not G.SourceConditions(r) or ns.Forever.Equip(r.id,r.info)~=true then return false end
-    ns.char.farming[r.id]={id=r.id,source=r.source,quest=r.quest,dungeon=r.dungeon,boss=r.boss,
-        bossKey=r.bossKey or r.encounter and r.encounter.id,reference=not (r.capSourceKnown or r.sourceKnown or r.foreverLive),sourceKind=r.sourceKind,
-        map=r.map,x=r.x,y=r.y,locations=ns.Copy(r.locations),requirements=r.requirements,provenance=r.provenance,
-        required=r.required or r.info.required,ruleset=r.ruleset,faction=r.faction,class=r.class,
-        classes=ns.Copy(r.classes),races=ns.Copy(r.races),
-        obtained=(ns.State.owned[r.id] or 0)>0,planned=true,
-        sourceKnown=r.sourceKnown,capSourceKnown=r.capSourceKnown,foreverLive=r.foreverLive}
+    if not r or not r.info or not ns.Forever.Acquisition(r).reachable or r.classic or r.referenceOnly or not G.SourceConditions(r) or ns.Forever.Equip(r.id,r.info)~=true then return false end
+    ns.char.farming[r.id]=ns.Forever.CopySource({id=r.id,reference=false,
+        required=r.required or r.info.required,obtained=(ns.State.owned[r.id] or 0)>0,planned=true},r)
     if ns.char.gearRemovedTargets then ns.char.gearRemovedTargets[r.id]=nil end
     ns.Emit("STATE_CHANGED");return true
 end
@@ -132,12 +127,17 @@ function G.HuntSourceGoal(quest,wanted)
 end
 function G.HuntGoal(id,record)
     local target=record or ns.char.farming[id];if not G.SourceConditions(target) then return end
-    local info=ns.API.Item(id);local source
+    if not target.id then target=ns.Copy(target);target.id=id end
+    local info=ns.API.Item(target.link or id);local source
     local stored=ns.Storage and ns.Storage.PersonalLocation(id)
     if stored and (ns.State.owned[id] or 0)==0 then
         return {id="hunt:"..id..":retrieve",t="hunt",item=id,hunt=id,title=info and info.name or "Item #"..id,
             text="Retrieve "..(info and info.name or "Item #"..id),
             note="Recorded "..stored.count.." in "..stored.label..". Check that storage before farming another copy. This snapshot may have changed; completion waits until the item is carried or equipped."}
+    end
+    local access=ns.Forever.Acquisition(target)
+    if not access.reachable and not (target.quest and access.missing) then
+        return {id="hunt:"..id..":review",t="hunt",item=id,hunt=id,text=access.reason,note=target.source}
     end
     local notes={target.source or "Recorded source"}
     if target.requirements then notes[#notes+1]=target.requirements end

@@ -143,6 +143,63 @@ local function native(recipe,id,schema)
 end
 -- Counts in the published plan are batch totals. Never add the entire
 -- batch again for each craft, or charge every choice in a native slot.
+-- The published range describes a plan. Never infer a learning rank from
+-- its first skill, or mistake the yellow threshold for a trainer rank.
+function R.SkillWindow(step,profession,first,current,learned)
+    local spell=step.spell
+    local info=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeInfo",spell))
+    local live=current and first==current
+    local check=profession=="Blacksmithing" and ns.Data.editorial.smith[step.first]
+    if check then
+        if check.spell~=spell or check.last~=step.last or check.crafts~=step.crafts then return false,"Check revised plan" end
+        for id,n in pairs(check.materials) do
+            if not step.materials or step.materials[id]~=n then return false,"Check revised quantities" end
+        end
+    end
+    local high,required,level
+    local limits,index=ns.Data.recipeThresholds,ns.Data.reagentRecipeIndex
+    if ns.Forever.BuildMatches(limits) and ns.Forever.BuildMatches(index) then
+        for _,row in ipairs(limits.rows[spell] or {}) do
+            local skill=index.skills[row[1]]
+            if skill and skill.profession==profession then
+                if high and high~=row[3] then return false,"Conflicting skill range" end
+                high=row[3]
+            end
+        end
+    end
+    if type(info)=="table" then
+        local rank=ns.Safe(info.requiredSkillRank)
+        if type(rank)=="number" and rank>0 then required=rank end
+        local difficulty=ns.Safe(info.relativeDifficulty)
+        local trivial=Enum and Enum.TradeskillRelativeDifficulty and Enum.TradeskillRelativeDifficulty.Trivial
+        if live and required and first<required then return false,"Requires skill "..required end
+        if live and (ns.Safe(info.isTrivial)==true or trivial~=nil and difficulty==trivial
+            or ns.Safe(info.numSkillUps)==0) then return false,"No current skill gain" end
+        if ns.Safe(info.learned)==false then learned=false end
+    end
+    if high and first>=high then return false,"Trivial at "..high end
+    if high and step.last>high then return false,"Only useful below "..high end
+    if not learned then
+        local ranks=R.TrainerRanks(spell,profession)
+        local minimum
+        for _,t in ipairs(R.TrainerLocations(ranks)) do
+            if tonumber(t.build)==tonumber(ns.API.Client().build) and (not minimum or t.rank<minimum) then
+                minimum,level=t.rank,t.level
+            end
+        end
+        if ranks.altConflict or minimum and required and required~=minimum then return false,"Check trainer rank conflict" end
+        required=required or minimum
+        if required and first<required then return false,"Train at skill "..required end
+        if live and type(level)=="number" and ns.State.level<level then return false,"Trainer level "..level end
+        if live then return false,"Learn recipe first" end
+
+    end
+    if not high and not (live and type(info)=="table" and ns.Safe(info.isTrivial)==false) then
+        return false,"Skill gain unverified"
+    end
+    if not learned and not required and step.learned=="Trainer" then return true,"Plan estimate - confirm trainer rank" end
+    return true,live and "Current skill" or "Plan estimate"
+end
 function R.PlanMaterials(step,crafts,profession)
     local spell=step.spell
     local info=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeInfo",spell))
@@ -170,31 +227,36 @@ function R.PlanMaterials(step,crafts,profession)
         local partial=recipe.materialIncomplete
         for _,slot in ipairs(recipe.materialGroups) do
             if not slot.optional then
-                local id=slot.choices[1].id
-                if #slot.choices==1 and id then rows[id]=(rows[id] or 0)+slot.count*crafts
+                local id=slot.choices and slot.choices[1] and slot.choices[1].id
+                if id and #slot.choices==1 and type(slot.count)=="number" and slot.count>0 then rows[id]=(rows[id] or 0)+slot.count*crafts
                 else partial=true end
             end
         end
         if partial then ns.Forever.Limit("Recipe alternatives, currencies or unknown quantities omitted") end
+        local conflict=false
+        for id in pairs(step.materials or {}) do
+            if not rows[id] then conflict=true;ns.Forever.Conflict("Missing reagent",spell,id,rows) end
+        end
         for id,total in pairs(rows) do
             local listed=step.materials and step.materials[id]
-            if not listed or not step.crafts or listed*crafts~=total*step.crafts then ns.Forever.Conflict("Reagent "..id,spell,step,rows) end
+            if not listed or not step.crafts or listed*crafts~=total*step.crafts then conflict=true;ns.Forever.Conflict("Reagent "..id,spell,step,rows) end
         end
-        return rows,partial and "Partial native list - check choices" or "Native quantities",learned
+        return rows,partial and "Partial native list - check choices" or conflict and "Native quantities differ from guide" or "Native quantities",learned,partial
     end
     local batch,problem=ns.Forever.Batch(spell,profession)
     if batch==false then return nil,problem,learned end
     if batch then
+        local conflict=false
         for id,count in pairs(batch) do
             rows[id]=count*crafts
             if not step.crafts or (step.materials or {})[id]~=count*step.crafts then
-                ns.Forever.Conflict("Published quantities",spell,step.materials,batch)
+                conflict=true;ns.Forever.Conflict("Published quantities",spell,step.materials,batch)
             end
         end
         for id in pairs(step.materials or {}) do
-            if not batch[id] then ns.Forever.Conflict("Published ingredients",spell,step.materials,batch) end
+            if not batch[id] then conflict=true;ns.Forever.Conflict("Published ingredients",spell,step.materials,batch) end
         end
-        return rows,"Forever recipe quantities - estimated crafts",learned
+        return rows,conflict and "Build quantities differ from guide" or "Forever recipe quantities - estimated crafts",learned
     end
     if not learned and ns.Forever.BuildMatches(ns.Data.reagentRecipeIndex) then
         return nil,"Recipe not matched to this build",learned
@@ -202,7 +264,7 @@ function R.PlanMaterials(step,crafts,profession)
     if not step.materials or not next(step.materials) or type(step.crafts)~="number" or step.crafts<=0 then return nil,"Unknown materials",learned end
     for id,total in pairs(step.materials) do rows[id]=math.ceil(total*crafts/step.crafts) end
     ns.Forever.Limit("Shopping includes published estimates where schematics are unavailable")
-    return rows,"Published estimate",learned
+    return rows,"Published estimate",learned,true
 end
 function R.Recipes(record)
     if excluded(record.recipeSpell) then return {} end
@@ -379,14 +441,15 @@ function R.TrainerLine(spell,profession,rows)
         return "Recipe learning requirement unconfirmed"
     end
     if rows[1].yourVisit then return "Observed on this character · "..rows[1].skill.." "..rows[1].rank end
-    local ranks={}
-    local seen={}
-    for _,row in ipairs(rows) do if not seen[row.rank] then
-        ranks[#ranks+1]=row.rank;seen[row.rank]=true
-    end end
+    local ranks,old,seen={}, {}, {}
+    for _,row in ipairs(rows) do
+        local list=ns.Forever.BuildMatches(row) and ranks or old
+        local key=(list==old and "past" or "current")..row.rank
+        if not seen[key] then list[#list+1]=row.rank;seen[key]=true end
+    end
+    local current=#ranks>0
+    if not current then ranks=old end
     table.sort(ranks)
-    local current=false
-    for _,row in ipairs(rows) do if ns.Forever.BuildMatches(row) then current=true;break end end
     return (current and "Recorded trainer skill " or "Earlier trainer reports - skill ")..table.concat(ranks," / ")
 end
 local function questTeachesRecipe(quest,spell,build)
@@ -632,7 +695,23 @@ function R.AppendReagentUses(tooltip,item)
     local summary=table.concat(professions,", ",1,expanded and #professions or math.min(#professions,2))
     if not expanded and #professions>2 then summary=summary.." and others" end
     tooltip:AddLine("Used in "..summary,.62,.86,1,true)
+    local name=professions[1]
+    local first=name and uses[name][1]
+    if first then
+        local rank
+        for _,row in ipairs((ns.Data.trainerRanks and ns.Data.trainerRanks.spells or {})[first] or {}) do
+            local skill=ns.Data.reagentRecipeIndex.skills[row[2]]
+            if skill and skill.profession==name and tonumber(row[5])==tonumber(ns.API.Client().build)
+                and row[3] and (not rank or row[3]<rank) then rank=row[3] end
+        end
+        local label=R.RecipeName(first)
+        if not label:match("^Recipe #") then
+            tooltip:AddLine(label.." - "..name..(rank and " "..rank or ""),.78,.79,.73,true)
+        end
+    end
     if not expanded then return end
+    local vendor=ns.Market.Vendor(item.id)
+    if vendor then tooltip:AddLine(vendor,.85,.81,.65,true) end
 
     -- Only inspect learned recipes on request. Full lists and trainer
     -- requirements belong in Professions, including uncertain references.
@@ -667,4 +746,17 @@ if TooltipDataProcessor and Enum and Enum.TooltipDataType then
 end
 if GameTooltip and GameTooltip.HookScript then
     GameTooltip:HookScript("OnTooltipCleared",function(self) self.tkReagentUses=nil end)
+end
+
+-- Margin uses the whole batch (including owned materials) and only
+-- fixed native output. No assumptions about procs, fees or fill depth.
+function R.CraftMargin(row)
+    if not row.eligible or not row.materials or not next(row.materials) or type(row[3])~="number" or not row.basis or not row.basis:find("^Native") then return end
+    local schema=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeSchematic",row.step.spell,false))
+    if type(schema)~="table" then return end
+    local id,n=ns.Safe(schema.outputItemID),ns.Safe(schema.quantityMin)
+    if type(id)~="number" or type(n)~="number" or n<=0 or ns.Safe(schema.quantityMax)~=n then return end
+    local price=ns.Market.Quote({itemID=id})
+    local cost=ns.Market.MaterialCost(row.materials)
+    if price and cost then return price*n*row[3]-cost end
 end

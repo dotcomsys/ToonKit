@@ -286,7 +286,7 @@ local function professionTable(columns,rows,onSelect,selected)
     for index,column in ipairs(columns) do widths[index]=width*column[2] end
     local function render(values,header,index)
         local clickable=onSelect and values.step
-        local row=U.New(clickable and "Button" or "Frame",M.body,nil,"professionTableRow")
+        local row=U.New((clickable or values.item) and "Button" or "Frame",M.body,nil,values.item and "materialPrice" or "professionTableRow")
         row:SetPoint("TOPLEFT",4,M.y);row:SetWidth(width)
         row.tint=row.tint or row:CreateTexture(nil,"BACKGROUND")
         row.tint:SetAllPoints()
@@ -304,7 +304,19 @@ local function professionTable(columns,rows,onSelect,selected)
             x=x+widths[cell]
         end
         row:SetHeight(height)
-        if clickable then
+        if values.item then
+            row:SetScript("OnEnter",function(self)
+                local price,problem=ns.Market.Quote({itemID=values.item})
+                local vendor=ns.Market.Vendor(values.item,values.shortage)
+                GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+                GameTooltip:SetText(values[1])
+                GameTooltip:AddLine(vendor or "No vendor visit recorded",.86,.81,.67,true)
+                GameTooltip:AddLine("AH - "..(price and ns.Gold.Format(math.ceil(price)).." each" or problem),.72,.85,1,true)
+                GameTooltip:Show()
+            end)
+            row:SetScript("OnLeave",function() GameTooltip:Hide() end)
+            row:SetScript("OnClick",function() M.OpenReagentUses(values[1]) end)
+        elseif clickable then
             if not row.hover then
                 row.hover=row:CreateTexture(nil,"HIGHLIGHT")
                 row.hover:SetAllPoints()
@@ -320,7 +332,7 @@ local function professionTable(columns,rows,onSelect,selected)
     for index,row in ipairs(rows) do render(row,false,index) end
 end
 
-local function publishedPlan(rows,start,record,profession)
+local function publishedPlan(rows,start,record,profession,current)
     local shopping,steps,teachingItems={},{},{}
     local reached=rows[#rows].last
     for _,step in ipairs(rows) do
@@ -335,20 +347,24 @@ local function publishedPlan(rows,start,record,profession)
                 local fraction=(step.last-first)/(step.last-step.first)
                 local crafts=math.ceil(step.crafts*fraction)
                 if first==step.first and step.prepare then crafts=math.max(crafts,step.prepare) end
-                local materials,basis,learned=R.PlanMaterials(step,crafts,profession)
+                local materials,basis,learned,incomplete=R.PlanMaterials(step,crafts,profession)
+                local eligible,why=R.SkillWindow(step,profession,first,current,learned)
+                if incomplete then eligible=false;why="Check reagents" end
+                if current and first<current then eligible=false;why="Earlier skill range" end
                 local source=learned and "Learned" or step.learned=="Known" and "Check spellbook" or step.learned
-                if materials and not learned and step.teaching then
+                if materials and eligible and not learned and step.teaching then
                     teachingItems[step.teaching]=true
                     local info=ns.API.Item(step.teaching)
                     source=(source or "Recipe").." · "..(info and info.name or "Item #"..step.teaching)
                 end
                 if step.prepare then source=(source and source.."\n" or "").."Save extras" end
+                if not eligible then source=why.." - excluded" end
                 if materials then
-                    steps[#steps+1]={range,R.RecipeName(step.spell),crafts,source or "Source unverified",step=step,materials=materials,basis=basis}
+                    steps[#steps+1]={range,R.RecipeName(step.spell),crafts,source or "Source unverified",step=step,materials=materials,basis=basis,eligible=eligible,why=why}
                 else
-                    steps[#steps+1]={range,"No verified step","-",basis}
+                    steps[#steps+1]={range,R.RecipeName(step.spell),"-",basis,step=step,materials={},basis=basis,why=why}
                 end
-                for id,quantity in pairs(materials or {}) do
+                for id,quantity in pairs(eligible and materials or {}) do
                     shopping[id]=(shopping[id] or 0)+quantity
                 end
             end
@@ -484,7 +500,7 @@ local function professionGuideView(guide)
         if method==1 then return gatheringGuide(guide,gathering,start,record) end
     end
     if start==300 then M.Line("Skill 300 reached in this plan.");return end
-    local steps,shopping,reached=publishedPlan(recipes,start,record,guide.name)
+    local steps,shopping,reached=publishedPlan(recipes,start,record,guide.name,current)
     local key=guide.id..":"..start..":"..tostring(recipes)
     local selected
     if record.stepKey==key then
@@ -508,7 +524,8 @@ local function professionGuideView(guide)
     local materials={}
     for _,item in ipairs(items) do
         local have=carried[item.id] or 0
-        materials[#materials+1]={item.name,item.quantity,unknown[item.id] and "?" or have,unknown[item.id] and "?" or math.max(0,item.quantity-have)}
+        local shortage=not unknown[item.id] and math.max(0,item.quantity-have)
+        materials[#materials+1]={item.name,item.quantity,unknown[item.id] and "?" or have,shortage or "?",item=item.id,shortage=shortage}
     end
     local C=ns.Connected
     local top=M.y
@@ -519,7 +536,7 @@ local function professionGuideView(guide)
     C.Read(stepsPane,function()
         M.Heading("Leveling steps"):SetTextColor(unpack(skillColor))
         if #steps>0 then
-            M.Line("Craft counts estimate skill gains. Select a recipe for materials and source.","GameFontHighlightSmall")
+            M.Line("Estimated crafts. Select a recipe to check skill gains and materials.","GameFontHighlightSmall")
             professionTable({{"Skill",.16,false,skillColor},{"Recipe or action",.39},{"Crafts ~",.13,true,needColor},{"Learn from",.32,false,sourceColor}},steps,
                 function(row)
                     record.stepKey=key
@@ -536,6 +553,7 @@ local function professionGuideView(guide)
         if selected then
             M.Action("Back to shopping list",function() record.selectedStep=nil;M.Render() end,180)
             M.Heading(selected[2])
+            M.Line(selected.eligible and selected.why or "Excluded from shopping - "..(selected.why or selected.basis),"GameFontNormalSmall")
             M.Line("Plan range "..selected[1].." - about "..selected[3].." crafts - "..selected.basis,"GameFontHighlightSmall")
             M.Line("Recipe source","GameFontNormal")
             local step=selected.step
@@ -561,7 +579,7 @@ local function professionGuideView(guide)
                 local trainers=R.TrainerLocations(R.TrainerRanks(step.spell,guide.name))
                 for index=1,math.min(3,#trainers) do
                     local trainer=trainers[index]
-                    M.Line(trainer.name.." · Skill "..trainer.rank,"GameFontHighlightSmall")
+                    M.Line(trainer.name.." · Skill "..trainer.rank..(ns.Forever.BuildMatches(trainer) and "" or " (earlier build)"),"GameFontHighlightSmall")
                 end
                 if #trainers==0 then M.Line("Check your profession trainer for this recipe.","GameFontHighlightSmall") end
             end
@@ -571,8 +589,25 @@ local function professionGuideView(guide)
             M.Line("Estimated totals. Missing steps and unresolved choices are excluded.","GameFontHighlightSmall")
         end
         if #materials==0 then M.Line("No materials listed for this skill range.");return end
+        local needs={}
+        for _,item in ipairs(items) do
+            if not unknown[item.id] and item.quantity>(carried[item.id] or 0) then needs[item.id]=item.quantity-(carried[item.id] or 0) end
+        end
+        if next(needs) and (not selected or selected.eligible) then
+            local cost,missing=ns.Market.MaterialCost(needs)
+            M.Action("Save missing mats to AH list",function()
+                for id,n in pairs(needs) do ns.Auction.Save({itemID=id,itemLevel=0,itemSuffix=0,battlePetSpeciesID=0},nil,n) end
+                ns.Message("Saved known shortages. Open Bags > AH shopping and selling.")
+            end,225)
+            M.Line(cost and "Known shortages at recent lows - "..ns.Gold.Format(math.ceil(cost))
+                or "Need fresh full searches for "..missing.." materials.","GameFontHighlightSmall")
+        end
+        if selected and selected.eligible then
+            local profit=R.CraftMargin(selected)
+            if profit then M.Line("Batch before fees - "..(profit<0 and "loss " or "margin ")..ns.Gold.Format(math.ceil(math.abs(profit))),"GameFontHighlightSmall") end
+        end
         professionTable({{"Material",.54},{"Total",.14,true,skillColor},{"In bags",.17,true,haveColor},{"Need",.15,true,needColor}},materials)
-        if not selected then M.Line("Estimated skill-ups. Published totals fill missing schematics. Choices and unverified steps excluded.","GameFontHighlightSmall") end
+        if not selected then M.Line("Estimates exclude trivial recipes, unresolved choices and unverified quantities.","GameFontHighlightSmall") end
     end,key..":"..tostring(selected and selected.step))
     M.y=top-height-8
 end
