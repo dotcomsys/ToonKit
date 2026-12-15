@@ -26,6 +26,9 @@ function M.SameLink(a,b)
 end
 function M.Record(key,rows,complete,commodity,link,browse,exact)
     local identity=M.Key(key);if not identity or not ns.db then return end
+    local realm=ns.Safe(GetRealmName())
+    if type(realm)~="string" or realm=="" or not ns.State.faction or not ns.API.Client().build then return end
+    if exact and tonumber((linkIdentity(link) or ""):match("^link:item:(%d+)"))~=key.itemID then return end
     ns.db.market=ns.db.market or {};local scope=M.Scope();ns.db.market[scope]=ns.db.market[scope] or {}
     local entries=ns.db.market[scope];local sample={time=ns.Safe(GetServerTime(),0),complete=complete==true,commodity=commodity==true,browse=browse==true,offers=#rows,key=ns.Copy(key)}
     for _,r in ipairs(rows) do
@@ -34,7 +37,12 @@ function M.Record(key,rows,complete,commodity,link,browse,exact)
     end
     sample.exact=exact==true;sample.build=ns.API.Client().build
     if exact then identity=linkIdentity(link);if not identity then return end end
-    local history=entries[identity] or {};entries[identity]=history;history[#history+1]=sample
+    local history=entries[identity] or {};entries[identity]=history
+    -- Browse pages and partial refreshes share a bounded preview slot.
+    -- They never age a completed search forward or overwrite its result.
+    local tail=history[#history]
+    if tail and (not tail.complete or tail.browse) then table.remove(history) end
+    history[#history+1]=sample
     while #history>20 do table.remove(history,1) end
     ns.After("marketHistoryPrune",function()
         local keys={};for k,v in pairs(entries) do keys[#keys+1]={key=k,time=v[#v] and v[#v].time or 0} end
@@ -45,21 +53,45 @@ function M.Record(key,rows,complete,commodity,link,browse,exact)
     end)
     return sample
 end
+-- Search backwards within the exact scope. A completed empty search
+-- is authoritative. Never skip past it to resurrect an older buyout.
+local function comparable(key,link,bag)
+    local entries=ns.db and ns.db.market and ns.db.market[M.Scope()]
+    local keyID=M.Key(key)
+    if not entries or not keyID or not ns.State.faction or not ns.Safe(GetRealmName()) then return end
+    local base=M.Key({itemID=key.itemID})
+    local function find(history,exact)
+        local newest
+        for i=history and #history or 0,1,-1 do
+            local row=history[i]
+            if ns.Forever.BuildMatches(row) and row.complete and not row.browse and type(row.time)=="number"
+                and ((exact and row.exact and row.key and row.key.itemID==key.itemID
+                    and (bag or M.Key(row.key)==keyID)) or (not exact and row.commodity)) then
+                if newest then return newest,row end
+                newest=row
+            end
+        end
+        return newest
+    end
+    if link then
+        local identity=linkIdentity(link)
+        if not identity or tonumber(identity:match("^link:item:(%d+)"))~=key.itemID then return end
+        local current,previous=find(entries[identity],true)
+        if current then return current,previous end
+    end
+    if base==keyID then return find(entries[base],false) end
+end
 function M.BagPrice(item)
     if not ns.db.market then return end
     local key
     if item.bag and item.slot and ItemLocation and type(ItemLocation.CreateFromBagAndSlot)=="function" then
         key=ns.Safe(ns.API.Call("C_AuctionHouse","GetItemKeyFromItem",ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)))
+        if type(key)~="table" or ns.Safe(key.itemID)~=item.id then key=nil end
     end
-    local exact=type(key)=="table" and ns.Safe(key.itemID)==item.id and M.Latest(key)
-    local entries=ns.db.market[M.Scope()]
-    local alias=entries and entries[linkIdentity(item.link)]
-    local saved=alias and alias[#alias]
-    if saved and saved.exact and (not exact or saved.time>=exact.time) then exact=saved end
-    local commodity=M.Latest({itemID=item.id})
-    if not (commodity and commodity.commodity) then return exact end
-    if exact and exact.time>=commodity.time then return exact end
-    return commodity
+    local full=comparable(key or {itemID=item.id},item.link,not key)
+    if full then return full end
+    local recent=M.Latest(key or {itemID=item.id})
+    if ns.Forever.BuildMatches(recent) and (recent.commodity or recent.browse) then return recent end
 end
 local function providerRead(fn,...)
     if type(fn)~="function" then return end
@@ -149,26 +181,19 @@ end
 
 -- Only full, recent local searches can drive a cost or posting comparison.
 function M.Quote(key,link)
-    local entries=ns.db.market and ns.db.market[M.Scope()]
-    local id=link and linkIdentity(link) or M.Key(key)
-    local history=entries and entries[id]
-    local sample=history and history[#history]
-    local commodity=M.Latest({itemID=key.itemID})
-    if commodity and commodity.commodity and (not sample or commodity.time>=sample.time) then
-        history=entries[M.Key({itemID=key.itemID})];sample=commodity
+    local sample,previous=comparable(key,link)
+    if not sample then
+        local latest=M.Latest(key)
+        if not latest then return nil,"No search yet" end
+        if not ns.Forever.BuildMatches(latest) then return nil,"Stale price" end
+        return nil,(latest.browse or not latest.complete) and "Partial results" or "Variant unconfirmed"
     end
-    if not sample then return nil,"No search yet" end
     local age=ns.Safe(GetServerTime(),0)-sample.time
-    if not ns.Forever.BuildMatches(sample) or age<0 or age>3600 then return nil,"Stale price" end
-    if not sample.complete or sample.browse then return nil,"Partial results" end
-    if not sample.commodity and not (link and sample.exact) then return nil,"Variant unconfirmed" end
-    if not sample.lowest then return nil,"No buyouts" end
-    local previous=history[#history-1]
+    if age<0 or age>3600 then return nil,"Stale price",nil,sample.time end
+    if not sample.lowest then return nil,"No buyouts",nil,sample.time end
     local delta
-    if previous and ns.Forever.BuildMatches(previous) and previous.complete and previous.lowest and previous.commodity==sample.commodity and previous.exact==sample.exact then
-        delta=sample.lowest-previous.lowest
-    end
-    return sample.lowest,nil,delta
+    if previous and previous.lowest and previous.time<=sample.time then delta=sample.lowest-previous.lowest end
+    return sample.lowest,nil,delta,sample.time
 end
 function M.MaterialCost(materials)
     local cost,missing=0,0

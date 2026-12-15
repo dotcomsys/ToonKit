@@ -471,7 +471,7 @@ function J.View(compact)
             view.travelInstructions=directions and directions.text or view.connectionHint or ("Quest destination: "..name..".")
             if directions and directions.itinerary~=directions.text then view.travelItinerary=directions.itinerary end
             if step and step.detail then view.travelInstructions=view.travelInstructions.."\nAt the destination: "..step.detail end
-            view.status="On the way"
+            view.status=view.point and view.point.approach and "Signed approach - crossing unverified" or "On the way"
             view.hint="Use the map for the destination and open directions if you need them."
             local row={goal=goal,current=true,text=view.title,amount=view.amount}
             view.stepObjectives={row};view.objectives={row}

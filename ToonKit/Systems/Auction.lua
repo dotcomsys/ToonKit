@@ -4,13 +4,16 @@ local function positive(value)
     value=ns.Safe(value)
     return type(value)=="number" and value>0 and value<math.huge and value or nil
 end
+local function context()
+    return ns.Market.Scope()..":"..tostring(ns.API.Client().build)
+end
 local function track(key,sell)
     key=ns.Safe(key)
     if not A.open or type(key)~="table" then return end
     A.bagBrowse=nil
     local id=positive(key.itemID)
     local identity=ns.Market.Key(key)
-    A.search=id and identity and {id=id,key=ns.Copy(key),identity=identity,time=GetTime(),sell=sell} or nil
+    A.search=id and identity and {id=id,key=ns.Copy(key),identity=identity,context=context(),time=GetTime(),sell=sell} or nil
 end
 local function watch(search)
     if not search or not C_Timer then return end
@@ -80,7 +83,7 @@ function A.LookupBags()
         end
     end
     if #keys==0 then ns.Message("No auctionable bag items with a search key were found.");return end
-    local signature=table.concat(identities,";")
+    local signature=context()..";"..table.concat(identities,";")
     local first=signature==A.signature and A.nextKey or 1
     local last=math.min(#keys,first+99)
     local batch,selected,byKey={},{},{}
@@ -90,7 +93,7 @@ function A.LookupBags()
     local ok=pcall(C_AuctionHouse.SearchForItemKeys,batch,{{sortOrder=sort,reverseSort=false}})
     if not ok then ns.Message("The auction house rejected the bag price search.");return end
     A.search=nil
-    local request={keys=byKey,items=selected,time=GetTime(),priced={},first=first,last=last,total=#keys,signature=signature}
+    local request={context=context(),keys=byKey,items=selected,time=GetTime(),priced={},first=first,last=last,total=#keys,signature=signature}
     A.bagBrowse=request
     C_Timer.After(20,function()
         if A.bagBrowse~=request then return end
@@ -125,6 +128,7 @@ function A.LookupBagItem(item)
 end
 local function record(search)
     if not search or not A.open or A.search~=search or GetTime()-search.time>30 then return end
+    if search.context~=context() then A.search=nil;return end
     local commodity=search.commodity
     if search.sell and not commodity then return end
     local query=commodity and search.id or search.key
@@ -156,18 +160,19 @@ local function record(search)
     if #rows==0 and not full then return end
     local key=commodity and {itemID=search.id} or search.key
     local complete=full and count<=limit and not unresolved
-    ns.Market.Record(key,rows,complete,commodity,nil)
+    local general=ns.Market.Record(key,rows,complete,commodity,nil)
     local exact
     if search.bagLink and not commodity and (#exactRows>0 or complete) then
         exact=ns.Market.Record(key,exactRows,complete,false,search.bagLink,false,true)
     end
     if search.requestedLink then
-        local sample=exact or ns.Market.Latest(key)
+        local sample=exact or general
         local result=sample and sample.lowest and ns.Gold.Format(math.ceil(sample.lowest)).." each" or "no buyout listings found"
         ns.Message(search.requestedLink.." - "..(commodity and "AH" or exact and "Exact link" or "AH key").." - "..result..
             (complete and "" or " (partial)"))
-        search.requestedLink=nil
+        if complete then search.requestedLink=nil end
     end
+    if complete then A.search=nil end
 end
 local function updated(commodity,key)
     local search=A.search
@@ -186,7 +191,10 @@ local function readBrowsePrices()
     local results=ns.Safe(ns.API.Call("C_AuctionHouse","GetBrowseResults"))
     if type(results)~="table" then return end
     local request=A.bagBrowse
-    if request and GetTime()-request.time>20 then A.bagBrowse=nil;request=nil end
+    if request and (GetTime()-request.time>20 or request.context~=context()) then A.bagBrowse=nil;return end
+    -- Browse events expose snapshots. A listing may vanish before the final page.
+    local prior=request and request.priced
+    if request then request.priced={} end
     local bags={}
     for _,item in ipairs(ns.State.bags) do if item.id and not item.bound then bags[item.id]=item end end
     for i=1,math.min(#results,200) do
@@ -217,14 +225,14 @@ local function readBrowsePrices()
                     or ns.Safe(GetServerTime(),previous.time)-previous.time>=60 then
                     ns.Market.Record({itemID=id},{{unitPrice=price}},false,true)
                 end
-            elseif link and request.priced[identity]~=price then
+            elseif link and prior[identity]~=price then
                 ns.Market.Record(key,{{unitPrice=price}},false,false,nil,true)
             end
             if link then request.priced[identity]=price end
         end
     end
     if request then
-        local full=ns.Safe(ns.API.Call("C_AuctionHouse","HasFullBrowseResults"))==true
+        local full=#results<=200 and ns.Safe(ns.API.Call("C_AuctionHouse","HasFullBrowseResults"))==true
         if full then
             for identity,link in pairs(request.items) do
                 if not request.priced[identity] then

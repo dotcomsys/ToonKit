@@ -159,14 +159,13 @@ local function guideTrees(token,guide)
                     if old.name==node.name and old.max==node.max then node.icon=old.icon;node.req=old.req;node.reference=true end
                 end
             end
-            local group=live and live[i]
-            if group and group.name==row.name then
-                for _,d in ipairs(group.talents) do
-                    if d.name==node.name and d.max==node.max and d.row==node.row then
-                        node.nativeIcon=d.nativeIcon;node.learned=d.rank;node.req=d.req;node.reference=nil
-                        node.dependencies=d.dependencies
-                    end
-                end
+            local key=live and T.NativeGuideNode(tree,entry)
+            local d=key and T.Definition(key)
+            if d then
+                local spell=d.spellID and ns.Forever.Spell(d.spellID)
+                node.nativeIcon=d.nativeIcon or spell and ns.Safe(spell.iconID)
+                node.learned=d.rank;node.req=d.req;node.reference=nil
+                node.dependencies=d.dependencies
             end
         end
     end
@@ -234,9 +233,11 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         cell.icon:SetDesaturated(target==0)
         cell.icon:SetAlpha(target>0 and 1 or .38)
         if target==0 then cell:SetBackdropBorderColor(.3,.3,.3,1) end
-        if talent.focus then cell:SetBackdropBorderColor(.25,1,.5,1) end
+        if talent.focus then cell:SetBackdropBorderColor(.25,.8,1,1) end
+        if talent.nextLegal then cell:SetBackdropBorderColor(.25,1,.5,1) end
         local lines={tree.published and "Published "..target.." / "..talent.max or "Maximum rank "..talent.max,
             talent.learned~=nil and ("Learned "..talent.learned) or "Native rank unavailable"}
+        if talent.nextLegal then lines[#lines+1]="Next legal point" end
         if talent.reference and talent.req then lines[#lines+1]="Reference prerequisite - "..talent.req end
         local choices={}
         for _,edge in ipairs(talent.dependencies or {}) do
@@ -313,27 +314,32 @@ function M.TalentLibrary()
     local panel=U.Panel(M.body,width,height,8,M.y,"talentGuideReference")
     local half=math.floor((width-36)/2)
     local status="No published "..modeTitles[mode].." allocation for this selection. Showing reference trees."
+    local saveWidth=0
+    T.guideDiagnostic=nil
     if guide then
         local selector=U.Cycle(panel,rows,guide.id,half,function(id) M.guideID=id;M.guidePoint=nil;M.Render() end)
         selector:SetPoint("TOPLEFT",12,-9);selector.choiceTitle="WoW Forever Builds"
         local point=M.guideID==guide.id and M.guidePoint or nil
-        local native,order,reason
-        if class[1]==ns.State.class then native,order,reason=T.DecodeRecommendation(guide) end
-        status="Publisher order only - "..(reason or "other class")
-        if native then
-            local spent=T.Total(T.actual)
-            local prefix={}
-            for i=1,math.min(spent,#order) do prefix[order[i]]=(prefix[order[i]] or 0)+1 end
-            local aligned=spent<=#order
-            for key,rank in pairs(T.actual) do if rank~=(prefix[key] or 0) then aligned=false;break end end
-            if aligned then
-                point=point or math.min(#steps+9,math.max(10,ns.State.level))
-                status=spent==#order and "Published ranks matched" or "Live ranks match through point "..spent
-            else status="Learned ranks differ - review the order before spending" end
-        elseif class[1]==ns.State.class then ns.Forever.Limit("Published talent order unmatched to native tree") end
+        status="Published preview - other class"
         if #steps>0 then
             local last=#steps+9
             point=math.min(point or math.max(10,ns.State.level),last)
+            local selected=point==-1 and #steps or point-9
+            if class[1]==ns.State.class then
+                local full,_,later,bad=T.DecodeRecommendation(guide)
+                local check,nextKey=T.GuideStatus(guide,selected)
+                status=check
+                if bad and bad>selected then status=status.."  |  Later conflict - "..later end
+                T.guideDiagnostic=guide.id.." / "..selected.." points / "..status
+                if T.available and (full or bad and bad>selected) then
+                    saveWidth=150
+                    local button=U.Button(panel,"Save preview",saveWidth-8,function() T.SavePreview(guide,selected) end)
+                    button:SetPoint("TOPLEFT",12,-height+39)
+                    U.Tooltip(button,"Save through level "..(selected+9),{"Adds a separate plan. Your draft and active build stay unchanged."})
+                end
+                if not full then ns.Forever.Limit(guide.id.." - "..tostring(later)) end
+                if nextKey and steps[T.Total(T.actual)+1] then steps[T.Total(T.actual)+1].node.nextLegal=true end
+            end
             if point~=-1 then
                 ranks={}
                 for _,tree in ipairs(trees) do tree.total=0 end
@@ -348,10 +354,10 @@ function M.TalentLibrary()
             local choice=U.Cycle(panel,steps,point,half,function(value) M.guideID=guide.id;M.guidePoint=value;M.Render() end)
             choice:SetPoint("TOPRIGHT",-12,-9);choice.choiceTitle="Published point order"
         else status="Invalid source order - reference only" end
-        showLink(panel,"https://wowforeverbuilds.com/guide/"..guide.id,"Copy published "..guide.kind.." guide",12,-height+36,
-            (mode=="pve" or mode=="leveling") and half or width-24)
+        showLink(panel,"https://wowforeverbuilds.com/guide/"..guide.id,"Copy published "..guide.kind.." guide",12+saveWidth,-height+36,
+            ((mode=="pve" or mode=="leveling") and half or width-24)-saveWidth)
     end
-    local label=U.Label(panel,(guide and "WoW Forever Builds - "..guide.kind.." - " or "")..status,12,guide and -40 or -14,width-24,"GameFontHighlightSmall")
+    local label=U.Label(panel,(guide and "WoW Forever Builds - " or "")..status,12,guide and -40 or -14,width-24,"GameFontHighlightSmall")
     local independent=mode=="pve" or mode=="leveling"
     if independent then
         local key=class[1]..":"..spec[2]..":"..(spec[2]=="feral" and spec[3]..":" or "")..mode

@@ -197,30 +197,52 @@ function R.Pin(pins,id)
     for _,p in ipairs(pins or {}) do if p.encounter==id then return p end end
 end
 local deferred={}
+-- Some Forever dungeon quests, including 96395, have a journal listing
+-- but no outdoor QuestSupport entry. A listing only warrants a prompt
+-- to check with the giver. It cannot establish acceptance or completion.
+local journalQuests={}
+for _,dungeon in ipairs(ns.Data.liveForever and ns.Data.liveForever.dungeons or {}) do
+    if dungeon.foreverLive then
+        for _,q in ipairs(dungeon) do
+            if q.foreverLive and q.id then journalQuests[q.id]=q end
+        end
+    end
+end
 ns.On("PLAYER_LEAVING_WORLD",function() deferred={} end)
-function R.Defer(id) deferred[id]=not deferred[id] end
+function R.Defer(id)
+    local state=R.State(id)
+    deferred[id]=state=="pickup" and "skipped" or state=="return" and "deferred" or nil
+end
 function R.State(id)
     local function read(name) return ns.Safe(ns.API.Call("C_QuestLog",name,id)) end
     if ns.State.sessionTurnIns and ns.State.sessionTurnIns[id] or read("IsQuestFlaggedCompleted")==true then return "done" end
     local on=read("IsOnQuest")
     if on==true or ns.Journey.OnQuest(id) then
-        if ns.Journey.ReadyToTurnIn(id) then return deferred[id] and "deferred" or "return" end
+        if deferred[id]=="skipped" then deferred[id]=nil end
+        if ns.Journey.ReadyToTurnIn(id) then return deferred[id]=="deferred" and "deferred" or "return" end
         return "active"
     end
-    if deferred[id] then return "skipped" end
+    if deferred[id]=="skipped" then return "skipped" end
     if on~=false or read("IsQuestFlaggedCompleted")~=false then return "unknown" end
     local meta=ns.Forever.Quest(id)
-    if not meta then return "unknown" end
+    local listed=journalQuests[id]
+    if not meta and not listed then return "unknown" end
+    if listed then
+        if listed.req and not ns.State.level then return "unknown" end
+        if listed.req and ns.State.level<listed.req or not ns.Journal.QuestAccess(listed) then return "blocked" end
+    end
     if ns.Forever.PickupRestriction(id) or ns.Journey.MissingPrerequisites({quest=id})[1] then return "blocked" end
     return "pickup"
 end
-function R.Instruction(path)
+function R.Instruction(path,d)
     local rule=path and ns.Data.routeInstructions[path.encounter]
     if not rule then return end
+    if rule.requires and not R.Cleared(d,rule.requires) then return rule.locked,"locked" end
     local state=rule.quest and R.State(rule.quest)
     return (state and rule[state] or rule.text),state
 end
 function R.Cleared(d,id)
+    if id>=3493 and id<=3496 and (not d or d.instanceID~=3065) then return false end
     local kills=d and ns.Journal.VisitKills(d)
     if not kills then return false end
     if kills[id] then return true end
@@ -242,7 +264,8 @@ function R.Directed(path)
     local endpoint
     for i,tag in pairs(path.doors) do if tag=="questRoom" then endpoint=i end end
     if not endpoint then return path end
-    local reversed={route=path.route,encounter=path.encounter,leg=path.leg,heights={},breaks={},doors={},returning=true}
+    local reversed={route=path.route,encounter=path.encounter,leg=path.leg,heights={},breaks={},doors={},returning=true,
+        floor=path.floor,instance=path.instance,visit=path.visit,variant=path.variant,first=path.first,last=path.last}
     for i=#path-1,endpoint,-2 do
         local j=#reversed+1
         reversed[j],reversed[j+1],reversed.heights[j]=path[i],path[i+1],path.heights[i]
@@ -250,15 +273,54 @@ function R.Directed(path)
         reversed.doors[j]=path.doors[i]
     end
     path.backtrack=reversed
+    ns.DungeonCrossings.Index(path.floor,reversed)
     return reversed
 end
-function R.Steps(paths)
+function R.Steps(paths,d)
     local rows={}
     for _,path in ipairs(paths or {}) do
-        if path.leg then rows[path.leg]=R.Instruction(path) end
+        if path.leg then rows[path.leg]=R.Instruction(path,d) end
     end
     return rows
 end
+
+-- Faldrim patrols a raised tomb. His icon sits inside its collision
+-- footprint, so never connect that icon to the route. The lower west
+-- aisle is independently checked by Survey-DungeonFloors --review-joins.
+local function aisle(x)
+    local a,b,c,d,e,f=unpack(ns.Data.pictureProjection[1030651])
+    return a*x+b*15+c,d*x+e*15+f,0
+end
+function R.Rejoin(path)
+    if path and path.encounter==3493 and path.floor==1030651 and R.Current() then
+        local x,y,z=aisle(58)
+        return {x=x,y=y,z=z,label="West aisle",hint="Step down west of the tomb. Follow the lower aisle south to the west stairs."}
+    end
+end
+local function hallPosition(x,y)
+    local a,b,c,d,e,f=unpack(ns.Data.pictureProjection[1030651])
+    local det=a*e-b*d
+    local north=((x-c)*e-(y-f)*b)/det
+    local west=((y-f)*a-(x-c)*d)/det
+    return north,west
+end
+local function westAisle(x,y,z,scale)
+    local north,west=hallPosition(x,y)
+    if north>=40.25 and north<63 and math.abs(west)<14 then return false end
+    if north>26.6 and north<=58.5 and math.abs(west-15)<=.5 and math.abs(z)<.6*scale then
+        local u,v,h=aisle(26)
+        return u,v,h
+    end
+end
+function R.GapName(path,index)
+    if path.leg==2 then return "Southeast stairs" end
+    if path.leg==1 then
+        if path.returning then return "West stairs back to the attendant" end
+        return index and path[index+1] and path[index+1]>.75 and "West entrance stairs" or "West stairs to the tomb"
+    end
+    return (ns.Data.floorNames[path.floor] or "Floor "..path.floor).." - crossing "..math.floor((index+1)/2)
+end
+function R.Capture() return ns.DungeonCrossings.Status() end
 
 -- Local eight-yard sections, not claims about named floors. Use the same
 -- vertical scale as the measured floor, rising from the lowest sample.
@@ -281,45 +343,138 @@ function R.Bands(floor,mesh)
     arch.bands=rows
     return rows
 end
--- Project measured wall strips and portal frames into either the
--- journal camera or the small range-limited gameplay overlay.
-function R.Edges(layer,floor,project,limit,near,band)
-    local data=ns.Data.architecture and ns.Data.architecture[floor]
-    local edges=data and data.edges or {}
-    local lines=layer.archLines or {}
-    layer.archLines=lines
-    local used=0
-    local function line(x,y,u,v,portal,width)
-        used=used+1
-        local l=lines[used] or layer:CreateLine(nil,"OVERLAY")
-        lines[used]=l
-        l:SetStartPoint("TOPLEFT",layer,x,-y);l:SetEndPoint("TOPLEFT",layer,u,-v)
-        l:SetThickness(width or 1)
-        if portal then l:SetColorTexture(1,.68,.23,.94) else l:SetColorTexture(.58,.81,.97,.67) end
-        l:Show()
+-- Liang-Barsky clipping handles spans crossing the viewport even when both
+-- endpoints lie outside it. Keep coordinates in the scroll child's space.
+local function axis(a,d,lo,hi,s,t)
+    if d==0 then
+        if a>=lo and a<=hi then return s,t end
+        return
     end
-    if limit>0 and layer.CreateLine then
-        for i=1,#edges,7 do
-            local x,y,u,v,z,high,id=unpack(edges,i,i+6)
-            if band then z,high=math.max(z,band.lo),math.min(high,band.hi) end
-            if high>=z and (not near or near(x,y,u,v,z,high)) then
-                local a,b=project(x,y,z)
-                local c,d=project(u,v,z)
-                local portal=id>=0
-                if near then line(a,b,c,d,portal,portal and 2 or 1)
-                elseif (c-a)^2+(d-b)^2>5 then
-                    local h=math.min(high,z+6*data.scale)
-                    local e,f=project(x,y,h)
-                    local g,j=project(u,v,h)
-                    if not portal then line(a,b,c,d,false) end
-                    line(e,f,g,j,portal,portal and 2 or 1)
-                    line(a,b,e,f,portal);line(c,d,g,j,portal)
+    local i,j=(lo-a)/d,(hi-a)/d
+    if i>j then i,j=j,i end
+    s,t=math.max(s,i),math.min(t,j)
+    if t>s then return s,t end
+end
+local function clipLine(x,y,u,v,window)
+    if not window then return x,y,u,v end
+    local dx,dy=u-x,v-y
+    local s,t=axis(x,dx,window.left,window.right,0,1)
+    if s then s,t=axis(y,dy,window.top,window.bottom,s,t) end
+    if s then return x+s*dx,y+s*dy,x+t*dx,y+t*dy end
+end
+-- The gameplay overlay moves frequently. Index a viewed floor once, then
+-- visit only bins intersecting the player's local north-up rectangle.
+local function nearby(data,area,visit)
+    local bins=data.edgeBins
+    local e=data.edges
+    if not bins then
+        bins={}
+        for i=1,#e,7 do
+            local x,y,u,v=unpack(e,i,i+3)
+            for a=math.floor(math.min(x,u)*32),math.floor(math.max(x,u)*32) do
+                for b=math.floor(math.min(y,v)*32),math.floor(math.max(y,v)*32) do
+                    local key=a*64+b
+                    local list=bins[key] or {}
+                    list[#list+1]=i;bins[key]=list
                 end
-                if used>=limit then break end
+            end
+        end
+        data.edgeBins=bins
+    end
+    local seen={}
+    for a=math.max(0,math.floor(area.left*32)),math.min(32,math.floor(area.right*32)) do
+        for b=math.max(0,math.floor(area.top*32)),math.min(32,math.floor(area.bottom*32)) do
+            local list=bins[a*64+b]
+            if list then
+                for _,i in ipairs(list) do
+                    if not seen[i] then seen[i]=true;visit(i) end
+                end
             end
         end
     end
+end
+local function importantFirst(a,b)
+    if a.rank==b.rank then return a.order<b.order end
+    return a.rank>b.rank
+end
+function R.Edges(layer,floor,project,limit,near,band,window)
+    local data=ns.Data.architecture and ns.Data.architecture[floor]
+    local edges=data and data.edges or {}
+    local lines,items=layer.archLines or {},layer.edgeCandidates or {}
+    layer.archLines,layer.edgeCandidates=lines,items
+    local count=0
+    local flat=window and window.flat or near~=nil
+    local cx=window and (window.left+window.right)/2 or 0
+    local cy=window and (window.top+window.bottom)/2 or 0
+    local function offer(x,y,u,v,portal,extra)
+        x,y,u,v=clipLine(x,y,u,v,window)
+        if not x then return end
+        local length=math.sqrt((u-x)^2+(v-y)^2)
+        if length<.7 then return end
+        local mx,my=(x+u)/2,(y+v)/2
+        local priority=window and window.priority and window.priority(mx,my) or 0
+        local dist=math.sqrt((mx-cx)^2+(my-cy)^2)
+        count=count+1
+        local item=items[count] or {}
+        item.x,item.y,item.u,item.v=x,y,u,v
+        item.portal,item.extra,item.order=portal,extra,count
+        -- Favor doors, stair landings and occupied corridors. Spend the
+        -- remaining budget on silhouettes before secondary upright seams.
+        item.rank=(portal and 5000 or 0)+(extra and -900 or 0)
+            +priority+math.min(100,length)*2-math.min(500,dist*.38)
+        items[count]=item
+    end
+    local function visit(i)
+        local x,y,u,v,z,high,id=unpack(edges,i,i+6)
+        if band then z,high=math.max(z,band.lo),math.min(high,band.hi) end
+        if high<z or near and not near(x,y,u,v,z,high) then return end
+        local a,b=project(x,y,z)
+        local c,d=project(u,v,z)
+        local portal=id>=0
+        offer(a,b,c,d,portal,false)
+        if not flat and high>z then
+            local h=math.min(high,z+6*data.scale)
+            local e,f=project(x,y,h)
+            local g,j=project(u,v,h)
+            offer(e,f,g,j,portal,true)
+            if portal or (a-c)^2+(b-d)^2>=30^2 then
+                offer(a,b,e,f,portal,true);offer(c,d,g,j,portal,true)
+            end
+        end
+    end
+    if limit>0 and layer.CreateLine and data then
+        if window and window.nearby then nearby(data,window.nearby,visit)
+        else for i=1,#edges,7 do visit(i) end end
+    end
+    for i=count+1,#items do items[i]=nil end
+    if count>limit then
+        -- Give distant visible rooms a silhouette before spending the
+        -- remaining line budget on dense details in the same doorway.
+        local best={}
+        for i=1,count do
+            local row=items[i]
+            if not row.extra and not row.portal then
+                local cell=math.floor((row.x+row.u)/14)*65536+math.floor((row.y+row.v)/14)
+                if not best[cell] or row.rank>best[cell].rank then best[cell]=row end
+            end
+        end
+        for _,row in pairs(best) do row.rank=row.rank+1500 end
+        table.sort(items,importantFirst)
+    end
+    local used=math.min(count,limit)
+    for i=1,used do
+        local row=items[i]
+        local l=lines[i] or layer:CreateLine(nil,"OVERLAY")
+        lines[i]=l
+        l:SetStartPoint("TOPLEFT",layer,row.x,-row.y);l:SetEndPoint("TOPLEFT",layer,row.u,-row.v)
+        l:SetThickness(row.portal and 2 or 1)
+        if row.portal then l:SetColorTexture(1,.68,.23,.97)
+        elseif row.extra then l:SetColorTexture(.47,.71,.94,.42)
+        else l:SetColorTexture(.62,.85,1,.83) end
+        l:Show()
+    end
     for i=used+1,#lines do lines[i]:Hide() end
+    return used,count
 end
 function R.Player()
     local _,x,y,floor,z=R.Picture()
@@ -339,7 +494,8 @@ local function withObserved(path,part)
     if not path.crossingKeys or not next(path.crossingKeys) or not ns.char or not ns.char.floorWalks then return path,part end
     local cache=path.personal
     if not cache or cache.revision~=ns.DungeonCrossings.revision then
-        cache={heights={},breaks={},indices={},revision=ns.DungeonCrossings.revision}
+        cache={heights={},breaks={},indices={},revision=ns.DungeonCrossings.revision,returning=path.returning,
+            floor=path.floor,leg=path.leg,encounter=path.encounter,original=path}
         local i=1
         while i<#path do
             local walk=ns.DungeonCrossings.Trace(path,i)
@@ -367,20 +523,51 @@ local function withObserved(path,part)
     if part then return cache,{first=cache.indices[part.first],last=cache.indices[part.last]} end
     return cache
 end
-function R.Next(floor,x,y,z,path,part,d)
-    if not z or not path or not path.heights or not path.breaks or not R.Current() then return end
+function R.CanFollow(path,d)
+    if not R.Current() then return false,"This floor needs the matching Forever build." end
+    if not path or not path.heights or not path.breaks then return false,"No surveyed path on this floor." end
     local rule=ns.Data.routeInstructions[path.encounter]
+    if rule and rule.requires and not R.Cleared(d,rule.requires) then return false,rule.locked end
+    return true
+end
+-- Check the player's short offset to the path against local wall strips.
+-- A nearby path on the other side of a wall cannot authorize a bearing.
+local function blocked(data,x,y,z,u,v,h,closed)
+    if not data.edges then return false end
+    local hit=false
+    nearby(data,{left=math.min(x,u),right=math.max(x,u),top=math.min(y,v),bottom=math.max(y,v)},function(i)
+        local a,b,c,d,low,high,id=unpack(data.edges,i,i+6)
+        if hit or id>=0 and not (closed and id==0) then return end
+        local dx,dy,ex,ey=u-x,v-y,c-a,d-b
+        local det=dx*ey-dy*ex
+        if math.abs(det)<1e-11 then return end
+        local along=((a-x)*ey-(b-y)*ex)/det
+        local edge=((a-x)*dy-(b-y)*dx)/det
+        local at=z+(h-z)*along+data.scale
+        if along>.001 and along<1 and edge>=0 and edge<=1 and at>=low and at<=high then hit=true end
+    end)
+    return hit
+end
+function R.Next(floor,x,y,z,path,part,d)
+    if not path or path.floor~=floor or not R.CanFollow(path,d) then return end
+    if not z then return nil,nil,nil,nil,"height" end
     if path.instance and type(UnitPosition)=="function" then
         local ok,_,_,_,instance=pcall(UnitPosition,"player")
         if not ok or ns.Safe(instance)~=path.instance then return end
     end
-    if rule and rule.requires and not R.Cleared(d,rule.requires) then return end
     path=R.Directed(path)
-    if path.returning then part=nil else path,part=withObserved(path,part) end
+    if path.returning then part=nil end
+    path,part=withObserved(path,part)
     local arch=ns.Data.architecture[floor]
     if not arch or not arch.scale or arch.scale<=0 then return end
     local unit=arch.scale
-    local nearest,score,ambiguous=nil,64*unit*unit,false
+    if path.returning and floor==1030651 then
+        local u,v,h=westAisle(x,y,z,unit)
+        if u==false then return nil,nil,nil,true,"tomb" end
+        if u then return u,v,h,true,"aisle" end
+    end
+    local nearest,score,ambiguous=nil,(path.leg and 4 or 64)*unit*unit,false
+    local nearX,nearY,nearZ
     for i=part and part.first+2 or 3,part and part.last or #path-1,2 do
         if not path.breaks[i] then
             local a,b=(path[i-2]-x)*1002,(path[i-1]-y)*668
@@ -388,16 +575,29 @@ function R.Next(floor,x,y,z,path,part,d)
             local k=math.max(0,math.min(1,-(a*dx+b*dy)/math.max(.000001,dx*dx+dy*dy)))
             local dz=z-path.heights[i-2]*(1-k)-path.heights[i]*k
             local cost=(a+dx*k)^2+(b+dy*k)^2+dz*dz
-            if math.abs(dz)<2.5*unit then
+            if math.abs(dz)<(path.leg and 1 or 2.5)*unit then
                 if nearest and math.abs(nearest-i)>6 and math.abs(cost-score)<unit*unit then ambiguous=true end
                 if cost<score then
                     if score-cost>=unit*unit then ambiguous=false end
                     score,nearest=cost,i
+                    nearX,nearY,nearZ=x+(a+dx*k)/1002,y+(b+dy*k)/668,z-dz
                 end
             end
         end
     end
-    if not nearest or ambiguous then return end
+    if not nearest or ambiguous then
+        local best,gap=10^2*unit^2
+        for i in pairs(path.breaks) do
+            if path.breaks[i] and i>1 and (not part or i>part.first and i<=part.last+2) then
+                local dist=((path[i-2]-x)*1002)^2+((path[i-1]-y)*668)^2+(path.heights[i-2]-z)^2
+                if dist<best then best,gap=dist,i end
+            end
+        end
+        return nil,nil,nil,path.returning,gap and "gap" or "away",gap
+    end
+    if score>.01*unit*unit and blocked(arch,x,y,z,nearX,nearY,nearZ,floor==1030651) then
+        return nil,nil,nil,path.returning,"wall"
+    end
     -- Do not snap across a close gap just because the far side is
     -- geometrically near. Stay silent until the player reaches that side.
     for i=part and part.first+2 or 3,nearest,2 do
@@ -407,34 +607,157 @@ function R.Next(floor,x,y,z,path,part,d)
             local span=a*a+b*b+c*c
             local k=span>0 and (dx*a+dy*b+dz*c)/span or 0
             if k>0 and k<=1 and (dx*dx+dy*dy+dz*dz)>unit*unit
-                and (dx-a*k)^2+(dy-b*k)^2+(dz-c*k)^2<4*unit*unit then return end
+                and (dx-a*k)^2+(dy-b*k)^2+(dz-c*k)^2<4*unit*unit then return nil,nil,nil,path.returning,"gap",i end
         end
     end
     while ((path[nearest]-x)*1002)^2+((path[nearest+1]-y)*668)^2<4*unit*unit do
+        -- A personal trace often ends just short of the landing. Keep
+        -- its last measured turn until reached, without extending it.
+        if path.original and path.breaks[nearest+2] and
+            ((path[nearest]-x)*1002)^2+((path[nearest+1]-y)*668)^2>.36*unit*unit then break end
         nearest=nearest+2
-        if part and nearest>part.last or not path[nearest] or path.breaks[nearest] then return end
+        if path.breaks[nearest] then return nil,nil,nil,path.returning,"gap",nearest end
+        if part and nearest>part.last or not path[nearest] then return nil,nil,nil,path.returning,"end" end
+    end
+    if blocked(arch,x,y,z,path[nearest],path[nearest+1],path.heights[nearest],floor==1030651) then
+        return nil,nil,nil,path.returning,"wall"
     end
     return path[nearest],path[nearest+1],path.heights[nearest],path.returning
 end
 
+-- The journal chooses one path. Browsing another room or height slice
+-- never edits this state, and neither a quest nor a kill clears a pin.
+local function status(title,hint)
+    local v=ns.DungeonView
+    if v.followTitle==title and v.followHint==hint then return end
+    v.followTitle,v.followHint=title,hint
+    if ns.Guide and ns.Main and ns.Main.UpdateGuide then ns.After("dungeonGuide",ns.Main.UpdateGuide,.15) end
+end
+function R.Stop()
+    local v=ns.DungeonView
+    v.followFloor,v.followPath,v.followPart,v.followDungeon,v.sequence=nil,nil,nil,nil,nil
+    status(nil,nil)
+    ns.Navigation.UpdateTicker()
+end
+function R.Follow(path,floor,part,d)
+    local ok,reason=R.CanFollow(path,d)
+    if not ok then return nil,reason end
+    if floor~=path.floor then return nil,"Choose the floor for this path." end
+    local v=ns.DungeonView
+    v.followFloor,v.followPath,v.followPart,v.followDungeon=floor,path,part,d
+    v.sequence=nil
+    status("Following a dungeon path",R.Instruction(path,d) or "Join the selected section.")
+    ns.Navigation.UpdateTicker()
+    return true
+end
+local function pending(paths,d)
+    if paths[1] and paths[1].encounter==3493 and R.State(96395)=="return" then return 1 end
+    for i,path in ipairs(paths) do
+        if path.leg and not R.Cleared(d,path.encounter) then return i end
+    end
+end
+function R.FollowNext(paths,d)
+    local i=pending(paths,d)
+    if not i then
+        if ns.DungeonView.followDungeon==d then R.Stop() end
+        return nil,"All surveyed stops cleared this visit."
+    end
+    local ok,reason=R.Follow(paths[i],paths[i].floor,nil,d)
+    if not ok then return nil,reason end
+    ns.DungeonView.sequence=paths
+    return i
+end
+ns.Listen("STATE_CHANGED",function(kind)
+    local v=ns.DungeonView
+    if not v or not v.followPath or not v.followPath.leg or not ns.Changed(kind,"encounters","quests","identity") then return end
+    local path,d=v.followPath,v.followDungeon
+    if v.sequence then
+        local i=pending(v.sequence,d)
+        if i~=path.leg then
+            local selected=v.leg==path.leg
+            local nextLeg=R.FollowNext(v.sequence,d)
+            if selected then
+                v.leg=nextLeg
+                v.focusPoint,v.stackFocus,v.room,v.highlight=nil,nil,nil,nil
+                v.zoom,v.panX,v.panY,v.stackZoom,v.stackX,v.stackY=1,0,0,1,nil,nil
+            end
+        end
+    end
+    if ns.Main and ns.Main.QueueJournalRefresh then ns.Main.QueueJournalRefresh() end
+end)
+function R.Status()
+    local v=ns.DungeonView
+    if not v or not v.followPath then return end
+    if ns.char and ns.char.customWaypoint then return "Manual waypoint active","Clear the waypoint to resume." end
+    if not R.Current() then return "Guide paused","This build lacks a matching survey." end
+    return v.followTitle,v.followHint
+end
+-- After the hand-in use the surveyed outbound section of the west
+-- gallery. Limit this handoff to that gallery and share it with capture.
+function R.GuidingPath(floor,x,y)
+    local view=ns.DungeonView
+    local path=view and view.followFloor==floor and view.followPath
+    if floor==1030651 and path and path.encounter==3495 and x and y then
+        local north,west=hallPosition(x,y)
+        if north>=-15 and north<=40 and west>2 and R.Cleared(view.followDungeon,3493)
+            and R.State(96395)~="return" then return ns.Data.dungeonFloorRoutes[floor][1] end
+    end
+    return path
+end
+function R.Target(floor,x,y,z)
+    local view=ns.DungeonView
+    local path=view and view.followPath
+    if not path or not ns.char or ns.char.customWaypoint then return end
+    local d=view.followDungeon
+    local ok,reason=R.CanFollow(path,d)
+    if not ok then status("Path unavailable",reason);return end
+    if floor~=view.followFloor or not x or not y then
+        status("Find the selected floor",ns.Data.floorNames[view.followFloor] or "Waiting for floor position.")
+        return
+    end
+    path=R.GuidingPath(floor,x,y)
+    local rejoining=path~=view.followPath
+    local u,v,h,returning,why,index=R.Next(floor,x,y,z,path,not rejoining and view.followPart or nil,d)
+    local rule=ns.Data.routeInstructions[path.encounter]
+    local target=returning and "Ghostly Attendant" or rule and rule.name or "Dungeon path"
+    if rejoining then target="Rejoin at Faldrim's tomb" end
+    if u then
+        status(target,why=="aisle" and "Follow the lower west aisle south." or
+            returning and "Return to the attendant's room." or R.Instruction(path,d) or "Follow the marked turns.")
+    elseif why=="gap" then
+        local directed=R.Directed(path)
+        local name=R.GapName(directed.personal or directed,index)
+        local up=path.leg==1 and not returning and name=="West stairs to the tomb"
+        local hint=path.leg and (up and "Climb on foot. Resume on the landing by Faldrim's tomb." or
+            path.leg==2 and "Descend on foot. Resume in the lower east gallery." or
+            "Descend on foot. Resume in the west gallery by the attendant.") or
+            "Check the passage. Resume at the next marked section."
+        status(name,hint)
+    elseif why=="end" then
+        status(target,returning and "Turn in An Ancient Grudge or defer the hand-in."
+            or path.leg and "Check the room for "..target.."." or "End of this surveyed section.")
+    elseif why=="height" then status("Height unavailable","Resume on the selected level.")
+    elseif why=="wall" then status("Wall ahead","Return to the marked path on this side.")
+    elseif returning then status("Return to the west aisle","Step down west of the tomb to the marked aisle.")
+    else status(target,"Rejoin the marked route at the same height.") end
+    return u,v,h,returning
+end
 function R.Following()
     local v=ns.DungeonView
     return v and v.followPath and ns.db and ns.db.settings.modules.dungeons~=false and R.Current() and ns.db.settings.guideArrow and ns.char and not ns.char.customWaypoint
         and type(IsInInstance)=="function" and ns.Safe(IsInInstance())==true
 end
 function R.Bearing()
-    local view=ns.DungeonView
     local floor,x,y,z=R.Player()
-    if not floor or view.followFloor~=floor then return false end
-    local u,v,h,returning=R.Next(floor,x,y,z,view.followPath,view.followPart,view.followDungeon)
-    if not u then return false end
+    local u,v,h,returning=R.Target(floor,x,y,z)
+    if not u then return false,R.Status() end
     local scale=ns.Data.architecture[floor].scale
     local dx,dy=(u-x)*1002,(v-y)*668
     local angle=math.atan2(-dx,-dy)+math.rad(ns.Data.floorNorth[floor] or 0)
     local facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing())
-    if type(facing)~="number" then return false end
+    if type(facing)~="number" then return false,"Facing unavailable","Use the floor map." end
     local rise=(h-z)/scale
     local kind=math.abs(rise)<1 and "Next turn" or rise>0 and "Climb" or "Descend"
     return angle-facing,kind.." - "..math.floor(math.sqrt(dx*dx+dy*dy)/scale+.5).." yd",
-        returning and "Return to the attendant's room" or "Surveyed dungeon path"
+        returning and "Return to the attendant's room" or R.Status()
 end

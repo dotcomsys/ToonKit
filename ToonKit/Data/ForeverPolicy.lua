@@ -36,6 +36,36 @@ if live then
             end
         end
     end
+    -- Spyglass files this chain with its final arena step. Split the
+    -- Athenaeum visits by their actual hand-in while keeping the raw export.
+    local lists,bySlug={},{}
+    for i,group in ipairs(live.dungeons) do
+        lists[i]=group
+        if group.slug then bySlug[group.slug]=i end
+    end
+    local from,to=bySlug["blackrock-depths"],bySlug["dire-maul"]
+    if from and to then
+        local function copyGroup(group)
+            local copy={}
+            for key,value in pairs(group) do copy[key]=value end
+            return copy
+        end
+        local origin,target=copyGroup(lists[from]),copyGroup(lists[to])
+        local ids={}
+        for _,q in ipairs(target) do ids[q.id]=true end
+        local insert=#target+1
+        for i=#origin,1,-1 do
+            local q=origin[i]
+            local place=q.turnInAt and q.turnInAt.place
+            if (q.id==8948 or q.id==8949 or q.id==8950) and q.foreverLive and q.turnIn=="Falrin Treeshaper"
+                and type(place)=="string" and place:find("Dire Maul",1,true) and not ids[q.id] then
+                table.insert(target,insert,table.remove(origin,i))
+                ids[q.id]=true
+            end
+        end
+        lists[from],lists[to]=origin,target
+        ns.Data.dungeons=lists
+    end
     local books={}
     for _,record in ipairs(ns.Data.collections or {}) do
         local quest=live.bookQuests[record.item]

@@ -16,6 +16,7 @@ function ns.DiagnosticText()
     local details={"Client: "..tostring(ns.Safe(version)).." / "..tostring(ns.Safe(build)).." / interface "..tostring(ns.Safe(interface)),
         "Class / level: "..tostring(ns.State.class).." / "..tostring(ns.State.level),"Rules: "..ns.db.settings.mode.."; cap "..ns.Rules.Cap(),
         "Talents: matched="..count(ns.Talents.nodes)..", unmatched="..#(ns.Talents.unmatched or {})..", mismatches="..tostring(ns.Talents.mismatches or 0),
+        "Talent preview - "..tostring(ns.Talents.guideDiagnostic or "Open your class guide"),
         "Native spec: "..tostring(ns.State.spec).."; allocation="..table.concat(ns.Talents.totals or {0,0,0},"/").."; read="..tostring(ns.Talents.readReason or "ready"),
         "Bags: capacity="..tostring(ns.State.capacity)..", free="..tostring(ns.State.free)..", cells="..#ns.State.bags,
         "Bag draw: cells="..tostring(ns.Inventory.drawn or 0).."; failures="..tostring(ns.Inventory.cellErrors or 0).."; bag filter="..tostring(ns.Inventory.bagFilter),
@@ -33,6 +34,10 @@ function ns.DiagnosticText()
         "Zone visit: "..tostring(ns.char.zoneVisit and ns.char.zoneVisit.map).."; source route="..tostring(ns.char.zoneVisit and ns.char.zoneVisit.route),
         "Trip commitment: "..tostring(ns.char.itinerary and ns.char.itinerary.family).."; destination map="..tostring(ns.char.itinerary and ns.char.itinerary.map),
         "Navigation ticker: "..tostring(ns.Navigation.ticker~=nil).."; minimap book pins="..#ns.DiscoveryPins.points,
+        "Profession - "..ns.Gathering.Diagnostic(),
+        "Flight recorder - "..ns.Travel.FlightDiagnostic(),
+        "Dungeon renderer - "..tostring(ns.DungeonView and ns.DungeonView.RendererStatus and ns.DungeonView.RendererStatus() or "Map unopened"),
+        "Dungeon crossing - "..tostring(ns.DungeonModel.Capture and ns.DungeonModel.Capture() or "Idle"),
         "Dungeon catalog: "..#ns.Journal.Entries().."; native scan ready="..tostring(ns.Journal.catalogReady==true).."; browser matches="..tostring(ns.Main.catalogMatches or "not opened"),
         "Journal selection: "..tostring(ns.Main.dungeon).."; boss="..tostring(ns.Main.encounterSelection).."; all-boss loot="..tostring(ns.Main.allBossLoot==true),
         "Bag assignment mode: "..tostring(ns.Inventory.assignMode==true).."; native destination API="..tostring(C_Container and type(C_Container.SetBagSlotFlag)=="function" or false),
@@ -93,13 +98,15 @@ end
 function ns.ShowObservations()
     showReport(function()
         local lines={}
-        for key,row in pairs(ns.char.floorWalks or {}) do
-            if ns.DungeonCrossings.Points(row) then
+        for key,row in pairs(type(ns.char.floorWalks)=="table" and ns.char.floorWalks or {}) do
+            if type(key)=="string" and ns.DungeonCrossings.Points(row) then
                 local points={}
                 for i=1,#row.points,3 do
                     points[#points+1]=("%.5f,%.5f,%.2f"):format(row.points[i],row.points[i+1],row.points[i+2])
                 end
-                lines[#lines+1]=table.concat({"walk",row.build,row.instance,key,table.concat(points,"/")}," ")
+                lines[#lines+1]=table.concat({"walk",row.build,row.instance,key,table.concat(points,"/"),
+                    "floor",tonumber(row.floor) or "legacy","direction",row.direction=="return" and "return" or
+                    row.direction=="forward" and "forward" or "legacy","leg",tonumber(row.leg) or "-"}," ")
             end
         end
         for key,row in pairs(ns.char.doorVisits or {}) do

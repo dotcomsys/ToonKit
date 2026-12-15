@@ -1468,11 +1468,13 @@ function B.Shopping(page)
     end
     for i=8*(page-1)+1,math.min(8*page,#rows) do
         local r=rows[i]
-        local value,note,change=ns.Market.Quote(r.key,r.link)
+        local value,note,change,stamp=ns.Market.Quote(r.key,r.link)
         local label=shoppingItem(r)
         local price=value and ns.Gold.Format(math.ceil(value*r.quantity)) or note
         entries[#entries+1]={label.." - "..price,function()
-            local actions={{"Search AH - "..label,function() A.Find(r) end}}
+            local age=stamp and math.floor(math.max(0,GetServerTime()-stamp)/60)
+            local when=age and (age==0 and "just now" or age.."m ago")
+            local actions={{"Search AH"..(when and " (last full scan "..when..")" or " - "..label),function() A.Find(r) end}}
             if value then
                 local trend=change and (change==0 and "Unchanged" or (change<0 and "Down " or "Up ")..ns.Gold.Format(math.ceil(math.abs(change)))) or "No previous search"
                 actions[#actions+1]={trend.." - "..ns.Gold.Format(math.ceil(value)).." each",function()

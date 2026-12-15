@@ -83,7 +83,7 @@ local function sources()
             end
         end
     end
-    for _,item in ipairs(ns.Data.gearSources or {}) do coroutine.yield(item) end
+    for _,item in ipairs(ns.Data.gearSources or {}) do coroutine.yield(ns.Forever.GearSource(item,true)) end
     for _,item in ipairs(ns.Data.gear or {}) do coroutine.yield(ns.Forever.GearSource(item)) end
     local knownRewards={}
     for _,dungeon in ipairs(ns.Data.dungeons or {}) do

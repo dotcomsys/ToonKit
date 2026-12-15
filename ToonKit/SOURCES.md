@@ -1,6 +1,12 @@
 # ToonKit sources
 
-## Forever 1.82 evidence
+## Forever 1.83 evidence
+
+Client 1.60.1.71427, Interface 16001. The manifest below remains pinned. [WoW Forever Builds](https://github.com/Boco10/WoWForeverBuilds-Addon/blob/48fc3f91610e26c94ffa8fceface176f7d332830/Guides.lua) provides published orders. The independent [Enhancement reference](https://www.wowhead.com/forever/guide/classes/shaman/enhancement/talent-builds-pve-dps) dated December 12 adds a single allocation fact in tools/Editorial-Forever.cjs. [Forever tuning](https://www.wowhead.com/forever/news/wow-forever-official-development-notes-and-class-tuning-383704) documents a replacement involving Lava Burst and Call of Thunder and a name and icon change from Elemental Mastery to Lightning Mastery. The importer never assigns a new identity by grid position. Native spell IDs and the active purchase check govern advice.
+
+The Hall return uses a locally checked aisle on 71427. Missing stair samples remain gaps. Personal walks, encounter loot and taxi observations stay in SavedVariables. Unstamped flight reports are estimates. No new client export or guide text was added.
+
+## Catalog evidence carried from 1.82
 
 The catalog revision is 2026-12-15.1. The manifest retrieval date covers the original snapshot. Source revisions, client builds and personal observations have separate lifetimes. The generated source index summarizes input records, including duplicate paths and nonstandard metadata. A matching build alone cannot establish availability.
 
@@ -10,7 +16,7 @@ Recipe difficulty uses unrestricted low and high trivial ranks from [Forever Ski
 
 ### Original editorial annotations
 
-The editable table in tools/Editorial-Forever.cjs records numerical facts, source pages and available revisions for the Hall journal, two quests, one trash item, the smithing ranges and five PvE talent notes. A retrieval date is used where no editorial revision is available. See [Falrin's Vendetta](https://www.wowhead.com/forever/quest=8949/falrins-vendetta), both reward IDs [22150](https://www.wowhead.com/forever/item=22150/beads-of-ogre-might) and [22149](https://www.wowhead.com/forever/item=22149/beads-of-ogre-mojo), and [Chaplain's Mitre](https://www.wowhead.com/forever/item=287017/chaplains-mitre). The item page does not prove the drop location. Spyglass lists the Alcaz Prison trash source. The [Barrow Deeps loot guide](https://www.wowhead.com/forever/guide/raids/barrow-deeps/rewards-loot-item-levels) did not establish the three missing boss tables. Do not infer them from adjacent bosses. These annotations contain no copied articles or proprietary guide allocations. The pre-existing profession snapshot remains held for rights review.
+The editable table in tools/Editorial-Forever.cjs records numerical facts, source pages and available revisions for the Hall journal, two quests, one trash item, the smithing ranges and six PvE talent notes. A retrieval date is used where no editorial revision is available. See [Falrin's Vendetta](https://www.wowhead.com/forever/quest=8949/falrins-vendetta), both reward IDs [22150](https://www.wowhead.com/forever/item=22150/beads-of-ogre-might) and [22149](https://www.wowhead.com/forever/item=22149/beads-of-ogre-mojo), and [Chaplain's Mitre](https://www.wowhead.com/forever/item=287017/chaplains-mitre). The item page does not prove the drop location. Spyglass lists the Alcaz Prison trash source. The [Barrow Deeps loot guide](https://www.wowhead.com/forever/guide/raids/barrow-deeps/rewards-loot-item-levels) did not establish the three missing boss tables. Do not infer them from adjacent bosses. These annotations contain no copied articles or proprietary guide allocations. The pre-existing profession snapshot remains held for rights review.
 
 ## Journey and travel
 

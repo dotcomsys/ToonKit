@@ -551,7 +551,8 @@ output=['local addonName, ns = ...','-- Forever build 71427. Rebuild with tools/
  '-- Guide anchors and frames from Forever Dungeon Routes (GPL-3.0-or-later).',
  '-- Map X, Y, relative height in map units, break before point (1 = guide only).',
  'ns.Data.floorSurveys={']
-only='--hall-only' in sys.argv
+review_only='--review-joins' in sys.argv
+only='--hall-only' in sys.argv or review_only
 for job in ([] if only else jobs):
  for fl,h,pts,fr in survey(*job):
   if fl not in bands:continue
@@ -659,6 +660,13 @@ def geometry(fd,id,fl,place=None):
    if abs(det)<.1*math.hypot(b*k-c*g,c*e-a*k):
     structures.wall(heights,(x,y,z),(u,v,t),(r,s,h))
    if det<=1e-5 or (b*k-c*g)**2+(c*e-a*k)**2>det*det:continue
+   if review_only and id==7732775 and min(x,u,r)<=60 and max(x,u,r)>=24 and min(y,v,s)<=17 and max(y,v,s)>=12:
+    # The west aisle is an authored rejoin, separate from Faldrim's
+    # patrol symbol. Sample both shoulders as well as its center.
+    for i in range(max(26*16,math.ceil(min(x,u,r)*16)),min(58*16,math.floor(max(x,u,r)*16))+1):
+     for j in (14.5,15,15.5):
+      p=((i/16-x)*g-(j-y)*e)/det;q=(a*(j-y)-b*(i/16-x))/det
+      if min(p,q,1-p-q)>=-1e-6:heights.ramps[i/16,j].append(z+p*c+q*k)
    if id==7732775:
     for xx,yy in ((-12,32),(26,56),(26,-56)):
      if min(x,u,r)>xx+4 or max(x,u,r)<xx-4 or min(y,v,s)>yy+4 or max(y,v,s)<yy-4:continue
@@ -758,6 +766,10 @@ for row in pics.split('DR.Floors[')[1:]:
  output.append('    [%s]={%s},'%(key,frame.strip()))
 output.append('}')
 hall=geometry(None,7732775,None,dict(scale=1024,flags=0,pos=(0,0,0)))
+if review_only:
+ from DungeonArchitecture import review_joins
+ review_joins(hall,jobs+native_jobs,geometry,ground,exterior)
+ sys.exit(0)
 frame=tuple(map(float,pics.split('DR.Floors[1030651]')[1].split('frame = {')[1].split('}')[0].split(',')))
 hall_route(hall,frame,structures,terrain,output)
 structures.emit(output)

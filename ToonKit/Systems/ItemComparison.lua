@@ -92,6 +92,16 @@ function I.GearDecision(item,info,slot,profile)
     if not ns.Gear.SourceConditions(item) or not ns.Gear.ItemClassRaceAllowed(item.id) then
         return "Restricted for this class or race"
     end
+    if info.requiredUnknown or type(info.required)~="number" then
+        return "Level requirement unknown",{kind="pending",text="Level requirement unknown"}
+    end
+    local access=ns.Forever.Acquisition(item)
+    if not access.reachable and (item.sourceKnown~=nil or item.sourceKind or item.quest or item.referenceOnly) then
+        -- A source gate belongs to this acquisition, never to the cached
+        -- exact-link comparison shared with bags and native reward choices.
+        local advice=I.Cached(item.id,item.link or info.link,slot,profile,true)
+        return I.StatusText(advice,false) or "Check source",advice,item.accessReason or access.reason
+    end
     local level=ns.State.level or 0
     local trainer=ns.Gear.EquipmentProficiency(info)
     local futureLevel=info.required>level

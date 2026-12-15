@@ -170,6 +170,16 @@ function P.Rebuild()
             end
         end
     end
+    if ns.Gathering and ns.db.settings.mapGuidePins~=false then
+        local points,current=ns.Gathering.Points()
+        for _,point in ipairs(points or {}) do
+            if point.map==map then
+                local index=point.gatherIndex
+                P.points[#P.points+1]={record={name=point.label,detail=point.contactHint},point=point,
+                    icon=index,style=index==current and "gatherNext" or "gather",journey=true,gather=index,passage=true,active=index==current}
+            end
+        end
+    end
     -- Reserve the crossing before optional landmarks can hide its arrow.
     if ns.db.settings.mapWalkExits~=false then
         local shared={}
@@ -233,7 +243,7 @@ function P.Rebuild()
             end
         end
     end
-    if stop and stop.map==map then
+    if stop and stop.map==map and not stop.gatherIndex then
         local goal=ns.Navigation.goal
         local title=stop.label or stop.passage or (goal and ns.Journey.GoalText(goal)) or "Next stop"
         local style=ns.World.StopStyle(stop) or (not ns.char.customWaypoint and ns.World.MarkerStyle(goal)) or nil
@@ -291,6 +301,7 @@ function P.Rebuild()
                     local e=self.entry
                     if IsShiftKeyDown() then return ns.Main.OpenInstanceMap(e.instance) end
                     ns.Navigation.SetCustomWaypoint({map=e.point.map,x=e.point.x,y=e.point.y,passage=e.instance.name.." entrance"},false)
+                elseif self.entry.gather then ns.Gathering.Focus(self.entry.gather)
                 elseif self.entry.passage then
                     ns.Travel.FollowPassage(self.entry.point,false)
                 elseif self.entry.marker then ns.Navigation.FollowMarker(self.entry.marker,false)

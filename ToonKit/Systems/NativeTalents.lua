@@ -80,7 +80,9 @@ function T.Read()
                     if not name or not spellID or not rank or rank>maximum or type(x)~="number" or type(y)~="number" then
                         pending=true
                     else
-                        group.nodes[#group.nodes+1]={node=id,name=name,spellID=spellID,max=maximum,x=x,y=y,icon="INV_Misc_QuestionMark",rank=rank,nativeIcon=spell and ns.Safe(spell.iconID),entryID=entryID,available=ns.Safe(node.isAvailable,false)}
+                        local buy=ns.Safe(node.canPurchaseRank)
+                        if buy==nil and entryID then buy=ns.Safe(ns.API.Call("C_Traits","CanPurchaseRank",config,id,entryID)) end
+                        group.nodes[#group.nodes+1]={node=id,canPurchase=buy==true,name=name,spellID=spellID,max=maximum,x=x,y=y,icon="INV_Misc_QuestionMark",rank=rank,nativeIcon=spell and ns.Safe(spell.iconID),entryID=entryID,available=ns.Safe(node.isAvailable,false)}
                     end
                 end
             end
@@ -171,7 +173,7 @@ function T.Read()
     for ti,tree in ipairs(trees) do for index,d in ipairs(tree.talents) do
         local key=T.Key(ti,index);local rank=math.min(d.max,d.rank or 0)
         T.actual[key]=rank;T.totals[ti]=T.totals[ti]+rank
-        local node={id=d.node,spell=d.spellID,name=d.name,rank=rank,max=d.max,icon=d.nativeIcon,available=d.available,match="native node identity"}
+        local node={id=d.node,spell=d.spellID,name=d.name,rank=rank,max=d.max,icon=d.nativeIcon,available=d.available,canPurchase=d.canPurchase,match="native node identity"}
         T.nodes[key]=node;T.live[#T.live+1]=node
     end end
     T.available=true;T.nativeDefinitions=true;T.readReason=nil;T.retryCount=0

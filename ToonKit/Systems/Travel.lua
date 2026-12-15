@@ -162,6 +162,7 @@ for _,p in ipairs(ns.Data.walkExits) do
     p.label=(p.oneWay and "One-way drop to " or "To ")..p.name
     if p.routeID=="riverglades--swamp-of-sorrows" or p.routeID=="westfall--stranglethorn-vale-river"
         or p.routeID=="alterac-mountains--silverpine-forest-lake" then
+        p.swim=true
         p.label="Swim to "..p.name
         p.tunnelHint="Water crossing - swimming required."
     elseif p.manual then
@@ -213,7 +214,7 @@ local function observedCrossing(map,p,rows)
     end
     local copy=ns.Copy(p)
     copy.observed=true;copy.connection=true
-    copy.label="Recorded crossing to "..mapName(p.to)
+    copy.label=(p.swim and "Recorded swim to " or "Recorded crossing to ")..mapName(p.to)
     local a,b=ns.Data.doorFrames[map],ns.Data.doorFrames[p.to]
     if a and b and a.c==b.c then
         local east=(a.left-p.x*a.w)-(b.left-p.arrival.x*b.w)
@@ -232,7 +233,7 @@ local function links(map)
     local result={}
     zone(map)
     for _,p in ipairs(exits[map] or {}) do
-        if not p.farSide and not p.manual and not p.oneWay then result[#result+1]=p end
+        if not p.farSide and not p.manual and not p.oneWay and not p.swim then result[#result+1]=p end
     end
     for _,raw in ipairs(ns.API.Call("C_Map","GetMapLinksForMap",map) or {}) do
         local target,position=ns.Safe(raw.linkedUiMapID),ns.Safe(raw.position)
@@ -245,7 +246,7 @@ local function links(map)
     end
     for _,point in ipairs(ns.char and ns.char.zoneCrossings and ns.char.zoneCrossings[map] or {}) do
         local copy=observedCrossing(map,point,result)
-        if copy and zone(copy.to) then result[#result+1]=copy end
+        if copy and not copy.swim and zone(copy.to) then result[#result+1]=copy end
     end
     table.sort(result,function(a,b) if a.to~=b.to then return a.to<b.to end;if a.x~=b.x then return a.x<b.x end;return a.y<b.y end)
     return result
@@ -1055,12 +1056,25 @@ function T.Connection(destination,goal)
             while child.via do table.insert(stages,1,child.via);child=child.previous end
             found=ns.Copy(stages[1]);found.stages=stages
         end
+        -- A local sign can guide the approach, never extend the graph.
+        -- Prefer direct recorded crossings over signs, and signs over detours.
+        if not found or (found.stages and #found.stages>1) then
+            local bestSign,near
+            for _,pin in ipairs(T.MapExits(current)) do
+                if pin.approach and pin.to==destination.map and walkableBorder(current,pin.to) then
+                    local d=distance(start,pin)
+                    if not near or d<near then bestSign,near=pin,d end
+                end
+            end
+            if bestSign then found=bestSign end
+        end
         cached={key=key,time=now,point=found};T.connectionCache=cached
     end
     if not cached.point then
         return destination,"Direct bearing only. Travel to "..mapName(destination.map).." from "..mapName(current)..". No verified connection directions are available for this trip yet. The map pin marks the final objective."
     end
     local p=cached.point
+    if p.approach then return p,p.label.." - "..p.tunnelHint.." Signed approach only. Crossing unverified." end
     if not p.label then p=ns.Copy(p);p.label=(interiors[current] and "Exit to " or "Cross to ")..mapName(p.to) end
     local names={}
     for _,stage in ipairs(p.stages or {}) do names[#names+1]=stage.name or mapName(stage.to) end
@@ -1073,7 +1087,7 @@ function T.ObserveCrossing()
     local ground=type(IsFlying)=="function" and ns.Safe(IsFlying())==false
         and type(UnitOnTaxi)=="function" and ns.Safe(UnitOnTaxi("player"))==false
         and type(IsInInstance)=="function" and ns.Safe(IsInInstance())==false
-    local point={map=map,x=x,y=y,time=now}
+    local point={map=map,x=x,y=y,time=now,swim=type(IsSwimming)=="function" and ns.Safe(IsSwimming())==true}
     if not ground or not now or not valid(point) or not zone(map)
         or type(IsFalling)=="function" and ns.Safe(IsFalling())==true
         or type(UnitIsDeadOrGhost)=="function" and ns.Safe(UnitIsDeadOrGhost("player"))==true then
@@ -1141,7 +1155,7 @@ function T.ObserveCrossing()
     local function save(from,to)
         local rows=ns.char.zoneCrossings[from.map] or {};ns.char.zoneCrossings[from.map]=rows
         local sample={map=from.map,x=from.x,y=from.y,z=from.z,to=to.map,arrival={map=to.map,x=to.x,y=to.y,z=to.z},
-            build=ns.API.Client().build,connection=true,observed=true,provenance="Observed nearby ground crossing"}
+            build=ns.API.Client().build,connection=true,observed=true,swim=from.swim or to.swim,provenance="Observed nearby ground crossing"}
         for i,p in ipairs(rows) do
             if ns.Forever.BuildMatches(p) and sameCrossing(p,sample) then
                 if not p.z and sample.z then rows[i]=sample end

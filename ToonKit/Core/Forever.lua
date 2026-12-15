@@ -68,7 +68,8 @@ function F.Acquisition(item,ceiling,dungeon)
     if not item or not ns.Rules.ForeverContent(item) then return stop("Outside Forever") end
     if type(item.id)~="number" or item.id<1 then return stop("Unknown item") end
     a.owned=item.owned==true or ((ns.State.owned or {})[item.id] or 0)>0
-    a.required=math.max(item.required or 0,item.req or 0,item.min or 0)
+    local listing=data.editorial and data.editorial.listing and data.editorial.listing[item.id]
+    a.required=math.max(item.required or 0,item.req or 0,item.min or 0,listing and listing.requires or 0)
     local current=F.Current(item)
     a.listed=item.sourceKnown==true and text(item.provenance) or current or item.nativeReward==true
     if not ns.API.Client().supported then return stop("Check Forever client build") end
@@ -93,7 +94,10 @@ function F.Acquisition(item,ceiling,dungeon)
             local blocked=F.PickupRestriction(item.quest,level)
             if blocked then return stop(blocked) end
             a.missing=J.MissingPrerequisites({quest=item.quest})
-            if a.missing[1] then return stop("Prerequisite quest required") end
+            if a.missing[1] then
+                local meta=F.Quest(a.missing[1])
+                return stop(meta and meta.name and ("Complete "..meta.name.." first") or "Prerequisite quest required")
+            end
         end
     elseif item.sourceKind=="quest" and not item.nativeReward then return stop("Reward quest unknown") end
     a.reachable=true
@@ -107,8 +111,20 @@ function F.DungeonReward(q,reward,dungeon,kind)
         foreverLive=q.foreverLive,sourceKnown=known,referenceOnly=not known,provenance=q.rewardSource or q.source,
         requirements=not known and "Check the native quest panel for reward choices." or nil}
 end
-function F.GearSource(r)
+function F.GearSource(r,authored)
     if r.sourceKind~="quest" or not r.sourceKnown or F.Current(r) then return r end
+    local fact=data.editorial and data.editorial.quests[r.quest]
+    if fact and fact.names and fact.dungeon and (not r.dungeon or r.dungeon==fact.dungeon) then
+        for _,id in ipairs(fact.choices or {}) do
+            if id==r.id then
+                local copy=ns.Copy(r)
+                copy.dungeon=fact.dungeon;copy.rewardType="choice"
+                return copy
+            end
+        end
+    end
+    -- Directly cited catalog rows are independent of the secondary reward index.
+    if authored and text(r.provenance) then return r end
     local _,quest=F.Quest(r.quest)
     for _,id in ipairs(quest and quest.rewards or {}) do if id==r.id then return r end end
     local copy=ns.Copy(r)

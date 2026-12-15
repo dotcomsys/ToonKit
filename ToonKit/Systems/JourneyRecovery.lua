@@ -49,7 +49,7 @@ end
 -- Temporary diversion inside an automatic leveling route only. Retain the
 -- real step index for skips and never persist completion of the blocked step.
 local function localWork(goal,index,route,steps)
-    if not goal or not index or J.focusGoal or ns.char.routeMode~="auto" or ns.char.journeyPaused or ns.char.routeReturn
+    if not goal or not index or ns.char.customWaypoint or J.focusGoal or ns.char.routeMode~="auto" or ns.char.journeyPaused or ns.char.routeReturn
         or goal.dungeon or goal.requiresDungeon or goal.optional or (goal.t~="accept" and goal.t~="level" and not goal.quest) then return end
     local short=goal.t=="level" and type(goal.level)=="number" and goal.level>ns.State.level
     if not short and not J.Blocked(goal) then return end
@@ -58,29 +58,48 @@ local function localWork(goal,index,route,steps)
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
     if not map then return end
     steps=steps or J.Steps(route)
-    local pickup,objective
+    local candidates={}
     for i=index+1,math.min(index+24,#steps) do
         local step=steps[i]
         if not step.superseded and not J.Status(route,i) and ns.Rules.ForeverContent(step) and J.Applies(step.only)
             and not (ns.SoloRoutes and ns.SoloRoutes.CampingStepDeferred(step)) then
             for _,g in ipairs(step.goals or {}) do
-                if g.quest and g.map==map and not g.optional and not g.dungeon and not g.requiresDungeon and not J.OptionalDeferred(g)
+                if g.quest and g.map==map and g.x and g.y and not g.optional and not g.dungeon and not g.requiresDungeon and not J.OptionalDeferred(g)
                     and (g.t=="accept" or J.OnQuest(g.quest) and (g.t=="turnin" or g.oi))
                     and J.Applies(g.only) and ns.Rules.ForeverContent(g) and not J.Blocked(g) and not J.GoalDone(g) then
-                    if J.OnQuest(g.quest) and (g.t=="turnin" and J.ReadyToTurnIn(g.quest)
-                        or g.oi and (g.t=="complete" or g.t=="kill" or g.t=="collect" or g.t=="interact")) then
-                        if g.t=="turnin" then return g,step,i end
-                        objective=objective or {g,step,i}
+                    local active=J.OnQuest(g.quest)
+                    local priority
+                    if active and g.t=="turnin" and J.ReadyToTurnIn(g.quest) then priority=0
+                    elseif active and g.oi and (g.t=="complete" or g.t=="kill" or g.t=="collect" or g.t=="interact") then priority=1
+                    elseif not active and g.t=="accept" and not g.item and not J.QuestDone(g.quest) then
+                        local meta=ns.Forever.Quest(g.quest)
+                        if meta and not meta.classic and not ns.Forever.PickupRestriction(g.quest) then priority=2 end
                     end
-                    local meta=ns.Forever.Quest(g.quest)
-                    if not pickup and g.t=="accept" and meta and not meta.classic and not g.item
-                        and not J.OnQuest(g.quest) and not J.QuestDone(g.quest) then pickup={g,step,i} end
+                    if priority then candidates[#candidates+1]={goal=g,step=step,index=i,priority=priority} end
                 end
             end
         end
     end
-    if objective then return unpack(objective) end
-    if pickup then return unpack(pickup) end
+    if #candidates==0 then return end
+    local _,x,y=ns.API.Position()
+    if not x or not y then return end
+    local here={map=map,x=x,y=y}
+    local back=goal.map==map and goal.x and goal.y and goal or here
+    local w,h=ns.WalkingNavigation.Scale(map)
+    if not w or not h then return end
+    local out,home=ns.WalkingNavigation.DetourCosts(here,back,candidates)
+    local function yards(p,q) return math.sqrt(((p.x-q.x)*w)^2+((p.y-q.y)*h)^2) end
+    local best,score
+    for i,c in ipairs(candidates) do
+        local a,b=out and out[i],home and home[i]
+        if (not out or out[i]~=false) and (not home or home[i]~=false) then
+            -- Straight-line distances break ties when terrain is unavailable.
+            local penalty=type(a)=="number" and type(b)=="number" and 0 or 100000
+            local cost=penalty+(a or yards(here,c.goal))+(b or yards(back,c.goal))+c.priority*120
+            if not score or cost<score then best,score=c,cost end
+        end
+    end
+    if best then return best.goal,best.step,best.index end
 end
 function J.Action(route,steps)
     local focus=J.focusGoal

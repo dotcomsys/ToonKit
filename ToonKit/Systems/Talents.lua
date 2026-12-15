@@ -285,31 +285,91 @@ function T.Recommendations()
     T.recommendationCache[cacheKey]=result
     return result
 end
-function T.DecodeRecommendation(guide)
-    local sourceTrees=(ns.Data.referenceTalents or {})[ns.State.class]
-    if not sourceTrees or not T.nativeDefinitions or not guide or type(guide.order)~="string" or #guide.order==0 or #guide.order%2~=0 or #guide.order>2*T.Budget(ns.Rules.Cap()) then return nil,nil,"Guide or live tree unavailable" end
-    local alphabet="0123456789abcdefghijklmnopqrstuvwxyz"; local ranks,order={},{}
-    for offset=1,#guide.order-1,2 do
-        if #order>=T.Budget(ns.Rules.Cap()) then break end
-        local tree=tonumber(guide.order:sub(offset,offset)); tree=tree and tree+1
-        local position=alphabet:find(guide.order:sub(offset+1,offset+1),1,true)
-        local source=tree and sourceTrees[tree] and sourceTrees[tree][position]
-        local key
-        local group=tree and T.Definitions()[tree]
-        if source and group and group.name==sourceTrees[tree].name then
-            for i,def in ipairs(group.talents) do
-                if def.name==source[1] and def.max==source[4] and def.row==source[2]+1 then
-                    if key then return nil,nil,"Ambiguous native talent" end
-                    key=T.Key(tree,i)
+-- Coordinates may explain a mismatch, but only a unique named native
+-- definition with the right tree, tier and rank cap can identify a point.
+function T.NativeGuideNode(tree,entry)
+    if not T.nativeDefinitions or not tree or not entry then return end
+    local found,near,wrong
+    for ti,group in ipairs(T.Definitions()) do
+        if group.name==tree.name then
+            for i,d in ipairs(group.talents) do
+                if d.row==entry[2]+1 and d.col==entry[3]+1 then near=d.name end
+                if d.name==entry[1] then
+                    if d.max~=entry[4] or d.row~=entry[2]+1 then
+                        wrong="live tier "..d.row..", cap "..d.max
+                    elseif found then return nil,"ambiguous native nodes"
+                    else found=T.Key(ti,i) end
                 end
             end
         end
-        if not key then return nil,nil,"Build no longer matches the bundled tree." end
-        ranks[key]=(ranks[key] or 0)+1; order[#order+1]=key
-        local valid,reason=T.Valid(ranks,ns.Rules.Cap())
-        if not valid then return nil,nil,reason end
+    end
+    if found then return found end
+    return nil,wrong or (near and "client shows "..near or "missing in "..tree.name)
+end
+function T.DecodeRecommendation(guide,limit)
+    local sourceTrees=(ns.Data.referenceTalents or {})[ns.State.class]
+    if not sourceTrees or not T.nativeDefinitions or not guide or type(guide.order)~="string" or #guide.order==0 then
+        return nil,nil,"Live tree unavailable"
+    end
+    local ranks,order={},{}
+    local n=limit or #guide.order/2
+    if n<0 or n%1~=0 or 2*n>#guide.order or n>T.Budget(ns.Rules.Cap()) then return nil,nil,"Invalid point count" end
+    for i=1,n do
+        local ti=tonumber(guide.order:sub(i*2-1,i*2-1))
+        local index=tonumber(guide.order:sub(i*2,i*2),36)
+        local tree=ti and sourceTrees[ti+1]
+        local entry=tree and index and tree[index+1]
+        local key,why=T.NativeGuideNode(tree,entry)
+        local expected="Point "..i.." - "..(entry and entry[1] or "invalid index").." - "
+        if not key then return nil,nil,expected..(why or "missing source node"),i end
+        ranks[key]=(ranks[key] or 0)+1
+        order[i]=key
+        local valid,reason=T.Valid(ranks,9+i)
+        if not valid then return nil,nil,expected..reason,i end
     end
     return ranks,order
+end
+function T.GuideStatus(guide,count)
+    local ranks,order,reason=T.DecodeRecommendation(guide,count)
+    if not ranks then return reason end
+    local spent=T.Total(T.actual)
+    if not T.available or (T.mismatches or 0)>0 then return "Preview only - learned ranks unavailable" end
+    if spent>#order then return "Learned "..spent.." points - preview ends at "..#order end
+    local learned={}
+    for i=1,spent do
+        local k=order[i]
+        learned[k]=(learned[k] or 0)+1
+        if (T.actual[k] or 0)<learned[k] then
+            return "Learned ranks differ at point "..i.." - expected "..T.Definition(k).name.." "..learned[k]..", learned "..(T.actual[k] or 0)
+        end
+    end
+    local key=order[spent+1]
+    if not key then return "Learned all "..spent.." preview points" end
+    local node=T.nodes[key]
+    local nextName=T.Definition(key).name.." "..((learned[key] or 0)+1)
+    if spent>=T.Budget(ns.State.level) then return "Learned "..spent.." - level "..(spent+10).." preview - "..nextName end
+    if not node or node.available~=true or node.canPurchase~=true then
+        return "Learned "..spent.." - "..nextName.." awaits client approval"
+    end
+    return "Learned "..spent.." - Next point - "..nextName,key
+end
+-- Save the exact validated prefix without switching a player's active
+-- plan, replacing a draft, or inventing an order for a later conflict.
+function T.SavePreview(guide,count)
+    local ranks,order,reason=T.DecodeRecommendation(guide,count)
+    if not ranks or not T.available or not ns.char or #order==0 then
+        ns.Message(reason or "Check your live talent tree first.")
+        return
+    end
+    local level=9+#order
+    local base=guide.title.." - Level "..level
+    local name,n=base,1
+    while ns.char.builds[name] do n=n+1;name=base.." ("..n..")" end
+    ns.char.builds[name]={ranks=ranks,order=order,source="WoW Forever Builds",class=ns.State.class,
+        level=level,orderOrigin="Published point order - "..guide.id}
+    ns.Message("Saved preview - "..name)
+    ns.Emit("STATE_CHANGED")
+    return name
 end
 function T.LoadRecommendation(guide)
     local ranks,order,reason=T.DecodeRecommendation(guide)

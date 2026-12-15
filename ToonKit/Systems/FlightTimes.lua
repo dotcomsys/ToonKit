@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local T=ns.Travel
 local slots,names,ride,opened={},{},nil,false
-local activeOrigin,destinations=nil,{}
+local activeOrigin,destinations,openedSide=nil,{},nil
 local slotIDs,nextRecovery={},0
 local function duration(seconds)
     local n=math.max(1,math.floor(seconds+.5))
@@ -44,7 +44,7 @@ function T.TaxiState(raw,states)
     return ns.Safe(raw.state)
 end
 function T.FlightSlots(origin,rows,states)
-    if not opened or type(origin)~="number" or origin<=0 then return end
+    if openedSide~=ns.State.faction or not opened or type(origin)~="number" or origin<=0 then return end
     if activeOrigin and activeOrigin~=origin then return end
     activeOrigin=origin
     T.lastOrigin=origin
@@ -184,9 +184,20 @@ end
 function T.RouteSource(faction,sequence)
     return ns.Data.routeSources[faction..":"..sequence] or "DBM"
 end
-function T.RouteReport(faction,sequence)
+function T.RouteConfidence(faction,sequence)
+    if not ns.Forever.Flight(faction,sequence) then return "untimed" end
+    local stamp=tonumber(ns.Data.routeBuilds[faction..":"..sequence])
+    if not stamp then return "estimate" end
+    if stamp~=tonumber(build) or not ns.API.Client().supported then return "earlier build" end
+    return "measured"
+end
+function T.RouteClock(faction,sequence)
     local seconds=ns.Forever.Flight(faction,sequence)
     return seconds and duration(seconds)
+end
+function T.RouteReport(faction,sequence)
+    local time=T.RouteClock(faction,sequence)
+    return time and (time.." - "..T.RouteConfidence(faction,sequence))
 end
 -- Include completed account rides even when the current character has
 -- never visited that departure point. Do not merge different stop lists.
@@ -214,8 +225,7 @@ end
 local function reportedSeconds(route,countdown)
     if not route then return end
     local seq=table.concat(route,">")
-    local pinned=ns.Data.routeBuilds[ns.State.faction..":"..seq]
-    if countdown and pinned and tonumber(build)~=pinned then return end
+    if countdown and T.RouteConfidence(ns.State.faction,seq)~="measured" then return end
     return ns.Forever.Flight(ns.State.faction,seq)
 end
 local function timeForPath(a,b,route)
@@ -224,8 +234,7 @@ local function timeForPath(a,b,route)
         local exact=reportedSeconds(route)
         if exact then
             local seq=table.concat(route,">")
-            local stamp=ns.Data.routeBuilds[ns.State.faction..":"..seq]
-            local kind=stamp and stamp~=tonumber(build) and "earlier build" or stamp and "matching stops" or "reported stops"
+            local kind=T.RouteConfidence(ns.State.faction,seq)
             return duration(exact).." - "..T.RouteSource(ns.State.faction,seq)..", "..kind
         end
         local own=personalEndpoint(a,b)
@@ -283,17 +292,24 @@ local function arrived(id)
     local w,h=ns.WalkingNavigation.Scale(map)
     return p and w and h and ((p.x-x)*w)^2+((p.y-y)*h)^2<100^2 and "map"
 end
-local function cancel()
+function T.FlightDiagnostic()
+    return ride and (ride.key.." / "..(ride.start and "in flight" or "waiting for takeoff")) or T.lastFlightResult or "No recent flight"
+end
+local function cancel(reason)
+    if ride then T.lastFlightResult=ride.key.." / "..(type(reason)=="string" and reason or "interrupted") end
     ride=nil
     if T.flightLabel then T.flightLabel:Hide() end
 end
 local function tick()
     if not ride then return end
+    if ride.side~=ns.State.faction or not ns.API.Client().supported or tonumber(ns.API.Client().build)~=tonumber(build) then
+        cancel("faction or build changed");return
+    end
     local now=GetTime()
     local ok,value=pcall(UnitOnTaxi,"player")
-    if not ok or type(issecretvalue)=="function" and issecretvalue(value) then cancel();return end
+    if not ok or type(issecretvalue)=="function" and issecretvalue(value) or type(value)~="boolean" then cancel("taxi state unavailable");return end
     local flying=ns.Safe(value,false)
-    if now-ride.click>3600 or ride.tick and now-ride.tick>10 then cancel();return end
+    if now-ride.click>3600 or now-(ride.tick or ride.click)>10 then cancel("timer interrupted");return end
     ride.tick=now
     if flying then
         ride.landed=nil
@@ -316,7 +332,7 @@ local function tick()
         -- Keep the first landing timestamp and require destination evidence.
         local evidence=arrived(ride.b)
         if not evidence then
-            if now-ride.landed<5 then ns.After("flightTimer",tick,.2) else cancel() end
+            if now-ride.landed<5 then ns.After("flightTimer",tick,.2) else cancel("destination not confirmed") end
             return
         end
         local r=ride
@@ -345,12 +361,13 @@ local function tick()
             low=math.min(prior and prior.low or elapsed,elapsed),
             high=math.max(prior and prior.high or elapsed,elapsed),
             seconds=((prior and prior.seconds or 0)*count+elapsed)/(count+1)}
+        T.lastFlightResult=r.key.." / "..duration(elapsed).." / "..evidence
         accountByFaction[ns.State.faction]=nil
         T.optionCache=nil
         ns.Message(r.name.." - "..duration(elapsed).." recorded")
         ns.Emit("STATE_CHANGED","journey")
         return
-    elseif now-ride.click>10 then cancel();return end
+    elseif now-ride.click>10 then cancel("no takeoff");return end
     ns.After("flightTimer",tick,.1)
 end
 ns.On("PLAYER_LEAVING_WORLD",cancel)
@@ -358,7 +375,7 @@ ns.On("LOADING_SCREEN_ENABLED",cancel)
 local closedAt
 ns.On("TAXIMAP_OPENED",function()
     slots={};names={};destinations={};slotIDs={};nextRecovery=0
-    activeOrigin=nil;opened=true
+    activeOrigin=nil;opened=true;openedSide=ns.State.faction
 end)
 ns.On("TAXIMAP_CLOSED",function() opened=false;closedAt=GetTime() end)
 local function nodeName(id)
@@ -407,7 +424,7 @@ local function pastTrips(a,b)
     end
     for _,row in ipairs((departures[ns.State.faction] or {})[a] or {}) do
         if row.path[#row.path]==b then
-            add(row.path,duration(row.seconds).." - "..T.RouteSource(ns.State.faction,row.seq),false)
+            add(row.path,T.RouteReport(ns.State.faction,row.seq).." - "..T.RouteSource(ns.State.faction,row.seq),false)
         end
     end
     table.sort(list,function(x,y)
@@ -429,7 +446,7 @@ local function shorterRide(tip,path)
     for i=1,#path-1 do prefix[i]=path[i] end
     for i=#path-1,2,-1 do
         local own=sample(prefix)
-        local seconds=own and own.seconds or reportedSeconds(prefix)
+        local seconds=own and own.seconds or reportedSeconds(prefix,true)
         local time=seconds and duration(seconds) or T.ReportedFlight(ns.State.faction,path[1],path[i])
         if time then
             tip:AddLine("Separate flight to "..nodeName(path[i]).." only - "..time,.76,.86,1,true)
@@ -558,7 +575,7 @@ function T.FlightHover(tip,id,canChoose)
     end
     for _,row in ipairs((departures[side] or {})[id] or {}) do
         local path=row.path
-        add(path[#path],duration(row.seconds),stopsText(path))
+        add(path[#path],T.RouteReport(side,row.seq),stopsText(path))
     end
     for dest in pairs((ns.Data.foreverTimes[side] or {})[id] or {}) do
         local source=T.FlightSource(side,id,dest)
@@ -782,14 +799,17 @@ ns.On("PLAYER_LOGIN",function()
     if type(TakeTaxiNode)~="function" or type(UnitOnTaxi)~="function" then return end
     T.flightLabel=UIParent:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
     T.flightLabel:SetPoint("TOP",0,-92);T.flightLabel:Hide()
-    if type(TaxiRequestEarlyLanding)=="function" then hooksecurefunc("TaxiRequestEarlyLanding",cancel) end
+    if type(TaxiRequestEarlyLanding)=="function" then hooksecurefunc("TaxiRequestEarlyLanding",function() cancel("early landing requested") end) end
     hooksecurefunc("TakeTaxiNode",function(slot)
         local r=slots[ns.Safe(slot)]
         if not r or not ns.char or (not opened and (not closedAt or GetTime()-closedAt>.3)) then return end
         if ride and (ride.start or ride.a==r.a and ride.b==r.b) then return end
         if ride then cancel() end
+        if ns.State.faction~=openedSide or not ns.API.Client().supported then return end
+        local identity=rideKey(r.path,r.a,r.b)
+        if not ns.Forever.RideIdentity(identity) then return end
         local previous=sample(r.path)
-        ride={a=r.a,b=r.b,path=r.path,key=rideKey(r.path,r.a,r.b),name=nodeName(r.b),click=GetTime(),expected=previous and previous.seconds or reportedSeconds(r.path,true),personal=previous~=nil}
+        ride={a=r.a,b=r.b,path=r.path,key=identity,side=openedSide,name=nodeName(r.b),click=GetTime(),expected=previous and previous.seconds or reportedSeconds(r.path,true),personal=previous~=nil}
         if ride.expected and not previous then ride.routeSource=T.RouteSource(ns.State.faction,table.concat(r.path,">")) end
         if not ride.expected then
             local prior=personalEndpoint(r.a,r.b)

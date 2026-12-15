@@ -160,12 +160,12 @@ local function travelPage()
                 local stops,first,last={}
                 for token in sequence:gmatch("%d+") do
                     last=tonumber(token);first=first or last
-                    stops[#stops+1]=ns.Data.flightNames[last]
+                    stops[#stops+1]=nodeName(last)
                 end
                 local source=T.RouteSource(mode,sequence)
                 covered[first..">"..last]=true
-                if not recorded[sequence] or source=="DBM" then
-                    add(first,last,T.RouteReport(mode,sequence),source,table.concat(stops," -> "))
+                if not recorded[sequence] then
+                    add(first,last,T.RouteClock(mode,sequence),T.RouteConfidence(mode,sequence).." - "..source,table.concat(stops," -> "))
                 end
             end
             for _,ride in ipairs(account) do
@@ -203,7 +203,7 @@ local function travelPage()
             left.mode=mode
             C.Read(right,function()
                 M.Heading("From "..origin.name)
-                M.Line("Times are minutes and seconds. Ranges show differing reports. Your stops and build may differ.","GameFontHighlightSmall")
+                M.Line("Only matching measurements start a countdown. Fly an untimed route to record it.","GameFontHighlightSmall")
                 for _,row in ipairs(sort(origin.rows)) do
                     local time=U.Label(M.body,row.time,8,M.y,122,"GameFontNormalLarge")
                     local name=U.Label(M.body,row.name,136,M.y,M.width-148,"GameFontNormal")

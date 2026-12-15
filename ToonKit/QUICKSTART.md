@@ -2,19 +2,26 @@
 
 ToonKit supports the WoW Forever client. The version beside the journal title identifies the copy loaded by the game. Editing the development workspace does not change that copy.
 
+## Follow a plan
+
+- In **Talents > Build guides**, choose your level or Full build. Green marks the next point the client allows. Hover a node to compare learned and preview ranks. Save preview creates a separate plan without changing your active plan. A conflict later in the order does not invalidate a shorter preview.
+- In **Professions**, choose a gathering area and press Start. Follow the numbers once, in order. Click a marker to change the destination. Pause or Stop returns to Journey. Clear a manual waypoint before resuming. Fishing targets just the selected spot.
+- For crafting, open the profession window to refresh learned recipes. Select a step to inspect the skill range and shortages. Grey or unchecked steps do not contribute to confirmed totals.
+- In **Equipment**, a percentage compares weighted slot scores. A two-handed replacement includes the off-hand. An unmet source or level requirement can leave an item available for preview. Search the auction house again if a shopping price is over an hour old. An empty complete search clears the usable price.
+
 ## Continue leveling
 
 1. Type `/tk` and open **Journey**. Choose **Questing**, **Questing + dungeons**, or **Solo speedrun**. The first two share progress and have different dungeon defaults. The solo campaign has separate progress.
 2. Choose **Find my next route** to join at your current level, or open **Leveling campaign** and choose a segment. Keep automatic advancement on to follow the linked campaign as you complete its steps.
 3. Follow the current action and use **Map** when there is a destination. If the guide shows a prerequisite, do that first. **Skip task** leaves work unfinished. **Undo** restores the last supported manual change.
-4. Use **Guide tools** for preparation, quest history, route timings, and retracking. The floating guide also has a Guide tools menu. Direction notes, next actions and progress are configurable under **Settings → Advanced settings → Journey → Guide**.
+4. Use **Guide tools** for preparation, quest history, route timings, and retracking. The floating guide also has a Guide tools menu. Direction notes, next actions and progress are configurable under **Settings > Advanced settings > Journey > Guide**.
 5. The watched-quest tracker follows Blizzard’s quest watches. Click a title for native quest details or right-click for options. Focusing a watched quest temporarily redirects the arrow. Choose **Resume route** on the floating guide to return.
 
 The floating guide keeps the active task visible without scrolling. Hover for the full instruction or open Journey for the complete step. Click a mapped entrance hint to follow it. Select a mapped preview to see its pin without advancing your current action. When the arrow follows a separate waypoint, use **Resume route** to return to Journey.
 
 ## Map icons and paths
 
-In **Settings → Adjust sizes** or **Advanced settings → Maps → Markers**, enter each size and press Enter. World map icons default to 22 pixels (12–40) and minimap icons to 18 (10–32). Continent views use smaller markers. These settings affect ToonKit icons only.
+In **Settings > Adjust sizes** or **Advanced settings > Maps > Markers**, enter each size and press Enter. World map icons default to 22 pixels (12–40) and minimap icons to 18 (10–32). Continent views use smaller markers. These settings affect ToonKit icons only.
 
 The default layers show dungeon and raid entrances, local cave openings and your current destination. Overlapping entrances share a world map pin. Right-click to cycle through them. Zoom in for caves on a seamless map.
 
@@ -22,7 +29,7 @@ This update switches off optional layers once for existing characters. Use **Too
 
 When enabled, look for the flight wing, cave entrance, exit arrow, door and distinct dungeon and raid symbols. An exclamation mark means a quest pickup, three dots mean a quest in progress and a question mark means a ready turn-in. Purple headstones mark crypts and signposts mark zone crossings. ToonKit uses the client's native icons where available and falls back to its bundled markers. Click a ToonKit quest giver, objective or signpost to follow it. The guide arrow and map can lead through a known entrance or border crossing. Gold chevrons follow a calculated terrain path. When terrain or a connection is unavailable, a destination alone does not establish a walkable route. Right-click the navigation arrow to resume Journey.
 
-At a flight master, hover a reachable destination for its recorded duration and known stops. **No recorded time for this route** means there is no matching measurement. Completed flights are timed locally. ToonKit never fills gaps with distances, reverse trips or summed legs. A report marked **stops unknown** only confirms the endpoints. When the current itinerary is unavailable, a recorded itinerary is labeled separately. Away from the taxi window, hover a mapped flight master to see up to three measured departures. Hold Shift when hovering for up to 15. Shift-click a ToonKit flight marker to select a departure, then hover another flight marker for recorded trips from that origin. Shift-click the same origin to clear it. This comparison does not establish reachability. Full lists are in **Journey → Flight times**.
+At a flight master, hover a destination. A current measurement with matching stops can start a countdown. An estimate, an older build or a report with unknown stops cannot. Fly an untimed route to record it. A canceled or interrupted ride is discarded. Shift-click a map flight pin to select a departure, then hover a second pin. Shift-click the same departure to clear it. Open **Journey > Flight times** to compare reports.
 
 - If the taxi window hides intermediate stops, the tooltip lists recorded itineraries separately. **Other route** means that ride followed different stops from the one selected.
 
@@ -30,7 +37,7 @@ Near a single known flight master (within 30 yards), hover another world-map fli
 
 ## Find a way into a zone or back out of a cave
 
-Open **Journey → Guide tools → Zone entrances and flight times**.
+Open **Journey > Guide tools > Zone entrances and flight times**.
 
 - **Zone arrows** in ToonKit layers shows the same roads on the world map and minimap. Hover for the destination. Click to follow the approach. On a stitched map, right-click overlapping arrows to change direction.
 - **Walking entrances** lists the routes by zone, including swims and your own recorded crossings. Use **Show crossing** in Journey to preview a stage on the map. **Prefer walking** hides optional flight and hearth suggestions. Required transport steps stay in the guide.
@@ -41,9 +48,9 @@ Open **Journey → Guide tools → Zone entrances and flight times**.
 
 For supported underground tasks, the Journey arrow targets the approach first. Within 12 horizontal yards of the approach or indoors near the approach or objective, it resumes the objective. This never marks the quest complete. Dungeon routes can open the floor map from the floating guide.
 
-In **Journey → Way in**, preview a guide approach, the next named walking landmark when available, and up to five openings or approaches within 200 horizontal yards of the objective. Different floors may overlap. **Ahead** previews upcoming stops without advancing the guide.
+In **Journey > Way in**, preview a guide approach, the next named walking landmark when available, and up to five openings or approaches within 200 horizontal yards of the objective. Different floors may overlap. **Ahead** previews upcoming stops without advancing the guide.
 
-On the world map, enable **ToonKit Layers → Show ToonKit map layers**. **Caves, crypts and exits** and **Passes, gates, lifts and buildings** control both maps. Gold marks openings, purple marks crypts, green marks exits or a return point, and blue marks walking landmarks. Click a marker to navigate. Right-click a shared world map pin to cycle destinations. Gold minimap dots follow a calculated walking path where terrain data is available.
+On the world map, enable **ToonKit Layers > Show ToonKit map layers**. **Caves, crypts and exits** and **Passes, gates, lifts and buildings** control both maps. Gold marks openings, purple marks crypts, green marks exits or a return point, and blue marks walking landmarks. Click a marker to navigate. Right-click a shared world map pin to cycle destinations. Gold minimap dots follow a calculated walking path where terrain data is available.
 
 ## Use bags and compare equipment
 
@@ -59,7 +66,8 @@ On the world map, enable **ToonKit Layers → Show ToonKit map layers**. **Caves
 - In **Dungeons**, search by name or ID. Use the wheel over a list or its details to move them independently. Quest chains are grouped by prerequisite and numbered within the dungeon. Parallel branches can share a step. **All** includes quests for other characters. **Do now** keeps the original step numbers.
 - **Include in Journey** and **Leave out of Journey** control dungeon preparation for that quest in the questing campaign. Native quest tracking is separate.
 - Use the map icon on a dungeon card, or Shift-click a dungeon or raid journal entrance on the world map or minimap. A normal click follows the entrance.
-- **3D** stacks the linked floors. Click a floor number to focus it. Use **Separate** to increase spacing, **One floor** to isolate the selection, and **All floors** to restore the stack. Paired stairs mark the landing on arrival. Layer spacing and room bounds are schematic. **Detail** returns to the flat map.
+- **Blueprint** opens the selected floor. Use **All floors** to look for connections. Height slices filter one floor. Floor spacing is schematic. The overhead view works with line support. Rotation and tilt require vertex support. See the Dungeon renderer line in `/tk diagnostics` for the active mode.
+- **Follow next stop** uses this visit's progress. **View all** keeps guidance active. **Stop following** ends it. When guidance pauses at a gap, walk on foot from the named landing to the next. Check **Dungeon crossing** in `/tk diagnostics` and use `/tk observations` for your local record.
 - On multi-step routes the numbered strip shows visits in travel order. **Previous** and **Next** follow that order, including returns to earlier rooms. **Back** revisits your last selection. Open the floor menu to browse another wing or **Follow my floor** when the client identifies your location.
 - Use **Run** to select among alternate guides on the same floor, including Maraudon's Purple, Orange and Both sides and Dire Maul North's Full clear and Tribute run. Only the selected route is drawn.
 - Right-drag in 3D to turn and tilt. Use the wheel or **+** and **-** to zoom, left-drag to pan and middle-click to fit. **Find me** centers on a valid player position or the reported room. A gold outline marks the current room. On picture maps the arrow needs an in-bounds Forever world position and a uniquely identified floor. A room name alone never places an arrow. Right-click a stop in the left column to center it. **Reset** restores the starting view.
@@ -67,7 +75,7 @@ On the world map, enable **ToonKit Layers → Show ToonKit map layers**. **Caves
 - Right-click a numbered boss pin in 2D or 3D to focus its approach when available. Use the arrows beside **Trace route** for earlier or later sections. Left-click opens loot.
 - Zoom in and right-drag to rotate around the center of the view. Blue lines on neighboring floors show other sections of the selected run. Orange dashes mark gaps in the floor survey. Hover **Jump**, **Swim** or **Lift** for the guide instruction.
 - **Done** tracks confirmed boss kills since entering the instance. **Next** marks the first remaining regular stop on the selected section or floor. Leaving the world or reloading clears this progress.
-- In **The Hall of Thanes**, select **1** and turn left before the closed door. Follow the west corridor down to the Ghostly Attendant for **An Ancient Grudge**. Head north and take the first right up the stairs to Faldrim Anvilmar. After Faldrim, select **2** for the southeast stairs. Continue east about 15 yards past the foot of the stairs, turn left along the lower gallery, then right through the middle door. Turn left before the rubble to reach Magmatus. Select **3** in Detail or 3D to center the tunnel. Head southwest to **A** in the west wall. The southern passage leads back to the tomb. Follow the rising tunnel west and bear slightly left through **B**. Continue west between the pillars and pull Plunder back to the tunnel. Click A or B to recenter. Select **4** for the north bridge and the Reliquary. The 3D compass tracks north as you turn the map.
+- In **The Hall of Thanes**, turn left before the closed door. Pass the Ghostly Attendant in the west corridor. Take the north stairs to Faldrim. If An Ancient Grudge is ready, retrace the west stairs to the attendant or defer the return. Resume in the lower gallery toward Magmatus. Turn through the middle door and left before the rubble. From Magmatus, leave by the **west opening A** and climb toward **B**. Bear left into the hall to Plunder. Guidance across the north bridge to Durgen requires evidence of a Plunder kill this visit.
 - **Up** and **Dn** indicate mapped stairs. **To** and **From** open connected guide sections. When a route revisits a staircase, use the numbered steps to choose the exact visit. A From link lets you review a previous section even if you cannot walk back. The 3D view uses the floors' relative positions and sizes where map coordinates are available. Vertical spacing is schematic.
 - Choose **Trace route** on a long path to zoom in. Step through the highlighted sections with **<** and **>**. Choose **All** to see the whole path again. Hover the part number for approximate length and height change on a continuous survey, or a warning about an unconfirmed gap. The controls work in Detail and 3D.
 - On maps with the **Floor trace** key, gold follows the sampled floor and orange dashes mark gaps covered only by guide directions. In 3D, thin vertical lines show the route's height relative to the flat map. Trace route centers each section as you rotate. Floors without a survey still show the guide.
@@ -80,7 +88,7 @@ On an untimed multi-stop flight, the tooltip may show a separately recorded trip
 ## Change settings or report a problem
 
 - The status bar’s right-click action and `/tk xp` open **Status bar** settings directly. Use `/tk bar` to toggle the bar.
-- Press **M → ToonKit layers** to choose map overlays. The optional seamless map integration depends on a compatible installed provider.
+- Press **M > ToonKit layers** to choose map overlays. The optional seamless map integration depends on a compatible installed provider.
 - With the auction house open, choose **Bags > Options > More tools > Check bag AH prices**. Available prices appear in bag tooltips. To look up an individual item's buyout, hover it and choose **Check AH price of hovered item**.
 - Use `/tk diagnostics` to copy a local report. It includes the running UI revision. Note the character, quest or item, and the visible action that led to the issue.
 
@@ -89,4 +97,4 @@ On an untimed multi-stop flight, the tooltip may show a separately recorded trip
 
 - **Route ahead** previews upcoming actions. **Preparation** shows listed supplies, class and service reminders, and nearby travel tools. **In log** shows previously accepted quests scheduled for later in this guide. Previewing them preserves your current task.
 - In **Caves and exits**, select a zone and an interior route where available. Previous and Next select checkpoints. **Follow trail** starts at the selected checkpoint and advances when your position and height match. If height is unavailable, select the next checkpoint manually and choose **Follow trail** again. Click a **Follow trail** note in Journey to start at the entrance. Right-click the arrow to stop. Projected exterior openings on interior maps have no confirmed floor or reverse route. **Guide me out** returns to the last observed entry point while inside. A temporary indoor transition may be a building.
-- **Dungeons → Navigate to entrance** lists recorded approaches on supported dungeons. **Raids → Loot** separates additional group drops observed across your account from the published loot list.
+- **Dungeons > Navigate to entrance** lists recorded approaches on supported dungeons. **Raids > Loot** separates additional group drops observed across your account from the published loot list.

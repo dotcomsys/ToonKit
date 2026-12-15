@@ -258,7 +258,7 @@ function G.Candidates()
         add(r.id,r.source,r.availability=="confirmed",r.quest,r.dungeon,nil,facts)
     end
     for _,r in ipairs(ns.Data.gearSources or {}) do
-        if ns.Rules.Available(r,false) then add(r.id,r.source,false,r.quest,r.dungeon,nil,r) end
+        if ns.Rules.Available(r,false) then add(r.id,r.source,false,r.quest,r.dungeon,nil,ns.Forever.GearSource(r,true)) end
     end
     if ns.Journal then
         for _,r in ipairs(ns.Journal.GearCandidates()) do

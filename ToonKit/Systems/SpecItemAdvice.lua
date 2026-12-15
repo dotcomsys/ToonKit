@@ -510,7 +510,12 @@ function A.Compare(id,link,wantedSlot,profile,preview)
     link=link or info.link
     if not link then return {kind="pending",text="Loading exact item variant"} end
     local removedOffhand=info.equip=="INVTYPE_2HWEAPON" and ns.State.equipment[17]
-    if removedOffhand and removedOffhand.id and (not removedOffhand.link or not removedOffhand.info or type(ns.API.Call("C_Item","GetItemStats",removedOffhand.link))~="table") then return {kind="pending",text="Loading off-hand comparison data"} end
+    if removedOffhand and removedOffhand.id then
+        local stats=removedOffhand.link and ns.Safe(ns.API.Call("C_Item","GetItemStats",removedOffhand.link))
+        if not removedOffhand.info or type(stats)~="table" then
+            return {kind="pending",text="Loading off-hand comparison data"}
+        end
+    end
     local best,comparisonPending,slotRestriction
     local fitting=ns.Data.equipSlots[info.equip]
     local selectedSlot=wantedSlot or fitting and #fitting==1 and fitting[1]
@@ -811,6 +816,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                     baseline=baseline+schoolPower*(ns.Gear.Weights(profile).ITEM_MOD_SPELL_POWER_SHORT or 0)
                 end
                 if currentLink and baseline>0 and not base.loadout and not result.effectsPending
+                    and not result.effectsUnresolved and not result.retry and not profile.fallback
                     and not preferredArmor and not healingGear and not conditional and not replacedBuffActive then
                     local change=kind=="upgrade" and conservativeScore or optimisticScore
                     local pct=100*change/baseline
@@ -825,6 +831,11 @@ function A.Compare(id,link,wantedSlot,profile,preview)
         elseif canEquip==nil then comparisonPending=true
         else slotRestriction=slotRestriction or restriction end
     end end
+    if best and comparisonPending and not wantedSlot and #fitting>1 then
+        -- Choosing a weaker ring or trinket requires both baselines. A
+        -- specific slot can still be inspected while the other one loads.
+        return {kind="pending",text="Waiting for both equipped slots",retry=true}
+    end
     if best then
         best.preview=preview==true
         if best.kind=="upgrade" and not ns.Forever.Upgrade(best) then

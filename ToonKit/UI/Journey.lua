@@ -587,6 +587,16 @@ actionIcons={accept="Interface\\GossipFrame\\AvailableQuestIcon",turnin="Interfa
 
     goto="Interface\\Icons\\INV_Misc_Map_01",learn="Interface\\Icons\\INV_Misc_Book_09",note="Interface\\Icons\\INV_Misc_Book_09",fly="Interface\\Icons\\Ability_Mount_Wyvern_01",getfp="Interface\\Minimap\\Tracking\\FlightMaster",hearth="Interface\\Icons\\INV_Misc_Rune_01",sethome="Interface\\Icons\\INV_Misc_Rune_01",boat="Interface\\Icons\\INV_Misc_Map_01",zeppelin="Interface\\Icons\\INV_Misc_Map_01",portal="Interface\\Icons\\Spell_Arcane_PortalStormWind"}
 
+-- Keep the tracker in the same priority order as the moving arrow.
+function M.GuideDetour()
+    local pin=ns.char.customWaypoint
+    if pin then return "Arrow - "..(pin.passage or "Custom waypoint"),pin.contactHint end
+    local model=ns.DungeonModel
+    if model and model.Status and model.Following() then return model.Status() end
+    local gathering=ns.Gathering and ns.Gathering.Target()
+    if gathering then return gathering.passage,gathering.contactHint end
+end
+
 local function layoutGuide()
 
     local f=ns.Guide;if not f then return end
@@ -606,6 +616,7 @@ local function layoutGuide()
     if not view.paused and not view.blocked then
         destination=view.bundle and view.bundle.place or J.GoalPlace(view.pickup or view.goal,view.step)
     end
+    local detour,hint=M.GuideDetour()
     local heading=destination or view.title or "Journey"
     local titleWidth=width-f.titleRightInset
     f:SetWidth(width);f.title:ClearAllPoints();f.title:SetPoint("LEFT",f.header,"LEFT",6,0)
@@ -613,7 +624,7 @@ local function layoutGuide()
     f.title:SetWidth(titleWidth);f.title:SetHeight(0);f.title:SetWordWrap(true)
     local routeTitle=view.route.name or "Journey"
     if view.route.planSlug then routeTitle=routeTitle:match("^[^:]+") or routeTitle end
-    f.title:SetText(ns.UI.DisplayText(collapsed and heading or routeTitle))
+    f.title:SetText(ns.UI.DisplayText(collapsed and (detour or heading) or routeTitle))
     f.title:Show()
     local headerHeight=math.max(29,math.ceil(f.title:GetStringHeight())+14)
     if not f.routeHit then
@@ -677,9 +688,10 @@ local function layoutGuide()
 
     U.Tooltip(f.options,"Guide tools",{view.context,view.progress})
 
-    if ns.char.customWaypoint then
+    if detour then
         f.detour=f.detour or U.Label(f.content,"",0,0,cw,"GameFontNormalSmall")
-        place(f.detour,"Arrow - "..(ns.char.customWaypoint.passage or "Custom waypoint"),"GameFontNormalSmall")
+        place(f.detour,detour,"GameFontNormalSmall")
+        U.Tooltip(f.options,detour,{hint or view.context,view.progress})
     elseif f.detour then f.detour:Hide() end
     if ns.db.settings.guideProgress and y+10<=viewHeight-reserve-18 and
         place(f.progress,view.paused and "Paused" or view.route.planSlug and "Preparation" or view.progress,"GameFontHighlightSmall",cw,true) then

@@ -72,24 +72,7 @@ function M.OpenProfessionGuides()
     end)
 end
 
-local function gatheringAreaAllowed(area)
-    if not area.only then return true end
-    local faction=R.Faction()
-    local race=ns.State.raceToken or ns.State.race
-    if race=="Scourge" then race="Undead" end
-    local hasFaction,hasRace,factionMatches,raceMatches
-    for _,restriction in ipairs(area.only) do
-        if restriction=="Alliance" or restriction=="Horde" then
-            hasFaction=true
-            factionMatches=factionMatches or restriction==faction
-        else
-            hasRace=true
-            raceMatches=raceMatches or restriction==race
-        end
-    end
-    return (not hasFaction or factionMatches) and (not hasRace or raceMatches)
-end
-
+local G=ns.Gathering
 local gatheringZones={
     [182]={{1,"Starter zones"},{70,"Darkshore, Loch Modan, Silverpine Forest"},
         {115,"Hillsbrad Foothills, Wetlands, Stonetalon Mountains"},{170,"Stranglethorn Vale, Arathi Highlands"},
@@ -101,125 +84,146 @@ local gatheringZones={
     [356]={{1,"Starter zones"},{75,"Darnassus, Ironforge, Stormwind City, Orgrimmar, Thunder Bluff, Undercity"},
         {150,"Dustwallow Marsh, Stranglethorn Vale"},{225,"Tanaris, Dustwallow Marsh"}},
 }
-local function gatheringMap(area,fishing,top,x,width,height)
-    local map=ns.World.MapForZone(area.zone)
-    local points={}
-    local bounds={1,1,0,0}
-    if map and area.points then
-        for x,y in area.points:gmatch("(%d+%.?%d*)%s*,%s*(%d+%.?%d*)") do
-            x,y=tonumber(x)/100,tonumber(y)/100
-            if ns.Forever.Point(map,x,y) then
-                points[#points+1]={map=map,x=x,y=y}
-                bounds[1],bounds[2]=math.min(bounds[1],x),math.min(bounds[2],y)
-                bounds[3],bounds[4]=math.max(bounds[3],x),math.max(bounds[4],y)
+-- Numbered callouts retain their exact route anchors even when adjacent
+-- turns share just a few pixels. The connector points at the true site.
+local function placeMarker(used,x,y,width,height)
+    local bestX,bestY,best
+    for ring=0,6 do
+        local count=math.max(1,ring*8)
+        for i=1,count do
+            local angle=2*math.pi*i/count
+            local px=math.max(14,math.min(width-14,x+math.cos(angle)*ring*14))
+            local py=math.max(14,math.min(height-14,y+math.sin(angle)*ring*14))
+            local clear=true
+            for _,v in ipairs(used) do
+                if math.abs(v.x-px)<25 and math.abs(v.y-py)<25 then clear=false;break end
             end
+            local distance=(px-x)^2+(py-y)^2
+            if clear and (not best or distance<best) then bestX,bestY,best=px,py,distance end
         end
+        if best then break end
     end
-    local frame=U.Panel(M.body,width,height,x,top,"professionRoute")
-    local heading=U.Label(frame,area.name.." · "..area.zone,14,-12,width-28,"GameFontNormalLarge")
-    local inset=math.max(42,heading:GetStringHeight()+22)
-    if #points==0 then
-        U.Label(frame,"No mapped route for this location.",14,-inset,width-28,"GameFontHighlight")
-        return
-    end
-    local mapPanel=U.LocationMap(frame,map,width-20,height-inset-35,nil,bounds,true)
-    mapPanel:ClearAllPoints();mapPanel:SetPoint("TOPLEFT",10,-inset)
-    local caption=U.Label(frame,mapPanel.terrainAvailable and "Terrain preview · independent of exploration"
-        or "Route sketch · terrain artwork unavailable",12,0,width-24,"GameFontHighlightSmall")
-    caption:ClearAllPoints();caption:SetPoint("BOTTOMLEFT",12,8)
+    bestX,bestY=bestX or x,bestY or y
+    used[#used+1]={x=bestX,y=bestY}
+    return bestX,bestY
+end
+local function drawGathering(mapPanel,route,active)
     local rect=mapPanel.mapArea
-    if rect then
-        local overlay=U.New("Frame",mapPanel,nil,"professionRouteOverlay")
-        overlay:SetAllPoints()
-        overlay:SetFrameLevel(mapPanel:GetFrameLevel()+3)
-        local lines=overlay.lines or {};overlay.lines=lines
-        local outlines=overlay.outlines or {};overlay.outlines=outlines
-        for _,line in pairs(lines) do line:Hide() end
-        for _,line in pairs(outlines) do line:Hide() end
-        local previousX,previousY
-        for index,point in ipairs(points) do
-            local px,py=rect.x+rect.width*point.x,-rect.y-rect.height*point.y
-            if previousX and not fishing then
-                local outline=outlines[index] or overlay:CreateLine(nil,"BACKGROUND")
-                outlines[index]=outline
-                outline:SetStartPoint("TOPLEFT",overlay,previousX,previousY)
-                outline:SetEndPoint("TOPLEFT",overlay,px,py)
-                outline:SetThickness(7);outline:SetColorTexture(.08,.035,.012,1);outline:Show()
-                local line=lines[index] or overlay:CreateLine(nil,"ARTWORK")
-                lines[index]=line
-                line:SetStartPoint("TOPLEFT",overlay,previousX,previousY)
-                line:SetEndPoint("TOPLEFT",overlay,px,py)
-                line:SetThickness(4);line:SetColorTexture(1,.82,.36,1);line:Show()
-            end
-            previousX,previousY=px,py
-            if fishing or #points==1 then
-                local spot=U.New("Frame",overlay,nil,"gatheringSpot")
-                spot:SetSize(14,14);spot:SetPoint("CENTER",overlay,"TOPLEFT",px,py)
-                if not spot.dot then
-                    spot.dot=spot:CreateTexture(nil,"ARTWORK")
-                    spot.dot:SetAllPoints()
-                end
-                spot.dot:SetTexture(fishing and "Interface\\Icons\\INV_Misc_Fish_02"
-                    or "Interface\\Minimap\\Tracking\\Object")
+    if not rect then return end
+    local overlay=U.New("Frame",mapPanel,nil,"professionRouteOverlay")
+    overlay:SetAllPoints()
+    overlay:SetFrameLevel(mapPanel:GetFrameLevel()+3)
+    overlay.lines=overlay.lines or {}
+    for _,line in ipairs(overlay.lines) do line:Hide() end
+    local count=0
+    local function stroke(x1,y1,x2,y2,size,r,g,b)
+        if not overlay.CreateLine or x1==x2 and y1==y2 then return end
+        count=count+1
+        local line=overlay.lines[count] or overlay:CreateLine(nil,"ARTWORK")
+        overlay.lines[count]=line
+        line:SetStartPoint("TOPLEFT",overlay,x1,-y1)
+        line:SetEndPoint("TOPLEFT",overlay,x2,-y2)
+        line:SetThickness(size);line:SetColorTexture(r,g,b,1);line:Show()
+    end
+    local previousX,previousY
+    local used={}
+    for index,point in ipairs(route.points) do
+        local x,y=rect.x+rect.width*point.x,rect.y+rect.height*point.y
+        if previousX and not route.fishing then
+            stroke(previousX,previousY,x,y,6,.1,.055,.01)
+            stroke(previousX,previousY,x,y,3,1,.78,.22)
+            local dx,dy=x-previousX,y-previousY
+            if dx*dx+dy*dy>46^2 then
+                local arrow=U.New("Frame",overlay,nil,"professionDirection")
+                arrow:SetSize(17,17)
+                arrow:SetPoint("CENTER",overlay,"TOPLEFT",(x+previousX)/2,-(y+previousY)/2)
+                arrow.icon=arrow.icon or arrow:CreateTexture(nil,"ARTWORK")
+                arrow.icon:SetAllPoints()
+                ns.Navigation.SetCrossingArrow(arrow.icon,math.atan2(-dy,dx),false)
             end
         end
+        previousX,previousY=x,y
+        local px,py=placeMarker(used,x,y,mapPanel:GetWidth(),mapPanel:GetHeight())
+        if (x-px)^2+(y-py)^2>4 then stroke(x,y,px,py,2,.96,.9,.73) end
+        local spot=U.New("Button",overlay,nil,"gatheringSpot")
+        spot:SetFrameLevel(overlay:GetFrameLevel()+2)
+        spot:SetSize(24,24);spot:SetPoint("CENTER",overlay,"TOPLEFT",px,-py)
+        if not spot.icon then
+            spot.icon=spot:CreateTexture(nil,"ARTWORK")
+            spot:SetHighlightTexture("Interface\\AddOns\\"..addonName.."\\Media\\PinRim")
+        end
+        ns.World.SetPinIcon(spot,index,active==index and "gatherNext" or "gather")
+        if active~=index then
+            if route.fishing then spot.ordinal:SetTextColor(unpack(skillColor))
+            elseif index==1 then spot.ordinal:SetTextColor(unpack(haveColor))
+            elseif index==#route.points then spot.ordinal:SetTextColor(unpack(needColor)) end
+        end
+        local i=index
+        local action=route.fishing and "Fishing spot" or i==1 and "Start" or i==#route.points and "End" or "Waypoint"
+        U.Tooltip(spot,action.." "..i,{string.format("%.1f, %.1f",point.x*100,point.y*100),
+            route.fishing and "Click to mark just this spot." or "Click to follow from here."})
+        spot:SetScript("OnClick",function() G.Start(route,i) end)
     end
 end
 
-local function gatheringAreas(step,key,fishing,recommended)
-    local zones,byZone={},{}
-    for _,area in ipairs(step.areas) do
-        if gatheringAreaAllowed(area) then
-            local zone=byZone[area.zone]
-            if not zone then
-                zone={name=area.zone,areas={},seen={}}
-                byZone[area.zone]=zone
-                zones[#zones+1]=zone
-            end
-            if not zone.seen[area.name] then
-                zone.seen[area.name]=#zone.areas+1
-                zone.areas[#zone.areas+1]=area
-            elseif area.level<zone.areas[zone.seen[area.name]].level then
-                zone.areas[zone.seen[area.name]]=area
-            end
-        end
+local function gatheringMap(guide,area,top,x,width,height)
+    local frame=U.Panel(M.body,width,height,x,top,"professionRoute")
+    local route=G.Route(guide,area)
+    G.preview=route or {profession=guide.id,area=area}
+    local same=G.current and G.current.area==area
+    local heading=U.Label(frame,area.name.." - "..area.zone,14,-11,width-28,"GameFontNormalLarge")
+    local inset=math.max(40,heading:GetStringHeight()+20)
+    if not route then
+        U.Label(frame,"No mapped route for this location.",14,-inset,width-28,"GameFontHighlight")
+        return
     end
-    if #zones==0 then M.Line("This step has no mapped locations for your character.");return end
-    local current=select(1,ns.API.Position())
-    local order={}
-    for name in (recommended or ""):gmatch("[^,]+") do order[name:match("^%s*(.-)%s*$")]=true end
-    for _,zone in ipairs(zones) do
-        local map=ns.World.MapForZone(zone.name)
-        zone.priority=(order[zone.name] and 2 or 0)+(map and current==map and 1 or 0)
-        table.sort(zone.areas,function(a,b)
-            if a.level~=b.level then return a.level<b.level end
-            return a.name<b.name
-        end)
-    end
-    table.sort(zones,function(a,b)
-        if a.priority~=b.priority then return a.priority>b.priority end
-        return a.name<b.name
+    local points=route.points
+    local current=same and G.current.index
+    local button=U.Button(frame,same and (G.current.paused and "Resume" or "Pause")
+        or route.fishing and "First spot" or G.current and "Switch route" or "Start",124,function()
+        if not same then G.Start(route)
+        elseif G.current.paused then G.Resume() else G.Pause() end
     end)
-    local top,height=M.y,math.max(340,M.scroll:GetHeight()+M.y-26)
-    local width=math.min(360,math.floor(M.width*.34))
+    button:SetPoint("BOTTOMRIGHT",-10,10)
+    local last=points[#points]
+    local detail=route.fishing and "Select a numbered fishing spot." or string.format(
+        "Start 1 (%.1f, %.1f)   to   End %d (%.1f, %.1f)",points[1].x*100,points[1].y*100,#points,last.x*100,last.y*100)
+    if route.partial then detail="First off-map point omitted. "..detail end
+    local caption=U.Label(frame,detail,12,0,width-160,"GameFontHighlight")
+    local footer=math.max(caption:GetStringHeight(),button:GetHeight())+18
+    caption:ClearAllPoints();caption:SetPoint("LEFT",frame,"BOTTOMLEFT",12,footer/2)
+    local panel=U.LocationMap(frame,points[1].map,width-20,height-inset-footer,nil,route.bounds,true)
+    panel:ClearAllPoints();panel:SetPoint("TOPLEFT",10,-inset)
+    drawGathering(panel,route,current)
+    return panel
+end
+local function gatheringAreas(step,key,guide,recommended)
+    local fishing=guide.id==356
+    local zones=G.Areas(step,guide.id,recommended,ns.API.Position())
+    if #zones==0 then M.Line("This step has no mapped locations for your character.");return end
+    local top,height=M.y,math.max(180,M.scroll:GetHeight()+M.y-16)
+    local width=math.min(370,math.floor(M.width*.35))
     local left=ns.Connected.Pane(M.body,width,height,8,top,"professionLocations")
     local area
     ns.Connected.Read(left,function()
         M.Line(fishing and "Fishing waters" or "Gathering areas","GameFontNormalLarge"):SetTextColor(unpack(haveColor))
         local zone=zones[M.Choose(zones,key.."Zone","Zone",function(row) return row.name end,true)]
-        area=zone.areas[M.Choose(zone.areas,key..zone.name,"Spot",function(row) return row.name end,true)]
-        if recommended then M.Line("Wowhead suggests "..recommended..".","GameFontHighlightSmall") end
-        M.Line(fishing and "Fishing locations from Polestar Forever." or "Mapped routes from Polestar Forever.","GameFontHighlightSmall")
-        M.Line("Suggested character level "..area.level,"GameFontHighlightSmall")
+        area=zone.areas[M.Choose(zone.areas,key..zone.name,"Spot",function(row) return row.label end,true)].data
         if area.beasts then
             local low,high=area.beasts:match("^(%d+)%-(%d+)$")
-            M.Line("Skin beasts around level "..(low and low==high and low or area.beasts)..".")
+            M.Line("Local beasts - level "..(low and low==high and low or area.beasts),"GameFontNormal"):SetTextColor(unpack(needColor))
         end
-        if area.skill then M.Line("Suggested Fishing skill "..area.skill,"GameFontHighlightSmall") end
+        if area.skill then M.Line("Suggested Fishing skill "..area.skill,"GameFontNormal") end
         if area.nodes then M.Line(area.nodes) end
+        M.Line("Suggested character level "..area.level,"GameFontHighlightSmall")
         for _,note in ipairs(step.notes) do M.Line(note,"GameFontHighlightSmall") end
+        if not fishing then M.Line("Follow the numbers in order. Right-click the arrow to pause.","GameFontHighlightSmall") end
+        M.Line("Polestar Forever - "..(fishing and "fishing spots" or "suggested route"),"GameFontHighlightSmall")
     end,key)
-    gatheringMap(area,fishing,top,width+16,M.width-width-24,height)
+    local panel=gatheringMap(guide,area,top,width+16,M.width-width-24,height)
+    if panel and not panel.terrainAvailable then
+        U.Label(panel,"Route sketch",12,-7,135,"GameFontHighlightSmall")
+    end
     M.y=top-height-8
 end
 
@@ -229,45 +233,69 @@ local function gatheringGuide(guide,bands,start,record)
     local startChanged=record.gatheringStart[guide.id]~=start
     if startChanged then
         for index,band in ipairs(bands) do
-            if start<band.last or index==#bands then M[key]=index;M[key.."Identity"]=nil;break end
+            if start<band.last or index==#bands then M[key]=index;break end
         end
         record.gatheringStart[guide.id]=start
     end
-    local band=bands[M.Choose(bands,key,"Skill range",function(row) return row.first.."-"..row.last end,true)]
+    local choices={}
+    for i,band in ipairs(bands) do choices[i]={value=i,label=band.first.."-"..band.last} end
+    local band=bands[M[key] or 1]
+    local range=U.Cycle(M.body,choices,M[key] or 1,194,function(value)
+        M[key]=value
+        record.showGatheringSetup=nil
+        M.Render()
+    end,"Skill ")
+    range:SetPoint("TOPLEFT",8,M.y)
     local recommended
     local skill=math.max(band.first,math.min(start,band.last-1))
     if guide.id==356 or skill<225 then
-        for _,range in ipairs(gatheringZones[guide.id]) do
-            if skill>=range[1] then recommended=range[2] end
+        for _,row in ipairs(gatheringZones[guide.id]) do
+            if skill>=row[1] then recommended=row[2] end
         end
     end
-    local activities={}
+    local activities,options,setup={},{},{}
     for _,step in ipairs(band.steps) do
-        if #step.areas>0 then activities[#activities+1]=step end
+        if #step.areas>0 then
+            activities[#activities+1]=step
+            options[#options+1]={value=#activities,label=step.title}
+        else setup[#setup+1]=step end
     end
     key=key..":"..band.first
     local stepKey=key.."Step"
-    if startChanged then
+    if startChanged or not M[stepKey] then
         for index,step in ipairs(activities) do
-            if not step.target or start<step.target or index==#activities then
-                M[stepKey]=index;M[stepKey.."Identity"]=nil;break
-            end
+            if not step.target or start<step.target or index==#activities then M[stepKey]=index;break end
         end
     end
+    local showSetup=#activities==0 or #setup>0 and record.showGatheringSetup==guide.id
+    local h=range:GetHeight()
     if #activities>0 then
-        local activity=activities[M.Choose(activities,stepKey,"Activity",function(row) return row.title end,true)]
-        gatheringAreas(activity,key..":"..activity.title,guide.id==356,recommended)
+        local activity=U.Cycle(M.body,options,M[stepKey],M.width-436,function(index)
+            M[stepKey]=index;record.showGatheringSetup=nil;M.Render()
+        end)
+        activity:SetPoint("TOPLEFT",212,M.y)
+        h=math.max(h,activity:GetHeight())
     end
-    M.Action(record.showGatheringSetup and "Hide training and setup" or "Show training and setup",function()
-        record.showGatheringSetup=not record.showGatheringSetup;M.Render()
-    end,190)
-    if record.showGatheringSetup or #activities==0 then
-        for _,step in ipairs(band.steps) do
-            if #step.areas==0 then
-                M.Line(step.title,"GameFontNormal")
+    local toggle=U.Button(M.body,showSetup and "Show route" or "Training and setup",206,function()
+        record.showGatheringSetup=not showSetup and guide.id or nil;M.Render()
+    end)
+    toggle:SetPoint("TOPRIGHT",-8,M.y)
+    toggle:SetEnabled(#setup>0 and #activities>0)
+    M.y=M.y-math.max(h,toggle:GetHeight())-8
+    if showSetup then
+        local height=math.max(180,M.scroll:GetHeight()+M.y-16)
+        local pane=ns.Connected.Pane(M.body,M.width-16,height,8,M.y,"gatheringSetup")
+        ns.Connected.Read(pane,function()
+            M.Heading(guide.name.." training and setup")
+            for i,step in ipairs(setup) do
+                M.Line(i..". "..step.title,"GameFontNormal")
                 for _,note in ipairs(step.notes) do M.Line(note,"GameFontHighlightSmall") end
             end
-        end
+        end,key)
+        M.y=M.y-height-8
+    else
+        local activity=activities[M[stepKey]]
+        gatheringAreas(activity,key..":"..activity.title,guide,recommended)
     end
 end
 
@@ -306,16 +334,18 @@ local function professionTable(columns,rows,onSelect,selected)
         row:SetHeight(height)
         if values.item then
             row:SetScript("OnEnter",function(self)
-                local price,problem=ns.Market.Quote({itemID=values.item})
+                local price,problem,_,time=ns.Market.Quote({itemID=values.item})
                 local vendor=ns.Market.Vendor(values.item,values.shortage)
                 GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
                 GameTooltip:SetText(values[1])
                 GameTooltip:AddLine(vendor or "No vendor visit recorded",.86,.81,.67,true)
-                GameTooltip:AddLine("AH - "..(price and ns.Gold.Format(math.ceil(price)).." each" or problem),.72,.85,1,true)
+                local age=time and math.max(0,math.floor((ns.Safe(GetServerTime(),time)-time)/60))
+                local when=age and (age<1 and " - just now" or " - "..age.."m ago") or ""
+                GameTooltip:AddLine("AH - "..(price and ns.Gold.Format(math.ceil(price)).." each" or problem)..when,.72,.85,1,true)
                 GameTooltip:Show()
             end)
             row:SetScript("OnLeave",function() GameTooltip:Hide() end)
-            row:SetScript("OnClick",function() M.OpenReagentUses(values[1]) end)
+            row:SetScript("OnClick",function() M.OpenReagentUses(tostring(values.item)) end)
         elseif clickable then
             if not row.hover then
                 row.hover=row:CreateTexture(nil,"HIGHLIGHT")
@@ -332,8 +362,8 @@ local function professionTable(columns,rows,onSelect,selected)
     for index,row in ipairs(rows) do render(row,false,index) end
 end
 
-local function publishedPlan(rows,start,record,profession,current)
-    local shopping,steps,teachingItems={},{},{}
+local function publishedPlan(rows,start,record,profession,current,cap)
+    local steps,teachingItems={},{}
     local reached=rows[#rows].last
     for _,step in ipairs(rows) do
         if start<step.last then
@@ -344,32 +374,15 @@ local function publishedPlan(rows,start,record,profession,current)
             elseif step.task=="mine" then
                 steps[#steps+1]={range,"Mine deposits","-","See Gather ore for locations"}
             else
-                local fraction=(step.last-first)/(step.last-step.first)
-                local crafts=math.ceil(step.crafts*fraction)
-                if first==step.first and step.prepare then crafts=math.max(crafts,step.prepare) end
-                local materials,basis,learned,incomplete=R.PlanMaterials(step,crafts,profession)
-                local eligible,why=R.SkillWindow(step,profession,first,current,learned)
-                if incomplete then eligible=false;why="Check reagents" end
-                if current and first<current then eligible=false;why="Earlier skill range" end
-                local source=learned and "Learned" or step.learned=="Known" and "Check spellbook" or step.learned
-                if materials and eligible and not learned and step.teaching then
-                    teachingItems[step.teaching]=true
-                    local info=ns.API.Item(step.teaching)
-                    source=(source or "Recipe").." · "..(info and info.name or "Item #"..step.teaching)
-                end
-                if step.prepare then source=(source and source.."\n" or "").."Save extras" end
-                if not eligible then source=why.." - excluded" end
-                if materials then
-                    steps[#steps+1]={range,R.RecipeName(step.spell),crafts,source or "Source unverified",step=step,materials=materials,basis=basis,eligible=eligible,why=why}
-                else
-                    steps[#steps+1]={range,R.RecipeName(step.spell),"-",basis,step=step,materials={},basis=basis,why=why}
-                end
-                for id,quantity in pairs(eligible and materials or {}) do
-                    shopping[id]=(shopping[id] or 0)+quantity
-                end
+                local row=R.CraftStep(step,profession,start,current,cap)
+                row[1],row[2],row[3]=range,R.RecipeName(step.spell),row.crafts or "-"
+                row[4]=row.eligible and (step.prepare and "Learned - save extras" or "Learned") or row.why or row.basis
+                if not row.learned and step.teaching then teachingItems[step.teaching]=true end
+                steps[#steps+1]=row
             end
         end
     end
+    local shopping=R.Shopping(steps)
     record.plan={shopping=shopping,teachingItems=teachingItems}
     return steps,shopping,reached
 end
@@ -456,7 +469,7 @@ local function professionGuideView(guide)
     record.plan=nil
     local recipes=guide.id==186 and miningSmelts or ns.Data.publishedProfessionPlans[guide.id]
     local gathering=ns.Data.professionGathering[guide.id]
-    local _,current=R.ProfessionSkill(guide.id)
+    local _,current,cap=R.ProfessionSkill(guide.id)
     local start=record.start and record.start[guide.id] or current or 1
     start=math.min(300,math.max(1,math.floor(start)))
     local banner=U.New("Frame",M.body,nil,"professionGuideBanner")
@@ -466,7 +479,7 @@ local function professionGuideView(guide)
     local accent=professionBanner(banner,guide)
     local title=U.Label(banner,guide.name,65,-9,M.width-90,"GameFontNormalLarge")
     title:SetTextColor(unpack(accent))
-    U.Label(banner,current and ("Skill "..current.." / 300") or "Leveling guide 1-300",
+    U.Label(banner,current and ("Skill "..current..(cap and " / "..cap or "")) or "Leveling guide 1-300",
         65,-14-title:GetStringHeight(),M.width-90,"GameFontHighlightSmall"):SetTextColor(.86,.92,.98)
     M.y=M.y-bannerHeight-9
     local tab=record.trainingGuide==guide.id and "training" or "plan"
@@ -480,11 +493,14 @@ local function professionGuideView(guide)
     end,2)
     pages:SetPoint("RIGHT",banner,"RIGHT",-16,0)
     if tab=="training" then return professionTraining(guide) end
-    local skill=U.Label(banner,"Starting skill",math.floor(M.width*.38),0,94,"GameFontNormal")
+    local skill=U.Label(banner,record.start and record.start[guide.id] and "Preview" or "Start skill",math.floor(M.width*.38),0,104,"GameFontNormal")
     skill:ClearAllPoints();skill:SetPoint("RIGHT",pages,"LEFT",-116,0)
     local field=U.Edit(M.body,70,tostring(start),function(value)
         local rank=tonumber(value)
-        if rank and rank>=1 and rank<=300 and rank==math.floor(rank) then
+        if value=="" or rank==current then
+            if record.start then record.start[guide.id]=nil end
+            record.selectedStep=nil
+        elseif rank and rank>=1 and rank<=300 and rank==math.floor(rank) then
             record.start=record.start or {}
             record.start[guide.id]=rank
             record.selectedStep=nil
@@ -492,7 +508,7 @@ local function professionGuideView(guide)
         M.Render()
     end)
     field:SetPoint("LEFT",skill,"RIGHT",5,0)
-    U.Tooltip(field,"Starting skill",{"Enter a rank from 1 to 300 and press Enter to update the guide."})
+    U.Tooltip(field,"Starting skill",{"Enter a rank from 1 to 300 to preview another range. Clear the field and press Enter to follow live skill."})
     -- Skill control shares the profession header.
     if gathering then
         if not recipes then return gatheringGuide(guide,gathering,start,record) end
@@ -500,7 +516,7 @@ local function professionGuideView(guide)
         if method==1 then return gatheringGuide(guide,gathering,start,record) end
     end
     if start==300 then M.Line("Skill 300 reached in this plan.");return end
-    local steps,shopping,reached=publishedPlan(recipes,start,record,guide.name,current)
+    local steps,shopping,reached=publishedPlan(recipes,start,record,guide.name,current,cap)
     local key=guide.id..":"..start..":"..tostring(recipes)
     local selected
     if record.stepKey==key then
@@ -509,15 +525,17 @@ local function professionGuideView(guide)
         end
     end
     local items={}
-    for id,quantity in pairs(selected and selected.materials or shopping) do
+    record.plan.review=selected or steps[1]
+    record.plan.visible=selected and selected.materials or shopping
+    for id,quantity in pairs(record.plan.visible) do
         local info=ns.API.Item(id)
         items[#items+1]={id=id,name=info and (info.name or info.link) or "Item #"..id,quantity=quantity}
     end
     local carried,unknown={},{}
     for _,item in ipairs(ns.State.bags) do
         if item.id then
-            if not item.countKnown then unknown[item.id]=true end
-            carried[item.id]=(carried[item.id] or 0)+(item.count or 0)
+            if not item.countKnown or type(item.count)~="number" then unknown[item.id]=true end
+            carried[item.id]=(carried[item.id] or 0)+(type(item.count)=="number" and item.count or 0)
         end
     end
     table.sort(items,function(a,b) return a.name==b.name and a.id<b.id or a.name<b.name end)
@@ -537,7 +555,7 @@ local function professionGuideView(guide)
         M.Heading("Leveling steps"):SetTextColor(unpack(skillColor))
         if #steps>0 then
             M.Line("Estimated crafts. Select a recipe to check skill gains and materials.","GameFontHighlightSmall")
-            professionTable({{"Skill",.16,false,skillColor},{"Recipe or action",.39},{"Crafts ~",.13,true,needColor},{"Learn from",.32,false,sourceColor}},steps,
+            professionTable({{"Skill",.16,false,skillColor},{"Recipe or action",.39},{"Crafts ~",.13,true,needColor},{"Access",.32,false,sourceColor}},steps,
                 function(row)
                     record.stepKey=key
                     record.selectedStep=row.step
@@ -546,7 +564,7 @@ local function professionGuideView(guide)
         end
         if guide.id==186 then M.Line("From 185 onward, switch to Gather ore to finish Mining 300.") end
         if guide.id==185 then
-            M.Line("Clamlette Surprise · 12 Giant Eggs, 10 Zesty Clam Meat, 20 Alterac Swiss.","GameFontHighlightSmall")
+            M.Line("Clamlette Surprise - 12 Giant Eggs, 10 Zesty Clam Meat, 20 Alterac Swiss.","GameFontHighlightSmall")
         end
     end,key)
     C.Read(materialsPane,function()
@@ -554,19 +572,22 @@ local function professionGuideView(guide)
             M.Action("Back to shopping list",function() record.selectedStep=nil;M.Render() end,180)
             M.Heading(selected[2])
             M.Line(selected.eligible and selected.why or "Excluded from shopping - "..(selected.why or selected.basis),"GameFontNormalSmall")
-            M.Line("Plan range "..selected[1].." - about "..selected[3].." crafts - "..selected.basis,"GameFontHighlightSmall")
+            M.Line("Plan "..selected[1]..(selected.crafts and " - about "..selected.crafts.." crafts" or "").." - "..selected.basis,"GameFontHighlightSmall")
             M.Line("Recipe source","GameFontNormal")
             local step=selected.step
+            local info=ns.Safe(ns.API.Call("C_TradeSkillUI","GetRecipeInfo",step.spell))
+            local required,_,problem=R.RequiredRank(step.spell,guide.name,info)
+            M.Line(problem or required and ("Requires "..guide.name.." "..required) or R.TrainerLine(step.spell,guide.name),"GameFontHighlightSmall")
             M.Line(R.Difficulty(step.spell,guide.name) or "Difficulty thresholds unavailable","GameFontHighlightSmall")
             for _,line in ipairs(R.AutomaticRanks(step.spell,guide.name)) do M.Line(line,"GameFontHighlightSmall") end
             local location=factionLocation(ns.Data.professionRecipeLocations[step.spell])
             local reference,line=R.RecipeReference(step.spell,guide.name)
-            M.Line(selected[4] or line or "Source unverified","GameFontHighlightSmall")
+            M.Line(selected.learned and "Learned" or line or step.learned or "Source unverified","GameFontHighlightSmall")
             if step.teaching then
                 local teachingItems=ns.Data.recipeTeachingItems
                 for _,entry in ipairs(teachingItems and teachingItems.spells[step.spell] or {}) do
                     if entry[1]==step.teaching and entry[3] and entry[3]>0 then
-                        M.Line("Requires "..guide.name.." "..entry[3],"GameFontHighlightSmall")
+                        M.Line((ns.Forever.BuildMatches(teachingItems) and "Requires " or "Earlier requirement - ")..guide.name.." "..entry[3],"GameFontHighlightSmall")
                         break
                     end
                 end
@@ -579,16 +600,16 @@ local function professionGuideView(guide)
                 local trainers=R.TrainerLocations(R.TrainerRanks(step.spell,guide.name))
                 for index=1,math.min(3,#trainers) do
                     local trainer=trainers[index]
-                    M.Line(trainer.name.." · Skill "..trainer.rank..(ns.Forever.BuildMatches(trainer) and "" or " (earlier build)"),"GameFontHighlightSmall")
+                    M.Line(trainer.name.." - Skill "..trainer.rank..(ns.Forever.BuildMatches(trainer) and "" or " (earlier build)"),"GameFontHighlightSmall")
                 end
                 if #trainers==0 then M.Line("Check your profession trainer for this recipe.","GameFontHighlightSmall") end
             end
             M.Heading("Materials for this step"):SetTextColor(unpack(haveColor))
         else
-            M.Heading(start<reached and ("Shopping list · "..start.."-"..reached) or "Shopping list"):SetTextColor(unpack(haveColor))
-            M.Line("Estimated totals. Missing steps and unresolved choices are excluded.","GameFontHighlightSmall")
+            M.Heading(start<reached and ("Shopping list - "..start.."-"..reached) or "Shopping list"):SetTextColor(unpack(haveColor))
+            M.Line("Estimated batches for learned, skill-gaining recipes. Unverified steps are excluded.","GameFontHighlightSmall")
         end
-        if #materials==0 then M.Line("No materials listed for this skill range.");return end
+        if #materials==0 then M.Line(selected and "No verified ingredients." or "Select a step to check access and see its materials.");return end
         local needs={}
         for _,item in ipairs(items) do
             if not unknown[item.id] and item.quantity>(carried[item.id] or 0) then needs[item.id]=item.quantity-(carried[item.id] or 0) end
@@ -599,12 +620,12 @@ local function professionGuideView(guide)
                 for id,n in pairs(needs) do ns.Auction.Save({itemID=id,itemLevel=0,itemSuffix=0,battlePetSpeciesID=0},nil,n) end
                 ns.Message("Saved known shortages. Open Bags > AH shopping and selling.")
             end,225)
-            M.Line(cost and "Known shortages at recent lows - "..ns.Gold.Format(math.ceil(cost))
-                or "Need fresh full searches for "..missing.." materials.","GameFontHighlightSmall")
+            M.Line(cost and "Known shortages at recent full-search lows - about "..ns.Gold.Format(math.ceil(cost))
+                or (missing==1 and "One material needs a fresh full search." or missing.." materials need fresh full searches."),"GameFontHighlightSmall")
         end
         if selected and selected.eligible then
             local profit=R.CraftMargin(selected)
-            if profit then M.Line("Batch before fees - "..(profit<0 and "loss " or "margin ")..ns.Gold.Format(math.ceil(math.abs(profit))),"GameFontHighlightSmall") end
+            if profit then M.Line("Estimated batch before fees - "..(profit<0 and "loss " or "margin ")..ns.Gold.Format(math.ceil(math.abs(profit))),"GameFontHighlightSmall") end
         end
         professionTable({{"Material",.54},{"Total",.14,true,skillColor},{"In bags",.17,true,haveColor},{"Need",.15,true,needColor}},materials)
         if not selected then M.Line("Estimates exclude trivial recipes, unresolved choices and unverified quantities.","GameFontHighlightSmall") end
@@ -625,7 +646,7 @@ local function trainerDetails(spell,profession,reagentRecord)
     end)
     if selected then
         local row=trainers[selected]
-        M.Line(row.name.." · Profession skill "..row.rank..(row.level>0 and " · Character level "..row.level or ""))
+        M.Line(row.name.." - Profession skill "..row.rank..(type(row.level)=="number" and row.level>0 and " - Character level "..row.level or ""))
         M.Line("Observed on Forever build "..row.build..(row.yourVisit and " · This character's visit"
             or row.native and " · Another character's visit. Check your trainer access." or " · Efficient Games"),"GameFontHighlightSmall")
         local locate=locateTrainer(M.body,R.TrainerPoint(row.name,row.id),145)
@@ -739,7 +760,7 @@ local function reagentLookup(record)
     local details=R.ReagentDetails(recipe.id,id)
     record.outputID=details.output
     M.Heading(recipe.name)
-    M.Line(details.learned and "Known by this character" or "Learning status unconfirmed")
+    M.Line(details.learned and "Known by this character" or details.learned==false and "Not learned" or "Learning status unconfirmed")
     if details.outputUnverified then
         M.Line("Crafting output is unconfirmed in the pinned Forever data. Check the live recipe before gathering materials.","GameFontHighlightSmall")
     end
@@ -804,6 +825,7 @@ local function professionCards(title,ids,color)
 end
 
 function M.Professions()
+    G.preview=nil
     local page=M.professionPage or "leveling"
     local height=0
     for index,entry in ipairs({{"leveling","Leveling guides"},{"reagents","Reagent uses"}}) do
@@ -812,6 +834,25 @@ function M.Professions()
         tab:SetPoint("TOPLEFT",8+(index-1)*164,M.y)
         if page==value then tab:LockHighlight() end
         height=math.max(height,tab:GetHeight())
+    end
+    -- The active detour remains controllable even when browsing another
+    -- profession or looking up reagents. It never hides below the map.
+    local route=G.current
+    if route then
+        local progress=route.name.." "..route.index.."/"..#route.points..(route.paused and " - Paused" or "")
+        local label=U.Label(M.body,progress,350,M.y-6,M.width-810,"GameFontNormal")
+        local toggle=U.Button(M.body,route.paused and "Resume" or "Pause",100,route.paused and G.Resume or G.Pause)
+        toggle:SetPoint("TOPRIGHT",-255,M.y)
+        local stop=U.Button(M.body,"Stop",78,G.Stop)
+        stop:SetPoint("TOPRIGHT",-166,M.y)
+        height=math.max(height,toggle:GetHeight(),stop:GetHeight(),label:GetStringHeight()+9)
+        if not route.fishing and route.index<#route.points then
+            local nextTurn=U.Button(M.body,"Next",76,function() G.Focus(route.index+1) end)
+            nextTurn:SetPoint("TOPRIGHT",-364,M.y)
+            nextTurn:SetEnabled(not route.paused)
+            U.Tooltip(nextTurn,"Next waypoint",{"Advance manually if the current turn is inaccessible."})
+            height=math.max(height,nextTurn:GetHeight())
+        end
     end
     M.y=M.y-height-12
     if page=="reagents" then
@@ -840,7 +881,7 @@ local function refreshReagents(ready)
         end
     elseif ready then
         local plan=M.professionPlan and M.professionPlan.plan
-        for id in pairs(plan and plan.shopping or {}) do
+        for id in pairs(plan and plan.visible or {}) do
             if ready[id] then M.QueueJournalRefresh();return end
         end
         for id in pairs(plan and plan.teachingItems or {}) do

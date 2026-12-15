@@ -1,7 +1,86 @@
 """Build 71427 collision measurements. No UI or imported line is a walkability oracle."""
 import math, struct, heapq, json
+import csv
+from collections import Counter
 from collections import defaultdict
 from pathlib import Path
+
+def review_joins(hall,jobs,geometry,ground,exterior):
+ """Read-only review. A clear sample lane alone never certifies a route."""
+ for name,x,y in [('West descent',-12,34.6875),('West ascent',26,56.375),('East descent',26,-56.375)]:
+  lanes=[]
+  for dx in range(-4,5):
+   profile=[hall.ramps.get((x+dx,y+j/16)) for j in range(-8,9)]
+   if profile[0] and profile[-1]:lanes.append((dx,sum(not p for p in profile)))
+  print(name,'lane offset, absent samples',lanes,'center shoulder heights',
+        [hall.ramps[x,y+j/16] for j in (-3,3)])
+  if any(not n for _,n in lanes):raise RuntimeError('Review new stair profile')
+ # The rejoin must have continuous support at the same level. Check
+ # both sides of the route and keep every portal an obstacle.
+ for i in range(26*16,58*16+1):
+  for y in (14.5,15,15.5):
+   if not any(abs(z)<.05 for z in hall.ramps[i/16,y]):raise RuntimeError('Unsupported west aisle')
+ for group in hall.geometry:
+  for u,v,lo,hi,idx in group:
+   if hi<.1 or lo>2.2:continue
+   n=max(1,math.ceil(math.dist(u,v)*16))
+   for i in range(n+1):
+    x,y=(a+(b-a)*i/n for a,b in zip(u,v))
+    if 25.5<=x<=58.5 and 14.5<=y<=15.5:raise RuntimeError('Blocked west aisle')
+ print('Faldrim west aisle: three supported lanes at the lower level')
+ rows=defaultdict(list)
+ with Path('../audit/components-71427.csv').open() as f:
+  for r in csv.DictReader(f):
+   if r['result'] in ('connected','covered by earlier repair'):continue
+   first,last=[tuple(float(r[t]) for t in keys) for keys in (('x','y','z'),('nextX','nextY','nextZ'))]
+   rows[int(r['floor'])].append((r['visit'],r['originalPoint'],first,last))
+ def probe(h,p,q,offset):
+  # Check bounded parallel lanes without relaxing the height rule.
+  dx,dy=q[0]-p[0],q[1]-p[1]
+  dist=math.hypot(dx,dy)
+  if dist<.5:return 'stacked or coincident'
+  if abs(q[2]-p[2])>dist*.85:return 'elevation change'
+  z=p[2]
+  n=math.ceil(dist*2)
+  for i in range(n+1):
+   x=round(p[0]+dx*i/n-dy*offset/dist)
+   y=round(p[1]+dy*i/n+dx*offset/dist)
+   levels=h.get((x,y))
+   if not levels:return 'missing lane surface'
+   level=min(levels,key=lambda t:(abs(t-z),t))
+   if abs(level-z)>.85:return 'lane height break'
+   z=level
+  if abs(z-q[2])>=.5:return 'wrong landing'
+  # A supported parallel lane is useful only if the player can reach
+  # it from both surveyed endpoints. A missing shoulder breaks the join.
+  for endpoint in (p,q):
+   z=endpoint[2]
+   for step in range(1,5):
+    x=round(endpoint[0]-dy*offset*step/(4*dist))
+    y=round(endpoint[1]+dx*offset*step/(4*dist))
+    levels=h.get((x,y))
+    if not levels:return 'disconnected shoulder'
+    level=min(levels,key=lambda t:(abs(t-z),t))
+    if abs(level-z)>.85:return 'disconnected shoulder'
+    z=level
+  return 'potential lane'
+ counts=Counter()
+ for fd,id,floors in jobs:
+  for fl in floors:
+   if not rows.get(fl):continue
+   records=rows.pop(fl)
+   if id:h=geometry(fd,id,fl)
+   else:
+    h=Floors()
+    pts=[p[:2] for _,_,a,b in records for p in (a,b)]
+    ground(fd,pts,h)
+    exterior(fd,pts,h)
+   for visit,n,p,q in records:
+    reasons=[probe(h,p,q,offset) for offset in (0,-1,1,-2,2)]
+    counts[next((r for r in ('potential lane','disconnected shoulder') if r in reasons),reasons[0])]+=1
+    print(fl,visit,n,'|'.join(reasons))
+ if rows:raise RuntimeError('Missing jobs '+str(list(rows)))
+ print('Rechecked',sum(counts.values()),dict(counts))
 
 class Floors(defaultdict):
  def __init__(self):

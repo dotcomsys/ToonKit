@@ -377,7 +377,7 @@ end
 function W.ShowTrail()
     if ns.db.settings.mapGuidePins==false then return false end
     local nav=ns.Navigation
-    return ns.char.customWaypoint or nav.mouth or ns.Travel.ContactHint(nav.goal) or nav.mapStop and nav.mapStop.connection
+    return ns.char.customWaypoint or nav.mouth or ns.Travel.ContactHint(nav.goal) or nav.mapStop and (nav.mapStop.connection or nav.mapStop.approach or nav.mapStop.gatherIndex)
 end
 function W.PassageStyle(p)
     if p==ns.Travel.returnDoor or p.observedExit or p.kind=="exit" then return "exit" end
@@ -448,11 +448,26 @@ function W.PinHint(style,detail,point)
 end
 function W.SetPinIcon(button,icon,style,angle)
     local tex=button.icon
+    if button.ordinal then button.ordinal:Hide() end
     -- The same texture can become a cave, book or quest on the next redraw.
     if style=="wing" then tex:SetVertexColor(.34,1,.42) else tex:SetVertexColor(1,1,1) end
     if button.masked then tex:RemoveMaskTexture(button.disc);button.masked=nil end
     if button.rim then button.rim:Hide() end
     tex:ClearAllPoints();tex:SetRotation(0);tex:SetTexCoord(0,1,0,1);tex:Show()
+    if style=="gather" or style=="gatherNext" then
+        tex:SetAllPoints(button)
+        tex:SetTexture(media.."Rim")
+        local label=button.ordinal
+        if not label then
+            label=button:CreateFontString(nil,"OVERLAY",button:GetWidth()>=24 and "GameFontNormal" or "GameFontNormalSmall")
+            label:SetPoint("CENTER");label:SetShadowOffset(1,-1)
+            button.ordinal=label
+        end
+        label:SetText(tostring(icon))
+        if style=="gatherNext" then label:SetTextColor(.36,1,.44) else label:SetTextColor(1,.85,.42) end
+        label:Show()
+        return
+    end
     if style=="crossing" or style=="drop" then
         -- The player arrow has transparent margins. Keep its visible
         -- point legible at the selected pin scale on either surface.
@@ -607,7 +622,7 @@ function W.DrawPins()
             end
         end
         local entrance=style=="cave" or style=="crypt" or style=="exit" or style=="dungeon" or style=="raid" or style=="target"
-        local arrow=style=="crossing" or style=="drop"
+        local arrow=style=="crossing" or style=="drop" or style=="gather" or style=="gatherNext"
         -- Keep the departure arrow on top of a coincident tunnel, lift
         -- or gate. Preserve the other action in the normal pin cycle.
         if not existing and (style=="cave" or style=="access" or style=="road" or arrow) then
@@ -702,7 +717,7 @@ function W.DrawPins()
         if arrow then arrows[#arrows+1]={x=entry.x,y=entry.y,button=button} end
         if style=="boat" then docks[#docks+1]={x=x,y=y,button=button} end
         if contact then questContacts[#questContacts+1]={phase=contact,x=x,y=y,button=button} end
-        button:SetFrameLevel(layer:GetFrameLevel()+(arrow and 4 or style=="exit" and 5 or style=="crypt" and 4 or style=="cave" and 3 or style and 2 or 1))
+        button:SetFrameLevel(layer:GetFrameLevel()+(style=="gatherNext" and 7 or arrow and 4 or style=="exit" and 5 or style=="crypt" and 4 or style=="cave" and 3 or style and 2 or 1))
 
         button:ClearAllPoints(); button:SetPoint("CENTER",layer,"TOPLEFT",x*canvas:GetWidth(),-y*canvas:GetHeight()); button:Show()
         summary.pins=n
@@ -728,6 +743,19 @@ function W.DrawPins()
     end
     local stop=ns.db.settings.mapGuidePins~=false and ns.Navigation.mapStop
     local marked=false
+    if ns.Gathering and ns.db.settings.mapGuidePins~=false and not overview then
+        local points,current=ns.Gathering.Points()
+        for offset=0,points and #points-1 or -1 do
+            local index=(current+offset-1)%#points+1
+            local point=points[index]
+            if (stitched or point.map==map) and localDetail(point.map) then
+                local shown=pin(point.label,point.contactHint or "Gather here",point,index,function()
+                    ns.Gathering.Focus(index)
+                end,nil,nil,index==current and "gatherNext" or "gather")
+                if shown and stop and stop.gatherIndex==index and stop.map==point.map then marked=true end
+            end
+        end
+    end
     if ns.Travel and ns.db.settings.mapWalkExits~=false and not overview then
         local preferred=stitched and ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player")) or map
         local function drawExit(p)
@@ -884,7 +912,7 @@ function W.DrawPins()
             local existing=goal.t=="turnin" and native[goal.quest]
             return existing and markers.NearContact(existing,point)
         end
-        local goal=not ns.char.customWaypoint and not (stop and (stop.connection or stop==ns.Navigation.mouth)) and ns.Journey.Action()
+        local goal=not ns.char.customWaypoint and not (ns.Gathering and ns.Gathering.Target()) and not (stop and (stop.connection or stop==ns.Navigation.mouth)) and ns.Journey.Action()
         local point=goal and (goal.t=="accept" and markers.PickupEligible(goal) or goal.t~="accept" and not ns.Journey.Blocked(goal)) and ns.Navigation.Location(goal)
         local guidePoint=point and (not zone or point.map==map) and (stitched and point or project(point,map))
         local guideShown

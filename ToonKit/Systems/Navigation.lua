@@ -122,6 +122,8 @@ function N.Location(goal)
 end
 local function activePoint()
     if ns.char and validPoint(ns.char.customWaypoint) then return ns.char.customWaypoint end
+    local gathering=ns.Gathering and ns.Gathering.Target()
+    if gathering then return gathering end
     if ns.Guide and ns.Guide:IsShown() and ns.db.settings.guide and ns.db.settings.guideArrow
         and ns.db.settings.modules.journey then return N.point end
 end
@@ -190,7 +192,10 @@ function N.Display()
     f:SetScript("OnDragStart",function(self) if not ns.db.settings.locked then self:StartMoving() end end)
     f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing();local point,_,relative,x,y=self:GetPoint();ns.db.settings.positions.navigation={point=point,relative=relative,x=x,y=y} end)
     f:SetScript("OnMouseUp",function(_,button)
-        if button=="RightButton" and ns.char and ns.char.customWaypoint then N.ClearCustomWaypoint() end
+        if button=="RightButton" and ns.char then
+            if ns.char.customWaypoint then N.ClearCustomWaypoint()
+            elseif ns.Gathering and ns.Gathering.Target() then ns.Gathering.Pause() end
+        end
     end)
     f.arrow=f:CreateTexture(nil,"ARTWORK");f.arrow:SetPoint("CENTER",f,"TOP",0,-24);arrowTexture(f.arrow,true)
     f:SetScript("OnUpdate",function(self,elapsed)
@@ -207,7 +212,7 @@ function N.Display()
     f.elevation=f:CreateFontString(nil,"OVERLAY","GameFontNormalLarge");f.elevation:SetPoint("CENTER",f,"TOP",0,-24)
     f.arrowCaption=ns.UI.Label(f,"",0,0,320,"GameFontHighlightSmall");f.arrowCaption:ClearAllPoints();f.arrowCaption:SetPoint("TOP",0,-51);f.arrowCaption:SetJustifyH("CENTER")
     f.navigation=ns.UI.Label(f,"",0,0,320,"GameFontNormal");f.navigation:ClearAllPoints();f.navigation:SetPoint("TOP",0,-72);f.navigation:SetJustifyH("CENTER")
-    ns.UI.Tooltip(f,"Waypoint navigation",{"Right-click to clear a custom waypoint and resume Journey.","Drag to move independently of the field guide.","Follow the path shows a walking route. Direct bearing points at the map coordinates."})
+    ns.UI.Tooltip(f,"Waypoint navigation",{"Right-click to pause gathering or clear a custom waypoint.","Drag to move independently of the field guide.","Follow the path shows a walking route. Direct bearing points at the map coordinates."})
     return f
 end
 local function reachedApproach(via,destination,current)
@@ -284,12 +289,20 @@ function N.Pulse(arrowOnly)
         if angle~=nil then
             local frame=N.Display()
             if not frame then return end
-            frame:SetShown(angle~=false)
-            if angle then
+            frame:SetShown(angle~=false or label~=nil)
+            local heading=angle and caption or label
+            if frame.lastCaption~=heading then
+                frame.arrowCaption:SetText(ns.UI.DisplayText(heading or ""))
+                frame.lastCaption,frame.captionChanged=heading,true
+            end
+            if not angle and label then
+                frame.targetRotation,frame.drawnRotation=nil,nil
+                frame.arrow:Hide();frame.elevation:Hide()
+                navigationText(frame,caption or "Follow the marked passage")
+            elseif angle then
                 frame.map=nil;frame.arrow:Show();frame.elevation:Hide()
                 frame.targetRotation=angle%fullTurn
                 if frame.lastClose~=false then waypointColor(frame.arrow,false);frame.lastClose=false end
-                frame.arrowCaption:SetText(caption);frame.lastCaption=caption;frame.captionChanged=true
                 navigationText(frame,label)
             end
             return
@@ -301,6 +314,10 @@ function N.Pulse(arrowOnly)
         Walking.BeginSample()
         current=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
         if type(current)~="number" then current=nil end
+        if destination.gatherIndex then
+            destination=ns.Gathering.Advance(current,Walking)
+            if not destination then return end
+        end
         local trail=destination.trailID and ns.Travel.InteriorTrail(destination.trailID)
         -- Use the parent zone coordinates even when a micro map becomes active.
         if trail and Walking.Position(destination.map) then current=destination.map end
@@ -323,7 +340,7 @@ function N.Pulse(arrowOnly)
             end
         end
         local leg=N.leg
-        local goal=destination~=ns.char.customWaypoint and N.goal or nil
+        local goal=not destination.gatherIndex and destination~=ns.char.customWaypoint and N.goal or nil
         local continuing=leg and leg.pass and leg.destination==destination and leg.goal==goal
             and current==leg.point.to and leg.pass.index==(leg.pass.step==1 and 8 or 7)
         if continuing then leg.current=current end
@@ -427,7 +444,8 @@ function N.Pulse(arrowOnly)
         N.nextMapInfoAt=now+1
     end
     local info=N.displayMapInfo
-    local prefix=destination==ns.char.customWaypoint and (destination.passage and destination.passage.." - " or "Waypoint: ") or p.handoff and "Travel handoff: " or ""
+    local prefix=destination.gatherIndex and destination.passage.." - "
+        or destination==ns.char.customWaypoint and (destination.passage and destination.passage.." - " or "Waypoint: ") or p.handoff and "Travel handoff: " or ""
     local name=info and ns.Safe(info.name) or "Map #"..p.map
     local pos=Walking.Position(p.map)
     local metric=p
@@ -527,6 +545,10 @@ local function matchesWaypoint(pin,point)
     local x,y=position:GetXY();x,y=ns.Safe(x),ns.Safe(y)
     return type(x)=="number" and type(y)=="number" and math.abs(x-point.x)<.00001 and math.abs(y-point.y)<.00001
 end
+function N.HasManualWaypoint()
+    local pin=ns.Safe(ns.API.Call("C_Map","GetUserWaypoint"))
+    return pin and not matchesWaypoint(pin,N.guidePin) and not matchesWaypoint(pin,N.customMapPin)
+end
 function N.ShowDestination(point)
     local pin=ns.Safe(ns.API.Call("C_Map","GetUserWaypoint"))
     if C_Map and type(C_Map.GetUserWaypoint)=="function" and (not pin or matchesWaypoint(pin,N.guidePin)) then
@@ -555,6 +577,7 @@ function N.SetCustomWaypoint(point,openMap)
         ns.API.Call("C_Map","ClearUserWaypoint")
     end
     N.customMapPin=nil
+    if ns.Gathering then ns.Gathering.Pause() end
     ns.char.questFocus=nil;ns.char.customWaypoint=point
     ns.After("waypointGuide",ns.Main.UpdateGuide,.1)
     N.UpdateTicker();N.Pulse(true)

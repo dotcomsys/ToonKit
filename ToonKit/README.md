@@ -1,8 +1,14 @@
 # ToonKit — WoW Forever
 
-WoW Forever, Interface 16001. Local development version 1.82. Distribution remains on hold.
+WoW Forever, Interface 16001. Source version 1.83. Distribution remains on hold.
 
-**Talent guides.** Pick a class, specialization and activity. Choosing a level displays the ranks up to that level. Choose Full build to see the final allocation. My talents shows learned ranks. Check any mismatch before spending points.
+**Dungeon maps.** Use Follow next stop for guidance. View all changes the view. Stop following ends guidance. Walk between the marked landings to record an unsupported crossing locally. Open /tk diagnostics to see the renderer and capture state.
+
+**Gathering.** Choose an area and Start. Follow the numbered markers. Pause or Stop to return to Journey. A manual waypoint takes priority. Fishing spots are separate destinations.
+
+**Timing.** Matching measurements support countdowns. Estimates, older builds and endpoint reports stay labeled. The shopping list uses the last complete comparable auction search for up to an hour. Partial results cannot replace it.
+
+**Talent guides.** Save preview keeps just the selected points as a separate plan. Pick a class, specialization and activity. Choosing a level displays the ranks up to that level. Choose Full build to see the final allocation. My talents shows learned ranks. Check any mismatch before spending points.
 
 **Profession plans.** Select a step to see its recipe, skill window and estimated crafts. Excluded rows stay visible for reference. Hover a shopping material for your last vendor visit and comparable auction price. Click it for uses. Save known shortages to the auction shopping list.
 

@@ -114,6 +114,49 @@ local function worldPoint(p)
     if x and y then return {map=map,x=x,y=y,z=number(p.z)} end
 end
 
+-- Batch the local alternatives only while Journey has a blocked step.
+-- The return query runs backwards from the blocked step (one-way terrain).
+local detour
+function W.DetourCosts(here,back,choices)
+    if not GetTime or GetTime()<terrainLoadAfter or InCombatLockdown() then return end
+    local from,finish=worldPoint(here),worldPoint(back)
+    if not from or not finish or from.map~=finish.map then return end
+    local engine=engineFor(from.map)
+    if not engine or not engine.FindMany then return end
+    local key={here.map,math.floor(from.x/80),math.floor(from.y/80),finish.x,finish.y,ns.State.level,ns.State.faction or ""}
+    local targets={}
+    for i,c in ipairs(choices) do
+        local t=worldPoint(c.goal)
+        if not t or t.map~=from.map then return end
+        targets[i]=t
+        key[#key+1]=t.x..","..t.y..","..tostring(t.z)
+    end
+    local signature=table.concat(key,":")
+    if detour and detour.key==signature then return detour.out,detour.home end
+    if detour and engine.Cancel then
+        for _,job in pairs(detour.jobs) do engine.Cancel(job) end
+    end
+    local group={key=signature,jobs={},done=0}
+    detour=group
+    local function query(name,start,reverse)
+        local function ready(costs,reason)
+            if detour~=group then return end
+            group.jobs[name]=nil
+            group[name]=not reason and costs or nil
+            group.done=group.done+1
+            if group.done==2 then ns.After("detourCosts",function()
+                if detour==group then ns.Emit("STATE_CHANGED","journey") end
+            end,.1) end
+        end
+        local ok,job=pcall(engine.FindMany,from.map,start,targets,ready,
+            {profile=ns.State.faction,style="roads",walkLevel=ns.State.level},reverse)
+        if ok and job then group.jobs[name]=job else ready(nil,"unavailable") end
+    end
+    query("out",from,false)
+    query("home",finish,true)
+    return group.out,group.home
+end
+
 local function uiMaps(first,second)
     local maps,seen={},{}
     for _,start in ipairs({first,second}) do

@@ -52,7 +52,11 @@ function U.LocationMap(parent,mapID,width,height,point,bounds,showTerrain)
     if bounds then
         local centerX,centerY=(bounds[1]+bounds[3])*w/2,(bounds[2]+bounds[4])*h/2
         local minimum,padding=.16,.10
-        if showTerrain then minimum,padding=.36,.16 end
+        if bounds.fitRoute then
+            -- Numbered gathering bends need a tighter crop than a landmark.
+            -- Leave enough space for the outer callouts on a short panel.
+            minimum,padding=.10,.045
+        elseif showTerrain then minimum,padding=.36,.16 end
         cw=math.min(w,math.max(minimum,bounds[3]-bounds[1]+padding)*w)
         ch=math.min(h,math.max(minimum,bounds[4]-bounds[2]+padding)*h)
         local aspect=(width-12)/(height-12)
