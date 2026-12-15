@@ -38,7 +38,7 @@ local function orderEncounters(dungeon)
 end
 local questClasses={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST",false,"SHAMAN","MAGE","WARLOCK",false,"DRUID"}
 function D.QuestRestrictions(quest)
-    local meta=ns.Data.questSupport and ns.Data.questSupport.meta[quest.id]
+    local meta=ns.Forever.Quest(quest.id)
     local faction=quest.faction or quest.side
     if type(faction)=="string" then faction=faction:lower() end
     if faction~="alliance" and faction~="horde" then faction=meta and ns.Rules.QuestFaction(meta.races) end
@@ -73,15 +73,31 @@ function D.Entries()
     local entries,used={},{}
     for _,catalog in ipairs(ns.Data.journals or {}) do if ns.Rules.ForeverContent(catalog) then
         local d=ns.Copy(catalog); d.slug=aliases[d.key] or d.key
+        if ns.Data.journals==ns.Data.liveForever.journals and d.foreverLive==true then
+            d.ruleset="forever";d.catalogRevision=ns.Data.liveForever.revision
+        end
         for _,boss in ipairs(d.encounters or {}) do
             local key=d.key..":"..(boss.wing or d.name)..":"..tostring(boss.id)
             local extra=ns.Data.dungeonBossLoot[key]
-            if extra then
+            if extra or #(boss.loot or {})>1 then
                 local seen={}
-                for _,item in ipairs(boss.loot) do seen[item.id]=true end
-                for _,item in ipairs(extra) do
-                    if not seen[item.id] then boss.loot[#boss.loot+1]=item end
+                local original=boss.loot or {}
+                boss.loot={}
+                local function merge(item)
+                    local existing=seen[item.id]
+                    if not existing then
+                        boss.loot[#boss.loot+1]=item;seen[item.id]=item
+                    else
+                        existing.alsoListed=existing.alsoListed or {}
+                        existing.alsoListed[#existing.alsoListed+1]=item
+                        if existing.name and item.name and existing.name~=item.name then
+                            existing.referenceOnly=true
+                            ns.Forever.Conflict("Loot",key.."/"..item.id,existing,item)
+                        end
+                    end
                 end
+                for _,item in ipairs(original) do merge(item) end
+                for _,item in ipairs(extra or {}) do merge(ns.Copy(item)) end
             end
         end
         orderEncounters(d)
@@ -105,7 +121,7 @@ function D.Entries()
             d.min=d.min or questSource.min; d.max=d.max or questSource.max; d.zone=questSource.zone
         end
         d.min=d.min or d.required or 60; d.max=d.max or 60; d.required=d.required or d.min
-        if not d.zone and d.zoneMap then local m=ns.API.Call("C_Map","GetMapInfo",d.zoneMap); d.zone=m and m.name end
+        if not d.zone and d.zoneMap then local m=ns.Forever.Zone(d.zoneMap); d.zone=m and ns.Safe(m.name) end
         d.hasLoot=false; for _,e in ipairs(d.encounters or {}) do if #e.loot>0 then d.hasLoot=true; break end end
         entries[#entries+1]=d
     end end
@@ -127,7 +143,7 @@ function D.SourceAllowed(d,item)
     if d.foreverLive~=true then return false,"Forever acquisition not confirmed" end
     if d.required>ns.Rules.Cap() then return false,"Above active content cap" end
     if d.required>ns.State.level then return false,"Requires level "..d.required end
-    if item and item.referenceOnly then return false,"Reference source only" end
+    if item and not ns.Forever.ListedDrop(d,item) then return false,"Unverified loot association" end
     return true
 end
 function D.Trash(d)
@@ -150,21 +166,20 @@ function D.Drops(d,query,encounter)
             if query=="" or (name.." "..e.name.." "..item.id):lower():find(query,1,true) then
                 local allowed,reason=D.SourceAllowed(d,item)
                 if not info then allowed=false; reason="Item data not yet available" end
-                if item.classes and #item.classes>0 and ns.State.classID then
-                    local matches=false; for _,id in ipairs(item.classes) do if id==ns.State.classID then matches=true; break end end
-                    if not matches then allowed=false; reason="Other class" end
-                end
+                local applies,restriction=ns.Forever.Restrictions(item)
+                if not applies then allowed=false;reason=restriction end
                 if info and info.required>math.min(ns.State.level,ns.Rules.Cap()) then allowed=false; reason="Requires level "..info.required end
                 if info and ns.Data.equipSlots[info.equip] then
-                    local usable,eligibility=ns.API.ItemEligibility(item.id,info)
+                    local usable,eligibility=ns.Forever.Equip(item.id,info)
                     if usable~=true then allowed=false; reason=eligibility end
                 end
                 drops[#drops+1]={id=item.id,info=info,name=name,link=info and info.link,source=d.name..": "..e.name,
                     dungeon=d.slug,sourceKind=d.kind=="raid" and "raid" or "dungeon",boss=e.name,encounter=e,classes=item.classes,actionable=allowed,reason=reason,corroborated=item.corroborated,
                     required=info and info.required or d.required,catalog=true,live=(ns.State.owned[item.id] or 0)>0,
-                    foreverLive=d.foreverLive==true,sourceKnown=d.foreverLive==true and not item.referenceOnly,
-                    referenceOnly=item.referenceOnly or d.foreverLive~=true,trash=e.trash,
-                    wing=item.wing,provenance=item.provenance}
+                    foreverLive=d.foreverLive==true,sourceKnown=ns.Forever.ListedDrop(d,item),
+                    referenceOnly=not ns.Forever.ListedDrop(d,item),trash=e.trash,
+                    wing=item.wing,provenance=item.provenance,acquisitionConfirmed=ns.Forever.Current(item),
+                    catalogRevision=d.catalogRevision,ruleset=d.ruleset,alsoListed=item.alsoListed,faction=item.faction,races=item.races}
             end
         end end
     end
@@ -203,12 +218,20 @@ local function searchDungeon(d,query,add,includeQuests)
     local encounters=d.encounters or {}
     for index=0,#encounters do
         local boss=index==0 and D.Trash(d) or encounters[index]
-        if matches(boss.name) and add({kind=boss.trash and "trash" or "boss",name=boss.name,boss=index}) then return end
+        if (matches(boss.name,boss.eventID) or matches(boss.eventName,boss.npc))
+            and add({kind=boss.trash and "trash" or "boss",name=boss.name,boss=index}) then return end
         for _,item in ipairs(boss.loot or {}) do
             local cached=ns.API.itemCache and ns.API.itemCache[item.id]
             local name=cached and cached.info and cached.info.name or item.name or ""
             if (matches(name,item.id) or not number and matches(item.name))
                 and add({kind="item",name=name~="" and name or "Item #"..item.id,boss=index,item=item.id,bossName=boss.name}) then return end
+        end
+        if d.kind=="raid" and boss.eventID and D.ObservedRaidDrops and ns.char then
+            for _,id in ipairs(D.ObservedRaidDrops(d,boss,true)) do
+                local cached=ns.API.itemCache and ns.API.itemCache[id]
+                local name=cached and cached.info and cached.info.name or "Item #"..id
+                if matches(name,id) and add({kind="item",name=name.." (group drop)",boss=index,item=id,bossName=boss.name,observed=true}) then return end
+            end
         end
     end
 end

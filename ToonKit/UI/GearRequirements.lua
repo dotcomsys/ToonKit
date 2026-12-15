@@ -108,7 +108,7 @@ local function gatheringMap(area,fishing,top,x,width,height)
     if map and area.points then
         for x,y in area.points:gmatch("(%d+%.?%d*)%s*,%s*(%d+%.?%d*)") do
             x,y=tonumber(x)/100,tonumber(y)/100
-            if x<=1 and y<=1 then
+            if ns.Forever.Point(map,x,y) then
                 points[#points+1]={map=map,x=x,y=y}
                 bounds[1],bounds[2]=math.min(bounds[1],x),math.min(bounds[2],y)
                 bounds[3],bounds[4]=math.max(bounds[3],x),math.max(bounds[4],y)
@@ -320,7 +320,7 @@ local function professionTable(columns,rows,onSelect,selected)
     for index,row in ipairs(rows) do render(row,false,index) end
 end
 
-local function publishedPlan(rows,start,record)
+local function publishedPlan(rows,start,record,profession)
     local shopping,steps,teachingItems={},{},{}
     local reached=rows[#rows].last
     for _,step in ipairs(rows) do
@@ -335,18 +335,21 @@ local function publishedPlan(rows,start,record)
                 local fraction=(step.last-first)/(step.last-step.first)
                 local crafts=math.ceil(step.crafts*fraction)
                 if first==step.first and step.prepare then crafts=math.max(crafts,step.prepare) end
-                local source=step.learned
-                if step.teaching then
+                local materials,basis,learned=R.PlanMaterials(step,crafts,profession)
+                local source=learned and "Learned" or step.learned=="Known" and "Check spellbook" or step.learned
+                if materials and not learned and step.teaching then
                     teachingItems[step.teaching]=true
                     local info=ns.API.Item(step.teaching)
                     source=(source or "Recipe").." · "..(info and info.name or "Item #"..step.teaching)
                 end
                 if step.prepare then source=(source and source.."\n" or "").."Save extras" end
-                local materials={}
-                steps[#steps+1]={range,R.RecipeName(step.spell),crafts,source,step=step,materials=materials}
-                for id,quantity in pairs(step.materials) do
-                    materials[id]=math.ceil(quantity*crafts/step.crafts)
-                    shopping[id]=(shopping[id] or 0)+materials[id]
+                if materials then
+                    steps[#steps+1]={range,R.RecipeName(step.spell),crafts,source or "Source unverified",step=step,materials=materials,basis=basis}
+                else
+                    steps[#steps+1]={range,"No verified step","-",basis}
+                end
+                for id,quantity in pairs(materials or {}) do
+                    shopping[id]=(shopping[id] or 0)+quantity
                 end
             end
         end
@@ -481,7 +484,7 @@ local function professionGuideView(guide)
         if method==1 then return gatheringGuide(guide,gathering,start,record) end
     end
     if start==300 then M.Line("Skill 300 reached in this plan.");return end
-    local steps,shopping,reached=publishedPlan(recipes,start,record)
+    local steps,shopping,reached=publishedPlan(recipes,start,record,guide.name)
     local key=guide.id..":"..start..":"..tostring(recipes)
     local selected
     if record.stepKey==key then
@@ -494,15 +497,18 @@ local function professionGuideView(guide)
         local info=ns.API.Item(id)
         items[#items+1]={id=id,name=info and (info.name or info.link) or "Item #"..id,quantity=quantity}
     end
-    local carried={}
+    local carried,unknown={},{}
     for _,item in ipairs(ns.State.bags) do
-        if item.id then carried[item.id]=(carried[item.id] or 0)+(item.count or 0) end
+        if item.id then
+            if not item.countKnown then unknown[item.id]=true end
+            carried[item.id]=(carried[item.id] or 0)+(item.count or 0)
+        end
     end
     table.sort(items,function(a,b) return a.name==b.name and a.id<b.id or a.name<b.name end)
     local materials={}
     for _,item in ipairs(items) do
         local have=carried[item.id] or 0
-        materials[#materials+1]={item.name,item.quantity,have,math.max(0,item.quantity-have)}
+        materials[#materials+1]={item.name,item.quantity,unknown[item.id] and "?" or have,unknown[item.id] and "?" or math.max(0,item.quantity-have)}
     end
     local C=ns.Connected
     local top=M.y
@@ -513,7 +519,7 @@ local function professionGuideView(guide)
     C.Read(stepsPane,function()
         M.Heading("Leveling steps"):SetTextColor(unpack(skillColor))
         if #steps>0 then
-            M.Line("Select a recipe to see its materials and source.","GameFontHighlightSmall")
+            M.Line("Craft counts estimate skill gains. Select a recipe for materials and source.","GameFontHighlightSmall")
             professionTable({{"Skill",.16,false,skillColor},{"Recipe or action",.39},{"Crafts ~",.13,true,needColor},{"Learn from",.32,false,sourceColor}},steps,
                 function(row)
                     record.stepKey=key
@@ -530,12 +536,14 @@ local function professionGuideView(guide)
         if selected then
             M.Action("Back to shopping list",function() record.selectedStep=nil;M.Render() end,180)
             M.Heading(selected[2])
-            M.Line("Skill "..selected[1].." · About "..selected[3].." crafts","GameFontHighlightSmall")
+            M.Line("Plan range "..selected[1].." - about "..selected[3].." crafts - "..selected.basis,"GameFontHighlightSmall")
             M.Line("Recipe source","GameFontNormal")
             local step=selected.step
+            M.Line(R.Difficulty(step.spell,guide.name) or "Difficulty thresholds unavailable","GameFontHighlightSmall")
+            for _,line in ipairs(R.AutomaticRanks(step.spell,guide.name)) do M.Line(line,"GameFontHighlightSmall") end
             local location=factionLocation(ns.Data.professionRecipeLocations[step.spell])
-            local reference,line=R.RecipeReference(step.spell,guide.id)
-            M.Line(selected[4] or line or "Trainer","GameFontHighlightSmall")
+            local reference,line=R.RecipeReference(step.spell,guide.name)
+            M.Line(selected[4] or line or "Source unverified","GameFontHighlightSmall")
             if step.teaching then
                 local teachingItems=ns.Data.recipeTeachingItems
                 for _,entry in ipairs(teachingItems and teachingItems.spells[step.spell] or {}) do
@@ -550,7 +558,7 @@ local function professionGuideView(guide)
             elseif step.teaching then
                 M.Line(reference and reference.note or "Exact acquisition location unverified.","GameFontHighlightSmall")
             elseif step.learned~="Known" then
-                local trainers=R.TrainerLocations(R.TrainerRanks(step.spell,guide.id))
+                local trainers=R.TrainerLocations(R.TrainerRanks(step.spell,guide.name))
                 for index=1,math.min(3,#trainers) do
                     local trainer=trainers[index]
                     M.Line(trainer.name.." · Skill "..trainer.rank,"GameFontHighlightSmall")
@@ -560,10 +568,11 @@ local function professionGuideView(guide)
             M.Heading("Materials for this step"):SetTextColor(unpack(haveColor))
         else
             M.Heading(start<reached and ("Shopping list · "..start.."-"..reached) or "Shopping list"):SetTextColor(unpack(haveColor))
+            M.Line("Estimated totals. Missing steps and unresolved choices are excluded.","GameFontHighlightSmall")
         end
         if #materials==0 then M.Line("No materials listed for this skill range.");return end
         professionTable({{"Material",.54},{"Total",.14,true,skillColor},{"In bags",.17,true,haveColor},{"Need",.15,true,needColor}},materials)
-        if not selected then M.Line("Totals include materials you can craft during the guide.","GameFontHighlightSmall") end
+        if not selected then M.Line("Estimated skill-ups. Published totals fill missing schematics. Choices and unverified steps excluded.","GameFontHighlightSmall") end
     end,key..":"..tostring(selected and selected.step))
     M.y=top-height-8
 end

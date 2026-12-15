@@ -1,0 +1,119 @@
+{
+  "map": 249,
+  "name": "Onyxia's Lair",
+  "minLevel": 60,
+  "zone": 1445,
+  "background": "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-Onyxia",
+  "backgroundCoords": [0.0156, 0.6641, 0.0703, 0.6797],
+  "entrance": [1445, 53, 77],
+  "encounters": [
+    {
+      "id": 1084,
+      "name": "Onyxia",
+      "portrait": "Interface\\EncounterJournal\\UI-EJ-BOSS-Onyxia",
+      "loot": [
+        {
+          "item": 278553,
+          "name": "Prestor's Stride"
+        },
+        {
+          "item": 279031,
+          "name": "Corrupted Helm of the Warden"
+        },
+        {
+          "item": 279032,
+          "name": "Corrupted Helm of the Sentinel"
+        },
+        {
+          "item": 279033,
+          "name": "Corrupted Helm of the Harbinger"
+        },
+        {
+          "item": 17064,
+          "name": "Shard of the Scale"
+        },
+        {
+          "item": 17068,
+          "name": "Deathbringer"
+        },
+        {
+          "item": 17075,
+          "name": "Vis'kag the Bloodletter"
+        },
+        {
+          "item": 278548,
+          "name": "Sash of the Broodmother"
+        },
+        {
+          "item": 278549,
+          "name": "Bracers of Royal Authority"
+        },
+        {
+          "item": 278550,
+          "name": "Regent's Veil"
+        },
+        {
+          "item": 278551,
+          "name": "Matron's Call"
+        },
+        {
+          "item": 278552,
+          "name": "Grips of Influence"
+        },
+        {
+          "item": 228166,
+          "name": "Key to the Kingdom"
+        },
+        {
+          "item": 279047,
+          "name": "Black Court Bindings"
+        },
+        {
+          "item": 17078,
+          "name": "Sapphiron Drape"
+        },
+        {
+          "item": 18205,
+          "name": "Eskhandar's Collar"
+        },
+        {
+          "item": 18813,
+          "name": "Ring of Binding"
+        },
+        {
+          "item": 228162,
+          "name": "Deceit"
+        },
+        {
+          "item": 228165,
+          "name": "Dragonslayer's Javelin"
+        },
+        {
+          "item": 17067,
+          "name": "Ancient Cornerstone Grimoire"
+        },
+        {
+          "item": 18423,
+          "name": "Head of Onyxia"
+        },
+        {
+          "item": 17966,
+          "name": "Onyxia Hide Backpack"
+        },
+        {
+          "item": 18705,
+          "name": "Mature Black Dragon Sinew"
+        },
+        {
+          "item": 21106,
+          "name": "Draconic for Dummies"
+        },
+        {
+          "item": 21108,
+          "name": "Draconic for Dummies"
+        }
+      ]
+    }
+  ],
+  "trash": []
+}

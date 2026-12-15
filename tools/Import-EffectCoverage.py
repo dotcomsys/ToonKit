@@ -26,21 +26,28 @@ def lua(v):
     if isinstance(v,list):return '{'+','.join(lua(x) for x in v)+'}'
     return '{'+','.join('['+lua(k)+']='+lua(x) for k,x in v.items())+'}'
 
-def snapshot(build, seed_items=None):
-    path=ROOT/'.sources/content'/('effect-facts-'+build+'.json')
+def snapshot(build, seed_items=None, equipment=False):
+    path=ROOT/'.sources/content'/(('equipment-effects-' if equipment else 'effect-facts-')+build+'.json')
     if path.exists():
         existing=json.loads(path.read_text(encoding='utf-8'))
+        if equipment and existing.get('schema')==5:return path,existing
         if not seed_items and existing.get('schema')==3:return path,existing
         if seed_items and existing.get('schema')==4 and existing.get('seedItems')==sorted(seed_items):return path,existing
     cache=ROOT/'.sources/research'/('client-'+build.split('.')[-1]);cache.mkdir(parents=True,exist_ok=True)
     tables={};sources=[]
-    for name in TABLES:
+    for name in TABLES+(('Item',) if equipment else ()):
         p=cache/(name+'.csv');url='https://wago.tools/db2/'+name+'/csv?build='+build
         if not p.exists():
             p.write_bytes(urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'ToonKit-source-research'}),timeout=120).read())
         sources.append({'url':url,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
         with p.open(encoding='utf-8-sig',newline='') as f:tables[name]=list(csv.DictReader(f))
     items={integer(r,'ID'):r for r in tables['ItemSparse'] if integer(r,'InventoryType') not in (0,4,18,19,24,27,28) and 0<=integer(r,'RequiredLevel')<=60}
+    if equipment:
+        # Server-only sparse records may still have an explicit equipment
+        # class and item effect. Never infer their level or availability.
+        sparse={integer(r,'ID') for r in tables['ItemSparse']}
+        seed_items={integer(r,'ID') for r in tables['Item'] if integer(r,'ClassID') in (2,4)
+            and integer(r,'InventoryType') not in (0,4,18,19,24,27,28) and integer(r,'ID') not in sparse}
     if seed_items:
         for iid in seed_items:
             if iid not in items:items[iid]={'ID':str(iid),'ItemSet':'0','AllowableClass':'0','RequiredLevel':'-1'}
@@ -60,6 +67,7 @@ def snapshot(build, seed_items=None):
     for name in ('SpellDuration','SpellProcsPerMinute'):selected[name]=tables[name]
     data={'schema':4 if seed_items else 3,'build':build,'sources':sources,'tables':selected}
     if seed_items:data['seedItems']=sorted(seed_items)
+    if equipment:data['schema']=5
     path.write_text(json.dumps(data,separators=(',',':')),encoding='utf-8');return path,data
 
 def compile(data):
@@ -196,15 +204,6 @@ def compile(data):
         sets.setdefault(integer(r,'ItemSetID'),[]).append({'threshold':integer(r,'Threshold'),'models':[m for m in models if not m.get('unsupported')],'unknown':sorted(set(why)),'spell':sid})
     return {'build':build.split('.')[-1],'items':items,'sets':sets}
 
-def main():
-    manifest=ROOT/'ToonKit/SOURCE-MANIFEST.json';data=json.loads(manifest.read_text(encoding='utf-8'));snapshots={}
-    for build in ('1.60.1.70170','1.60.1.70450'):
-        path,facts=snapshot(build);snapshots[build.split('.')[-1]]=compile(facts)
-        entry={'url':'https://wago.tools/db2','localFile':path.name,'generated':'2026-10-21','sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
-        data['sources']=[v for v in data['sources'] if v.get('localFile')!=path.name]+[entry]
-        compiled=snapshots[build.split('.')[-1]]
-        print(build,len(compiled['items']),'items;',sum(bool(v['models']) for v in compiled['items'].values()),'with modeled effects;',len(compiled['sets']),'sets')
-    (ROOT/'ToonKit/Data/EffectCoverage.lua').write_text('local addonName, ns = ...\n-- Generated numeric client facts; availability is NOT inferred from this file.\nns.Data.effectCoverage='+lua(snapshots)+'\n',encoding='utf-8')
-    manifest.write_text(json.dumps(data,indent=2)+'\n',encoding='utf-8')
-
-if __name__=='__main__':main()
+if __name__=='__main__':
+    import runpy
+    runpy.run_path(str(ROOT/'tools/Import-ForeverAdvice.py'),run_name='__main__')

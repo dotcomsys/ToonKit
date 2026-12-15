@@ -274,9 +274,19 @@ for(const f of Object.values(frames)){
   out.push('    ['+f.id+']={c='+f.c+',top='+f.top+',left='+f.left+',w='+(f.left-f.right)+',h='+(f.top-f.bottom)+'},')
 }
 out.push('}','ns.Data.outdoorDoors={')
-const surveyFile='portal-survey/1.60.1.71346/doors.json'
+const surveyFile='portal-survey/1.60.1.71427/doors.json'
+const areaFile='portal-survey/1.60.1.71427/AreaTable.csv'
+pins.sources.push({component,localFile:areaFile,revision:'1.60.1.71427',purpose:'Forever terrain area and parent zone identities',url:'https://wago.tools/db2/AreaTable/csv?build=1.60.1.71427',sha256:crypto.createHash('sha256').update(fs.readFileSync('.sources/content/'+areaFile)).digest('hex')})
 const survey=fs.readFileSync('.sources/content/'+surveyFile)
-pins.sources.push({component,localFile:surveyFile,revision:'1.60.1.71346',license:'Numeric placement observations',url:'local:tools/Survey-Caves.py',sha256:crypto.createHash('sha256').update(survey).digest('hex')})
+const thresholdFile=surveyFile.replace('doors.json','thresholds.json')
+const rawProbes=fs.readFileSync('.sources/content/'+thresholdFile)
+const probes=JSON.parse(rawProbes)
+const offsetFile=surveyFile.replace('doors.json','offsets.json')
+const rawOffsets=fs.readFileSync('.sources/content/'+offsetFile)
+const offsets=JSON.parse(rawOffsets)
+pins.sources.push({component,localFile:offsetFile,revision:'1.60.1.71427',license:'Numeric placement observations',url:'local:tools/Survey-Caves.py',sha256:crypto.createHash('sha256').update(rawOffsets).digest('hex')})
+pins.sources.push({component,localFile:thresholdFile,revision:'1.60.1.71427',license:'Numeric placement observations',url:'local:tools/Survey-Caves.py',sha256:crypto.createHash('sha256').update(rawProbes).digest('hex')})
+pins.sources.push({component,localFile:surveyFile,revision:'1.60.1.71427',license:'Numeric placement observations',url:'local:tools/Survey-Caves.py',sha256:crypto.createHash('sha256').update(survey).digest('hex')})
 const bounds=[]
 for(const [,c,x0,y0,x1,y1,model] of underground.matchAll(/^\s*\{ ([01]), ([-.\d]+), ([-.\d]+), ([-.\d]+), ([-.\d]+), .*?-- ([^,\s]+)/gm)){
  const kind=/crypt|tomb|catacomb/.test(model)?'crypt':/tunnel/.test(model)?'tunnel':/barrow/.test(model)?'barrow':/hive/.test(model)?'hive':null
@@ -286,7 +296,8 @@ const interiors=[]
 for(const [,id,name,c,x0,y0,x1,y1] of microMaps.matchAll(/^\s*\[(\d+)\] = \{ "([^"]+)", ([01]), ([-.\d]+), ([-.\d]+), ([-.\d]+), ([-.\d]+),/gm)){
   interiors.push({id:+id,name,c:+c,x0:+x0,y0:+y0,x1:+x1,y1:+y1,doors:[]})
 }
-let doors=0,candidates=0,paired=0,crypts=0
+const doorAudit=[]
+let doors=0,candidates=0,paired=0,crypts=0,terrainZones=0,confirmedApproaches=0
 for(const {c,uid,name,score,points} of JSON.parse(survey)){
   // Exclude sprawling complexes, weak bounds matches and horizontal openings.
   if(points.length>5||score>=0&&score<.1)continue
@@ -298,20 +309,35 @@ for(const {c,uid,name,score,points} of JSON.parse(survey)){
     if(score>=.2&&near(x,y)){paired++;return true}
     return false
   })
-  const tentative=score<0||points.length>4
-  for(const [i,[wx,wy]] of openings.entries()){
+  for(const [i,[wx,wy,height,up,face,area]] of openings.entries()){
     const boxes=bounds.filter(b=>c===b.c&&wx>=b.x0&&wx<=b.x1&&wy>=b.y0&&wy<=b.y1)
     const kind=boxes.length===1?boxes[0].kind:null
     if(kind==='crypt')crypts++
-    const approach=near(wx,wy)
+    const nearby=mappedMouths.filter(m=>m.c===c&&Math.hypot(m.wx-wx,m.wy-wy)<=8)
+    const approach=nearby.length===1?nearby[0]:null
+    const frame=area&&zones[area[2]]
+    const terrain=frame&&+frame.c===c&&valid(pos(frame.id,wx,wy))?+frame.id:null
+    // Only the individual matching face gains an independent approach.
+    // A repeated building model does not confirm its other openings.
+    const pairedFace=approach&&terrain===approach.map&&height>=2&&up<.8
+    const probe=probes[c+'-'+uid+':'+face]
+    const reviewed=(score<0||points.length>4)&&!pairedFace
+    const threshold=reviewed&&!!terrain&&(!approach||approach.map===terrain)&&probe?.crosses===true&&height>=2&&up<.8
+    const tentative=reviewed&&!threshold
+    if(pairedFace&&(score<0||points.length>4))confirmedApproaches++
     const landmark=name||approach?.name
     // Keep a surveyed portal on the same zone as its recorded approach,
     // even when the client picks a different overlapping map rectangle.
     const matches=name?mappedMouths.filter(m=>m.name===name&&m.c===c&&Math.hypot(m.wx-wx,m.wy-wy)<80):[]
     const known=approach||matches[0]
-    const home=known&&matches.every(m=>m.map===known.map)&&valid(pos(known.map,wx,wy))?known.map:null
+    const guideZone=known&&matches.every(m=>m.map===known.map)&&valid(pos(known.map,wx,wy))?known.map:null
+    const home=terrain&&guideZone&&terrain!==guideZone?null:terrain||guideZone
+    if(terrain&&home&&!tentative&&!guideZone)terrainZones++
+    doorAudit.push({site:c+'-'+uid,face,area,landmark,terrain,guideZone,zone:home,point:home?pos(home,wx,wy):null,tentative,pairedFace:!!pairedFace,
+        alternateSamples:tentative?offsets[c+'-'+uid+':'+face]:undefined,
+      reviewed,probe:reviewed?probe:undefined,reason:reviewed?threshold?'two-sided floor support, access unobserved':!terrain?'no unique zone projection':'no continuous two-sided floor':undefined})
     out.push('    {c='+c+',wx='+wx+',wy='+wy+',site='+q(c+'-'+uid)+',number='+(i+1)+',total='+openings.length+
-      (home?',zone='+home:'')+(tentative?',candidate=true':'')+(landmark?',name='+q(landmark):'')+(kind?',kind='+q(kind):'')+'},')
+      (home?',zone='+home:'')+(area?',areaID='+area[0]:'')+(tentative?',candidate=true':'')+(threshold?',threshold=true':'')+(landmark?',name='+q(landmark):'')+(kind?',kind='+q(kind):'')+'},')
     if(tentative)candidates++
     doors++
     if(!tentative&&name)for(const m of interiors){
@@ -327,7 +353,7 @@ for(const m of placed){
   if(!(m.x1>m.x0&&m.y1>m.y0))continue
   out.push('    ['+m.id+']={name='+q(m.name)+',c='+m.c+',top='+m.x1+',left='+m.y1+',w='+(m.y1-m.y0).toFixed(2)+',h='+(m.x1-m.x0).toFixed(2)+'},')
 }
-console.log({mapped:doors-candidates,candidates,paired,crypts,interiorMaps:placed.length,interiorDoors:new Set(placed.flatMap(m=>m.doors)).size})
+console.log({mapped:doors-candidates,candidates,paired,terrainZones,confirmedApproaches,crypts,interiorMaps:placed.length,interiorDoors:new Set(placed.flatMap(m=>m.doors)).size})
 out.push('}','-- Forever endpoint observations. Intermediate stops unknown.','ns.Data.foreverTimes={')
 const directed={Horde:new Set(),Alliance:new Set()}
 const counts={Horde:0,Alliance:0},ids=new Set(),names={}
@@ -371,6 +397,64 @@ const recorderBytes=fs.readFileSync('.sources/content/'+recorderFile)
 const revision='8adb8ed26c12f172f26444843fe5796460a02d4f'
 pins.sources.push({component,localFile:recorderFile,revision,license:'Numeric flight observations',url:'https://github.com/wyler6/FlightRecorder/blob/'+revision+'/map/flights-data.js',sha256:crypto.createHash('sha256').update(recorderBytes).digest('hex')})
 const recorder=JSON.parse(recorderBytes)
+const pint=f=>pin('Pints-Addons/PintsFlight','pintsflight','f65178652d9679a5da887a53c3f3df93e12676f0',f,'GPL-3.0-only')
+const network=f=>pin('openmap-world/openmap','openmap','bd241ab0569f8c37ac732295188cbb5a3e70d43f',f,'MIT')
+fs.writeFileSync('ToonKit/Licenses/PintsFlight-GPL-3.0.txt',pint('LICENSE.txt'))
+fs.writeFileSync('ToonKit/Licenses/OpenMapFlights-MIT.txt',network('LICENSE'))
+const lookup=[]
+for(const [,id,name,c,mask] of network('OpenMap/Data/Forever/FlightData.lua').matchAll(/^\s*\[(\d+)\] = \{ "([^"]+)", (\d+), [-.\d]+, [-.\d]+, (\d+)/gm)){
+  lookup.push({id,name,c,mask:+mask})
+}
+const table=require('./ClientTables.cjs')
+const latest=table(pins,component,'TaxiNodes')
+const links=table(pins,component,'TaxiPath')
+const current=latest.filter(n=>['0','1'].includes(n.ContinentID)&&(+n.Flags&3)&&!/^zzold/i.test(n.Name_lang)).map(n=>({
+  id:n.ID,c:n.ContinentID,name:n.Name_lang,mask:+n.Flags&3,condition:+n.ConditionID}))
+const measured=[],ambiguous=[],endpoints={Alliance:{},Horde:{}}
+// Only original recorded fields, never ForeverDB's mixed ftime export.
+const recRevision='e654fe4bd67add9abdb55ca10ce2f2297e083604'
+const recDir='forever-recorded/'+recRevision+'/'
+const recBase='https://github.com/foreverfraddons/forever-db/'
+const receipts=new Set(),collected=[],omitted=[]
+for(const file of ['LICENSE-DATA.txt','times.json']){
+  const localFile=recDir+file
+  const bytes=fs.readFileSync('.sources/content/'+localFile)
+  pins.sources.push({component,localFile,revision:recRevision,license:'GPL-3.0-only',
+    url:recBase+(file==='times.json'?'tree/'+recRevision:'blob/'+recRevision+'/'+file),
+    purpose:'Only WoW Forever recorded and combed ftime fields. Individual paths in times.json.',
+    sha256:crypto.createHash('sha256').update(bytes).digest('hex')})
+  if(file==='LICENSE-DATA.txt'){fs.writeFileSync('ToonKit/Licenses/ForeverDB-Data.txt',bytes);continue}
+  for(const row of JSON.parse(bytes)){
+    if(!/^(combed|recorded)\//.test(row.file)||!row.build.startsWith('1.60.1'))continue
+    for(const [key,r] of Object.entries(row.times)){
+      const stamp=key+':'+r.at+':'+r.s
+      if(receipts.has(stamp))continue
+      receipts.add(stamp)
+      const [a,b]=key.split('>')
+      const src=current.find(n=>n.id===a),dest=current.find(n=>n.id===b)
+      const mask=src&&dest&&src.c===dest.c?(src.mask&dest.mask):0
+      if(!mask||!Number.isInteger(r.s)||r.s<5||r.s>3600||!r.at||a===b||key!==a+'>'+b||
+        mask===3&&!links.some(e=>e.FromTaxiNode===a&&e.ToTaxiNode===b)){
+        omitted.push({key,seconds:r.s,file:row.file});continue
+      }
+      collected.push({a,b,mask,time:r.s})
+    }
+  }
+}
+for(const [,origin,destination,time] of pint('FlightTimes.lua').matchAll(/^\s*\["([^"]+) > ([^"]+)"\] = (\d+),/gm)){
+  const matches=[]
+  for(const [side,mask] of [['Horde',2],['Alliance',1]]){
+    const find=name=>lookup.filter(n=>n.name===name&&(n.mask&mask))
+    const a=find(origin),b=find(destination)
+    if(a.length===1&&b.length===1&&a[0].c===b[0].c)matches.push({side,a:a[0].id,b:b[0].id,time:+time})
+  }
+  if(matches.length===1)measured.push(matches[0])
+  else if(matches.length===2&&matches.every(r=>r.a===matches[0].a&&r.b===matches[0].b&&
+    [r.a,r.b].every(id=>current.some(n=>n.id===id&&n.mask===3)))&&
+    links.some(e=>e.FromTaxiNode===matches[0].a&&e.ToTaxiNode===matches[0].b))
+    measured.push(...matches.map(r=>({...r,shared:true})))
+  else ambiguous.push({origin,destination,time:+time,matches})
+}
 for(const faction of Object.keys(counts)){
   const block=times.split('["'+faction+'"] = {')[1].split('\n  },')[0]
   const pairs={}
@@ -432,12 +516,28 @@ for(const faction of Object.keys(counts)){
       add(String(a),String(b),t)
     }
   }
+  for(const {side,a,b,time,shared} of measured){
+    if(side!==faction)continue
+    const key=side+':'+a+'>'+b
+    const prior=pairs[a]?.[b]?(flightSources.get(key)||'InFlight')+' + ':''
+    flightSources.set(key,prior+(shared?'PintsFlight shared nodes, faction unknown':'PintsFlight'))
+    add(a,b,time)
+  }
+  console.log(faction,'PintsFlight endpoint reports',measured.filter(r=>r.side===faction).length)
+  for(const {a,b,time,mask} of collected){
+    if(!(mask&(faction==='Horde'?2:1)))continue
+    const key=faction+':'+a+'>'+b
+    const prior=pairs[a]?.[b]?(flightSources.get(key)||'InFlight'):''
+    if(!prior.includes('ForeverDB'))flightSources.set(key,(prior?prior+' + ':'')+'ForeverDB'+(mask===3?' shared nodes, faction unknown':''))
+    add(a,b,time)
+  }
   out.push('    '+faction+'={')
   for(const [a,rows] of Object.entries(pairs)){
     out.push('        ['+a+']={')
     for(const [b,r] of Object.entries(rows)){
       counts[faction]++
       directed[faction].add(a+">"+b)
+      endpoints[faction][a+'>'+b]={...r,source:flightSources.get(faction+':'+a+'>'+b)||'InFlight'}
       out.push('            ['+b+']='+(r.low===r.high?r.low:'{'+r.low+','+r.high+'}')+',')
     }
     out.push('        },')
@@ -494,8 +594,12 @@ const timedFile='flight-observations/2026-12-14/toonkit.json'
 const timedBytes=fs.readFileSync('.sources/content/'+timedFile)
 pins.sources.push({component,localFile:timedFile,revision:'1.60.1.71346',license:'Numeric flight observations',url:'local:ToonKit/Systems/FlightTimes.lua',sha256:crypto.createHash('sha256').update(timedBytes).digest('hex')})
 const trips=JSON.parse(timedBytes)
+const newer='flight-observations/2026-12-14/toonkit-71427.json'
+const bytes71427=fs.readFileSync('.sources/content/'+newer)
+pins.sources.push({component,localFile:newer,revision:'1.60.1.71427',license:'Numeric flight observations',url:'local:ToonKit/Systems/FlightTimes.lua',sha256:crypto.createHash('sha256').update(bytes71427).digest('hex')})
+trips.push(...JSON.parse(bytes71427))
 for(const {build,side,stops,seconds} of trips){
-  if(build!==71346||!['Alliance','Horde'].includes(side)||!stops.every(id=>Number.isInteger(id)&&names[id])||stops.length<2||!Number.isFinite(seconds)||seconds<5)throw Error('Review timed ride')
+  if(![71346,71427].includes(build)||!['Alliance','Horde'].includes(side)||!stops.every(id=>Number.isInteger(id)&&names[id])||stops.length<2||!Number.isFinite(seconds)||seconds<5)throw Error('Review timed ride')
   for(const id of stops)ids.add(String(id))
   directed[side].add(stops[0]+'>'+stops.at(-1))
   exact[side].set(stops.join('>'),seconds)
@@ -514,9 +618,45 @@ for(const {build,side,stops} of trips)out.push('    ["'+side+':'+stops.join('>')
 out.push('}','ns.Data.flightSources={')
 for(const [key,name] of flightSources)out.push('    ["'+key+'"]='+q(name)+',')
 out.push('}','ns.Data.flightNames={')
+for(const node of current){ids.add(node.id);names[node.id]??=node.name}
 for(const id of ids)out.push('    ['+id+']='+q(names[id]||('#'+id))+',')
+out.push('}','ns.Data.flightLandings={build=71427,')
+for(const node of latest)if(current.some(r=>r.id===node.ID)){
+  out.push('    ['+node.ID+']={'+[node.ContinentID,+node.Pos_0,+node.Pos_1,+node.Flags&3].join(',')+'},')
+}
 out.push('}','')
 console.log(counts,{distinctAlliance:directed.Alliance.size,distinctHorde:directed.Horde.size})
 fs.writeFileSync('ToonKit/Data/TravelAtlas.lua',out.join('\n'))
 fs.writeFileSync(manifest,(JSON.stringify(pins,null,2)+'\n').replaceAll('\n','\r\n'))
 console.log({edges,mouths,doors,signs:signs.length})
+fs.mkdirSync('audit',{recursive:true})
+fs.writeFileSync('audit/openings.json',JSON.stringify(doorAudit,null,2)+'\n')
+const networkAudit={ambiguous,omitted,collected,byFaction:{}}
+for(const side of ['Horde','Alliance']){
+  const mask=side==='Horde'?2:1
+  const routes=Array.from(exact[side],([sequence,time])=>({sequence,seconds:+time}))
+  const nodes=current.filter(n=>n.mask&mask)
+  const ids=new Set(nodes.map(n=>n.id))
+  const graph=new Map(nodes.map(n=>[n.id,new Set()]))
+  for(const e of links)if(ids.has(e.FromTaxiNode)&&ids.has(e.ToTaxiNode))graph.get(e.FromTaxiNode).add(e.ToTaxiNode)
+  const reachable=new Set(),direct=[],indirect=[],disconnected=[]
+  for(const node of nodes){
+    const pending=new Set([node.id])
+    for(const id of pending)for(const next of graph.get(id))pending.add(next)
+    for(const id of pending)reachable.add(node.id+'>'+id)
+  }
+  const unreported=[]
+  for(const a of nodes)for(const b of nodes){
+    if(a.c===b.c&&a.id!==b.id&&!directed[side].has(a.id+'>'+b.id))unreported.push(a.id+'>'+b.id)
+  }
+  for(const key of unreported){
+    const [a,b]=key.split('>')
+    if(graph.get(a).has(b))direct.push(key)
+    else if(reachable.has(key))indirect.push(key)
+    else disconnected.push(key)
+  }
+  networkAudit.byFaction[side]={directed:directed[side].size,nodes,endpoints:endpoints[side],routes,
+    directWithoutTimes:direct,connectedWithoutTimes:indirect,disconnected,reportedOutsideGraph:[...directed[side]].filter(k=>!reachable.has(k)),
+    sameContinentPairsWithoutReports:unreported}
+}
+fs.writeFileSync('audit/flights.json',JSON.stringify(networkAudit,null,2)+'\n')

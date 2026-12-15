@@ -9,9 +9,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
-BUILD = "1.60.1.71139"
-CACHE = ROOT / ".sources/research/client-71139"
-SNAPSHOT = ROOT / ".sources/content/recipe-items-1.60.1.71139.json"
+BUILD = "1.60.1.71427"
+CACHE = ROOT / ".sources/research/client-71427"
+SNAPSHOT = ROOT / ".sources/content/recipe-items-1.60.1.71427.json"
 TABLES = ("Item", "ItemSparse", "ItemXItemEffect", "ItemEffect", "SpellEffect")
 
 

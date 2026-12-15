@@ -10,8 +10,17 @@ local groups={
 }
 local function normalized(name) return (name or ""):gsub(" <.*$",""):lower():gsub("[^%w]","") end
 function D.Mechanics(d,encounter)
+    local exact,fallback={},{}
+    local name=normalized(encounter.name)
     for _,record in ipairs((ns.Data.encounterAbilities or {})[d.journalKey or groups[d.slug]] or {}) do
-        if record.npc and encounter.npc and record.npc==encounter.npc or (not record.npc or not encounter.npc) and normalized(record.name)==normalized(encounter.name) then return record end
+        if record.npc and encounter.npc then
+            if record.npc==encounter.npc then exact[#exact+1]=record end
+        elseif name~="" and normalized(record.name)==name then fallback[#fallback+1]=record end
+    end
+    local matches=#exact>0 and exact or fallback
+    if #matches==1 then return matches[1] end
+    if #matches>1 then
+        ns.Forever.Conflict("Encounter abilities",d.slug.."/"..name,matches[1],matches)
     end
 end
 function D.Current()
@@ -36,10 +45,9 @@ function D.Suggested()
     return best
 end
 function D.KnownEncounter(id)
-    for _,d in ipairs(D.Entries()) do for _,e in ipairs(d.encounters or {}) do
-        local record=D.Mechanics(d,e)
-        if record and record.encounterID==id then return d,e end
-    end end
+    local rows=ns.Forever.Encounters("event",id)
+    if rows and #rows==1 then return rows[1].dungeon,rows[1].boss end
+    if rows then ns.Forever.Conflict("Ambiguous event",id,rows[1],rows) end
 end
 function D.History()
     local rows={};for id,record in pairs(ns.char.encounters or {}) do rows[#rows+1]={id=id,record=record} end
@@ -83,12 +91,13 @@ function D.RecordEnd(id,name,difficulty,size,success)
             local match
             name=ns.Safe(name)
             for _,boss in ipairs(d.encounters or {}) do
-                if type(name)=="string" and name~="" and name==boss.name then
+                if type(name)=="string" and name~="" and (name==boss.name or name==boss.eventName)
+                    and (not boss.eventID or boss.eventID==id) then
                     if match then match=nil;break end
                     match=boss
                 end
             end
-            if match then visitKills[d.slug][name]=true end
+            if match then visitKills[d.slug][match.name]=true end
         end
     else r.wipes=r.wipes+1 end
     ns.After("encounterHistory",function() ns.Emit("STATE_CHANGED","encounters") end)
@@ -96,27 +105,34 @@ end
 function D.RecordLoot(id,itemID,link,quantity)
     itemID,link,quantity=ns.Safe(itemID),ns.Safe(link),ns.Safe(quantity)
     if type(itemID)~="number" or itemID<1 or type(link)~="string" or type(quantity)~="number" or quantity<1 then return end
+    local linked=tonumber(link:match("item:(%d+)"))
+    if linked and linked~=itemID then ns.Forever.Conflict("Encounter item link",itemID,linked,itemID);return end
     local r=record(id);if not r then return end
-    local key=link;local item=r.loot[key]
+    local client=ns.API.Client()
+    local instance
+    if client.supported and type(GetInstanceInfo)=="function" then
+        local _,kind,_,_,_,_,_,map=GetInstanceInfo()
+        map=ns.Safe(map)
+        if ns.Safe(kind)=="raid" and type(map)=="number" and map>0 then instance=map end
+    end
+    local key=instance and table.concat({instance,client.build,link},":") or link
+    local item=r.loot[key]
     if not item then
         local count=0;for _ in pairs(r.loot) do count=count+1 end
         if count>=80 then return end
         item={id=itemID,link=link,count=0};r.loot[key]=item
     end
     item.count=item.count+quantity;item.observed=now()
-    if ns.API.Client().supported and type(GetInstanceInfo)=="function" then
-        local _,kind,_,_,_,_,_,instance=GetInstanceInfo()
-        instance=ns.Safe(instance)
-        if ns.Safe(kind)=="raid" and type(instance)=="number" and instance>0 then
-            item.foreverRaid=instance
-        end
+    if instance then
+        item.foreverRaid=instance
+        item.observedBuild=client.build
     end
     -- This event may report group loot. It never proves that this player owns the item.
     ns.After("encounterHistory",function() ns.Emit("STATE_CHANGED","encounters") end)
 end
 -- Separate observed group drops from the imported source table and ownership.
 function D.ObservedRaidDrops(d,boss,countOnly)
-    local rows,seen={},{}
+    local rows,seen,best={},{},{}
     if d.kind~="raid" or not boss or not boss.eventID then return rows end
     for _,item in ipairs(boss.loot or {}) do seen[item.id]=true end
     local function collect(char)
@@ -124,12 +140,10 @@ function D.ObservedRaidDrops(d,boss,countOnly)
         if not history then return end
         for _,entry in pairs(history.loot or {}) do
             if d.instanceID and entry.foreverRaid==d.instanceID and entry.id and not seen[entry.id] then
-                seen[entry.id]=true
-                if countOnly then rows[#rows+1]=entry.id
-                else
-                    local info=ns.API.Item(entry.id)
-                    rows[#rows+1]={id=entry.id,link=entry.link,info=info,name=info and info.name or "Item #"..entry.id,
-                        source=d.name.." · "..boss.name.." · Group loot event",referenceOnly=true,actionable=false}
+                local previous=best[entry.id]
+                if not previous or (tonumber(entry.observedBuild) or 0)>(tonumber(previous.observedBuild) or 0)
+                    or entry.observedBuild==previous.observedBuild and (entry.observed or 0)>(previous.observed or 0) then
+                    best[entry.id]=entry
                 end
             end
         end
@@ -138,7 +152,18 @@ function D.ObservedRaidDrops(d,boss,countOnly)
     for _,char in pairs(ns.db.characters or {}) do
         if char~=ns.char then collect(char) end
     end
-    if countOnly then return rows end
+    for _,entry in pairs(best) do
+        if countOnly then rows[#rows+1]=entry.id
+        else
+                    local info=ns.Forever.Item(entry.link or entry.id)
+                    rows[#rows+1]={id=entry.id,link=entry.link,info=info,name=info and info.name or "Item #"..entry.id,
+                        dungeon=d.key,boss=boss.name,bossKey=boss.id,sourceKind="raid",sourceKnown=false,
+                        ruleset="forever",observedBuild=entry.observedBuild,observedAt=entry.observed,
+                        provenance="Group loot event "..boss.eventID.." / build "..tostring(entry.observedBuild or "unknown"),
+                        source=d.name.." · "..boss.name.." · Group loot event",referenceOnly=true,actionable=false}
+        end
+    end
+    if countOnly then table.sort(rows);return rows end
     table.sort(rows,function(a,b) return a.id<b.id end)
     return rows
 end

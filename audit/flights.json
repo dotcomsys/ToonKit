@@ -1,0 +1,7111 @@
+{
+  "ambiguous": [
+    {
+      "origin": "Everlook, Winterspring",
+      "destination": "Moonglade",
+      "time": 134,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "53",
+          "b": "69",
+          "time": 134
+        },
+        {
+          "side": "Alliance",
+          "a": "52",
+          "b": "49",
+          "time": 134
+        }
+      ]
+    },
+    {
+      "origin": "Everlook, Winterspring",
+      "destination": "Summit of Eternity, Mount Hyjal",
+      "time": 119,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "53",
+          "b": "559",
+          "time": 119
+        },
+        {
+          "side": "Alliance",
+          "a": "52",
+          "b": "559",
+          "time": 119
+        }
+      ]
+    },
+    {
+      "origin": "Everlook, Winterspring",
+      "destination": "Tainted Foothills, Mount Hyjal",
+      "time": 82,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "53",
+          "b": "3242",
+          "time": 82
+        },
+        {
+          "side": "Alliance",
+          "a": "52",
+          "b": "3242",
+          "time": 82
+        }
+      ]
+    },
+    {
+      "origin": "Gadgetzan, Tanaris",
+      "destination": "Marshal's Refuge, Un'Goro Crater",
+      "time": 108,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "40",
+          "b": "79",
+          "time": 108
+        },
+        {
+          "side": "Alliance",
+          "a": "39",
+          "b": "79",
+          "time": 108
+        }
+      ]
+    },
+    {
+      "origin": "Moonglade",
+      "destination": "Summit of Eternity, Mount Hyjal",
+      "time": 261,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "69",
+          "b": "559",
+          "time": 261
+        },
+        {
+          "side": "Alliance",
+          "a": "49",
+          "b": "559",
+          "time": 261
+        }
+      ]
+    },
+    {
+      "origin": "Summit of Eternity, Mount Hyjal",
+      "destination": "Everlook, Winterspring",
+      "time": 117,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "559",
+          "b": "53",
+          "time": 117
+        },
+        {
+          "side": "Alliance",
+          "a": "559",
+          "b": "52",
+          "time": 117
+        }
+      ]
+    },
+    {
+      "origin": "Tainted Foothills, Mount Hyjal",
+      "destination": "Everlook, Winterspring",
+      "time": 80,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "3242",
+          "b": "53",
+          "time": 80
+        },
+        {
+          "side": "Alliance",
+          "a": "3242",
+          "b": "52",
+          "time": 80
+        }
+      ]
+    },
+    {
+      "origin": "Tainted Foothills, Mount Hyjal",
+      "destination": "Moonglade",
+      "time": 160,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "3242",
+          "b": "69",
+          "time": 160
+        },
+        {
+          "side": "Alliance",
+          "a": "3242",
+          "b": "49",
+          "time": 160
+        }
+      ]
+    },
+    {
+      "origin": "Thorium Point, Searing Gorge",
+      "destination": "Booty Bay, Stranglethorn",
+      "time": 461,
+      "matches": [
+        {
+          "side": "Horde",
+          "a": "75",
+          "b": "18",
+          "time": 461
+        },
+        {
+          "side": "Alliance",
+          "a": "74",
+          "b": "19",
+          "time": 461
+        }
+      ]
+    }
+  ],
+  "omitted": [],
+  "collected": [
+    {
+      "a": "10",
+      "b": "11",
+      "mask": 2,
+      "time": 112
+    },
+    {
+      "a": "11",
+      "b": "13",
+      "mask": 2,
+      "time": 141
+    },
+    {
+      "a": "13",
+      "b": "11",
+      "mask": 2,
+      "time": 139
+    },
+    {
+      "a": "13",
+      "b": "17",
+      "mask": 2,
+      "time": 118
+    },
+    {
+      "a": "20",
+      "b": "56",
+      "mask": 2,
+      "time": 206
+    },
+    {
+      "a": "22",
+      "b": "23",
+      "mask": 2,
+      "time": 207
+    },
+    {
+      "a": "23",
+      "b": "22",
+      "mask": 2,
+      "time": 225
+    },
+    {
+      "a": "23",
+      "b": "40",
+      "mask": 2,
+      "time": 417
+    },
+    {
+      "a": "23",
+      "b": "79",
+      "mask": 2,
+      "time": 495
+    },
+    {
+      "a": "2",
+      "b": "4",
+      "mask": 1,
+      "time": 78
+    },
+    {
+      "a": "2",
+      "b": "5",
+      "mask": 1,
+      "time": 114
+    },
+    {
+      "a": "40",
+      "b": "79",
+      "mask": 2,
+      "time": 108
+    },
+    {
+      "a": "4",
+      "b": "2",
+      "mask": 1,
+      "time": 82
+    },
+    {
+      "a": "4",
+      "b": "5",
+      "mask": 1,
+      "time": 130
+    },
+    {
+      "a": "53",
+      "b": "48",
+      "mask": 2,
+      "time": 196
+    },
+    {
+      "a": "56",
+      "b": "20",
+      "mask": 2,
+      "time": 189
+    },
+    {
+      "a": "56",
+      "b": "3203",
+      "mask": 2,
+      "time": 171
+    },
+    {
+      "a": "56",
+      "b": "76",
+      "mask": 2,
+      "time": 587
+    },
+    {
+      "a": "5",
+      "b": "12",
+      "mask": 1,
+      "time": 61
+    },
+    {
+      "a": "5",
+      "b": "2",
+      "mask": 1,
+      "time": 114
+    },
+    {
+      "a": "5",
+      "b": "4",
+      "mask": 1,
+      "time": 134
+    },
+    {
+      "a": "6",
+      "b": "8",
+      "mask": 1,
+      "time": 101
+    },
+    {
+      "a": "76",
+      "b": "56",
+      "mask": 2,
+      "time": 572
+    },
+    {
+      "a": "7",
+      "b": "14",
+      "mask": 1,
+      "time": 108
+    },
+    {
+      "a": "11",
+      "b": "13",
+      "mask": 2,
+      "time": 141
+    },
+    {
+      "a": "11",
+      "b": "17",
+      "mask": 2,
+      "time": 301
+    },
+    {
+      "a": "11",
+      "b": "56",
+      "mask": 2,
+      "time": 738
+    },
+    {
+      "a": "13",
+      "b": "11",
+      "mask": 2,
+      "time": 140
+    },
+    {
+      "a": "17",
+      "b": "11",
+      "mask": 2,
+      "time": 259
+    },
+    {
+      "a": "17",
+      "b": "13",
+      "mask": 2,
+      "time": 117
+    },
+    {
+      "a": "18",
+      "b": "56",
+      "mask": 2,
+      "time": 267
+    },
+    {
+      "a": "22",
+      "b": "53",
+      "mask": 2,
+      "time": 398
+    },
+    {
+      "a": "23",
+      "b": "29",
+      "mask": 2,
+      "time": 260
+    },
+    {
+      "a": "23",
+      "b": "30",
+      "mask": 2,
+      "time": 295
+    },
+    {
+      "a": "23",
+      "b": "40",
+      "mask": 2,
+      "time": 417
+    },
+    {
+      "a": "23",
+      "b": "44",
+      "mask": 2,
+      "time": 99
+    },
+    {
+      "a": "23",
+      "b": "48",
+      "mask": 2,
+      "time": 252
+    },
+    {
+      "a": "23",
+      "b": "53",
+      "mask": 2,
+      "time": 320
+    },
+    {
+      "a": "23",
+      "b": "61",
+      "mask": 2,
+      "time": 90
+    },
+    {
+      "a": "23",
+      "b": "80",
+      "mask": 2,
+      "time": 162
+    },
+    {
+      "a": "25",
+      "b": "23",
+      "mask": 2,
+      "time": 142
+    },
+    {
+      "a": "29",
+      "b": "23",
+      "mask": 2,
+      "time": 291
+    },
+    {
+      "a": "30",
+      "b": "23",
+      "mask": 2,
+      "time": 336
+    },
+    {
+      "a": "30",
+      "b": "29",
+      "mask": 2,
+      "time": 344
+    },
+    {
+      "a": "3203",
+      "b": "17",
+      "mask": 2,
+      "time": 328
+    },
+    {
+      "a": "40",
+      "b": "23",
+      "mask": 2,
+      "time": 350
+    },
+    {
+      "a": "44",
+      "b": "48",
+      "mask": 2,
+      "time": 233
+    },
+    {
+      "a": "48",
+      "b": "22",
+      "mask": 2,
+      "time": 424
+    },
+    {
+      "a": "48",
+      "b": "53",
+      "mask": 2,
+      "time": 191
+    },
+    {
+      "a": "48",
+      "b": "72",
+      "mask": 2,
+      "time": 623
+    },
+    {
+      "a": "53",
+      "b": "48",
+      "mask": 2,
+      "time": 196
+    },
+    {
+      "a": "69",
+      "b": "23",
+      "mask": 2,
+      "time": 397
+    },
+    {
+      "a": "72",
+      "b": "23",
+      "mask": 2,
+      "time": 536
+    },
+    {
+      "a": "77",
+      "b": "29",
+      "mask": 2,
+      "time": 230
+    },
+    {
+      "a": "80",
+      "b": "23",
+      "mask": 2,
+      "time": 210
+    },
+    {
+      "a": "10",
+      "b": "11",
+      "mask": 2,
+      "time": 112
+    },
+    {
+      "a": "53",
+      "b": "23",
+      "mask": 2,
+      "time": 305
+    }
+  ],
+  "byFaction": {
+    "Horde": {
+      "directed": 198,
+      "nodes": [
+        {
+          "id": "10",
+          "c": "0",
+          "name": "The Sepulcher, Silverpine Forest",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "11",
+          "c": "0",
+          "name": "Undercity, Tirisfal",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "13",
+          "c": "0",
+          "name": "Tarren Mill, Hillsbrad",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "17",
+          "c": "0",
+          "name": "Hammerfall, Arathi",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "18",
+          "c": "0",
+          "name": "Booty Bay, Stranglethorn",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "20",
+          "c": "0",
+          "name": "Grom'gol, Stranglethorn",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "21",
+          "c": "0",
+          "name": "Kargath, Badlands",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "22",
+          "c": "1",
+          "name": "Thunder Bluff, Mulgore",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "23",
+          "c": "1",
+          "name": "Orgrimmar, Durotar",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "25",
+          "c": "1",
+          "name": "Crossroads, The Barrens",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "29",
+          "c": "1",
+          "name": "Sun Rock Retreat, Stonetalon Mountains",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "30",
+          "c": "1",
+          "name": "Freewind Post, Thousand Needles",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "38",
+          "c": "1",
+          "name": "Shadowprey Village, Desolace",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "40",
+          "c": "1",
+          "name": "Gadgetzan, Tanaris",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "42",
+          "c": "1",
+          "name": "Camp Mojache, Feralas",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "44",
+          "c": "1",
+          "name": "Valormok, Azshara",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "48",
+          "c": "1",
+          "name": "Bloodvenom Post, Felwood",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "53",
+          "c": "1",
+          "name": "Everlook, Winterspring",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "55",
+          "c": "1",
+          "name": "Brackenwall Village, Dustwallow Marsh",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "56",
+          "c": "0",
+          "name": "Stonard, Swamp of Sorrows",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "58",
+          "c": "1",
+          "name": "Zoram'gar Outpost, Ashenvale",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "61",
+          "c": "1",
+          "name": "Splintertree Post, Ashenvale",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "63",
+          "c": "1",
+          "name": "Nighthaven, Moonglade",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "68",
+          "c": "0",
+          "name": "Light's Hope Chapel, Eastern Plaguelands",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "69",
+          "c": "1",
+          "name": "Moonglade",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "70",
+          "c": "0",
+          "name": "Flame Crest, Burning Steppes",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "72",
+          "c": "1",
+          "name": "Cenarion Hold, Silithus",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "75",
+          "c": "0",
+          "name": "Thorium Point, Searing Gorge",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "76",
+          "c": "0",
+          "name": "Revantusk Village, The Hinterlands",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "77",
+          "c": "1",
+          "name": "Camp Taurajo, The Barrens",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "79",
+          "c": "1",
+          "name": "Marshal's Refuge, Un'Goro Crater",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "80",
+          "c": "1",
+          "name": "Ratchet, The Barrens",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "84",
+          "c": "0",
+          "name": "Plaguewood Tower, Eastern Plaguelands",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "85",
+          "c": "0",
+          "name": "Northpass Tower, Eastern Plaguelands",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "86",
+          "c": "0",
+          "name": "Eastwall Tower, Eastern Plaguelands",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "87",
+          "c": "0",
+          "name": "Crown Guard Tower, Eastern Plaguelands",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "559",
+          "c": "1",
+          "name": "Summit of Eternity, Mount Hyjal",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "3203",
+          "c": "0",
+          "name": "Rog'mar, Riverglades",
+          "mask": 2,
+          "condition": 0
+        },
+        {
+          "id": "3242",
+          "c": "1",
+          "name": "Tainted Foothills, Mount Hyjal",
+          "mask": 3,
+          "condition": 0
+        }
+      ],
+      "endpoints": {
+        "10>11": {
+          "low": 112,
+          "high": 112,
+          "source": "Flight Recorder + UFT + PintsFlight + ForeverDB"
+        },
+        "10>13": {
+          "low": 74,
+          "high": 74,
+          "source": "InFlight + PintsFlight"
+        },
+        "11>10": {
+          "low": 106,
+          "high": 106,
+          "source": "Flight Recorder + UFT + PintsFlight"
+        },
+        "11>13": {
+          "low": 141,
+          "high": 141,
+          "source": "UFT + PintsFlight + ForeverDB"
+        },
+        "11>17": {
+          "low": 300,
+          "high": 301,
+          "source": "Flight Recorder + UFT + PintsFlight + ForeverDB"
+        },
+        "11>18": {
+          "low": 571,
+          "high": 571,
+          "source": "InFlight"
+        },
+        "11>20": {
+          "low": 524,
+          "high": 524,
+          "source": "InFlight"
+        },
+        "11>21": {
+          "low": 336,
+          "high": 337,
+          "source": "InFlight + PintsFlight"
+        },
+        "11>56": {
+          "low": 505,
+          "high": 738,
+          "source": "InFlight + ForeverDB"
+        },
+        "11>68": {
+          "low": 262,
+          "high": 262,
+          "source": "PintsFlight"
+        },
+        "11>70": {
+          "low": 388,
+          "high": 388,
+          "source": "InFlight"
+        },
+        "11>75": {
+          "low": 370,
+          "high": 370,
+          "source": "InFlight + PintsFlight"
+        },
+        "11>76": {
+          "low": 285,
+          "high": 285,
+          "source": "UFT + PintsFlight"
+        },
+        "11>3203": {
+          "low": 583,
+          "high": 583,
+          "source": "InFlight + UFT"
+        },
+        "13>10": {
+          "low": 74,
+          "high": 74,
+          "source": "InFlight"
+        },
+        "13>11": {
+          "low": 139,
+          "high": 140,
+          "source": "Flight Recorder + UFT + PintsFlight + ForeverDB"
+        },
+        "13>17": {
+          "low": 118,
+          "high": 118,
+          "source": "PintsFlight + ForeverDB"
+        },
+        "13>76": {
+          "low": 195,
+          "high": 195,
+          "source": "PintsFlight"
+        },
+        "13>3203": {
+          "low": 443,
+          "high": 443,
+          "source": "UFT"
+        },
+        "17>10": {
+          "low": 190,
+          "high": 190,
+          "source": "InFlight"
+        },
+        "17>11": {
+          "low": 259,
+          "high": 259,
+          "source": "UFT + ForeverDB"
+        },
+        "17>13": {
+          "low": 117,
+          "high": 117,
+          "source": "UFT + ForeverDB"
+        },
+        "17>56": {
+          "low": 480,
+          "high": 480,
+          "source": "PintsFlight"
+        },
+        "17>3203": {
+          "low": 326,
+          "high": 326,
+          "source": "Flight Recorder + PintsFlight"
+        },
+        "18>11": {
+          "low": 903,
+          "high": 903,
+          "source": "UFT"
+        },
+        "18>20": {
+          "low": 102,
+          "high": 102,
+          "source": "Flight Recorder + UFT + PintsFlight"
+        },
+        "18>21": {
+          "low": 407,
+          "high": 407,
+          "source": "UFT + PintsFlight"
+        },
+        "18>56": {
+          "low": 267,
+          "high": 267,
+          "source": "UFT + PintsFlight + ForeverDB"
+        },
+        "18>70": {
+          "low": 463,
+          "high": 463,
+          "source": "UFT"
+        },
+        "18>3203": {
+          "low": 436,
+          "high": 533,
+          "source": "InFlight + UFT"
+        },
+        "20>18": {
+          "low": 81,
+          "high": 81,
+          "source": "Flight Recorder + UFT + PintsFlight"
+        },
+        "20>21": {
+          "low": 33,
+          "high": 327,
+          "source": "UFT + PintsFlight"
+        },
+        "20>56": {
+          "low": 205,
+          "high": 206,
+          "source": "PintsFlight + ForeverDB"
+        },
+        "20>70": {
+          "low": 113,
+          "high": 113,
+          "source": "PintsFlight"
+        },
+        "20>75": {
+          "low": 382,
+          "high": 382,
+          "source": "PintsFlight"
+        },
+        "20>3203": {
+          "low": 375,
+          "high": 453,
+          "source": "InFlight + UFT + PintsFlight"
+        },
+        "21>10": {
+          "low": 452,
+          "high": 452,
+          "source": "InFlight"
+        },
+        "21>11": {
+          "low": 498,
+          "high": 498,
+          "source": "PintsFlight"
+        },
+        "21>20": {
+          "low": 313,
+          "high": 313,
+          "source": "UFT + PintsFlight"
+        },
+        "21>70": {
+          "low": 87,
+          "high": 87,
+          "source": "PintsFlight"
+        },
+        "21>75": {
+          "low": 56,
+          "high": 56,
+          "source": "PintsFlight"
+        },
+        "21>3203": {
+          "low": 127,
+          "high": 128,
+          "source": "InFlight + UFT"
+        },
+        "22>23": {
+          "low": 207,
+          "high": 207,
+          "source": "Flight Recorder + UFT + PintsFlight + ForeverDB"
+        },
+        "22>25": {
+          "low": 159,
+          "high": 159,
+          "source": "UFT + PintsFlight"
+        },
+        "22>29": {
+          "low": 181,
+          "high": 181,
+          "source": "PintsFlight"
+        },
+        "22>30": {
+          "low": 204,
+          "high": 204,
+          "source": "UFT + PintsFlight"
+        },
+        "22>38": {
+          "low": 158,
+          "high": 158,
+          "source": "UFT"
+        },
+        "22>40": {
+          "low": 290,
+          "high": 290,
+          "source": "UFT"
+        },
+        "22>48": {
+          "low": 419,
+          "high": 419,
+          "source": "InFlight"
+        },
+        "22>53": {
+          "low": 398,
+          "high": 398,
+          "source": "ForeverDB"
+        },
+        "22>55": {
+          "low": 238,
+          "high": 238,
+          "source": "UFT + PintsFlight"
+        },
+        "22>77": {
+          "low": 87,
+          "high": 87,
+          "source": "PintsFlight"
+        },
+        "22>80": {
+          "low": 217,
+          "high": 217,
+          "source": "InFlight + Travelcraft + PintsFlight"
+        },
+        "23>22": {
+          "low": 225,
+          "high": 225,
+          "source": "Flight Recorder + UFT + PintsFlight + ForeverDB"
+        },
+        "23>25": {
+          "low": 110,
+          "high": 110,
+          "source": "UFT + PintsFlight"
+        },
+        "23>29": {
+          "low": 260,
+          "high": 260,
+          "source": "UFT + PintsFlight + ForeverDB"
+        },
+        "23>30": {
+          "low": 294,
+          "high": 295,
+          "source": "PintsFlight + ForeverDB"
+        },
+        "23>38": {
+          "low": 383,
+          "high": 383,
+          "source": "UFT + PintsFlight"
+        },
+        "23>40": {
+          "low": 417,
+          "high": 417,
+          "source": "Flight Recorder + UFT + PintsFlight + ForeverDB"
+        },
+        "23>42": {
+          "low": 362,
+          "high": 362,
+          "source": "PintsFlight"
+        },
+        "23>44": {
+          "low": 99,
+          "high": 99,
+          "source": "UFT + PintsFlight + ForeverDB"
+        },
+        "23>48": {
+          "low": 252,
+          "high": 252,
+          "source": "PintsFlight + ForeverDB"
+        },
+        "23>53": {
+          "low": 319,
+          "high": 320,
+          "source": "UFT + PintsFlight + ForeverDB"
+        },
+        "23>55": {
+          "low": 229,
+          "high": 229,
+          "source": "UFT + PintsFlight"
+        },
+        "23>58": {
+          "low": 249,
+          "high": 249,
+          "source": "PintsFlight"
+        },
+        "23>61": {
+          "low": 89,
+          "high": 90,
+          "source": "UFT + PintsFlight + ForeverDB"
+        },
+        "23>69": {
+          "low": 361,
+          "high": 373,
+          "source": "InFlight + PintsFlight"
+        },
+        "23>72": {
+          "low": 492,
+          "high": 492,
+          "source": "UFT + PintsFlight"
+        },
+        "23>77": {
+          "low": 200,
+          "high": 200,
+          "source": "PintsFlight"
+        },
+        "23>79": {
+          "low": 494,
+          "high": 495,
+          "source": "PintsFlight + ForeverDB"
+        },
+        "23>80": {
+          "low": 161,
+          "high": 162,
+          "source": "UFT + PintsFlight + ForeverDB"
+        },
+        "23>559": {
+          "low": 347,
+          "high": 347,
+          "source": "PintsFlight"
+        },
+        "23>3242": {
+          "low": 309,
+          "high": 310,
+          "source": "InFlight + UFT + PintsFlight"
+        },
+        "25>22": {
+          "low": 182,
+          "high": 182,
+          "source": "UFT + PintsFlight"
+        },
+        "25>23": {
+          "low": 142,
+          "high": 142,
+          "source": "Flight Recorder + UFT + PintsFlight + ForeverDB"
+        },
+        "25>30": {
+          "low": 185,
+          "high": 185,
+          "source": "UFT + PintsFlight"
+        },
+        "25>40": {
+          "low": 304,
+          "high": 304,
+          "source": "PintsFlight"
+        },
+        "25>53": {
+          "low": 298,
+          "high": 298,
+          "source": "PintsFlight"
+        },
+        "25>55": {
+          "low": 163,
+          "high": 163,
+          "source": "UFT"
+        },
+        "25>58": {
+          "low": 230,
+          "high": 230,
+          "source": "Flight Recorder"
+        },
+        "25>61": {
+          "low": 162,
+          "high": 163,
+          "source": "Flight Recorder + UFT + PintsFlight"
+        },
+        "25>77": {
+          "low": 91,
+          "high": 91,
+          "source": "UFT + PintsFlight"
+        },
+        "25>80": {
+          "low": 52,
+          "high": 52,
+          "source": "UFT + PintsFlight"
+        },
+        "29>22": {
+          "low": 175,
+          "high": 175,
+          "source": "PintsFlight"
+        },
+        "29>23": {
+          "low": 291,
+          "high": 291,
+          "source": "UFT + Travelcraft + PintsFlight + ForeverDB"
+        },
+        "29>30": {
+          "low": 333,
+          "high": 334,
+          "source": "UFT + Travelcraft"
+        },
+        "29>80": {
+          "low": 201,
+          "high": 201,
+          "source": "PintsFlight"
+        },
+        "30>22": {
+          "low": 226,
+          "high": 226,
+          "source": "UFT + PintsFlight"
+        },
+        "30>23": {
+          "low": 336,
+          "high": 336,
+          "source": "ForeverDB"
+        },
+        "30>29": {
+          "low": 344,
+          "high": 344,
+          "source": "ForeverDB"
+        },
+        "30>40": {
+          "low": 93,
+          "high": 93,
+          "source": "UFT + PintsFlight"
+        },
+        "38>22": {
+          "low": 178,
+          "high": 178,
+          "source": "UFT"
+        },
+        "38>25": {
+          "low": 344,
+          "high": 344,
+          "source": "InFlight"
+        },
+        "38>29": {
+          "low": 199,
+          "high": 199,
+          "source": "PintsFlight"
+        },
+        "38>40": {
+          "low": 395,
+          "high": 395,
+          "source": "InFlight + Travelcraft"
+        },
+        "38>42": {
+          "low": 196,
+          "high": 196,
+          "source": "UFT + PintsFlight"
+        },
+        "38>53": {
+          "low": 576,
+          "high": 576,
+          "source": "PintsFlight"
+        },
+        "38>79": {
+          "low": 417,
+          "high": 417,
+          "source": "PintsFlight"
+        },
+        "38>80": {
+          "low": 395,
+          "high": 395,
+          "source": "InFlight + Travelcraft"
+        },
+        "40>23": {
+          "low": 350,
+          "high": 350,
+          "source": "UFT + ForeverDB"
+        },
+        "40>30": {
+          "low": 87,
+          "high": 87,
+          "source": "PintsFlight"
+        },
+        "40>38": {
+          "low": 400,
+          "high": 400,
+          "source": "PintsFlight"
+        },
+        "40>55": {
+          "low": 222,
+          "high": 222,
+          "source": "UFT + PintsFlight"
+        },
+        "40>72": {
+          "low": 233,
+          "high": 233,
+          "source": "UFT"
+        },
+        "40>77": {
+          "low": 223,
+          "high": 223,
+          "source": "UFT"
+        },
+        "40>79": {
+          "low": 108,
+          "high": 108,
+          "source": "ForeverDB"
+        },
+        "40>80": {
+          "low": 331,
+          "high": 331,
+          "source": "UFT"
+        },
+        "42>22": {
+          "low": 260,
+          "high": 260,
+          "source": "PintsFlight"
+        },
+        "42>23": {
+          "low": 406,
+          "high": 406,
+          "source": "UFT"
+        },
+        "42>40": {
+          "low": 201,
+          "high": 201,
+          "source": "PintsFlight"
+        },
+        "42>55": {
+          "low": 421,
+          "high": 421,
+          "source": "UFT + PintsFlight"
+        },
+        "42>80": {
+          "low": 316,
+          "high": 316,
+          "source": "PintsFlight"
+        },
+        "44>23": {
+          "low": 121,
+          "high": 121,
+          "source": "UFT"
+        },
+        "44>48": {
+          "low": 233,
+          "high": 233,
+          "source": "ForeverDB"
+        },
+        "48>22": {
+          "low": 424,
+          "high": 424,
+          "source": "ForeverDB"
+        },
+        "48>53": {
+          "low": 191,
+          "high": 191,
+          "source": "ForeverDB"
+        },
+        "48>61": {
+          "low": 347,
+          "high": 347,
+          "source": "InFlight"
+        },
+        "48>72": {
+          "low": 623,
+          "high": 623,
+          "source": "ForeverDB"
+        },
+        "53>23": {
+          "low": 304,
+          "high": 305,
+          "source": "UFT + ForeverDB"
+        },
+        "53>48": {
+          "low": 196,
+          "high": 196,
+          "source": "ForeverDB"
+        },
+        "53>61": {
+          "low": 393,
+          "high": 393,
+          "source": "PintsFlight"
+        },
+        "53>559": {
+          "low": 118,
+          "high": 118,
+          "source": "InFlight"
+        },
+        "53>3242": {
+          "low": 82,
+          "high": 82,
+          "source": "InFlight"
+        },
+        "55>22": {
+          "low": 225,
+          "high": 225,
+          "source": "UFT + PintsFlight"
+        },
+        "55>23": {
+          "low": 217,
+          "high": 217,
+          "source": "UFT"
+        },
+        "55>30": {
+          "low": 309,
+          "high": 309,
+          "source": "InFlight"
+        },
+        "55>38": {
+          "low": 383,
+          "high": 383,
+          "source": "PintsFlight"
+        },
+        "55>40": {
+          "low": 223,
+          "high": 223,
+          "source": "UFT"
+        },
+        "55>58": {
+          "low": 392,
+          "high": 392,
+          "source": "InFlight"
+        },
+        "56>11": {
+          "low": 752,
+          "high": 752,
+          "source": "UFT"
+        },
+        "56>17": {
+          "low": 498,
+          "high": 498,
+          "source": "InFlight"
+        },
+        "56>18": {
+          "low": 260,
+          "high": 260,
+          "source": "PintsFlight"
+        },
+        "56>20": {
+          "low": 189,
+          "high": 189,
+          "source": "PintsFlight + ForeverDB"
+        },
+        "56>21": {
+          "low": 285,
+          "high": 285,
+          "source": "PintsFlight"
+        },
+        "56>76": {
+          "low": 587,
+          "high": 587,
+          "source": "InFlight + ForeverDB"
+        },
+        "56>3203": {
+          "low": 170,
+          "high": 171,
+          "source": "InFlight + Flight Recorder + ForeverDB"
+        },
+        "58>23": {
+          "low": 256,
+          "high": 256,
+          "source": "Travelcraft"
+        },
+        "58>25": {
+          "low": 227,
+          "high": 228,
+          "source": "Flight Recorder + PintsFlight"
+        },
+        "58>61": {
+          "low": 167,
+          "high": 167,
+          "source": "Flight Recorder"
+        },
+        "61>22": {
+          "low": 321,
+          "high": 321,
+          "source": "Travelcraft"
+        },
+        "61>25": {
+          "low": 163,
+          "high": 163,
+          "source": "Flight Recorder (resumed, elapsed)"
+        },
+        "61>29": {
+          "low": 310,
+          "high": 310,
+          "source": "PintsFlight"
+        },
+        "61>44": {
+          "low": 96,
+          "high": 96,
+          "source": "PintsFlight"
+        },
+        "61>58": {
+          "low": 167,
+          "high": 167,
+          "source": "Flight Recorder"
+        },
+        "69>23": {
+          "low": 396,
+          "high": 397,
+          "source": "UFT + ForeverDB"
+        },
+        "69>48": {
+          "low": 157,
+          "high": 157,
+          "source": "PintsFlight"
+        },
+        "69>61": {
+          "low": 534,
+          "high": 534,
+          "source": "InFlight"
+        },
+        "70>21": {
+          "low": 100,
+          "high": 100,
+          "source": "PintsFlight"
+        },
+        "70>3203": {
+          "low": 141,
+          "high": 141,
+          "source": "InFlight"
+        },
+        "72>23": {
+          "low": 536,
+          "high": 536,
+          "source": "ForeverDB"
+        },
+        "72>42": {
+          "low": 130,
+          "high": 130,
+          "source": "PintsFlight"
+        },
+        "75>11": {
+          "low": 566,
+          "high": 566,
+          "source": "UFT"
+        },
+        "75>13": {
+          "low": 447,
+          "high": 447,
+          "source": "PintsFlight"
+        },
+        "75>21": {
+          "low": 70,
+          "high": 70,
+          "source": "PintsFlight"
+        },
+        "75>70": {
+          "low": 77,
+          "high": 77,
+          "source": "PintsFlight"
+        },
+        "75>3203": {
+          "low": 196,
+          "high": 196,
+          "source": "UFT"
+        },
+        "76>13": {
+          "low": 159,
+          "high": 159,
+          "source": "UFT + PintsFlight"
+        },
+        "76>56": {
+          "low": 572,
+          "high": 572,
+          "source": "ForeverDB"
+        },
+        "76>3203": {
+          "low": 418,
+          "high": 418,
+          "source": "InFlight"
+        },
+        "77>22": {
+          "low": 114,
+          "high": 114,
+          "source": "PintsFlight"
+        },
+        "77>23": {
+          "low": 221,
+          "high": 221,
+          "source": "Travelcraft"
+        },
+        "77>25": {
+          "low": 80,
+          "high": 80,
+          "source": "UFT + PintsFlight"
+        },
+        "77>29": {
+          "low": 230,
+          "high": 230,
+          "source": "ForeverDB"
+        },
+        "77>30": {
+          "low": 125,
+          "high": 125,
+          "source": "UFT"
+        },
+        "77>53": {
+          "low": 376,
+          "high": 376,
+          "source": "InFlight"
+        },
+        "77>58": {
+          "low": 310,
+          "high": 310,
+          "source": "Travelcraft"
+        },
+        "77>80": {
+          "low": 131,
+          "high": 131,
+          "source": "PintsFlight"
+        },
+        "79>22": {
+          "low": 416,
+          "high": 416,
+          "source": "UFT"
+        },
+        "79>38": {
+          "low": 424,
+          "high": 424,
+          "source": "PintsFlight"
+        },
+        "79>40": {
+          "low": 113,
+          "high": 113,
+          "source": "UFT"
+        },
+        "80>22": {
+          "low": 250,
+          "high": 250,
+          "source": "UFT + PintsFlight"
+        },
+        "80>23": {
+          "low": 210,
+          "high": 210,
+          "source": "UFT + PintsFlight + ForeverDB"
+        },
+        "80>25": {
+          "low": 69,
+          "high": 69,
+          "source": "Flight Recorder + PintsFlight"
+        },
+        "80>29": {
+          "low": 218,
+          "high": 218,
+          "source": "PintsFlight"
+        },
+        "80>77": {
+          "low": 158,
+          "high": 159,
+          "source": "UFT + Travelcraft + PintsFlight"
+        },
+        "559>23": {
+          "low": 270,
+          "high": 270,
+          "source": "InFlight"
+        },
+        "559>25": {
+          "low": 301,
+          "high": 301,
+          "source": "InFlight"
+        },
+        "559>42": {
+          "low": 452,
+          "high": 452,
+          "source": "InFlight + PintsFlight"
+        },
+        "559>53": {
+          "low": 117,
+          "high": 117,
+          "source": "InFlight"
+        },
+        "559>3242": {
+          "low": 37,
+          "high": 38,
+          "source": "InFlight"
+        },
+        "3203>10": {
+          "low": 518,
+          "high": 518,
+          "source": "FlyTravelTimes"
+        },
+        "3203>11": {
+          "low": 582,
+          "high": 583,
+          "source": "InFlight + UFT"
+        },
+        "3203>13": {
+          "low": 444,
+          "high": 444,
+          "source": "InFlight"
+        },
+        "3203>17": {
+          "low": 328,
+          "high": 328,
+          "source": "InFlight + Flight Recorder + UFT + ForeverDB"
+        },
+        "3203>18": {
+          "low": 413,
+          "high": 414,
+          "source": "InFlight"
+        },
+        "3203>20": {
+          "low": 342,
+          "high": 342,
+          "source": "InFlight + UFT"
+        },
+        "3203>21": {
+          "low": 120,
+          "high": 120,
+          "source": "InFlight"
+        },
+        "3203>56": {
+          "low": 154,
+          "high": 154,
+          "source": "InFlight + UFT + PintsFlight"
+        },
+        "3203>70": {
+          "low": 133,
+          "high": 133,
+          "source": "PintsFlight"
+        },
+        "3203>75": {
+          "low": 176,
+          "high": 176,
+          "source": "UFT"
+        },
+        "3203>76": {
+          "low": 418,
+          "high": 418,
+          "source": "UFT"
+        },
+        "3242>53": {
+          "low": 80,
+          "high": 80,
+          "source": "InFlight"
+        },
+        "3242>80": {
+          "low": 295,
+          "high": 295,
+          "source": "InFlight"
+        },
+        "3242>559": {
+          "low": 37,
+          "high": 37,
+          "source": "InFlight + PintsFlight shared nodes, faction unknown"
+        }
+      },
+      "routes": [
+        {
+          "sequence": "25>80",
+          "seconds": 52
+        },
+        {
+          "sequence": "80>25",
+          "seconds": 68
+        },
+        {
+          "sequence": "25>22",
+          "seconds": 182
+        },
+        {
+          "sequence": "23>25>80",
+          "seconds": 161
+        },
+        {
+          "sequence": "80>25>23",
+          "seconds": 210
+        },
+        {
+          "sequence": "77>22",
+          "seconds": 114
+        },
+        {
+          "sequence": "23>25>77",
+          "seconds": 200
+        },
+        {
+          "sequence": "25>77",
+          "seconds": 90
+        },
+        {
+          "sequence": "77>25",
+          "seconds": 79
+        },
+        {
+          "sequence": "58>25",
+          "seconds": 228
+        },
+        {
+          "sequence": "11>10",
+          "seconds": 106
+        },
+        {
+          "sequence": "10>11",
+          "seconds": 112
+        },
+        {
+          "sequence": "11>13",
+          "seconds": 141
+        },
+        {
+          "sequence": "13>11",
+          "seconds": 139
+        },
+        {
+          "sequence": "13>10",
+          "seconds": 74
+        },
+        {
+          "sequence": "80>25>22",
+          "seconds": 250
+        },
+        {
+          "sequence": "80>25>30",
+          "seconds": 252
+        },
+        {
+          "sequence": "11>17",
+          "seconds": 300
+        },
+        {
+          "sequence": "18>20",
+          "seconds": 102
+        },
+        {
+          "sequence": "10>13",
+          "seconds": 74
+        },
+        {
+          "sequence": "3203>17",
+          "seconds": 328
+        },
+        {
+          "sequence": "42>30",
+          "seconds": 107
+        },
+        {
+          "sequence": "56>3203",
+          "seconds": 170
+        },
+        {
+          "sequence": "20>56>3203",
+          "seconds": 375
+        },
+        {
+          "sequence": "20>56>3203>17",
+          "seconds": 703
+        },
+        {
+          "sequence": "23>40",
+          "seconds": 417
+        },
+        {
+          "sequence": "23>55",
+          "seconds": 228
+        },
+        {
+          "sequence": "30>77",
+          "seconds": 137
+        },
+        {
+          "sequence": "30>22",
+          "seconds": 226
+        },
+        {
+          "sequence": "38>42",
+          "seconds": 196
+        },
+        {
+          "sequence": "38>22",
+          "seconds": 178
+        },
+        {
+          "sequence": "22>29",
+          "seconds": 181
+        },
+        {
+          "sequence": "22>77>25>80",
+          "seconds": 216.9
+        },
+        {
+          "sequence": "23>25>30",
+          "seconds": 294.9
+        },
+        {
+          "sequence": "20>21>3203",
+          "seconds": 453.2
+        },
+        {
+          "sequence": "11>13>17>3203",
+          "seconds": 583.1
+        },
+        {
+          "sequence": "13>17>3203",
+          "seconds": 442.9
+        },
+        {
+          "sequence": "11>21>20>18",
+          "seconds": 571.9
+        },
+        {
+          "sequence": "18>21>11",
+          "seconds": 903.5
+        }
+      ],
+      "directWithoutTimes": [
+        "17>21",
+        "17>76",
+        "21>17",
+        "21>18",
+        "21>56",
+        "22>42",
+        "22>44",
+        "25>29",
+        "25>42",
+        "25>44",
+        "25>48",
+        "29>25",
+        "29>38",
+        "30>25",
+        "30>42",
+        "40>22",
+        "40>25",
+        "40>42",
+        "42>25",
+        "42>38",
+        "42>72",
+        "44>22",
+        "44>25",
+        "44>53",
+        "44>61",
+        "48>23",
+        "48>25",
+        "48>44",
+        "48>69",
+        "53>44",
+        "53>69",
+        "55>25",
+        "56>70",
+        "61>23",
+        "63>22",
+        "68>11",
+        "68>76",
+        "69>53",
+        "70>56",
+        "70>75",
+        "72>40",
+        "72>79",
+        "76>11",
+        "76>17",
+        "76>68",
+        "79>72",
+        "84>85",
+        "84>86",
+        "84>87"
+      ],
+      "connectedWithoutTimes": [
+        "10>17",
+        "10>18",
+        "10>20",
+        "10>21",
+        "10>56",
+        "10>68",
+        "10>70",
+        "10>75",
+        "10>76",
+        "10>3203",
+        "13>18",
+        "13>20",
+        "13>21",
+        "13>56",
+        "13>68",
+        "13>70",
+        "13>75",
+        "17>18",
+        "17>20",
+        "17>68",
+        "17>70",
+        "17>75",
+        "18>10",
+        "18>13",
+        "18>17",
+        "18>68",
+        "18>75",
+        "18>76",
+        "20>10",
+        "20>11",
+        "20>13",
+        "20>68",
+        "20>76",
+        "21>13",
+        "21>68",
+        "21>76",
+        "22>58",
+        "22>61",
+        "22>69",
+        "22>72",
+        "22>79",
+        "22>559",
+        "22>3242",
+        "25>38",
+        "25>69",
+        "25>72",
+        "25>79",
+        "25>559",
+        "25>3242",
+        "29>40",
+        "29>42",
+        "29>44",
+        "29>48",
+        "29>53",
+        "29>55",
+        "29>58",
+        "29>61",
+        "29>69",
+        "29>72",
+        "29>77",
+        "29>79",
+        "29>559",
+        "29>3242",
+        "30>38",
+        "30>44",
+        "30>48",
+        "30>53",
+        "30>55",
+        "30>58",
+        "30>61",
+        "30>69",
+        "30>72",
+        "30>79",
+        "30>80",
+        "30>559",
+        "30>3242",
+        "38>23",
+        "38>30",
+        "38>44",
+        "38>48",
+        "38>55",
+        "38>58",
+        "38>61",
+        "38>69",
+        "38>72",
+        "38>77",
+        "38>559",
+        "38>3242",
+        "40>29",
+        "40>44",
+        "40>48",
+        "40>53",
+        "40>58",
+        "40>61",
+        "40>69",
+        "40>559",
+        "40>3242",
+        "42>29",
+        "42>44",
+        "42>48",
+        "42>53",
+        "42>58",
+        "42>61",
+        "42>69",
+        "42>77",
+        "42>79",
+        "42>559",
+        "42>3242",
+        "44>29",
+        "44>30",
+        "44>38",
+        "44>40",
+        "44>42",
+        "44>55",
+        "44>58",
+        "44>69",
+        "44>72",
+        "44>77",
+        "44>79",
+        "44>80",
+        "44>559",
+        "44>3242",
+        "48>29",
+        "48>30",
+        "48>38",
+        "48>40",
+        "48>42",
+        "48>55",
+        "48>58",
+        "48>77",
+        "48>79",
+        "48>80",
+        "48>559",
+        "48>3242",
+        "53>22",
+        "53>25",
+        "53>29",
+        "53>30",
+        "53>38",
+        "53>40",
+        "53>42",
+        "53>55",
+        "53>58",
+        "53>72",
+        "53>77",
+        "53>79",
+        "53>80",
+        "55>29",
+        "55>42",
+        "55>44",
+        "55>48",
+        "55>53",
+        "55>61",
+        "55>69",
+        "55>72",
+        "55>77",
+        "55>79",
+        "55>80",
+        "55>559",
+        "55>3242",
+        "56>10",
+        "56>13",
+        "56>68",
+        "56>75",
+        "58>22",
+        "58>29",
+        "58>30",
+        "58>38",
+        "58>40",
+        "58>42",
+        "58>44",
+        "58>48",
+        "58>53",
+        "58>55",
+        "58>69",
+        "58>72",
+        "58>77",
+        "58>79",
+        "58>80",
+        "58>559",
+        "58>3242",
+        "61>30",
+        "61>38",
+        "61>40",
+        "61>42",
+        "61>48",
+        "61>53",
+        "61>55",
+        "61>69",
+        "61>72",
+        "61>77",
+        "61>79",
+        "61>80",
+        "61>559",
+        "61>3242",
+        "63>23",
+        "63>25",
+        "63>29",
+        "63>30",
+        "63>38",
+        "63>40",
+        "63>42",
+        "63>44",
+        "63>48",
+        "63>53",
+        "63>55",
+        "63>58",
+        "63>61",
+        "63>69",
+        "63>72",
+        "63>77",
+        "63>79",
+        "63>80",
+        "63>559",
+        "63>3242",
+        "68>10",
+        "68>13",
+        "68>17",
+        "68>18",
+        "68>20",
+        "68>21",
+        "68>56",
+        "68>70",
+        "68>75",
+        "68>3203",
+        "69>22",
+        "69>25",
+        "69>29",
+        "69>30",
+        "69>38",
+        "69>40",
+        "69>42",
+        "69>44",
+        "69>55",
+        "69>58",
+        "69>72",
+        "69>77",
+        "69>79",
+        "69>80",
+        "69>559",
+        "69>3242",
+        "70>10",
+        "70>11",
+        "70>13",
+        "70>17",
+        "70>18",
+        "70>20",
+        "70>68",
+        "70>76",
+        "72>22",
+        "72>25",
+        "72>29",
+        "72>30",
+        "72>38",
+        "72>44",
+        "72>48",
+        "72>53",
+        "72>55",
+        "72>58",
+        "72>61",
+        "72>69",
+        "72>77",
+        "72>80",
+        "72>559",
+        "72>3242",
+        "75>10",
+        "75>17",
+        "75>18",
+        "75>20",
+        "75>56",
+        "75>68",
+        "75>76",
+        "76>10",
+        "76>18",
+        "76>20",
+        "76>21",
+        "76>70",
+        "76>75",
+        "77>38",
+        "77>40",
+        "77>42",
+        "77>44",
+        "77>48",
+        "77>55",
+        "77>61",
+        "77>69",
+        "77>72",
+        "77>79",
+        "77>559",
+        "77>3242",
+        "79>23",
+        "79>25",
+        "79>29",
+        "79>30",
+        "79>42",
+        "79>44",
+        "79>48",
+        "79>53",
+        "79>55",
+        "79>58",
+        "79>61",
+        "79>69",
+        "79>77",
+        "79>80",
+        "79>559",
+        "79>3242",
+        "80>38",
+        "80>40",
+        "80>42",
+        "80>44",
+        "80>48",
+        "80>53",
+        "80>55",
+        "80>58",
+        "80>61",
+        "80>69",
+        "80>72",
+        "80>79",
+        "80>559",
+        "80>3242",
+        "559>22",
+        "559>29",
+        "559>30",
+        "559>38",
+        "559>40",
+        "559>44",
+        "559>48",
+        "559>55",
+        "559>58",
+        "559>61",
+        "559>69",
+        "559>72",
+        "559>77",
+        "559>79",
+        "559>80",
+        "3203>68",
+        "3242>22",
+        "3242>23",
+        "3242>25",
+        "3242>29",
+        "3242>30",
+        "3242>38",
+        "3242>40",
+        "3242>42",
+        "3242>44",
+        "3242>48",
+        "3242>55",
+        "3242>58",
+        "3242>61",
+        "3242>69",
+        "3242>72",
+        "3242>77",
+        "3242>79"
+      ],
+      "disconnected": [
+        "10>84",
+        "10>85",
+        "10>86",
+        "10>87",
+        "11>84",
+        "11>85",
+        "11>86",
+        "11>87",
+        "13>84",
+        "13>85",
+        "13>86",
+        "13>87",
+        "17>84",
+        "17>85",
+        "17>86",
+        "17>87",
+        "18>84",
+        "18>85",
+        "18>86",
+        "18>87",
+        "20>84",
+        "20>85",
+        "20>86",
+        "20>87",
+        "21>84",
+        "21>85",
+        "21>86",
+        "21>87",
+        "22>63",
+        "23>63",
+        "25>63",
+        "29>63",
+        "30>63",
+        "38>63",
+        "40>63",
+        "42>63",
+        "44>63",
+        "48>63",
+        "53>63",
+        "55>63",
+        "56>84",
+        "56>85",
+        "56>86",
+        "56>87",
+        "58>63",
+        "61>63",
+        "68>84",
+        "68>85",
+        "68>86",
+        "68>87",
+        "69>63",
+        "70>84",
+        "70>85",
+        "70>86",
+        "70>87",
+        "72>63",
+        "75>84",
+        "75>85",
+        "75>86",
+        "75>87",
+        "76>84",
+        "76>85",
+        "76>86",
+        "76>87",
+        "77>63",
+        "79>63",
+        "80>63",
+        "84>10",
+        "84>11",
+        "84>13",
+        "84>17",
+        "84>18",
+        "84>20",
+        "84>21",
+        "84>56",
+        "84>68",
+        "84>70",
+        "84>75",
+        "84>76",
+        "84>3203",
+        "85>10",
+        "85>11",
+        "85>13",
+        "85>17",
+        "85>18",
+        "85>20",
+        "85>21",
+        "85>56",
+        "85>68",
+        "85>70",
+        "85>75",
+        "85>76",
+        "85>84",
+        "85>86",
+        "85>87",
+        "85>3203",
+        "86>10",
+        "86>11",
+        "86>13",
+        "86>17",
+        "86>18",
+        "86>20",
+        "86>21",
+        "86>56",
+        "86>68",
+        "86>70",
+        "86>75",
+        "86>76",
+        "86>84",
+        "86>85",
+        "86>87",
+        "86>3203",
+        "87>10",
+        "87>11",
+        "87>13",
+        "87>17",
+        "87>18",
+        "87>20",
+        "87>21",
+        "87>56",
+        "87>68",
+        "87>70",
+        "87>75",
+        "87>76",
+        "87>84",
+        "87>85",
+        "87>86",
+        "87>3203",
+        "559>63",
+        "3203>84",
+        "3203>85",
+        "3203>86",
+        "3203>87",
+        "3242>63"
+      ],
+      "reportedOutsideGraph": [],
+      "sameContinentPairsWithoutReports": [
+        "10>17",
+        "10>18",
+        "10>20",
+        "10>21",
+        "10>56",
+        "10>68",
+        "10>70",
+        "10>75",
+        "10>76",
+        "10>84",
+        "10>85",
+        "10>86",
+        "10>87",
+        "10>3203",
+        "11>84",
+        "11>85",
+        "11>86",
+        "11>87",
+        "13>18",
+        "13>20",
+        "13>21",
+        "13>56",
+        "13>68",
+        "13>70",
+        "13>75",
+        "13>84",
+        "13>85",
+        "13>86",
+        "13>87",
+        "17>18",
+        "17>20",
+        "17>21",
+        "17>68",
+        "17>70",
+        "17>75",
+        "17>76",
+        "17>84",
+        "17>85",
+        "17>86",
+        "17>87",
+        "18>10",
+        "18>13",
+        "18>17",
+        "18>68",
+        "18>75",
+        "18>76",
+        "18>84",
+        "18>85",
+        "18>86",
+        "18>87",
+        "20>10",
+        "20>11",
+        "20>13",
+        "20>68",
+        "20>76",
+        "20>84",
+        "20>85",
+        "20>86",
+        "20>87",
+        "21>13",
+        "21>17",
+        "21>18",
+        "21>56",
+        "21>68",
+        "21>76",
+        "21>84",
+        "21>85",
+        "21>86",
+        "21>87",
+        "22>42",
+        "22>44",
+        "22>58",
+        "22>61",
+        "22>63",
+        "22>69",
+        "22>72",
+        "22>79",
+        "22>559",
+        "22>3242",
+        "23>63",
+        "25>29",
+        "25>38",
+        "25>42",
+        "25>44",
+        "25>48",
+        "25>63",
+        "25>69",
+        "25>72",
+        "25>79",
+        "25>559",
+        "25>3242",
+        "29>25",
+        "29>38",
+        "29>40",
+        "29>42",
+        "29>44",
+        "29>48",
+        "29>53",
+        "29>55",
+        "29>58",
+        "29>61",
+        "29>63",
+        "29>69",
+        "29>72",
+        "29>77",
+        "29>79",
+        "29>559",
+        "29>3242",
+        "30>25",
+        "30>38",
+        "30>42",
+        "30>44",
+        "30>48",
+        "30>53",
+        "30>55",
+        "30>58",
+        "30>61",
+        "30>63",
+        "30>69",
+        "30>72",
+        "30>79",
+        "30>80",
+        "30>559",
+        "30>3242",
+        "38>23",
+        "38>30",
+        "38>44",
+        "38>48",
+        "38>55",
+        "38>58",
+        "38>61",
+        "38>63",
+        "38>69",
+        "38>72",
+        "38>77",
+        "38>559",
+        "38>3242",
+        "40>22",
+        "40>25",
+        "40>29",
+        "40>42",
+        "40>44",
+        "40>48",
+        "40>53",
+        "40>58",
+        "40>61",
+        "40>63",
+        "40>69",
+        "40>559",
+        "40>3242",
+        "42>25",
+        "42>29",
+        "42>38",
+        "42>44",
+        "42>48",
+        "42>53",
+        "42>58",
+        "42>61",
+        "42>63",
+        "42>69",
+        "42>72",
+        "42>77",
+        "42>79",
+        "42>559",
+        "42>3242",
+        "44>22",
+        "44>25",
+        "44>29",
+        "44>30",
+        "44>38",
+        "44>40",
+        "44>42",
+        "44>53",
+        "44>55",
+        "44>58",
+        "44>61",
+        "44>63",
+        "44>69",
+        "44>72",
+        "44>77",
+        "44>79",
+        "44>80",
+        "44>559",
+        "44>3242",
+        "48>23",
+        "48>25",
+        "48>29",
+        "48>30",
+        "48>38",
+        "48>40",
+        "48>42",
+        "48>44",
+        "48>55",
+        "48>58",
+        "48>63",
+        "48>69",
+        "48>77",
+        "48>79",
+        "48>80",
+        "48>559",
+        "48>3242",
+        "53>22",
+        "53>25",
+        "53>29",
+        "53>30",
+        "53>38",
+        "53>40",
+        "53>42",
+        "53>44",
+        "53>55",
+        "53>58",
+        "53>63",
+        "53>69",
+        "53>72",
+        "53>77",
+        "53>79",
+        "53>80",
+        "55>25",
+        "55>29",
+        "55>42",
+        "55>44",
+        "55>48",
+        "55>53",
+        "55>61",
+        "55>63",
+        "55>69",
+        "55>72",
+        "55>77",
+        "55>79",
+        "55>80",
+        "55>559",
+        "55>3242",
+        "56>10",
+        "56>13",
+        "56>68",
+        "56>70",
+        "56>75",
+        "56>84",
+        "56>85",
+        "56>86",
+        "56>87",
+        "58>22",
+        "58>29",
+        "58>30",
+        "58>38",
+        "58>40",
+        "58>42",
+        "58>44",
+        "58>48",
+        "58>53",
+        "58>55",
+        "58>63",
+        "58>69",
+        "58>72",
+        "58>77",
+        "58>79",
+        "58>80",
+        "58>559",
+        "58>3242",
+        "61>23",
+        "61>30",
+        "61>38",
+        "61>40",
+        "61>42",
+        "61>48",
+        "61>53",
+        "61>55",
+        "61>63",
+        "61>69",
+        "61>72",
+        "61>77",
+        "61>79",
+        "61>80",
+        "61>559",
+        "61>3242",
+        "63>22",
+        "63>23",
+        "63>25",
+        "63>29",
+        "63>30",
+        "63>38",
+        "63>40",
+        "63>42",
+        "63>44",
+        "63>48",
+        "63>53",
+        "63>55",
+        "63>58",
+        "63>61",
+        "63>69",
+        "63>72",
+        "63>77",
+        "63>79",
+        "63>80",
+        "63>559",
+        "63>3242",
+        "68>10",
+        "68>11",
+        "68>13",
+        "68>17",
+        "68>18",
+        "68>20",
+        "68>21",
+        "68>56",
+        "68>70",
+        "68>75",
+        "68>76",
+        "68>84",
+        "68>85",
+        "68>86",
+        "68>87",
+        "68>3203",
+        "69>22",
+        "69>25",
+        "69>29",
+        "69>30",
+        "69>38",
+        "69>40",
+        "69>42",
+        "69>44",
+        "69>53",
+        "69>55",
+        "69>58",
+        "69>63",
+        "69>72",
+        "69>77",
+        "69>79",
+        "69>80",
+        "69>559",
+        "69>3242",
+        "70>10",
+        "70>11",
+        "70>13",
+        "70>17",
+        "70>18",
+        "70>20",
+        "70>56",
+        "70>68",
+        "70>75",
+        "70>76",
+        "70>84",
+        "70>85",
+        "70>86",
+        "70>87",
+        "72>22",
+        "72>25",
+        "72>29",
+        "72>30",
+        "72>38",
+        "72>40",
+        "72>44",
+        "72>48",
+        "72>53",
+        "72>55",
+        "72>58",
+        "72>61",
+        "72>63",
+        "72>69",
+        "72>77",
+        "72>79",
+        "72>80",
+        "72>559",
+        "72>3242",
+        "75>10",
+        "75>17",
+        "75>18",
+        "75>20",
+        "75>56",
+        "75>68",
+        "75>76",
+        "75>84",
+        "75>85",
+        "75>86",
+        "75>87",
+        "76>10",
+        "76>11",
+        "76>17",
+        "76>18",
+        "76>20",
+        "76>21",
+        "76>68",
+        "76>70",
+        "76>75",
+        "76>84",
+        "76>85",
+        "76>86",
+        "76>87",
+        "77>38",
+        "77>40",
+        "77>42",
+        "77>44",
+        "77>48",
+        "77>55",
+        "77>61",
+        "77>63",
+        "77>69",
+        "77>72",
+        "77>79",
+        "77>559",
+        "77>3242",
+        "79>23",
+        "79>25",
+        "79>29",
+        "79>30",
+        "79>42",
+        "79>44",
+        "79>48",
+        "79>53",
+        "79>55",
+        "79>58",
+        "79>61",
+        "79>63",
+        "79>69",
+        "79>72",
+        "79>77",
+        "79>80",
+        "79>559",
+        "79>3242",
+        "80>38",
+        "80>40",
+        "80>42",
+        "80>44",
+        "80>48",
+        "80>53",
+        "80>55",
+        "80>58",
+        "80>61",
+        "80>63",
+        "80>69",
+        "80>72",
+        "80>79",
+        "80>559",
+        "80>3242",
+        "84>10",
+        "84>11",
+        "84>13",
+        "84>17",
+        "84>18",
+        "84>20",
+        "84>21",
+        "84>56",
+        "84>68",
+        "84>70",
+        "84>75",
+        "84>76",
+        "84>85",
+        "84>86",
+        "84>87",
+        "84>3203",
+        "85>10",
+        "85>11",
+        "85>13",
+        "85>17",
+        "85>18",
+        "85>20",
+        "85>21",
+        "85>56",
+        "85>68",
+        "85>70",
+        "85>75",
+        "85>76",
+        "85>84",
+        "85>86",
+        "85>87",
+        "85>3203",
+        "86>10",
+        "86>11",
+        "86>13",
+        "86>17",
+        "86>18",
+        "86>20",
+        "86>21",
+        "86>56",
+        "86>68",
+        "86>70",
+        "86>75",
+        "86>76",
+        "86>84",
+        "86>85",
+        "86>87",
+        "86>3203",
+        "87>10",
+        "87>11",
+        "87>13",
+        "87>17",
+        "87>18",
+        "87>20",
+        "87>21",
+        "87>56",
+        "87>68",
+        "87>70",
+        "87>75",
+        "87>76",
+        "87>84",
+        "87>85",
+        "87>86",
+        "87>3203",
+        "559>22",
+        "559>29",
+        "559>30",
+        "559>38",
+        "559>40",
+        "559>44",
+        "559>48",
+        "559>55",
+        "559>58",
+        "559>61",
+        "559>63",
+        "559>69",
+        "559>72",
+        "559>77",
+        "559>79",
+        "559>80",
+        "3203>68",
+        "3203>84",
+        "3203>85",
+        "3203>86",
+        "3203>87",
+        "3242>22",
+        "3242>23",
+        "3242>25",
+        "3242>29",
+        "3242>30",
+        "3242>38",
+        "3242>40",
+        "3242>42",
+        "3242>44",
+        "3242>48",
+        "3242>55",
+        "3242>58",
+        "3242>61",
+        "3242>63",
+        "3242>69",
+        "3242>72",
+        "3242>77",
+        "3242>79"
+      ]
+    },
+    "Alliance": {
+      "directed": 525,
+      "nodes": [
+        {
+          "id": "2",
+          "c": "0",
+          "name": "Stormwind, Elwynn",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "4",
+          "c": "0",
+          "name": "Sentinel Hill, Westfall",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "5",
+          "c": "0",
+          "name": "Lakeshire, Redridge",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "6",
+          "c": "0",
+          "name": "Ironforge, Dun Morogh",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "7",
+          "c": "0",
+          "name": "Menethil Harbor, Wetlands",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "8",
+          "c": "0",
+          "name": "Thelsamar, Loch Modan",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "12",
+          "c": "0",
+          "name": "Darkshire, Duskwood",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "14",
+          "c": "0",
+          "name": "Southshore, Hillsbrad",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "16",
+          "c": "0",
+          "name": "Refuge Pointe, Arathi",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "19",
+          "c": "0",
+          "name": "Booty Bay, Stranglethorn",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "26",
+          "c": "1",
+          "name": "Auberdine, Darkshore",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "27",
+          "c": "1",
+          "name": "Rut'theran Village, Teldrassil",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "28",
+          "c": "1",
+          "name": "Astranaar, Ashenvale",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "31",
+          "c": "1",
+          "name": "Thalanaar, Feralas",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "32",
+          "c": "1",
+          "name": "Theramore, Dustwallow Marsh",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "33",
+          "c": "1",
+          "name": "Stonetalon Peak, Stonetalon Mountains",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "37",
+          "c": "1",
+          "name": "Nijel's Point, Desolace",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "39",
+          "c": "1",
+          "name": "Gadgetzan, Tanaris",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "41",
+          "c": "1",
+          "name": "Feathermoon, Feralas",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "43",
+          "c": "0",
+          "name": "Aerie Peak, The Hinterlands",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "45",
+          "c": "0",
+          "name": "Nethergarde Keep, Blasted Lands",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "49",
+          "c": "1",
+          "name": "Moonglade",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "52",
+          "c": "1",
+          "name": "Everlook, Winterspring",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "62",
+          "c": "1",
+          "name": "Nighthaven, Moonglade",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "64",
+          "c": "1",
+          "name": "Talrendis Point, Azshara",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "65",
+          "c": "1",
+          "name": "Talonbranch Glade, Felwood",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "66",
+          "c": "0",
+          "name": "Chillwind Camp, Western Plaguelands",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "67",
+          "c": "0",
+          "name": "Light's Hope Chapel, Eastern Plaguelands",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "71",
+          "c": "0",
+          "name": "Morgan's Vigil, Burning Steppes",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "73",
+          "c": "1",
+          "name": "Cenarion Hold, Silithus",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "74",
+          "c": "0",
+          "name": "Thorium Point, Searing Gorge",
+          "mask": 1,
+          "condition": 0
+        },
+        {
+          "id": "79",
+          "c": "1",
+          "name": "Marshal's Refuge, Un'Goro Crater",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "80",
+          "c": "1",
+          "name": "Ratchet, The Barrens",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "84",
+          "c": "0",
+          "name": "Plaguewood Tower, Eastern Plaguelands",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "85",
+          "c": "0",
+          "name": "Northpass Tower, Eastern Plaguelands",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "86",
+          "c": "0",
+          "name": "Eastwall Tower, Eastern Plaguelands",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "87",
+          "c": "0",
+          "name": "Crown Guard Tower, Eastern Plaguelands",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "559",
+          "c": "1",
+          "name": "Summit of Eternity, Mount Hyjal",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "3242",
+          "c": "1",
+          "name": "Tainted Foothills, Mount Hyjal",
+          "mask": 3,
+          "condition": 0
+        },
+        {
+          "id": "3276",
+          "c": "0",
+          "name": "Farholde Keep, Riverglades",
+          "mask": 1,
+          "condition": 0
+        }
+      ],
+      "endpoints": {
+        "2>4": {
+          "low": 78,
+          "high": 78,
+          "source": "Flight Recorder + UFT + ForeverDB"
+        },
+        "2>5": {
+          "low": 113,
+          "high": 114,
+          "source": "Flight Recorder + UFT + Road to Forever + ForeverDB"
+        },
+        "2>6": {
+          "low": 259,
+          "high": 259,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "2>7": {
+          "low": 343,
+          "high": 343,
+          "source": "UFT"
+        },
+        "2>8": {
+          "low": 317,
+          "high": 317,
+          "source": "UFT"
+        },
+        "2>12": {
+          "low": 116,
+          "high": 116,
+          "source": "Flight Recorder + UFT"
+        },
+        "2>14": {
+          "low": 443,
+          "high": 444,
+          "source": "DBM + UFT"
+        },
+        "2>16": {
+          "low": 450,
+          "high": 450,
+          "source": "UFT"
+        },
+        "2>19": {
+          "low": 244,
+          "high": 245,
+          "source": "UFT + Road to Forever"
+        },
+        "2>43": {
+          "low": 507,
+          "high": 508,
+          "source": "UFT + Road to Forever"
+        },
+        "2>45": {
+          "low": 176,
+          "high": 177,
+          "source": "UFT + Road to Forever"
+        },
+        "2>67": {
+          "low": 564,
+          "high": 564,
+          "source": "UFT"
+        },
+        "2>71": {
+          "low": 157,
+          "high": 157,
+          "source": "UFT"
+        },
+        "2>74": {
+          "low": 245,
+          "high": 245,
+          "source": "UFT"
+        },
+        "2>3276": {
+          "low": 244,
+          "high": 245,
+          "source": "InFlight + DBM + UFT"
+        },
+        "4>2": {
+          "low": 81,
+          "high": 82,
+          "source": "InFlight + Flight Recorder + UFT + ForeverDB"
+        },
+        "4>5": {
+          "low": 130,
+          "high": 130,
+          "source": "Flight Recorder + UFT + ForeverDB"
+        },
+        "4>6": {
+          "low": 82,
+          "high": 326,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "4>7": {
+          "low": 409,
+          "high": 409,
+          "source": "UFT"
+        },
+        "4>8": {
+          "low": 383,
+          "high": 383,
+          "source": "Road to Forever"
+        },
+        "4>12": {
+          "low": 97,
+          "high": 97,
+          "source": "Flight Recorder"
+        },
+        "4>14": {
+          "low": 510,
+          "high": 510,
+          "source": "InFlight + DBM"
+        },
+        "4>16": {
+          "low": 516,
+          "high": 516,
+          "source": "InFlight"
+        },
+        "4>19": {
+          "low": 185,
+          "high": 185,
+          "source": "UFT"
+        },
+        "4>43": {
+          "low": 574,
+          "high": 574,
+          "source": "UFT"
+        },
+        "4>3276": {
+          "low": 261,
+          "high": 261,
+          "source": "UFT"
+        },
+        "5>2": {
+          "low": 113,
+          "high": 114,
+          "source": "Flight Recorder + UFT + Road to Forever + ForeverDB"
+        },
+        "5>4": {
+          "low": 134,
+          "high": 134,
+          "source": "Flight Recorder + UFT + ForeverDB"
+        },
+        "5>6": {
+          "low": 357,
+          "high": 357,
+          "source": "UFT"
+        },
+        "5>8": {
+          "low": 304,
+          "high": 304,
+          "source": "UFT"
+        },
+        "5>12": {
+          "low": 60,
+          "high": 61,
+          "source": "Flight Recorder + UFT + ForeverDB"
+        },
+        "5>16": {
+          "low": 548,
+          "high": 548,
+          "source": "UFT"
+        },
+        "5>19": {
+          "low": 228,
+          "high": 228,
+          "source": "InFlight"
+        },
+        "5>71": {
+          "low": 61,
+          "high": 61,
+          "source": "UFT + Road to Forever"
+        },
+        "5>3276": {
+          "low": 132,
+          "high": 132,
+          "source": "InFlight + UFT"
+        },
+        "6>2": {
+          "low": 210,
+          "high": 210,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "6>4": {
+          "low": 274,
+          "high": 274,
+          "source": "UFT"
+        },
+        "6>5": {
+          "low": 309,
+          "high": 309,
+          "source": "InFlight + UFT"
+        },
+        "6>7": {
+          "low": 129,
+          "high": 129,
+          "source": "Flight Recorder + UFT"
+        },
+        "6>8": {
+          "low": 101,
+          "high": 102,
+          "source": "Flight Recorder + UFT + Road to Forever + ForeverDB"
+        },
+        "6>12": {
+          "low": 312,
+          "high": 312,
+          "source": "InFlight"
+        },
+        "6>14": {
+          "low": 264,
+          "high": 265,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "6>16": {
+          "low": 253,
+          "high": 253,
+          "source": "Flight Recorder + UFT"
+        },
+        "6>19": {
+          "low": 440,
+          "high": 440,
+          "source": "UFT"
+        },
+        "6>43": {
+          "low": 298,
+          "high": 298,
+          "source": "UFT"
+        },
+        "6>45": {
+          "low": 342,
+          "high": 342,
+          "source": "UFT"
+        },
+        "6>66": {
+          "low": 294,
+          "high": 294,
+          "source": "UFT"
+        },
+        "6>67": {
+          "low": 348,
+          "high": 348,
+          "source": "UFT"
+        },
+        "6>71": {
+          "low": 173,
+          "high": 173,
+          "source": "UFT"
+        },
+        "6>74": {
+          "low": 86,
+          "high": 87,
+          "source": "UFT + Road to Forever"
+        },
+        "6>3276": {
+          "low": 282,
+          "high": 282,
+          "source": "InFlight + UFT"
+        },
+        "7>2": {
+          "low": 260,
+          "high": 260,
+          "source": "UFT"
+        },
+        "7>4": {
+          "low": 323,
+          "high": 323,
+          "source": "UFT"
+        },
+        "7>5": {
+          "low": 250,
+          "high": 358,
+          "source": "InFlight + UFT"
+        },
+        "7>6": {
+          "low": 88,
+          "high": 89,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "7>8": {
+          "low": 163,
+          "high": 163,
+          "source": "Flight Recorder"
+        },
+        "7>12": {
+          "low": 362,
+          "high": 362,
+          "source": "UFT"
+        },
+        "7>14": {
+          "low": 107,
+          "high": 110,
+          "source": "InFlight + Flight Recorder + UFT + Road to Forever + ForeverDB"
+        },
+        "7>16": {
+          "low": 113,
+          "high": 113,
+          "source": "UFT"
+        },
+        "7>43": {
+          "low": 176,
+          "high": 176,
+          "source": "UFT"
+        },
+        "7>66": {
+          "low": 186,
+          "high": 186,
+          "source": "UFT"
+        },
+        "7>67": {
+          "low": 324,
+          "high": 324,
+          "source": "Road to Forever"
+        },
+        "7>71": {
+          "low": 222,
+          "high": 222,
+          "source": "Road to Forever"
+        },
+        "7>3276": {
+          "low": 346,
+          "high": 346,
+          "source": "InFlight"
+        },
+        "8>2": {
+          "low": 279,
+          "high": 279,
+          "source": "UFT"
+        },
+        "8>4": {
+          "low": 342,
+          "high": 342,
+          "source": "UFT"
+        },
+        "8>6": {
+          "low": 109,
+          "high": 109,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "8>7": {
+          "low": 152,
+          "high": 152,
+          "source": "Flight Recorder"
+        },
+        "8>14": {
+          "low": 250,
+          "high": 250,
+          "source": "UFT"
+        },
+        "8>74": {
+          "low": 153,
+          "high": 153,
+          "source": "UFT"
+        },
+        "8>3276": {
+          "low": 184,
+          "high": 185,
+          "source": "InFlight + UFT"
+        },
+        "12>2": {
+          "low": 87,
+          "high": 88,
+          "source": "Flight Recorder + UFT"
+        },
+        "12>4": {
+          "low": 93,
+          "high": 93,
+          "source": "UFT"
+        },
+        "12>5": {
+          "low": 60,
+          "high": 60,
+          "source": "Flight Recorder + UFT"
+        },
+        "12>7": {
+          "low": 417,
+          "high": 417,
+          "source": "UFT"
+        },
+        "12>8": {
+          "low": 391,
+          "high": 391,
+          "source": "UFT"
+        },
+        "12>3276": {
+          "low": 191,
+          "high": 191,
+          "source": "InFlight"
+        },
+        "14>2": {
+          "low": 366,
+          "high": 366,
+          "source": "UFT"
+        },
+        "14>4": {
+          "low": 430,
+          "high": 430,
+          "source": "UFT"
+        },
+        "14>6": {
+          "low": 206,
+          "high": 206,
+          "source": "Flight Recorder + UFT"
+        },
+        "14>7": {
+          "low": 110,
+          "high": 110,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "14>16": {
+          "low": 74,
+          "high": 74,
+          "source": "Flight Recorder + UFT"
+        },
+        "14>19": {
+          "low": 596,
+          "high": 596,
+          "source": "UFT"
+        },
+        "14>43": {
+          "low": 72,
+          "high": 72,
+          "source": "UFT"
+        },
+        "14>66": {
+          "low": 81,
+          "high": 81,
+          "source": "UFT"
+        },
+        "14>67": {
+          "low": 219,
+          "high": 219,
+          "source": "UFT"
+        },
+        "14>74": {
+          "low": 242,
+          "high": 242,
+          "source": "UFT"
+        },
+        "14>3276": {
+          "low": 428,
+          "high": 428,
+          "source": "InFlight + UFT"
+        },
+        "16>2": {
+          "low": 384,
+          "high": 384,
+          "source": "UFT"
+        },
+        "16>6": {
+          "low": 270,
+          "high": 306,
+          "source": "InFlight + Flight Recorder + UFT"
+        },
+        "16>7": {
+          "low": 126,
+          "high": 126,
+          "source": "Flight Recorder + UFT"
+        },
+        "16>14": {
+          "low": 87,
+          "high": 87,
+          "source": "UFT"
+        },
+        "19>2": {
+          "low": 219,
+          "high": 220,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "19>6": {
+          "low": 465,
+          "high": 465,
+          "source": "UFT"
+        },
+        "19>7": {
+          "low": 549,
+          "high": 549,
+          "source": "UFT"
+        },
+        "19>8": {
+          "low": 534,
+          "high": 534,
+          "source": "InFlight"
+        },
+        "19>12": {
+          "low": 175,
+          "high": 175,
+          "source": "UFT"
+        },
+        "19>14": {
+          "low": 649,
+          "high": 649,
+          "source": "UFT"
+        },
+        "19>43": {
+          "low": 713,
+          "high": 768,
+          "source": "InFlight + Road to Forever"
+        },
+        "19>66": {
+          "low": 712,
+          "high": 712,
+          "source": "UFT"
+        },
+        "19>74": {
+          "low": 379,
+          "high": 379,
+          "source": "UFT"
+        },
+        "19>3276": {
+          "low": 362,
+          "high": 362,
+          "source": "InFlight"
+        },
+        "26>27": {
+          "low": 84,
+          "high": 84,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "26>28": {
+          "low": 176,
+          "high": 176,
+          "source": "Flight Recorder + UFT"
+        },
+        "26>31": {
+          "low": 627,
+          "high": 627,
+          "source": "InFlight"
+        },
+        "26>32": {
+          "low": 674,
+          "high": 674,
+          "source": "UFT"
+        },
+        "26>37": {
+          "low": 291,
+          "high": 291,
+          "source": "UFT"
+        },
+        "26>39": {
+          "low": 754,
+          "high": 754,
+          "source": "InFlight + UFT"
+        },
+        "26>41": {
+          "low": 472,
+          "high": 472,
+          "source": "UFT"
+        },
+        "26>52": {
+          "low": 281,
+          "high": 281,
+          "source": "UFT"
+        },
+        "26>64": {
+          "low": 299,
+          "high": 299,
+          "source": "UFT"
+        },
+        "26>65": {
+          "low": 189,
+          "high": 189,
+          "source": "UFT"
+        },
+        "26>79": {
+          "low": 689,
+          "high": 793,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "26>80": {
+          "low": 712,
+          "high": 712,
+          "source": "InFlight"
+        },
+        "26>3242": {
+          "low": 362,
+          "high": 362,
+          "source": "InFlight"
+        },
+        "27>26": {
+          "low": 85,
+          "high": 85,
+          "source": "Flight Recorder + UFT + Road to Forever"
+        },
+        "27>28": {
+          "low": 260,
+          "high": 260,
+          "source": "UFT"
+        },
+        "27>31": {
+          "low": 711,
+          "high": 780,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "27>32": {
+          "low": 683,
+          "high": 683,
+          "source": "InFlight"
+        },
+        "27>37": {
+          "low": 376,
+          "high": 376,
+          "source": "UFT"
+        },
+        "27>39": {
+          "low": 774,
+          "high": 839,
+          "source": "InFlight + UFT"
+        },
+        "27>41": {
+          "low": 557,
+          "high": 557,
+          "source": "UFT"
+        },
+        "27>49": {
+          "low": 236,
+          "high": 236,
+          "source": "UFT"
+        },
+        "27>52": {
+          "low": 365,
+          "high": 365,
+          "source": "UFT"
+        },
+        "27>64": {
+          "low": 384,
+          "high": 384,
+          "source": "UFT + Road to Forever"
+        },
+        "27>65": {
+          "low": 274,
+          "high": 274,
+          "source": "UFT + Road to Forever"
+        },
+        "27>79": {
+          "low": 878,
+          "high": 878,
+          "source": "InFlight"
+        },
+        "27>80": {
+          "low": 868,
+          "high": 868,
+          "source": "InFlight"
+        },
+        "27>559": {
+          "low": 484,
+          "high": 484,
+          "source": "UFT"
+        },
+        "27>3242": {
+          "low": 447,
+          "high": 447,
+          "source": "InFlight"
+        },
+        "28>26": {
+          "low": 148,
+          "high": 148,
+          "source": "Flight Recorder + UFT"
+        },
+        "28>27": {
+          "low": 231,
+          "high": 231,
+          "source": "UFT"
+        },
+        "28>31": {
+          "low": 908,
+          "high": 908,
+          "source": "InFlight"
+        },
+        "28>32": {
+          "low": 381,
+          "high": 381,
+          "source": "UFT"
+        },
+        "28>33": {
+          "low": 154,
+          "high": 154,
+          "source": "UFT"
+        },
+        "31>27": {
+          "low": 776,
+          "high": 776,
+          "source": "InFlight"
+        },
+        "31>32": {
+          "low": 160,
+          "high": 160,
+          "source": "UFT"
+        },
+        "31>37": {
+          "low": 404,
+          "high": 404,
+          "source": "Road to Forever"
+        },
+        "31>41": {
+          "low": 177,
+          "high": 178,
+          "source": "UFT + Road to Forever"
+        },
+        "31>64": {
+          "low": 393,
+          "high": 393,
+          "source": "DBM"
+        },
+        "32>27": {
+          "low": 618,
+          "high": 618,
+          "source": "UFT"
+        },
+        "32>28": {
+          "low": 607,
+          "high": 607,
+          "source": "UFT"
+        },
+        "32>31": {
+          "low": 163,
+          "high": 164,
+          "source": "DBM + Road to Forever"
+        },
+        "32>37": {
+          "low": 334,
+          "high": 334,
+          "source": "UFT"
+        },
+        "32>39": {
+          "low": 156,
+          "high": 156,
+          "source": "UFT + Road to Forever"
+        },
+        "32>52": {
+          "low": 414,
+          "high": 414,
+          "source": "UFT"
+        },
+        "32>64": {
+          "low": 235,
+          "high": 235,
+          "source": "UFT + Road to Forever"
+        },
+        "32>65": {
+          "low": 536,
+          "high": 536,
+          "source": "UFT"
+        },
+        "32>79": {
+          "low": 260,
+          "high": 260,
+          "source": "Road to Forever"
+        },
+        "32>80": {
+          "low": 115,
+          "high": 115,
+          "source": "UFT + Road to Forever"
+        },
+        "33>26": {
+          "low": 177,
+          "high": 177,
+          "source": "UFT"
+        },
+        "33>28": {
+          "low": 154,
+          "high": 154,
+          "source": "UFT"
+        },
+        "33>32": {
+          "low": 851,
+          "high": 851,
+          "source": "InFlight"
+        },
+        "33>80": {
+          "low": 959,
+          "high": 959,
+          "source": "InFlight"
+        },
+        "37>26": {
+          "low": 282,
+          "high": 282,
+          "source": "UFT"
+        },
+        "37>28": {
+          "low": 273,
+          "high": 273,
+          "source": "UFT"
+        },
+        "37>32": {
+          "low": 307,
+          "high": 307,
+          "source": "UFT"
+        },
+        "37>39": {
+          "low": 307,
+          "high": 463,
+          "source": "DBM + Road to Forever"
+        },
+        "37>41": {
+          "low": 232,
+          "high": 232,
+          "source": "Road to Forever"
+        },
+        "37>79": {
+          "low": 470,
+          "high": 470,
+          "source": "InFlight"
+        },
+        "39>26": {
+          "low": 687,
+          "high": 687,
+          "source": "UFT"
+        },
+        "39>27": {
+          "low": 771,
+          "high": 772,
+          "source": "InFlight + Road to Forever"
+        },
+        "39>31": {
+          "low": 177,
+          "high": 177,
+          "source": "UFT"
+        },
+        "39>32": {
+          "low": 153,
+          "high": 154,
+          "source": "UFT + Road to Forever"
+        },
+        "39>41": {
+          "low": 354,
+          "high": 354,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "39>52": {
+          "low": 566,
+          "high": 566,
+          "source": "UFT"
+        },
+        "39>64": {
+          "low": 388,
+          "high": 388,
+          "source": "UFT"
+        },
+        "39>65": {
+          "low": 689,
+          "high": 689,
+          "source": "InFlight"
+        },
+        "39>79": {
+          "low": 104,
+          "high": 104,
+          "source": "UFT + Road to Forever"
+        },
+        "39>80": {
+          "low": 261,
+          "high": 262,
+          "source": "DBM + UFT"
+        },
+        "41>26": {
+          "low": 467,
+          "high": 467,
+          "source": "DBM"
+        },
+        "41>27": {
+          "low": 551,
+          "high": 551,
+          "source": "Road to Forever"
+        },
+        "41>28": {
+          "low": 499,
+          "high": 499,
+          "source": "InFlight + Road to Forever"
+        },
+        "41>31": {
+          "low": 154,
+          "high": 155,
+          "source": "UFT + Road to Forever"
+        },
+        "41>32": {
+          "low": 313,
+          "high": 313,
+          "source": "Road to Forever"
+        },
+        "41>39": {
+          "low": 326,
+          "high": 326,
+          "source": "UFT"
+        },
+        "41>49": {
+          "low": 618,
+          "high": 618,
+          "source": "Road to Forever"
+        },
+        "41>79": {
+          "low": 242,
+          "high": 242,
+          "source": "InFlight"
+        },
+        "41>3242": {
+          "low": 807,
+          "high": 807,
+          "source": "InFlight"
+        },
+        "43>2": {
+          "low": 429,
+          "high": 429,
+          "source": "UFT"
+        },
+        "43>4": {
+          "low": 492,
+          "high": 492,
+          "source": "UFT"
+        },
+        "43>7": {
+          "low": 176,
+          "high": 176,
+          "source": "UFT"
+        },
+        "43>14": {
+          "low": 68,
+          "high": 68,
+          "source": "UFT"
+        },
+        "43>19": {
+          "low": 658,
+          "high": 659,
+          "source": "UFT + Road to Forever"
+        },
+        "43>45": {
+          "low": 559,
+          "high": 591,
+          "source": "InFlight + Road to Forever"
+        },
+        "43>3276": {
+          "low": 429,
+          "high": 430,
+          "source": "InFlight + UFT"
+        },
+        "45>2": {
+          "low": 189,
+          "high": 189,
+          "source": "UFT + Road to Forever"
+        },
+        "45>5": {
+          "low": 150,
+          "high": 150,
+          "source": "UFT"
+        },
+        "45>6": {
+          "low": 423,
+          "high": 423,
+          "source": "InFlight"
+        },
+        "45>14": {
+          "low": 608,
+          "high": 608,
+          "source": "InFlight"
+        },
+        "45>19": {
+          "low": 261,
+          "high": 261,
+          "source": "DBM + UFT"
+        },
+        "45>3276": {
+          "low": 281,
+          "high": 281,
+          "source": "InFlight"
+        },
+        "49>32": {
+          "low": 674,
+          "high": 674,
+          "source": "InFlight"
+        },
+        "49>52": {
+          "low": 130,
+          "high": 131,
+          "source": "UFT + Road to Forever"
+        },
+        "49>64": {
+          "low": 441,
+          "high": 441,
+          "source": "InFlight"
+        },
+        "49>65": {
+          "low": 62,
+          "high": 62,
+          "source": "UFT"
+        },
+        "49>3242": {
+          "low": 211,
+          "high": 211,
+          "source": "Road to Forever"
+        },
+        "52>26": {
+          "low": 262,
+          "high": 262,
+          "source": "UFT"
+        },
+        "52>27": {
+          "low": 346,
+          "high": 376,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "52>64": {
+          "low": 175,
+          "high": 175,
+          "source": "UFT"
+        },
+        "52>65": {
+          "low": 122,
+          "high": 123,
+          "source": "DBM + Road to Forever"
+        },
+        "52>80": {
+          "low": 309,
+          "high": 309,
+          "source": "UFT"
+        },
+        "52>559": {
+          "low": 118,
+          "high": 118,
+          "source": "InFlight"
+        },
+        "52>3242": {
+          "low": 81,
+          "high": 81,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "64>27": {
+          "low": 384,
+          "high": 384,
+          "source": "UFT + Road to Forever"
+        },
+        "64>28": {
+          "low": 153,
+          "high": 153,
+          "source": "UFT"
+        },
+        "64>32": {
+          "low": 241,
+          "high": 242,
+          "source": "UFT + Road to Forever"
+        },
+        "64>41": {
+          "low": 573,
+          "high": 574,
+          "source": "UFT + Road to Forever"
+        },
+        "64>65": {
+          "low": 284,
+          "high": 284,
+          "source": "UFT"
+        },
+        "64>80": {
+          "low": 136,
+          "high": 136,
+          "source": "UFT"
+        },
+        "65>26": {
+          "low": 188,
+          "high": 188,
+          "source": "UFT"
+        },
+        "65>52": {
+          "low": 120,
+          "high": 120,
+          "source": "UFT + Road to Forever"
+        },
+        "66>2": {
+          "low": 432,
+          "high": 432,
+          "source": "UFT"
+        },
+        "66>6": {
+          "low": 260,
+          "high": 260,
+          "source": "UFT"
+        },
+        "66>7": {
+          "low": 193,
+          "high": 193,
+          "source": "Road to Forever"
+        },
+        "66>74": {
+          "low": 309,
+          "high": 309,
+          "source": "UFT"
+        },
+        "67>6": {
+          "low": 368,
+          "high": 368,
+          "source": "UFT"
+        },
+        "67>14": {
+          "low": 225,
+          "high": 225,
+          "source": "UFT"
+        },
+        "67>43": {
+          "low": 162,
+          "high": 162,
+          "source": "DBM"
+        },
+        "67>66": {
+          "low": 150,
+          "high": 150,
+          "source": "UFT"
+        },
+        "71>5": {
+          "low": 63,
+          "high": 63,
+          "source": "UFT + Road to Forever"
+        },
+        "71>6": {
+          "low": 186,
+          "high": 186,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "71>7": {
+          "low": 271,
+          "high": 271,
+          "source": "UFT"
+        },
+        "71>66": {
+          "low": 434,
+          "high": 434,
+          "source": "Road to Forever"
+        },
+        "71>74": {
+          "low": 103,
+          "high": 103,
+          "source": "DBM + Road to Forever"
+        },
+        "71>3276": {
+          "low": 132,
+          "high": 132,
+          "source": "DBM + UFT"
+        },
+        "73>39": {
+          "low": 189,
+          "high": 189,
+          "source": "UFT"
+        },
+        "74>2": {
+          "low": 220,
+          "high": 220,
+          "source": "UFT + Road to Forever"
+        },
+        "74>6": {
+          "low": 93,
+          "high": 94,
+          "source": "UFT + Road to Forever"
+        },
+        "74>7": {
+          "low": 178,
+          "high": 178,
+          "source": "UFT"
+        },
+        "74>67": {
+          "low": 399,
+          "high": 399,
+          "source": "UFT"
+        },
+        "74>71": {
+          "low": 95,
+          "high": 95,
+          "source": "UFT + Road to Forever"
+        },
+        "79>32": {
+          "low": 257,
+          "high": 257,
+          "source": "UFT"
+        },
+        "79>37": {
+          "low": 583,
+          "high": 583,
+          "source": "InFlight"
+        },
+        "79>39": {
+          "low": 103,
+          "high": 104,
+          "source": "UFT + Road to Forever"
+        },
+        "79>41": {
+          "low": 258,
+          "high": 258,
+          "source": "InFlight"
+        },
+        "79>80": {
+          "low": 365,
+          "high": 365,
+          "source": "UFT + Road to Forever"
+        },
+        "80>26": {
+          "low": 726,
+          "high": 726,
+          "source": "InFlight"
+        },
+        "80>27": {
+          "low": 516,
+          "high": 810,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "80>28": {
+          "low": 901,
+          "high": 901,
+          "source": "InFlight + UFT"
+        },
+        "80>32": {
+          "low": 105,
+          "high": 106,
+          "source": "DBM + UFT"
+        },
+        "80>33": {
+          "low": 906,
+          "high": 906,
+          "source": "InFlight"
+        },
+        "80>39": {
+          "low": 262,
+          "high": 262,
+          "source": "UFT"
+        },
+        "80>41": {
+          "low": 446,
+          "high": 446,
+          "source": "UFT"
+        },
+        "80>52": {
+          "low": 310,
+          "high": 310,
+          "source": "Road to Forever"
+        },
+        "80>64": {
+          "low": 133,
+          "high": 133,
+          "source": "UFT"
+        },
+        "80>559": {
+          "low": 429,
+          "high": 429,
+          "source": "UFT"
+        },
+        "80>3242": {
+          "low": 392,
+          "high": 392,
+          "source": "Road to Forever"
+        },
+        "559>26": {
+          "low": 270,
+          "high": 270,
+          "source": "InFlight"
+        },
+        "559>27": {
+          "low": 320,
+          "high": 320,
+          "source": "InFlight"
+        },
+        "559>28": {
+          "low": 308,
+          "high": 308,
+          "source": "InFlight"
+        },
+        "559>32": {
+          "low": 357,
+          "high": 357,
+          "source": "InFlight"
+        },
+        "559>52": {
+          "low": 112,
+          "high": 113,
+          "source": "InFlight + UFT"
+        },
+        "559>80": {
+          "low": 298,
+          "high": 298,
+          "source": "InFlight"
+        },
+        "559>3242": {
+          "low": 37,
+          "high": 37,
+          "source": "InFlight"
+        },
+        "3242>26": {
+          "low": 232,
+          "high": 232,
+          "source": "InFlight"
+        },
+        "3242>27": {
+          "low": 283,
+          "high": 283,
+          "source": "InFlight"
+        },
+        "3242>32": {
+          "low": 319,
+          "high": 319,
+          "source": "UFT"
+        },
+        "3242>52": {
+          "low": 75,
+          "high": 75,
+          "source": "InFlight + UFT + Road to Forever"
+        },
+        "3242>559": {
+          "low": 37,
+          "high": 37,
+          "source": "Road to Forever + PintsFlight shared nodes, faction unknown"
+        },
+        "3276>2": {
+          "low": 243,
+          "high": 244,
+          "source": "InFlight + UFT"
+        },
+        "3276>4": {
+          "low": 264,
+          "high": 264,
+          "source": "InFlight"
+        },
+        "3276>5": {
+          "low": 131,
+          "high": 131,
+          "source": "InFlight + UFT"
+        },
+        "3276>6": {
+          "low": 282,
+          "high": 282,
+          "source": "InFlight"
+        },
+        "3276>7": {
+          "low": 324,
+          "high": 324,
+          "source": "InFlight"
+        },
+        "3276>8": {
+          "low": 173,
+          "high": 173,
+          "source": "InFlight"
+        },
+        "3276>12": {
+          "low": 191,
+          "high": 191,
+          "source": "InFlight"
+        },
+        "3276>14": {
+          "low": 421,
+          "high": 421,
+          "source": "InFlight"
+        },
+        "3276>16": {
+          "low": 335,
+          "high": 335,
+          "source": "InFlight + UFT"
+        },
+        "3276>19": {
+          "low": 358,
+          "high": 358,
+          "source": "InFlight + UFT"
+        },
+        "3276>71": {
+          "low": 123,
+          "high": 123,
+          "source": "InFlight"
+        },
+        "3276>74": {
+          "low": 211,
+          "high": 211,
+          "source": "InFlight"
+        }
+      },
+      "routes": [
+        {
+          "sequence": "14>66",
+          "seconds": 81
+        },
+        {
+          "sequence": "16>14",
+          "seconds": 87
+        },
+        {
+          "sequence": "2>19",
+          "seconds": 244.421
+        },
+        {
+          "sequence": "2>5",
+          "seconds": 113
+        },
+        {
+          "sequence": "2>6",
+          "seconds": 259.097
+        },
+        {
+          "sequence": "2>6>43",
+          "seconds": 508
+        },
+        {
+          "sequence": "2>6>66",
+          "seconds": 507
+        },
+        {
+          "sequence": "2>71",
+          "seconds": 157
+        },
+        {
+          "sequence": "2>71>74",
+          "seconds": 245
+        },
+        {
+          "sequence": "26>27",
+          "seconds": 84
+        },
+        {
+          "sequence": "26>49",
+          "seconds": 151
+        },
+        {
+          "sequence": "26>64",
+          "seconds": 300
+        },
+        {
+          "sequence": "27>26",
+          "seconds": 85
+        },
+        {
+          "sequence": "27>26>49",
+          "seconds": 236
+        },
+        {
+          "sequence": "31>39",
+          "seconds": 171
+        },
+        {
+          "sequence": "32>39",
+          "seconds": 156
+        },
+        {
+          "sequence": "32>64",
+          "seconds": 235
+        },
+        {
+          "sequence": "3242>52>64>80>32>39",
+          "seconds": 413
+        },
+        {
+          "sequence": "39>31",
+          "seconds": 177
+        },
+        {
+          "sequence": "39>79",
+          "seconds": 104
+        },
+        {
+          "sequence": "41>31",
+          "seconds": 155
+        },
+        {
+          "sequence": "41>73",
+          "seconds": 159
+        },
+        {
+          "sequence": "43>6",
+          "seconds": 255
+        },
+        {
+          "sequence": "49>52",
+          "seconds": 130
+        },
+        {
+          "sequence": "52>3242",
+          "seconds": 82
+        },
+        {
+          "sequence": "559>3242",
+          "seconds": 38
+        },
+        {
+          "sequence": "6>14",
+          "seconds": 265
+        },
+        {
+          "sequence": "6>2",
+          "seconds": 211
+        },
+        {
+          "sequence": "6>66",
+          "seconds": 294
+        },
+        {
+          "sequence": "6>67",
+          "seconds": 348
+        },
+        {
+          "sequence": "6>7",
+          "seconds": 128.853
+        },
+        {
+          "sequence": "6>74",
+          "seconds": 87
+        },
+        {
+          "sequence": "64>28",
+          "seconds": 153
+        },
+        {
+          "sequence": "64>52>49",
+          "seconds": 300
+        },
+        {
+          "sequence": "66>67",
+          "seconds": 147
+        },
+        {
+          "sequence": "67>66",
+          "seconds": 150
+        },
+        {
+          "sequence": "71>5>12",
+          "seconds": 122
+        },
+        {
+          "sequence": "71>5>12>19",
+          "seconds": 289
+        },
+        {
+          "sequence": "73>39>32>64",
+          "seconds": 577
+        },
+        {
+          "sequence": "74>71",
+          "seconds": 96
+        },
+        {
+          "sequence": "80>32>31>41",
+          "seconds": 446
+        },
+        {
+          "sequence": "80>32>39",
+          "seconds": 262
+        },
+        {
+          "sequence": "80>32>39>79",
+          "seconds": 365
+        },
+        {
+          "sequence": "41>37",
+          "seconds": 227
+        },
+        {
+          "sequence": "41>73>79",
+          "seconds": 242
+        },
+        {
+          "sequence": "41>26>27",
+          "seconds": 552
+        },
+        {
+          "sequence": "41>31>39",
+          "seconds": 325.598
+        },
+        {
+          "sequence": "41>31>39>79",
+          "seconds": 429
+        },
+        {
+          "sequence": "33>37",
+          "seconds": 127
+        },
+        {
+          "sequence": "33>26",
+          "seconds": 177
+        },
+        {
+          "sequence": "33>28",
+          "seconds": 154
+        },
+        {
+          "sequence": "37>41",
+          "seconds": 232
+        },
+        {
+          "sequence": "37>32",
+          "seconds": 307
+        },
+        {
+          "sequence": "37>26>27",
+          "seconds": 366
+        },
+        {
+          "sequence": "27>26>41",
+          "seconds": 558
+        },
+        {
+          "sequence": "27>26>41>73",
+          "seconds": 714
+        },
+        {
+          "sequence": "27>26>41>73>79",
+          "seconds": 797
+        },
+        {
+          "sequence": "27>26>33",
+          "seconds": 266
+        },
+        {
+          "sequence": "27>26>37",
+          "seconds": 376
+        },
+        {
+          "sequence": "27>26>28",
+          "seconds": 261
+        },
+        {
+          "sequence": "27>26>65",
+          "seconds": 274
+        },
+        {
+          "sequence": "27>26>49>52",
+          "seconds": 366
+        },
+        {
+          "sequence": "27>26>49>52>3242",
+          "seconds": 447
+        },
+        {
+          "sequence": "27>26>64",
+          "seconds": 385
+        },
+        {
+          "sequence": "27>26>64>80>32",
+          "seconds": 617
+        },
+        {
+          "sequence": "27>26>64>80>32>39",
+          "seconds": 774
+        },
+        {
+          "sequence": "73>79",
+          "seconds": 92
+        },
+        {
+          "sequence": "73>39",
+          "seconds": 189
+        },
+        {
+          "sequence": "26>41",
+          "seconds": 472
+        },
+        {
+          "sequence": "26>33",
+          "seconds": 181
+        },
+        {
+          "sequence": "26>37",
+          "seconds": 291
+        },
+        {
+          "sequence": "26>28",
+          "seconds": 175.766
+        },
+        {
+          "sequence": "26>65",
+          "seconds": 190
+        },
+        {
+          "sequence": "26>49>52",
+          "seconds": 281
+        },
+        {
+          "sequence": "26>64>80",
+          "seconds": 435
+        },
+        {
+          "sequence": "26>64>80>32>39",
+          "seconds": 689
+        },
+        {
+          "sequence": "26>32",
+          "seconds": 674
+        },
+        {
+          "sequence": "28>33",
+          "seconds": 153
+        },
+        {
+          "sequence": "28>26",
+          "seconds": 148
+        },
+        {
+          "sequence": "28>26>27",
+          "seconds": 232
+        },
+        {
+          "sequence": "28>64",
+          "seconds": 148
+        },
+        {
+          "sequence": "28>64>80",
+          "seconds": 283
+        },
+        {
+          "sequence": "28>64>52",
+          "seconds": 326
+        },
+        {
+          "sequence": "31>41>37",
+          "seconds": 405
+        },
+        {
+          "sequence": "31>41>26>27",
+          "seconds": 729
+        },
+        {
+          "sequence": "31>32",
+          "seconds": 159
+        },
+        {
+          "sequence": "79>73>41",
+          "seconds": 258
+        },
+        {
+          "sequence": "79>39",
+          "seconds": 104
+        },
+        {
+          "sequence": "79>39>31",
+          "seconds": 280
+        },
+        {
+          "sequence": "79>39>31>41",
+          "seconds": 458
+        },
+        {
+          "sequence": "79>39>32",
+          "seconds": 257
+        },
+        {
+          "sequence": "65>26",
+          "seconds": 188
+        },
+        {
+          "sequence": "49>26",
+          "seconds": 142
+        },
+        {
+          "sequence": "49>26>41",
+          "seconds": 614
+        },
+        {
+          "sequence": "49>26>41>73",
+          "seconds": 771
+        },
+        {
+          "sequence": "49>26>41>73>79",
+          "seconds": 854
+        },
+        {
+          "sequence": "49>26>41>31",
+          "seconds": 768
+        },
+        {
+          "sequence": "49>26>37",
+          "seconds": 432
+        },
+        {
+          "sequence": "49>26>27",
+          "seconds": 226
+        },
+        {
+          "sequence": "49>26>28",
+          "seconds": 317
+        },
+        {
+          "sequence": "49>65",
+          "seconds": 62
+        },
+        {
+          "sequence": "49>52>3242",
+          "seconds": 212
+        },
+        {
+          "sequence": "49>52>3242>559",
+          "seconds": 249
+        },
+        {
+          "sequence": "49>52>64",
+          "seconds": 306
+        },
+        {
+          "sequence": "49>52>64>80",
+          "seconds": 439
+        },
+        {
+          "sequence": "49>52>64>80>32>31",
+          "seconds": 701
+        },
+        {
+          "sequence": "49>52>64>80>32>39",
+          "seconds": 694
+        },
+        {
+          "sequence": "49>52>64>80>32>39>79",
+          "seconds": 798
+        },
+        {
+          "sequence": "3242>559",
+          "seconds": 37
+        },
+        {
+          "sequence": "3242>52",
+          "seconds": 75
+        },
+        {
+          "sequence": "3242>52>65",
+          "seconds": 149
+        },
+        {
+          "sequence": "3242>52>49",
+          "seconds": 148
+        },
+        {
+          "sequence": "3242>52>64",
+          "seconds": 180
+        },
+        {
+          "sequence": "559>3242>52>64>80>32>39",
+          "seconds": 450
+        },
+        {
+          "sequence": "559>3242>52>64>80>32>39>79>73",
+          "seconds": 569
+        },
+        {
+          "sequence": "39>73",
+          "seconds": 197
+        },
+        {
+          "sequence": "39>31>41",
+          "seconds": 354.473
+        },
+        {
+          "sequence": "39>32",
+          "seconds": 154
+        },
+        {
+          "sequence": "39>32>37",
+          "seconds": 481
+        },
+        {
+          "sequence": "39>32>64",
+          "seconds": 388
+        },
+        {
+          "sequence": "39>32>80",
+          "seconds": 261
+        },
+        {
+          "sequence": "64>28>26>27",
+          "seconds": 385
+        },
+        {
+          "sequence": "64>80",
+          "seconds": 136
+        },
+        {
+          "sequence": "64>80>32>39>79",
+          "seconds": 494
+        },
+        {
+          "sequence": "64>52",
+          "seconds": 179
+        },
+        {
+          "sequence": "64>52>3242",
+          "seconds": 260
+        },
+        {
+          "sequence": "80>32",
+          "seconds": 105
+        },
+        {
+          "sequence": "80>32>37",
+          "seconds": 439
+        },
+        {
+          "sequence": "32>31",
+          "seconds": 163
+        },
+        {
+          "sequence": "32>64>28>26>27",
+          "seconds": 619
+        },
+        {
+          "sequence": "32>80",
+          "seconds": 115
+        },
+        {
+          "sequence": "52>65",
+          "seconds": 123
+        },
+        {
+          "sequence": "52>49",
+          "seconds": 122
+        },
+        {
+          "sequence": "52>49>26",
+          "seconds": 262
+        },
+        {
+          "sequence": "52>3242>559",
+          "seconds": 118
+        },
+        {
+          "sequence": "52>64",
+          "seconds": 175
+        },
+        {
+          "sequence": "52>64>28",
+          "seconds": 327
+        },
+        {
+          "sequence": "52>64>80>32>39",
+          "seconds": 564
+        },
+        {
+          "sequence": "52>64>80>32>39>79",
+          "seconds": 668
+        },
+        {
+          "sequence": "33>37>41",
+          "seconds": 359
+        },
+        {
+          "sequence": "33>37>41>73",
+          "seconds": 514
+        },
+        {
+          "sequence": "37>26>65",
+          "seconds": 472
+        },
+        {
+          "sequence": "37>26>49>52",
+          "seconds": 562
+        },
+        {
+          "sequence": "73>41",
+          "seconds": 175
+        },
+        {
+          "sequence": "73>41>37",
+          "seconds": 401
+        },
+        {
+          "sequence": "73>41>26>65",
+          "seconds": 831
+        },
+        {
+          "sequence": "31>41",
+          "seconds": 178
+        },
+        {
+          "sequence": "79>73",
+          "seconds": 94
+        },
+        {
+          "sequence": "65>26>41>73",
+          "seconds": 817
+        },
+        {
+          "sequence": "65>26>33",
+          "seconds": 369
+        },
+        {
+          "sequence": "65>64>80",
+          "seconds": 417
+        },
+        {
+          "sequence": "65>52>3242>559",
+          "seconds": 238
+        },
+        {
+          "sequence": "49>26>33",
+          "seconds": 323
+        },
+        {
+          "sequence": "559>3242>52>65",
+          "seconds": 186
+        },
+        {
+          "sequence": "559>3242>52>64>80",
+          "seconds": 298
+        },
+        {
+          "sequence": "80>64>52>65",
+          "seconds": 433
+        },
+        {
+          "sequence": "80>64>52>3242>559",
+          "seconds": 429
+        },
+        {
+          "sequence": "41>31>32>80",
+          "seconds": 428
+        },
+        {
+          "sequence": "33>37>41>31",
+          "seconds": 513
+        },
+        {
+          "sequence": "37>41>73>79",
+          "seconds": 471
+        },
+        {
+          "sequence": "73>39>32>64>52>3242",
+          "seconds": 836
+        },
+        {
+          "sequence": "31>41>73",
+          "seconds": 335
+        },
+        {
+          "sequence": "79>39>32>64>52>65",
+          "seconds": 792
+        },
+        {
+          "sequence": "65>64>80>32",
+          "seconds": 515
+        },
+        {
+          "sequence": "3242>52>49>26>37",
+          "seconds": 407
+        },
+        {
+          "sequence": "559>3242>52>49>26>41",
+          "seconds": 553
+        },
+        {
+          "sequence": "559>3242>52>49>26>33",
+          "seconds": 378
+        },
+        {
+          "sequence": "32>64>52>3242>559",
+          "seconds": 532
+        },
+        {
+          "sequence": "33>37>41>73>79",
+          "seconds": 597
+        },
+        {
+          "sequence": "80>64>28>33",
+          "seconds": 436
+        },
+        {
+          "sequence": "37>41>73",
+          "seconds": 388
+        },
+        {
+          "sequence": "37>26>49>52>3242>559",
+          "seconds": 681
+        },
+        {
+          "sequence": "73>41>37>33>28",
+          "seconds": 674
+        },
+        {
+          "sequence": "73>39>32>80",
+          "seconds": 450
+        },
+        {
+          "sequence": "28>64>80>32>31",
+          "seconds": 544
+        },
+        {
+          "sequence": "31>39>79",
+          "seconds": 275
+        },
+        {
+          "sequence": "79>39>32>64>52>3242",
+          "seconds": 751
+        },
+        {
+          "sequence": "65>26>41",
+          "seconds": 660
+        },
+        {
+          "sequence": "65>26>37",
+          "seconds": 478
+        },
+        {
+          "sequence": "49>52>64>80>32",
+          "seconds": 538
+        },
+        {
+          "sequence": "64>65",
+          "seconds": 283
+        },
+        {
+          "sequence": "32>37",
+          "seconds": 334
+        },
+        {
+          "sequence": "41>37>33",
+          "seconds": 346
+        },
+        {
+          "sequence": "33>26>49>52>3242",
+          "seconds": 539
+        },
+        {
+          "sequence": "28>64>80>32>39>79",
+          "seconds": 641
+        },
+        {
+          "sequence": "31>32>64",
+          "seconds": 393
+        },
+        {
+          "sequence": "79>39>32>64>52>3242>559",
+          "seconds": 788
+        },
+        {
+          "sequence": "3242>52>64>28",
+          "seconds": 271
+        },
+        {
+          "sequence": "559>3242>52>64>80>32>31",
+          "seconds": 454
+        },
+        {
+          "sequence": "41>37>33>28",
+          "seconds": 500
+        },
+        {
+          "sequence": "41>31>32>64>52>3242>559",
+          "seconds": 844
+        },
+        {
+          "sequence": "33>37>32",
+          "seconds": 434
+        },
+        {
+          "sequence": "33>37>32>39",
+          "seconds": 590
+        },
+        {
+          "sequence": "33>26>49>52>3242>559",
+          "seconds": 576
+        },
+        {
+          "sequence": "37>41>31",
+          "seconds": 386
+        },
+        {
+          "sequence": "37>26>49>52>3242",
+          "seconds": 644
+        },
+        {
+          "sequence": "37>32>80",
+          "seconds": 421
+        },
+        {
+          "sequence": "73>41>37>33",
+          "seconds": 521
+        },
+        {
+          "sequence": "73>41>31",
+          "seconds": 329
+        },
+        {
+          "sequence": "73>39>32>64>52>3242>559",
+          "seconds": 873
+        },
+        {
+          "sequence": "28>33>37",
+          "seconds": 279
+        },
+        {
+          "sequence": "28>64>80>32",
+          "seconds": 381
+        },
+        {
+          "sequence": "28>64>80>32>39",
+          "seconds": 537
+        },
+        {
+          "sequence": "31>32>64>52>65",
+          "seconds": 694
+        },
+        {
+          "sequence": "31>32>64>52>3242",
+          "seconds": 653
+        },
+        {
+          "sequence": "31>32>80",
+          "seconds": 274
+        },
+        {
+          "sequence": "79>73>41>37",
+          "seconds": 485
+        },
+        {
+          "sequence": "79>39>32>64",
+          "seconds": 492
+        },
+        {
+          "sequence": "79>39>32>64>52",
+          "seconds": 670
+        },
+        {
+          "sequence": "65>26>28",
+          "seconds": 363
+        },
+        {
+          "sequence": "65>64",
+          "seconds": 282
+        },
+        {
+          "sequence": "65>64>80>32>39",
+          "seconds": 671
+        },
+        {
+          "sequence": "65>64>80>32>39>79",
+          "seconds": 775
+        },
+        {
+          "sequence": "3242>52>49>26>41",
+          "seconds": 515
+        },
+        {
+          "sequence": "3242>52>64>80",
+          "seconds": 261
+        },
+        {
+          "sequence": "3242>52>64>80>32>39>79>73",
+          "seconds": 532
+        },
+        {
+          "sequence": "559>3242>52>49>26>37",
+          "seconds": 444
+        },
+        {
+          "sequence": "559>3242>52>64",
+          "seconds": 218
+        },
+        {
+          "sequence": "559>3242>52>64>80>32>39>79",
+          "seconds": 513
+        },
+        {
+          "sequence": "39>32>37>33",
+          "seconds": 600
+        },
+        {
+          "sequence": "39>32>64>52",
+          "seconds": 567
+        },
+        {
+          "sequence": "39>32>64>52>3242",
+          "seconds": 648
+        },
+        {
+          "sequence": "64>80>32>31",
+          "seconds": 397
+        },
+        {
+          "sequence": "64>80>32>39",
+          "seconds": 390
+        },
+        {
+          "sequence": "64>32",
+          "seconds": 241
+        },
+        {
+          "sequence": "80>64>28",
+          "seconds": 284
+        },
+        {
+          "sequence": "80>32>31",
+          "seconds": 268
+        },
+        {
+          "sequence": "80>32>39>79>73",
+          "seconds": 460
+        },
+        {
+          "sequence": "32>37>33",
+          "seconds": 454
+        },
+        {
+          "sequence": "32>31>41",
+          "seconds": 341
+        },
+        {
+          "sequence": "32>39>79>73",
+          "seconds": 355
+        },
+        {
+          "sequence": "52>64>80",
+          "seconds": 310
+        },
+        {
+          "sequence": "41>31>32",
+          "seconds": 314
+        },
+        {
+          "sequence": "41>31>32>64",
+          "seconds": 548
+        },
+        {
+          "sequence": "33>28>64",
+          "seconds": 301
+        },
+        {
+          "sequence": "37>32>39",
+          "seconds": 463
+        },
+        {
+          "sequence": "28>33>37>41>73",
+          "seconds": 667
+        },
+        {
+          "sequence": "31>41>37>33",
+          "seconds": 524
+        },
+        {
+          "sequence": "79>39>32>80",
+          "seconds": 365
+        },
+        {
+          "sequence": "65>64>80>32>31",
+          "seconds": 678
+        },
+        {
+          "sequence": "65>52>3242",
+          "seconds": 202
+        },
+        {
+          "sequence": "3242>52>64>80>32>39>79",
+          "seconds": 475
+        },
+        {
+          "sequence": "39>32>64>52>3242>559",
+          "seconds": 685
+        },
+        {
+          "sequence": "64>28>33>37",
+          "seconds": 431
+        },
+        {
+          "sequence": "64>80>32>31>41",
+          "seconds": 574
+        },
+        {
+          "sequence": "32>64>28",
+          "seconds": 387
+        },
+        {
+          "sequence": "52>49>26>41",
+          "seconds": 735
+        },
+        {
+          "sequence": "41>26",
+          "seconds": 467
+        },
+        {
+          "sequence": "33>28>64>80",
+          "seconds": 436
+        },
+        {
+          "sequence": "73>39>32",
+          "seconds": 342
+        },
+        {
+          "sequence": "26>41>73",
+          "seconds": 630
+        },
+        {
+          "sequence": "26>49>52>3242>559",
+          "seconds": 399
+        },
+        {
+          "sequence": "28>33>37>41",
+          "seconds": 511
+        },
+        {
+          "sequence": "31>32>64>52>3242>559",
+          "seconds": 690
+        },
+        {
+          "sequence": "79>39>32>64>28",
+          "seconds": 643
+        },
+        {
+          "sequence": "3242>52>49>26>33",
+          "seconds": 341
+        },
+        {
+          "sequence": "3242>52>64>80>32>31",
+          "seconds": 417
+        },
+        {
+          "sequence": "559>3242>52>64>80>32",
+          "seconds": 357
+        },
+        {
+          "sequence": "80>64>52",
+          "seconds": 311
+        },
+        {
+          "sequence": "80>64>52>3242",
+          "seconds": 392
+        },
+        {
+          "sequence": "32>26",
+          "seconds": 621
+        },
+        {
+          "sequence": "32>39>79",
+          "seconds": 261
+        },
+        {
+          "sequence": "32>64>52>3242",
+          "seconds": 495
+        },
+        {
+          "sequence": "52>49>26>33",
+          "seconds": 443
+        },
+        {
+          "sequence": "52>64>80>32",
+          "seconds": 408
+        },
+        {
+          "sequence": "4>2",
+          "seconds": 82
+        },
+        {
+          "sequence": "4>2>6>7>14",
+          "seconds": 510
+        },
+        {
+          "sequence": "4>2>6>43",
+          "seconds": 574
+        },
+        {
+          "sequence": "4>19",
+          "seconds": 186
+        },
+        {
+          "sequence": "4>12",
+          "seconds": 97
+        },
+        {
+          "sequence": "4>5",
+          "seconds": 130
+        },
+        {
+          "sequence": "2>4",
+          "seconds": 78
+        },
+        {
+          "sequence": "2>6>7",
+          "seconds": 343
+        },
+        {
+          "sequence": "2>6>7>14",
+          "seconds": 445
+        },
+        {
+          "sequence": "2>6>7>16",
+          "seconds": 450
+        },
+        {
+          "sequence": "2>6>8",
+          "seconds": 317
+        },
+        {
+          "sequence": "2>6>67",
+          "seconds": 564
+        },
+        {
+          "sequence": "2>12",
+          "seconds": 117
+        },
+        {
+          "sequence": "2>5>3276",
+          "seconds": 244.492
+        },
+        {
+          "sequence": "2>45",
+          "seconds": 177
+        },
+        {
+          "sequence": "19>2",
+          "seconds": 220
+        },
+        {
+          "sequence": "19>2>6>7",
+          "seconds": 548
+        },
+        {
+          "sequence": "19>2>6>7>14",
+          "seconds": 651
+        },
+        {
+          "sequence": "19>12>5>3276>8>16",
+          "seconds": 696
+        },
+        {
+          "sequence": "19>12>45",
+          "seconds": 266
+        },
+        {
+          "sequence": "14>7",
+          "seconds": 110
+        },
+        {
+          "sequence": "14>6",
+          "seconds": 206
+        },
+        {
+          "sequence": "14>43",
+          "seconds": 71
+        },
+        {
+          "sequence": "7>14",
+          "seconds": 107
+        },
+        {
+          "sequence": "7>14>66>67",
+          "seconds": 324
+        },
+        {
+          "sequence": "7>14>43",
+          "seconds": 176
+        },
+        {
+          "sequence": "6>2>19",
+          "seconds": 440
+        },
+        {
+          "sequence": "6>2>5",
+          "seconds": 309
+        },
+        {
+          "sequence": "6>74>71",
+          "seconds": 173
+        },
+        {
+          "sequence": "6>43",
+          "seconds": 298
+        },
+        {
+          "sequence": "6>8",
+          "seconds": 102
+        },
+        {
+          "sequence": "6>8>3276",
+          "seconds": 282
+        },
+        {
+          "sequence": "74>6",
+          "seconds": 94
+        },
+        {
+          "sequence": "74>6>2>19",
+          "seconds": 487
+        },
+        {
+          "sequence": "74>6>8",
+          "seconds": 153
+        },
+        {
+          "sequence": "74>71>2",
+          "seconds": 220
+        },
+        {
+          "sequence": "12>4",
+          "seconds": 93
+        },
+        {
+          "sequence": "12>2",
+          "seconds": 87.74
+        },
+        {
+          "sequence": "12>2>6",
+          "seconds": 332.72
+        },
+        {
+          "sequence": "12>5",
+          "seconds": 60
+        },
+        {
+          "sequence": "66>14",
+          "seconds": 85
+        },
+        {
+          "sequence": "66>6",
+          "seconds": 260
+        },
+        {
+          "sequence": "66>6>2>45",
+          "seconds": 595
+        },
+        {
+          "sequence": "43>14",
+          "seconds": 68
+        },
+        {
+          "sequence": "43>14>7",
+          "seconds": 176
+        },
+        {
+          "sequence": "43>6>2>45",
+          "seconds": 591
+        },
+        {
+          "sequence": "43>66",
+          "seconds": 53
+        },
+        {
+          "sequence": "43>16>8>3276",
+          "seconds": 430
+        },
+        {
+          "sequence": "5>4",
+          "seconds": 133.622
+        },
+        {
+          "sequence": "5>2",
+          "seconds": 113
+        },
+        {
+          "sequence": "5>2>6",
+          "seconds": 357
+        },
+        {
+          "sequence": "5>12",
+          "seconds": 60
+        },
+        {
+          "sequence": "5>12>19",
+          "seconds": 228
+        },
+        {
+          "sequence": "5>12>45",
+          "seconds": 148
+        },
+        {
+          "sequence": "5>71",
+          "seconds": 61
+        },
+        {
+          "sequence": "5>71>74",
+          "seconds": 150
+        },
+        {
+          "sequence": "5>3276",
+          "seconds": 132
+        },
+        {
+          "sequence": "5>3276>8>16",
+          "seconds": 467
+        },
+        {
+          "sequence": "16>7",
+          "seconds": 126.136
+        },
+        {
+          "sequence": "16>6",
+          "seconds": 271
+        },
+        {
+          "sequence": "16>43",
+          "seconds": 72
+        },
+        {
+          "sequence": "16>8>3276",
+          "seconds": 355
+        },
+        {
+          "sequence": "71>2",
+          "seconds": 151
+        },
+        {
+          "sequence": "71>74",
+          "seconds": 103
+        },
+        {
+          "sequence": "71>74>6",
+          "seconds": 186
+        },
+        {
+          "sequence": "71>5",
+          "seconds": 63
+        },
+        {
+          "sequence": "71>3276",
+          "seconds": 131
+        },
+        {
+          "sequence": "8>7",
+          "seconds": 152
+        },
+        {
+          "sequence": "8>16",
+          "seconds": 163
+        },
+        {
+          "sequence": "45>12>19",
+          "seconds": 261
+        },
+        {
+          "sequence": "45>12>5>3276",
+          "seconds": 282
+        },
+        {
+          "sequence": "45>12>5>3276>8>16>43",
+          "seconds": 688
+        },
+        {
+          "sequence": "45>71",
+          "seconds": 207
+        },
+        {
+          "sequence": "3276>5>12>45",
+          "seconds": 278
+        },
+        {
+          "sequence": "3276>71",
+          "seconds": 123
+        },
+        {
+          "sequence": "67>43>14",
+          "seconds": 225
+        },
+        {
+          "sequence": "4>2>6>7",
+          "seconds": 409
+        },
+        {
+          "sequence": "19>12",
+          "seconds": 175
+        },
+        {
+          "sequence": "19>12>5>3276",
+          "seconds": 362
+        },
+        {
+          "sequence": "14>7>6>74>71>5>12",
+          "seconds": 415
+        },
+        {
+          "sequence": "14>16>8>3276",
+          "seconds": 428
+        },
+        {
+          "sequence": "7>14>66",
+          "seconds": 186
+        },
+        {
+          "sequence": "7>6>74",
+          "seconds": 136
+        },
+        {
+          "sequence": "7>16",
+          "seconds": 112.906
+        },
+        {
+          "sequence": "6>74>71>5",
+          "seconds": 201
+        },
+        {
+          "sequence": "74>71>5>12",
+          "seconds": 183
+        },
+        {
+          "sequence": "74>71>45",
+          "seconds": 265
+        },
+        {
+          "sequence": "12>5>71>74>6>66",
+          "seconds": 540
+        },
+        {
+          "sequence": "12>5>3276",
+          "seconds": 191
+        },
+        {
+          "sequence": "12>5>3276>8",
+          "seconds": 364
+        },
+        {
+          "sequence": "66>14>7",
+          "seconds": 193
+        },
+        {
+          "sequence": "66>43",
+          "seconds": 66
+        },
+        {
+          "sequence": "66>43>16>8",
+          "seconds": 308
+        },
+        {
+          "sequence": "43>6>74>71",
+          "seconds": 390
+        },
+        {
+          "sequence": "43>67",
+          "seconds": 164
+        },
+        {
+          "sequence": "16>43>66",
+          "seconds": 122
+        },
+        {
+          "sequence": "71>74>6>8",
+          "seconds": 245
+        },
+        {
+          "sequence": "8>16>43>67",
+          "seconds": 396
+        },
+        {
+          "sequence": "8>3276",
+          "seconds": 184
+        },
+        {
+          "sequence": "8>3276>5>12>19",
+          "seconds": 542
+        },
+        {
+          "sequence": "8>3276>5>12>45",
+          "seconds": 462
+        },
+        {
+          "sequence": "45>12",
+          "seconds": 92
+        },
+        {
+          "sequence": "45>12>5>71>74>6>7>14",
+          "seconds": 567
+        },
+        {
+          "sequence": "3276>71>74",
+          "seconds": 211
+        },
+        {
+          "sequence": "3276>8>7",
+          "seconds": 324
+        },
+        {
+          "sequence": "3276>8>16>43>66",
+          "seconds": 456
+        },
+        {
+          "sequence": "3276>8>16>43>67",
+          "seconds": 568
+        },
+        {
+          "sequence": "67>6>74>71>45",
+          "seconds": 672
+        },
+        {
+          "sequence": "67>43",
+          "seconds": 163
+        },
+        {
+          "sequence": "67>43>16>8",
+          "seconds": 402
+        },
+        {
+          "sequence": "19>12>5",
+          "seconds": 230
+        },
+        {
+          "sequence": "14>16",
+          "seconds": 74
+        },
+        {
+          "sequence": "7>6",
+          "seconds": 89
+        },
+        {
+          "sequence": "7>6>74>71",
+          "seconds": 222
+        },
+        {
+          "sequence": "7>6>74>71>45",
+          "seconds": 391
+        },
+        {
+          "sequence": "6>74>71>5>12",
+          "seconds": 260
+        },
+        {
+          "sequence": "6>74>71>45",
+          "seconds": 342
+        },
+        {
+          "sequence": "74>6>7",
+          "seconds": 178
+        },
+        {
+          "sequence": "74>6>7>14",
+          "seconds": 279
+        },
+        {
+          "sequence": "74>71>5",
+          "seconds": 124
+        },
+        {
+          "sequence": "74>71>3276",
+          "seconds": 193
+        },
+        {
+          "sequence": "12>5>3276>8>16",
+          "seconds": 526
+        },
+        {
+          "sequence": "66>6>74",
+          "seconds": 309
+        },
+        {
+          "sequence": "43>6>74",
+          "seconds": 304
+        },
+        {
+          "sequence": "5>71>74>6",
+          "seconds": 233
+        },
+        {
+          "sequence": "5>71>74>6>7",
+          "seconds": 317
+        },
+        {
+          "sequence": "5>71>74>6>66",
+          "seconds": 481
+        },
+        {
+          "sequence": "5>71>74>6>67",
+          "seconds": 538
+        },
+        {
+          "sequence": "16>7>6>74",
+          "seconds": 259
+        },
+        {
+          "sequence": "16>8",
+          "seconds": 171
+        },
+        {
+          "sequence": "8>16>43",
+          "seconds": 235
+        },
+        {
+          "sequence": "45>12>5",
+          "seconds": 150
+        },
+        {
+          "sequence": "45>12>5>71>74",
+          "seconds": 299
+        },
+        {
+          "sequence": "3276>5",
+          "seconds": 131
+        },
+        {
+          "sequence": "67>6>2>19",
+          "seconds": 771
+        },
+        {
+          "sequence": "67>43>14>7",
+          "seconds": 333
+        },
+        {
+          "sequence": "4>5>71",
+          "seconds": 190
+        },
+        {
+          "sequence": "14>7>6>74>71",
+          "seconds": 328
+        },
+        {
+          "sequence": "6>2>4",
+          "seconds": 274
+        },
+        {
+          "sequence": "12>5>71>74>6>67",
+          "seconds": 597
+        },
+        {
+          "sequence": "71>74>6>7>14",
+          "seconds": 372
+        },
+        {
+          "sequence": "8>16>43>66",
+          "seconds": 285
+        },
+        {
+          "sequence": "3276>8",
+          "seconds": 173
+        },
+        {
+          "sequence": "67>43>16>8>3276",
+          "seconds": 586
+        },
+        {
+          "sequence": "4>2>6>66",
+          "seconds": 573
+        },
+        {
+          "sequence": "4>2>6>8",
+          "seconds": 384
+        },
+        {
+          "sequence": "4>12>45",
+          "seconds": 187
+        },
+        {
+          "sequence": "4>5>3276",
+          "seconds": 261
+        },
+        {
+          "sequence": "19>2>6>66",
+          "seconds": 712
+        },
+        {
+          "sequence": "19>2>6>67",
+          "seconds": 769
+        },
+        {
+          "sequence": "19>12>5>3276>8>16>43",
+          "seconds": 767
+        },
+        {
+          "sequence": "14>7>6>74>71>45",
+          "seconds": 497
+        },
+        {
+          "sequence": "14>16>8",
+          "seconds": 244
+        },
+        {
+          "sequence": "7>8",
+          "seconds": 163
+        },
+        {
+          "sequence": "7>8>3276",
+          "seconds": 347
+        },
+        {
+          "sequence": "6>16",
+          "seconds": 253.186
+        },
+        {
+          "sequence": "74>6>66",
+          "seconds": 342
+        },
+        {
+          "sequence": "12>5>71>74>6>7",
+          "seconds": 376
+        },
+        {
+          "sequence": "12>5>71>74>6>7>14",
+          "seconds": 477
+        },
+        {
+          "sequence": "12>5>3276>8>16>43",
+          "seconds": 597
+        },
+        {
+          "sequence": "66>6>2>19",
+          "seconds": 662
+        },
+        {
+          "sequence": "66>6>74>71>5>12",
+          "seconds": 482
+        },
+        {
+          "sequence": "66>43>16",
+          "seconds": 138
+        },
+        {
+          "sequence": "66>43>16>8>3276",
+          "seconds": 492
+        },
+        {
+          "sequence": "43>6>2>19",
+          "seconds": 659
+        },
+        {
+          "sequence": "43>16",
+          "seconds": 76
+        },
+        {
+          "sequence": "16>7>6>2>4",
+          "seconds": 447
+        },
+        {
+          "sequence": "16>7>6>74>71>5>12",
+          "seconds": 433
+        },
+        {
+          "sequence": "16>43>67",
+          "seconds": 233
+        },
+        {
+          "sequence": "71>74>6>7",
+          "seconds": 271
+        },
+        {
+          "sequence": "71>74>6>43",
+          "seconds": 436
+        },
+        {
+          "sequence": "8>6>2>4",
+          "seconds": 342
+        },
+        {
+          "sequence": "8>6>74>71",
+          "seconds": 239
+        },
+        {
+          "sequence": "8>16>14",
+          "seconds": 250
+        },
+        {
+          "sequence": "45>12>5>71>74>6>7",
+          "seconds": 466
+        },
+        {
+          "sequence": "45>12>5>71>74>6>66",
+          "seconds": 630
+        },
+        {
+          "sequence": "3276>5>12",
+          "seconds": 191
+        },
+        {
+          "sequence": "3276>5>12>19",
+          "seconds": 358
+        },
+        {
+          "sequence": "3276>8>16>14",
+          "seconds": 421
+        },
+        {
+          "sequence": "67>6>2>4",
+          "seconds": 604
+        },
+        {
+          "sequence": "67>6>74",
+          "seconds": 417
+        },
+        {
+          "sequence": "19>12>5>71",
+          "seconds": 291
+        },
+        {
+          "sequence": "74>6>43",
+          "seconds": 343
+        },
+        {
+          "sequence": "12>19",
+          "seconds": 171
+        },
+        {
+          "sequence": "66>6>74>71",
+          "seconds": 395
+        },
+        {
+          "sequence": "43>6>74>71>45",
+          "seconds": 559
+        },
+        {
+          "sequence": "16>7>6>74>71>45",
+          "seconds": 515
+        },
+        {
+          "sequence": "71>74>6>7>16",
+          "seconds": 378
+        },
+        {
+          "sequence": "71>74>6>67",
+          "seconds": 492
+        },
+        {
+          "sequence": "8>6>74",
+          "seconds": 152
+        },
+        {
+          "sequence": "45>12>4",
+          "seconds": 183
+        },
+        {
+          "sequence": "45>12>5>71>74>6>67",
+          "seconds": 687
+        },
+        {
+          "sequence": "67>6>74>71>5>12",
+          "seconds": 590
+        },
+        {
+          "sequence": "4>2>6>7>16",
+          "seconds": 516
+        },
+        {
+          "sequence": "4>2>6>67",
+          "seconds": 630
+        },
+        {
+          "sequence": "19>12>5>71>74",
+          "seconds": 379
+        },
+        {
+          "sequence": "74>6>67",
+          "seconds": 398
+        },
+        {
+          "sequence": "12>45",
+          "seconds": 97
+        },
+        {
+          "sequence": "66>6>2>4",
+          "seconds": 495
+        },
+        {
+          "sequence": "16>7>6>2>19",
+          "seconds": 614
+        },
+        {
+          "sequence": "71>74>6>66",
+          "seconds": 435
+        },
+        {
+          "sequence": "71>5>4",
+          "seconds": 195
+        },
+        {
+          "sequence": "8>6",
+          "seconds": 109
+        },
+        {
+          "sequence": "8>3276>5>12",
+          "seconds": 375
+        },
+        {
+          "sequence": "45>12>5>3276>8>16",
+          "seconds": 616
+        },
+        {
+          "sequence": "67>6>74>71",
+          "seconds": 503
+        },
+        {
+          "sequence": "67>43>16",
+          "seconds": 232
+        },
+        {
+          "sequence": "4>5>71>74",
+          "seconds": 279
+        },
+        {
+          "sequence": "19>4",
+          "seconds": 181
+        },
+        {
+          "sequence": "14>7>6>2>19",
+          "seconds": 597
+        },
+        {
+          "sequence": "74>6>7>16",
+          "seconds": 286
+        },
+        {
+          "sequence": "5>71>74>6>7>14",
+          "seconds": 418
+        },
+        {
+          "sequence": "5>3276>8>16>43",
+          "seconds": 538
+        },
+        {
+          "sequence": "8>3276>5",
+          "seconds": 315
+        },
+        {
+          "sequence": "67>6>74>71>5",
+          "seconds": 532
+        },
+        {
+          "sequence": "14>7>6>2>5",
+          "seconds": 464.6
+        },
+        {
+          "sequence": "14>7>6>2",
+          "seconds": 366.4
+        },
+        {
+          "sequence": "4>2>6",
+          "seconds": 324.9
+        },
+        {
+          "sequence": "8>6>2",
+          "seconds": 278.8
+        },
+        {
+          "sequence": "6>2>12",
+          "seconds": 312
+        },
+        {
+          "sequence": "7>6>2",
+          "seconds": 260.2915
+        },
+        {
+          "sequence": "12>2>6>8",
+          "seconds": 391.5
+        },
+        {
+          "sequence": "7>6>2>12",
+          "seconds": 361.4
+        },
+        {
+          "sequence": "2>6>14",
+          "seconds": 474.1
+        },
+        {
+          "sequence": "7>6>2>4",
+          "seconds": 323.4
+        },
+        {
+          "sequence": "19>2>6",
+          "seconds": 464.2
+        },
+        {
+          "sequence": "3276>5>2",
+          "seconds": 243.426
+        }
+      ],
+      "directWithoutTimes": [
+        "37>33",
+        "62>27",
+        "64>26",
+        "65>49",
+        "71>45",
+        "84>85",
+        "84>86",
+        "84>87"
+      ],
+      "connectedWithoutTimes": [
+        "7>19",
+        "12>71",
+        "12>74",
+        "16>5",
+        "16>71",
+        "28>49",
+        "28>65",
+        "28>559",
+        "28>3242",
+        "31>26",
+        "31>28",
+        "31>49",
+        "31>52",
+        "32>49",
+        "33>27",
+        "33>49",
+        "33>52",
+        "33>65",
+        "37>49",
+        "37>64",
+        "39>28",
+        "39>49",
+        "41>52",
+        "41>65",
+        "43>5",
+        "43>8",
+        "43>12",
+        "45>8",
+        "52>31",
+        "52>37",
+        "52>73",
+        "62>26",
+        "62>28",
+        "62>31",
+        "62>32",
+        "62>33",
+        "62>37",
+        "62>39",
+        "62>41",
+        "62>49",
+        "62>52",
+        "62>64",
+        "62>65",
+        "62>73",
+        "62>79",
+        "62>80",
+        "62>559",
+        "62>3242",
+        "64>33",
+        "64>73",
+        "64>559",
+        "65>27",
+        "66>5",
+        "67>2",
+        "73>26",
+        "73>27",
+        "73>49",
+        "73>52",
+        "74>4",
+        "79>26",
+        "79>27",
+        "79>33",
+        "79>49",
+        "80>49",
+        "559>49",
+        "3276>43"
+      ],
+      "disconnected": [
+        "2>84",
+        "2>85",
+        "2>86",
+        "2>87",
+        "4>84",
+        "4>85",
+        "4>86",
+        "4>87",
+        "5>84",
+        "5>85",
+        "5>86",
+        "5>87",
+        "6>84",
+        "6>85",
+        "6>86",
+        "6>87",
+        "7>84",
+        "7>85",
+        "7>86",
+        "7>87",
+        "8>84",
+        "8>85",
+        "8>86",
+        "8>87",
+        "12>84",
+        "12>85",
+        "12>86",
+        "12>87",
+        "14>84",
+        "14>85",
+        "14>86",
+        "14>87",
+        "16>84",
+        "16>85",
+        "16>86",
+        "16>87",
+        "19>84",
+        "19>85",
+        "19>86",
+        "19>87",
+        "26>62",
+        "27>62",
+        "28>62",
+        "31>62",
+        "32>62",
+        "33>62",
+        "37>62",
+        "39>62",
+        "41>62",
+        "43>84",
+        "43>85",
+        "43>86",
+        "43>87",
+        "45>84",
+        "45>85",
+        "45>86",
+        "45>87",
+        "49>62",
+        "52>62",
+        "64>62",
+        "65>62",
+        "66>84",
+        "66>85",
+        "66>86",
+        "66>87",
+        "67>84",
+        "67>85",
+        "67>86",
+        "67>87",
+        "71>84",
+        "71>85",
+        "71>86",
+        "71>87",
+        "73>62",
+        "74>84",
+        "74>85",
+        "74>86",
+        "74>87",
+        "79>62",
+        "80>62",
+        "84>2",
+        "84>4",
+        "84>5",
+        "84>6",
+        "84>7",
+        "84>8",
+        "84>12",
+        "84>14",
+        "84>16",
+        "84>19",
+        "84>43",
+        "84>45",
+        "84>66",
+        "84>67",
+        "84>71",
+        "84>74",
+        "84>3276",
+        "85>2",
+        "85>4",
+        "85>5",
+        "85>6",
+        "85>7",
+        "85>8",
+        "85>12",
+        "85>14",
+        "85>16",
+        "85>19",
+        "85>43",
+        "85>45",
+        "85>66",
+        "85>67",
+        "85>71",
+        "85>74",
+        "85>84",
+        "85>86",
+        "85>87",
+        "85>3276",
+        "86>2",
+        "86>4",
+        "86>5",
+        "86>6",
+        "86>7",
+        "86>8",
+        "86>12",
+        "86>14",
+        "86>16",
+        "86>19",
+        "86>43",
+        "86>45",
+        "86>66",
+        "86>67",
+        "86>71",
+        "86>74",
+        "86>84",
+        "86>85",
+        "86>87",
+        "86>3276",
+        "87>2",
+        "87>4",
+        "87>5",
+        "87>6",
+        "87>7",
+        "87>8",
+        "87>12",
+        "87>14",
+        "87>16",
+        "87>19",
+        "87>43",
+        "87>45",
+        "87>66",
+        "87>67",
+        "87>71",
+        "87>74",
+        "87>84",
+        "87>85",
+        "87>86",
+        "87>3276",
+        "559>62",
+        "3242>62",
+        "3276>84",
+        "3276>85",
+        "3276>86",
+        "3276>87"
+      ],
+      "reportedOutsideGraph": [],
+      "sameContinentPairsWithoutReports": [
+        "2>84",
+        "2>85",
+        "2>86",
+        "2>87",
+        "4>84",
+        "4>85",
+        "4>86",
+        "4>87",
+        "5>84",
+        "5>85",
+        "5>86",
+        "5>87",
+        "6>84",
+        "6>85",
+        "6>86",
+        "6>87",
+        "7>19",
+        "7>84",
+        "7>85",
+        "7>86",
+        "7>87",
+        "8>84",
+        "8>85",
+        "8>86",
+        "8>87",
+        "12>71",
+        "12>74",
+        "12>84",
+        "12>85",
+        "12>86",
+        "12>87",
+        "14>84",
+        "14>85",
+        "14>86",
+        "14>87",
+        "16>5",
+        "16>71",
+        "16>84",
+        "16>85",
+        "16>86",
+        "16>87",
+        "19>84",
+        "19>85",
+        "19>86",
+        "19>87",
+        "26>62",
+        "27>62",
+        "28>49",
+        "28>62",
+        "28>65",
+        "28>559",
+        "28>3242",
+        "31>26",
+        "31>28",
+        "31>49",
+        "31>52",
+        "31>62",
+        "32>49",
+        "32>62",
+        "33>27",
+        "33>49",
+        "33>52",
+        "33>62",
+        "33>65",
+        "37>33",
+        "37>49",
+        "37>62",
+        "37>64",
+        "39>28",
+        "39>49",
+        "39>62",
+        "41>52",
+        "41>62",
+        "41>65",
+        "43>5",
+        "43>8",
+        "43>12",
+        "43>84",
+        "43>85",
+        "43>86",
+        "43>87",
+        "45>8",
+        "45>84",
+        "45>85",
+        "45>86",
+        "45>87",
+        "49>62",
+        "52>31",
+        "52>37",
+        "52>62",
+        "52>73",
+        "62>26",
+        "62>27",
+        "62>28",
+        "62>31",
+        "62>32",
+        "62>33",
+        "62>37",
+        "62>39",
+        "62>41",
+        "62>49",
+        "62>52",
+        "62>64",
+        "62>65",
+        "62>73",
+        "62>79",
+        "62>80",
+        "62>559",
+        "62>3242",
+        "64>26",
+        "64>33",
+        "64>62",
+        "64>73",
+        "64>559",
+        "65>27",
+        "65>49",
+        "65>62",
+        "66>5",
+        "66>84",
+        "66>85",
+        "66>86",
+        "66>87",
+        "67>2",
+        "67>84",
+        "67>85",
+        "67>86",
+        "67>87",
+        "71>45",
+        "71>84",
+        "71>85",
+        "71>86",
+        "71>87",
+        "73>26",
+        "73>27",
+        "73>49",
+        "73>52",
+        "73>62",
+        "74>4",
+        "74>84",
+        "74>85",
+        "74>86",
+        "74>87",
+        "79>26",
+        "79>27",
+        "79>33",
+        "79>49",
+        "79>62",
+        "80>49",
+        "80>62",
+        "84>2",
+        "84>4",
+        "84>5",
+        "84>6",
+        "84>7",
+        "84>8",
+        "84>12",
+        "84>14",
+        "84>16",
+        "84>19",
+        "84>43",
+        "84>45",
+        "84>66",
+        "84>67",
+        "84>71",
+        "84>74",
+        "84>85",
+        "84>86",
+        "84>87",
+        "84>3276",
+        "85>2",
+        "85>4",
+        "85>5",
+        "85>6",
+        "85>7",
+        "85>8",
+        "85>12",
+        "85>14",
+        "85>16",
+        "85>19",
+        "85>43",
+        "85>45",
+        "85>66",
+        "85>67",
+        "85>71",
+        "85>74",
+        "85>84",
+        "85>86",
+        "85>87",
+        "85>3276",
+        "86>2",
+        "86>4",
+        "86>5",
+        "86>6",
+        "86>7",
+        "86>8",
+        "86>12",
+        "86>14",
+        "86>16",
+        "86>19",
+        "86>43",
+        "86>45",
+        "86>66",
+        "86>67",
+        "86>71",
+        "86>74",
+        "86>84",
+        "86>85",
+        "86>87",
+        "86>3276",
+        "87>2",
+        "87>4",
+        "87>5",
+        "87>6",
+        "87>7",
+        "87>8",
+        "87>12",
+        "87>14",
+        "87>16",
+        "87>19",
+        "87>43",
+        "87>45",
+        "87>66",
+        "87>67",
+        "87>71",
+        "87>74",
+        "87>84",
+        "87>85",
+        "87>86",
+        "87>3276",
+        "559>49",
+        "559>62",
+        "3242>62",
+        "3276>43",
+        "3276>84",
+        "3276>85",
+        "3276>86",
+        "3276>87"
+      ]
+    }
+  }
+}

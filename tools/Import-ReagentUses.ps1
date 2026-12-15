@@ -1,6 +1,7 @@
+param([switch]$ThresholdsOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$build = '1.60.1.71139'
+$build = '1.60.1.71427'
 $source = Join-Path $root ".sources/content/reagent-uses/$build"
 
 function LuaString([string]$value) {
@@ -25,6 +26,7 @@ do {
 } while ($professions.Count -gt $before)
 $skillsBySpell = @{}
 $automaticRanks = @{}
+$thresholds = @{}
 $excludedSpells = [Collections.Generic.HashSet[string]]::new()
 $historicalCategories = [Collections.Generic.HashSet[string]]::new()
 $categories = @(Import-Csv (Join-Path $source 'TradeSkillCategory.csv'))
@@ -48,6 +50,13 @@ foreach ($ability in (Import-Csv (Join-Path $source 'SkillLineAbility.csv'))) {
     }
     $skills = $skillsBySpell[$ability.Spell]
     $line = [int]$ability.SkillLine
+    $low = [int]$ability.TrivialSkillLineRankLow
+    $high = [int]$ability.TrivialSkillLineRankHigh
+    if ($low -gt 0 -and $high -ge $low -and $ability.ClassMask -eq '0' -and
+        $ability.RaceMasks_0 -eq '0' -and $ability.RaceMasks_1 -eq '0') {
+        if (-not $thresholds.ContainsKey($ability.Spell)) { $thresholds[$ability.Spell] = [Collections.Generic.HashSet[string]]::new() }
+        [void]$thresholds[$ability.Spell].Add("{$line,$low,$high}")
+    }
     if (-not $skills.ContainsKey($line)) { $skills[$line] = [Collections.Generic.HashSet[int]]::new() }
     if ($ability.MinSkillLineRank -match '^\d+$') {
         $rank = [int]$ability.MinSkillLineRank
@@ -67,13 +76,21 @@ foreach ($spell in (Import-Csv (Join-Path $source 'SpellName.csv'))) {
 }
 $uses = @{}
 $amounts = @{}
+$batches = @{}
+$ambiguous = [Collections.Generic.HashSet[string]]::new()
 $recipes = [Collections.Generic.HashSet[int]]::new()
 foreach ($row in (Import-Csv (Join-Path $source 'SpellReagents.csv'))) {
     $spell = $row.SpellID
     if (-not $spellNames.ContainsKey($spell)) { continue }
+    $batch = @{}
     for ($slot = 0; $slot -lt 8; $slot++) {
         $item = [int]$row.("Reagent_$slot")
         $amount = [int]$row.("ReagentCount_$slot")
+        if ($item -ne 0 -or $amount -ne 0) {
+            if ($item -le 0 -or $amount -le 0 -or [int]$row.("ReagentSource_$slot") -ne 0) {
+                [void]$ambiguous.Add($spell)
+            } else { $batch[$item] = [int]$batch[$item] + $amount }
+        }
         if ($item -le 0 -or $amount -le 0) { continue }
         if (-not $uses.ContainsKey($item)) { $uses[$item] = @{} }
         if (-not $amounts.ContainsKey($item)) { $amounts[$item] = @{} }
@@ -87,7 +104,22 @@ foreach ($row in (Import-Csv (Join-Path $source 'SpellReagents.csv'))) {
         }
         [void]$recipes.Add([int]$spell)
     }
+    $signature = (($batch.Keys | Sort-Object | ForEach-Object { "[$_]=$($batch[$_])" }) -join ',')
+    if ($batches.ContainsKey($spell) -and $batches[$spell] -ne $signature) { [void]$ambiguous.Add($spell) }
+    $batches[$spell] = $signature
 }
+$difficulty = [Collections.Generic.List[string]]::new()
+$difficulty.Add('local addonName, ns = ...')
+$difficulty.Add("-- Forever $build SkillLineAbility. Skill line, trivial low, trivial high.")
+$difficulty.Add('ns.Data.recipeThresholds={build=' + (LuaString ($build.Split('.')[-1])) + ',rows={')
+foreach ($spell in ($recipes | Sort-Object)) {
+    $pairs = $thresholds[[string]$spell]
+    if ($pairs) { $difficulty.Add("    [$spell]={" + (($pairs | Sort-Object) -join ',') + '},') }
+}
+$difficulty.Add('}}')
+[IO.File]::WriteAllText((Join-Path $root 'ToonKit/Data/RecipeThresholds.lua'), ($difficulty -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+Write-Output ("Imported Forever difficulty records for {0} spells" -f ($difficulty.Count - 4))
+if ($ThresholdsOnly) { return }
 $lines = [Collections.Generic.List[string]]::new()
 $lines.Add('local addonName, ns = ...')
 $lines.Add("-- Forever $build reagent relationships. Prefer live recipe names when readable.")
@@ -127,6 +159,12 @@ foreach ($item in ($uses.Keys | Sort-Object)) {
         '[' + (LuaString $profession) + ']={' + ($spells -join ',') + '}'
     }
     $lines.Add("    [$item]={" + ($groups -join ',') + '},')
+}
+$lines.Add('}, batch={')
+foreach ($spell in ($recipes | Sort-Object)) {
+    $key = [string]$spell
+    if ($ambiguous.Contains($key)) { $lines.Add("    [$key]=false,") }
+    elseif ($batches[$key]) { $lines.Add("    [$key]={"+$batches[$key]+'},') }
 }
 $lines.Add('}, amounts={')
 foreach ($item in ($amounts.Keys | Sort-Object)) {

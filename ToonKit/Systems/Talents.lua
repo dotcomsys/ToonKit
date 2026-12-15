@@ -141,11 +141,13 @@ function T.Valid(ranks,level)
     for key,rank in pairs(ranks) do
         local d,ti=T.Definition(key)
         if rank>0 then
-            local spent,prereq=0,not d.req
+            -- Native edges are checked by key in NativeTalents. A display
+            -- name cannot resolve a cross-tree dependency or choice.
+            local spent,prereq=0,not d.req or d.parents~=nil
             for i,other in ipairs(T.Definitions()[ti].talents) do
                 local r=ranks[T.Key(ti,i)] or 0
                 if other.row<d.row then spent=spent+r end
-                if other.name==d.req then prereq=r>=other.max end
+                if not d.parents and other.name==d.req then prereq=r>=other.max end
             end
             if spent<(d.row-1)*5 then return false,"Spend more points in earlier tiers" end
             if not prereq then return false,"Requires "..d.req end
@@ -272,7 +274,8 @@ function T.Import(code)
     ns.Emit("STATE_CHANGED");return true
 end
 function T.Recommendations()
-    local cacheKey=ns.State.class..":"..ns.Rules.Cap()
+    if not T.nativeDefinitions then return {} end
+    local cacheKey=ns.State.class..":"..ns.Rules.Cap()..":"..T.BuildStamp()
     T.recommendationCache=T.recommendationCache or {}
     if T.recommendationCache[cacheKey] then return T.recommendationCache[cacheKey] end
     local result={}; local seen={}
@@ -284,7 +287,7 @@ function T.Recommendations()
 end
 function T.DecodeRecommendation(guide)
     local sourceTrees=(ns.Data.referenceTalents or {})[ns.State.class]
-    if not sourceTrees then return end
+    if not sourceTrees or not T.nativeDefinitions or not guide or type(guide.order)~="string" or #guide.order==0 or #guide.order%2~=0 or #guide.order>2*T.Budget(ns.Rules.Cap()) then return nil,nil,"Guide or live tree unavailable" end
     local alphabet="0123456789abcdefghijklmnopqrstuvwxyz"; local ranks,order={},{}
     for offset=1,#guide.order-1,2 do
         if #order>=T.Budget(ns.Rules.Cap()) then break end
@@ -292,7 +295,15 @@ function T.DecodeRecommendation(guide)
         local position=alphabet:find(guide.order:sub(offset+1,offset+1),1,true)
         local source=tree and sourceTrees[tree] and sourceTrees[tree][position]
         local key
-        if source then for i,def in ipairs(T.Definitions()[tree].talents) do if def.name==source[1] then key=T.Key(tree,i); break end end end
+        local group=tree and T.Definitions()[tree]
+        if source and group and group.name==sourceTrees[tree].name then
+            for i,def in ipairs(group.talents) do
+                if def.name==source[1] and def.max==source[4] and def.row==source[2]+1 then
+                    if key then return nil,nil,"Ambiguous native talent" end
+                    key=T.Key(tree,i)
+                end
+            end
+        end
         if not key then return nil,nil,"Build no longer matches the bundled tree." end
         ranks[key]=(ranks[key] or 0)+1; order[#order+1]=key
         local valid,reason=T.Valid(ranks,ns.Rules.Cap())

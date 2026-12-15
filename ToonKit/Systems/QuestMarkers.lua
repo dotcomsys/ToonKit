@@ -145,7 +145,7 @@ function Q.PickupEligible(goal)
     local level=math.min(ns.State.level,ns.Rules.Cap())
     local id=goal.quest
     if not id or ns.Journey.OnQuest(id) or ns.Journey.QuestDone(id) then return false end
-    local meta=ns.Data.questSupport.meta[id]
+    local meta=ns.Forever.Quest(id)
     if meta and not ns.QuestSupplies.Eligible(id,level) then return false end
     local minimum=goal.minLevel or (meta and meta.min and meta.min>0 and meta.min) or goal.qlvl
     return (not minimum or minimum<=level) and not ns.Journey.Blocked(goal)

@@ -145,7 +145,8 @@ local function travelPage()
                 local rows=origin.rows
                 rows[#rows+1]={name=nodeName(b),id=path or "",time=time,source=source}
             end
-            for a,targets in pairs(ns.Data.foreverTimes[mode]) do
+            local reports,itineraries=ns.Forever.FlightCatalog(mode)
+            for a,targets in pairs(reports) do
                 for b in pairs(targets) do add(a,b,T.ReportedFlight(mode,a,b),T.FlightSource(mode,a,b)) end
             end
             local account=T.AccountFlights(mode)
@@ -153,13 +154,16 @@ local function travelPage()
             for _,ride in ipairs(account) do
                 if not ride.unknown then recorded[table.concat(ride.nodes,">")]=true end
             end
-            for sequence in pairs(ns.Data.flightRoutes[mode] or {}) do
+            local covered={}
+            for _,ride in ipairs(account) do covered[ride.nodes[1]..">"..ride.nodes[#ride.nodes]]=true end
+            for sequence in pairs(itineraries) do
                 local stops,first,last={}
                 for token in sequence:gmatch("%d+") do
                     last=tonumber(token);first=first or last
                     stops[#stops+1]=ns.Data.flightNames[last]
                 end
                 local source=T.RouteSource(mode,sequence)
+                covered[first..">"..last]=true
                 if not recorded[sequence] or source=="DBM" then
                     add(first,last,T.RouteReport(mode,sequence),source,table.concat(stops," -> "))
                 end
@@ -170,6 +174,19 @@ local function travelPage()
                 add(ride.nodes[1],ride.nodes[#ride.nodes],ride.time,
                     ride.count==1 and "Your ride" or "Your average, "..ride.count.." trips",
                     not ride.unknown and table.concat(stops," -> ") or nil)
+            end
+            local offers=(ns.char.offeredFlights or {})[tostring(ns.API.Client().build)..":"..mode]
+            for a,targets in pairs(offers or {}) do
+                for b,path in pairs(targets) do
+                    local sequence=type(path)=="table" and table.concat(path,">")
+                    if sequence and not recorded[sequence] and not ns.Forever.Flight(mode,sequence) then
+                        local names={}
+                        for _,id in ipairs(path) do names[#names+1]=nodeName(id) end
+                        add(a,b,"Untimed","Fly this itinerary to record it",table.concat(names," -> "))
+                    elseif path==true and not ns.Forever.Endpoint(mode,a,b) and not covered[a..">"..b] then
+                        add(a,b,"Untimed","Offered by the flight master. Fly to record")
+                    end
+                end
             end
             sort(origins)
             local origin=byID[M.reportOrigin] or byID[T.lastOrigin] or origins[1]
@@ -206,8 +223,7 @@ local function travelPage()
                 for dest in pairs(targets) do
                     total=total+1
                     local time=T.FlightRecord(id,dest)
-                    local route=(ns.char.taxiPaths or {})[id]
-                    route=route and route[dest]
+                    local route=T.OfferedPath(id,dest)
                     if time then measured=measured+1
                     elseif (route and T.RouteReport(ns.State.faction,table.concat(route,">"))) or T.ReportedFlight(ns.State.faction,id,dest) then
                         reports=reports+1
@@ -218,7 +234,11 @@ local function travelPage()
         end
         M.Heading((ns.State.faction or "My faction").." · Departure")
         if next(ns.db.timedFlights or {}) then
-            M.Action("Copy recorded flight times",ns.ShowFlightReport,245)
+            local summary=M.Action("Copy recorded flight times",ns.ShowFlightReport,245)
+            if next(ns.db.flightLog or {}) then
+                local log=U.Button(M.body,"Copy individual trips",190,ns.ShowFlightLog)
+                log:SetPoint("LEFT",summary,"RIGHT",8,0)
+            end
         end
         if #origins==0 then M.Line("Visit a flight master to load the destinations your character can reach.");return end
         M.Line(measured.." of "..total.." routes timed across "..#origins.." visited departures on this character.")

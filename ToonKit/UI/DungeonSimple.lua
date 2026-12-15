@@ -105,6 +105,10 @@ local function picturePosition()
     end
     if best and score>0 and not tie then return "client:"..best,x,y,best end
 end
+ns.DungeonCrossings.picture=function()
+    local _,x,y,floor=picturePosition()
+    return floor,x,y
+end
 local function mapPosition(id)
     if type(id)=="string" then return picturePosition() end
     return ns.API.Position()
@@ -437,6 +441,11 @@ for floor,surveys in pairs(ns.Data.nativeSurveys) do
     end
 end
 ns.Data.nativeSurveys=nil
+for floor,paths in pairs(ns.Data.dungeonFloorRoutes) do
+    for _,path in ipairs(paths) do
+        if path.breaks then ns.DungeonCrossings.Index(floor,path) end
+    end
+end
 -- A route may visit one floor several times. Keep its individual visits
 -- separate and order them by the source's progress along the route.
 local runNames={full="Full clear",tribute="Tribute run",purple="Purple side",orange="Orange side",
@@ -569,7 +578,8 @@ local function drawPaths(parent,paths,project,overview,stacked,pins)
         local edge=layer.lines[n] or layer:CreateLine(nil,"ARTWORK")
         layer.lines[n]=edge
         edge:SetThickness(overview and 2 or side and 2 or 3)
-        if overview and side~="guide" then edge:SetColorTexture(.64,.84,1,.78)
+        if side=="walk" then edge:SetColorTexture(.38,1,.55,1);edge:SetThickness(3)
+        elseif overview and side~="guide" then edge:SetColorTexture(.64,.84,1,.78)
         elseif side=="cleared" then edge:SetColorTexture(.6,.64,.66,.72)
         elseif side=="height" then edge:SetColorTexture(1,.87,.62,.45);edge:SetThickness(1)
         elseif side=="muted" then edge:SetColorTexture(.89,.74,.48,.36)
@@ -609,6 +619,15 @@ local function drawPaths(parent,paths,project,overview,stacked,pins)
                 local done=cleared and i<=cleared
                 if section and i==section.first+2 then distance=12 end
                 if path.breaks and path.breaks[i] then
+                    local walk=ns.DungeonCrossings.Trace(path,i)
+                    if walk and not dim then
+                        local ax,ay=project(walk[1],walk[2],walk[3])
+                        for j=4,#walk,3 do
+                            local bx,by=project(walk[j],walk[j+1],walk[j+2])
+                            line(ax,ay,bx,by,"walk")
+                            ax,ay=bx,by
+                        end
+                    end
                     local length=math.sqrt(gap)
                     for at=-phase,length-0.01,9 do
                         if at+5>0 then
@@ -956,6 +975,20 @@ local function markers(parent,page,area,lookup,choose)
     end
     return links
 end
+-- Use identical bounds for the flat map and the rotated camera. A local
+-- crossing can curve well outside the two endpoints of a guide gap.
+local function tracePoints(part,visit)
+    local path=part.path
+    for i=part.first,part.last,2 do
+        visit(path[i],path[i+1],path.heights and path.heights[i])
+        if i>part.first and path.crossingKeys and path.crossingKeys[i] then
+            local walk=ns.DungeonCrossings.Trace(path,i)
+            if walk then
+                for j=1,#walk,3 do visit(walk[j],walk[j+1],walk[j+2]) end
+            end
+        end
+    end
+end
 -- Divide a long guide at existing samples, retaining every bend and the
 -- visit's original direction. This is manual inspection, not live tracking.
 local function traceControls(left,width,y,path,page,pins)
@@ -974,7 +1007,10 @@ local function traceControls(left,width,y,path,page,pins)
         local dz=path.heights and ((path.heights[i] or 0)-(path.heights[i-2] or 0)) or 0
         if path.breaks and path.breaks[i] then missing=true end
         length=length+math.sqrt(((path[i]-path[i-2])*1002)^2+((path[i+1]-path[i-1])*668)^2+dz^2)
-        if length>=185 or stops[i] or i==#path-1 then
+        -- Isolate unsupported spans so the step buttons never skip from
+        -- one side of an unverified crossing into the next room.
+        local boundary=path.breaks and path.breaks[i]~=path.breaks[i+2]
+        if boundary or length>=185 or stops[i] or i==#path-1 then
             sections[#sections+1]={path=path,first=start,last=i,index=#sections+1,length=length,missing=missing}
             start,length,missing=i,0,false
         end
@@ -990,10 +1026,12 @@ local function traceControls(left,width,y,path,page,pins)
         local center
         if part then
             local l,r,t,b=1,0,1,0
-            for i=part.first,part.last,2 do
-                l=math.min(l,path[i]);r=math.max(r,path[i])
-                t=math.min(t,path[i+1]);b=math.max(b,path[i+1])
-            end
+            tracePoints(part,function(x,y)
+                l=math.min(l,x);r=math.max(r,x)
+                t=math.min(t,y);b=math.max(b,y)
+            end)
+            V.zoom=math.max(1,math.min(2.5,.78/math.max(r-l,b-t,.01)))
+            V.stackZoom=V.zoom
             center={x=(l+r)/2,y=(t+b)/2}
             part.center=center
         end
@@ -1011,14 +1049,22 @@ local function traceControls(left,width,y,path,page,pins)
     end
     local prev=U.Button(left,"<",36,function() go(index-1) end,"tracePrev")
     prev:SetPoint("TOPLEFT",12,-y);prev:SetEnabled(index>1)
-    local middle=U.Button(left,index==0 and "Trace route" or ("Part "..index.."/"..#sections.." - All"),
+    local part=sections[index]
+    local walk=part and part.missing and ns.DungeonCrossings.Trace(path,part.first+2)
+    local kind=walk and "Your walk" or part and part.missing and "Gap" or "Part"
+    local middle=U.Button(left,index==0 and "Trace route" or (kind.." "..index.."/"..#sections.." - All"),
         width-80,function() go(index==0 and 1 or 0) end,"traceToggle")
     middle:SetPoint("LEFT",prev,"RIGHT",4,0)
-    local part=sections[index]
     local frame=ns.Data.floorFrames[page.floor or page.id]
     local hint="Step through this floor in guide order. Click again to fit the full route."
-    if part and part.missing then
-        hint="Orange dashes mark a gap in the floor survey. The crossing is unconfirmed."
+    if walk and frame then
+        local length=0
+        for i=4,#walk,3 do
+            length=length+math.sqrt(((walk[i]-walk[i-3])*1002)^2+((walk[i+1]-walk[i-2])*668)^2+(walk[i+2]-walk[i-1])^2)
+        end
+        hint=("Your recorded walk is about %d yards. Check gates on this run."):format(math.floor(length*frame[3]+.5))
+    elseif part and part.missing then
+        hint="Unconfirmed crossing. Orange dashes mark a gap in the survey. Check the terrain before continuing."
     elseif part and frame and path.breaks then
         local rise=(path.heights[part.last]-path.heights[part.first])*frame[3]
         hint=("Floor trace about %d yards. "):format(math.floor(part.length*frame[3]+.5))
@@ -1193,7 +1239,7 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
     for _,path in ipairs(floorRoutes(selected) or {}) do
         if path.breaks then surveyed=true;break end
     end
-    U.Label(left,surveyed and "|cffffce65Gold|r  Floor trace    |cffff8a49Dashed|r  Guide only"
+    U.Label(left,surveyed and "|cffffce65Floor|r    |cffff8a49Dashed - gap|r    |cff60ff88Your walk|r"
         or "|cffffce65Gold|r  Main path     |cff56dbffBlue|r  Side trip",12,-left:GetHeight()+51,width,"GameFontHighlightSmall")
     U.Label(left,"!  Route note      Up / Dn  Floor link",12,-left:GetHeight()+29,width,"GameFontHighlightSmall")
 end
@@ -1344,7 +1390,7 @@ local function reliefLayer(layer,mesh,project,enabled)
 end
 local movePlayer
 local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turning)
-    local mesh=(ns.Data.floorRelief or {})[selected.floor or selected.id]
+    local _,mesh=ns.Forever.Floor(selected.floor or selected.id)
     local viewport=U.New("ScrollFrame",panel,nil,"stackViewport")
     viewport:SetPoint("TOPLEFT",12,-48);viewport:SetSize(width,height)
     viewport:EnableMouse(true);viewport:EnableMouseWheel(true)
@@ -1491,11 +1537,10 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         if part and V.stackFocus==part.center then
             -- Re-fit in camera space so an elevated bend stays in view after a turn.
             local l,r,t,b=math.huge,-math.huge,math.huge,-math.huge
-            local path=part.path
-            for j=part.first,part.last,2 do
-                local u,v=project(selected,path[j],path[j+1],path.heights and path.heights[j])
+            tracePoints(part,function(x,y,z)
+                local u,v=project(selected,x,y,z)
                 l,r,t,b=math.min(l,u),math.max(r,u),math.min(t,v),math.max(b,v)
-            end
+            end)
             cx,cy=(l+r)/2,(t+b)/2
         else
             cx,cy=project(selected,V.stackFocus.x,V.stackFocus.y,V.stackFocus.z or routeHeight(floorRoutes(selected),V.stackFocus,mesh))
@@ -2377,6 +2422,9 @@ local function bossView(d,left,right,state)
     C.Read(right,function()
         if not boss then M.Line("No sourced encounters for this dungeon.");return end
         M.Line(boss.name,"GameFontNormalLarge")
+        if boss.eventName and boss.eventName~=boss.name then
+            M.Line("Encounter - "..ns.UI.DisplayText(boss.eventName),"GameFontHighlightSmall")
+        end
         if boss.wing and boss.wing~=d.name then M.Line(boss.wing,"GameFontHighlightSmall") end
         local drops=D.Drops(d,"",boss)
         local categories={{"Equipment",{}},{"Recipes",{}},{"Consumables",{}},{"Quest items",{}},{"Other drops",{}},{"Loading item details",{}}}

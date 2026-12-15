@@ -125,7 +125,7 @@ local function links(map)
         end
     end
     for _,point in ipairs(ns.char and ns.char.zoneCrossings and ns.char.zoneCrossings[map] or {}) do
-        if valid(point) and type(point.to)=="number" then result[#result+1]=point end
+        if valid(point) and type(point.to)=="number" and ns.Forever.BuildMatches(point) then result[#result+1]=point end
     end
     table.sort(result,function(a,b) if a.to~=b.to then return a.to<b.to end;if a.x~=b.x then return a.x<b.x end;return a.y<b.y end)
     return result
@@ -153,7 +153,7 @@ function T.WalkExits(map,stitched)
         if stitched or p.map==map then rows[#rows+1]=p end
     end
     for _,p in ipairs(ns.char.zoneCrossings and ns.char.zoneCrossings[map] or {}) do
-        if valid(p) and zone(p.to) and not interiors[p.to] and zone(map) and not interiors[map] then
+        if valid(p) and ns.Forever.BuildMatches(p) and zone(p.to) and not interiors[p.to] and zone(map) and not interiors[map] then
             local duplicate=false
             for _,prior in ipairs(rows) do
                 if prior.to==p.to and prior.map==map and (prior.x-p.x)^2+(prior.y-p.y)^2<.012^2 then duplicate=true;break end
@@ -219,7 +219,7 @@ local function owner(index)
             end
         end
     end
-    owners[index]=resolved
+    if resolved then owners[index]=resolved end
     return resolved
 end
 -- A guide can stop several steps before the opening. Match only to a
@@ -255,11 +255,13 @@ local function doors(map)
                     if not home or home==map then
                         local category=doorTypes[d.kind]
                         local title=category and (category..(d.name and " · "..d.name or "")) or d.name or "Cave opening"
+                        local area=d.areaID and ns.Safe(ns.API.Call("C_Map","GetAreaInfo",d.areaID))
                         if d.total>1 then title=title.." · "..d.number.."/"..d.total end
                         rows[#rows+1]={map=map,x=x,y=y,door=index,site=d.site,kind=d.kind,unassigned=not home,
                             label=(d.candidate and "Possible opening · " or "")..title,
-                            source="Forever 71346 · "..(d.candidate and "unconfirmed passage" or "exterior portal")..
-                                (home and "" or " · zone unconfirmed")}
+                            source="Forever 71427 - "..(d.candidate and "unconfirmed passage" or d.threshold and "floor on both sides, access unverified" or "exterior portal")..
+                                (home and "" or " · zone unconfirmed")..
+                                (type(area)=="string" and area~="" and area~=d.name and (" · Near "..area) or "")}
                     end
                 end
             end
@@ -285,10 +287,14 @@ local function doors(map)
         if p.door and ns.char and ns.char.doorVisits then
             local d=ns.Data.outdoorDoors[p.door]
             local log=ns.char.doorVisits[d.site..":"..d.wx..":"..d.wy]
-            if log then
-                p.observedExit=log.exited
-                p.label=(log.entered and log.exited and "In and out" or log.entered and "Entered" or "Exited").." · "..p.label
-                p.source=p.source.." · Observed nearby on this character"
+            if log and (log.map==p.map or (not log.map and not p.unassigned)) then
+                local build=tonumber(ns.API.Client().build)
+                p.observedExit=build and log.exited and tonumber(log.exitBuild)==build
+                p.observedEntry=build and log.entered and tonumber(log.entryBuild)==build
+                if p.observedExit or p.observedEntry then
+                    p.label=(p.observedEntry and p.observedExit and "In and out" or p.observedEntry and "Entered" or "Exited").." - "..p.label
+                    p.source=p.source.." - Observed nearby on this character"
+                end
             end
         end
     end
@@ -431,7 +437,8 @@ function T.OtherOpenings(point)
     if not point or not point.site then return rows end
     local function collect(map)
         for _,p in ipairs(doors(map)) do
-            if p.site==point.site and p.door~=point.door and not seen[p.door] then
+            if p.door and p.site==point.site and p.door~=point.door and not seen[p.door] and not p.unassigned
+                and (not ns.Data.outdoorDoors[p.door].candidate or p.observedEntry or p.observedExit) then
                 seen[p.door]=true
                 local row=ns.Copy(p)
                 if map~=point.map then row.label=mapName(map).." · "..row.label end
@@ -473,7 +480,8 @@ function T.SaveOpening(point)
         row={map=map,x=point.x,y=point.y,z=point.z,personal=true,source="Your marked Forever crossing"}
         list[#list+1]=row
     end
-    if point.kind=="exit" then row.exited=true else row.entered=true end
+    if point.kind=="exit" then row.exited=true;row.exitBuild=ns.API.Client().build
+    else row.entered=true;row.entryBuild=ns.API.Client().build end
     row.kind=row.exited and "exit" or "entrance"
     row.label=row.entered and row.exited and "My entrance and exit" or row.exited and "My exit" or "My entrance"
     T.pendingOpening=nil
@@ -494,15 +502,19 @@ local function observeDoor(old,point)
     local w,h=ns.WalkingNavigation.Scale(point.map)
     if not w or not h or ((old.x-point.x)*w)^2+((old.y-point.y)*h)^2>20^2 then return end
     local outside=entry and old or point
-    local best,dist=nil,18^2
+    local best,dist,second=nil,18^2,math.huge
     for _,p in ipairs(doors(point.map)) do
         local d=((outside.x-p.x)*w)^2+((outside.y-p.y)*h)^2
-        if p.door and d<dist then dist=d;best=p end
+        if p.door then
+            if d<dist then second=best and dist or second;dist=d;best=p
+            elseif d<second then second=d end
+        end
     end
+    if best and math.sqrt(second)-math.sqrt(dist)<3 then best=nil end
     T.pendingOpening=nil
     if not best then
         T.pendingOpening={map=outside.map,x=outside.x,y=outside.y,z=outside.z,observed=point.time,
-            kind=entry and "entrance" or "exit",label=entry and "Way out · last outdoor position" or "Recent exit - cave or building",
+            kind=entry and "entrance" or "exit",label=entry and "Way out - last outdoor position" or "Recent exit - cave or building",
             source="Observed indoor transition on this character"}
         if entry then T.returnDoor=T.pendingOpening end
         local recent=T.pendingOpening
@@ -519,10 +531,13 @@ local function observeDoor(old,point)
     local key=d.site..":"..d.wx..":"..d.wy
     ns.char.doorVisits=ns.char.doorVisits or {}
     local log=ns.char.doorVisits[key] or {}
+    if log.map and log.map~=outside.map then log={} end
+    log.map=outside.map
     ns.char.doorVisits[key]=log
-    if entry then log.entered=true else log.exited=true end
+    if entry then log.entered=true;log.entryBuild=ns.API.Client().build
+    else log.exited=true;log.exitBuild=ns.API.Client().build end
     if entry then
-        T.returnDoor={map=outside.map,x=outside.x,y=outside.y,z=outside.z,label="Way out · "..best.label,
+        T.returnDoor={map=outside.map,x=outside.x,y=outside.y,z=outside.z,label="Way out - "..best.label,
             source="Your last outdoor position at this opening",site=best.site,door=best.door}
     end
     doorsByMap={}
@@ -555,11 +570,28 @@ local function interiorPins(map,rows)
             end
             if valid(p) then
                 p.label="Exterior opening · "..d.name..(d.total>1 and " · "..d.number.."/"..d.total or "")
-                p.source="Forever 71346 · Outdoor portal projected onto this map. Floor and reverse travel unconfirmed."
+                p.source="Forever 71427 · Outdoor portal projected onto this map. Floor and reverse travel unconfirmed."
                 rows[#rows+1]=p
             end
         end
     end
+end
+-- Collapse only the presentation list. Keep the original objects so
+-- return waypoint identity and ForgetOpening continue to work.
+local function surfaceMarker(rows,p,temporary)
+    local w,h=ns.WalkingNavigation.Scale(p.map)
+    local match
+    for i,q in ipairs(rows) do
+        if p.door and q.door==p.door then match=i;break end
+        if q.map==p.map and w and h and (q.door or temporary and q.personal)
+            and (not p.door or not q.door) and (not p.z or not q.z or math.abs(p.z-q.z)<5)
+            and ((p.x-q.x)*w)^2+((p.y-q.y)*h)^2<=6^2 then
+            if match then match=false;break end
+            match=i
+        end
+    end
+    if match then table.remove(rows,match) end
+    if temporary then table.insert(rows,1,p) else rows[#rows+1]=p end
 end
 function T.Passages(map,stitched)
     local rows={}
@@ -596,16 +628,21 @@ function T.Passages(map,stitched)
             end
         end
     end
+    for i=#rows,1,-1 do
+        local p=rows[i]
+        if p.door and (p.unassigned or ns.Data.outdoorDoors[p.door].candidate)
+            and not (p.observedEntry or p.observedExit) then table.remove(rows,i) end
+    end
     for id,list in pairs(ns.char and ns.char.savedOpenings or {}) do
         if stitched or id==map then
-            for _,p in ipairs(list) do rows[#rows+1]=p end
+            for _,p in ipairs(list) do surfaceMarker(rows,p,false) end
         end
     end
     local recent=T.pendingOpening
     if recent and recent.kind=="exit" and recent.map==map and GetTime()-recent.observed<=90 then
-        table.insert(rows,1,recent)
+        surfaceMarker(rows,recent,true)
     end
-    if T.returnDoor and T.returnDoor.map==map then table.insert(rows,1,T.returnDoor) end
+    if T.returnDoor and T.returnDoor.map==map then surfaceMarker(rows,T.returnDoor,true) end
     if not eligible then return rows end
     if interiors[map] then
         local w,h=ns.WalkingNavigation.Scale(map)
@@ -614,7 +651,7 @@ function T.Passages(map,stitched)
             for _,p in ipairs(rows) do
                 if w and h and ((p.x-entry.x)*w)^2+((p.y-entry.y)*h)^2<12^2 then near=true;break end
             end
-            if not near then rows[#rows+1]={map=map,x=entry.x,y=entry.y,z=entry.z,
+            if not near and ns.Forever.BuildMatches(entry) then rows[#rows+1]={map=map,x=entry.x,y=entry.y,z=entry.z,
                 label="Entry from "..mapName(entry.from),source="Your arrival inside this passage · reverse travel unconfirmed"} end
         end
     end
@@ -684,7 +721,7 @@ function T.Connection(destination,goal)
         (#names>1 and (". Route · "..table.concat(names," -> ")) or "").."."
 end
 function T.ObserveCrossing()
-    if not ns.char then return end
+    if not ns.char or not ns.API.Client().supported then return end
     local map,x,y=ns.API.Position();local now=type(GetTime)=="function" and ns.Safe(GetTime())
     local ground=type(IsFlying)=="function" and ns.Safe(IsFlying())==false
         and type(UnitOnTaxi)=="function" and ns.Safe(UnitOnTaxi("player"))==false
@@ -716,6 +753,14 @@ function T.ObserveCrossing()
     if ((px-old.x)*w)^2+((py-old.y)*h)^2>80^2 then return end
     if interiors[map] or interiors[old.map] then
         if ((px-old.x)*w)^2+((py-old.y)*h)^2>25^2 then return end
+        -- Match the actual indoor/outdoor transition in the outdoor frame.
+        -- A micro-map change without both native flags is insufficient.
+        if interiors[map] and not interiors[old.map] and old.outdoors and point.indoors then
+            observeDoor(old,{map=old.map,x=px,y=py,time=now,indoors=true})
+        elseif interiors[old.map] and not interiors[map] and old.indoors and point.outdoors then
+            local p=T.Project(old,map)
+            if p then observeDoor({map=map,x=p.x,y=p.y,time=old.time,indoors=true},point) end
+        end
         if interiors[map] and not point.outdoors then
             T.returnDoor={map=map,x=x,y=y,z=point.z,label="Entry from "..mapName(old.map),
                 source="Your observed arrival inside this passage"}
@@ -727,9 +772,9 @@ function T.ObserveCrossing()
     ns.char.zoneCrossings=ns.char.zoneCrossings or {}
     local function save(from,to)
         local rows=ns.char.zoneCrossings[from.map] or {};ns.char.zoneCrossings[from.map]=rows
-        for _,p in ipairs(rows) do if p.to==to.map and ((p.x-from.x)*w)^2+((p.y-from.y)*h)^2<12^2 then return end end
+        for _,p in ipairs(rows) do if p.to==to.map and ns.Forever.BuildMatches(p) and ((p.x-from.x)*w)^2+((p.y-from.y)*h)^2<12^2 then return end end
         if #rows>=128 then return end
-        rows[#rows+1]={map=from.map,x=from.x,y=from.y,to=to.map,arrival={map=to.map,x=to.x,y=to.y},connection=true,observed=true,provenance="Observed nearby ground crossing"}
+        rows[#rows+1]={map=from.map,x=from.x,y=from.y,to=to.map,arrival={map=to.map,x=to.x,y=to.y},build=ns.API.Client().build,connection=true,observed=true,provenance="Observed nearby ground crossing"}
     end
     local function recordInteriorSide(from,to,iw,ih)
         if not interiors[from.map] then return end
@@ -737,9 +782,9 @@ function T.ObserveCrossing()
         local list=ns.char.interiorArrivals[from.map] or {}
         ns.char.interiorArrivals[from.map]=list
         for _,p in ipairs(list) do
-            if p.from==to.map and ((p.x-from.x)*iw)^2+((p.y-from.y)*ih)^2<12^2 then return end
+            if p.from==to.map and ns.Forever.BuildMatches(p) and ((p.x-from.x)*iw)^2+((p.y-from.y)*ih)^2<12^2 then return end
         end
-        if #list<64 then list[#list+1]={map=from.map,x=from.x,y=from.y,z=from.z,from=to.map} end
+        if #list<64 then list[#list+1]={map=from.map,x=from.x,y=from.y,z=from.z,from=to.map,build=ns.API.Client().build} end
     end
     if interiors[map] then
         local iw,ih=ns.WalkingNavigation.Scale(map)

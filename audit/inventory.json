@@ -1,0 +1,14 @@
+{
+  "revision": "2026-12-14.3",
+  "modules": 423,
+  "tocEntries": 376,
+  "inputRecords": 1347,
+  "distinctPaths": 1232,
+  "byStatus": {
+    "matched": 1347
+  },
+  "missingFields": {
+    "redistribution": 33,
+    "restrictedExport": 2
+  }
+}

@@ -76,7 +76,7 @@ def talent_identities():
                     if len(amounts) == talent["max"] and all(amounts) and talent.get("src") == "beta":
                         effects.setdefault(class_name.upper(), []).append({"key": str(ti) + ":" + str(index), "name": talent["name"], "stat": stat, "kind": kind, "percent": [int(m[1]) for m in amounts], "descriptions": talent["desc"], "source": "Talents Forever CC BY 4.0; " + data["generated"]})
     write("TalentEffects.lua", "ns.Data.talentEffects", effects, "Source-derived unconditional attribute and item-armor effects only. Conditional form/proc bonuses are not inferred.")
-    manifest["sources"].append({"url": "https://talentsforever.com/data.json", "localFile": path.name, "generated": data["generated"], "sha256": hashlib.sha256(raw).hexdigest()})
+    manifest["sources"].append({"url": "https://talentsforever.com/data.json", "localFile": path.name, "generated": data["generated"], "revision": data["generated"], "license": "CC BY 4.0", "distribution":"restricted", "sha256": hashlib.sha256(raw).hexdigest()})
     manifest["counts"]["talentsWithSpellIdentities"] = sum(len(rows) for rows in links.values())
     manifest["counts"]["modeledTalentEffects"] = sum(len(rows) for rows in effects.values())
 
@@ -286,7 +286,7 @@ def books(maps):
         path.write_bytes(urllib.request.urlopen(urllib.request.Request("https://sixtyforever.com/data/books.json", headers={"User-Agent": "Mozilla/5.0"})).read())
     raw = path.read_bytes(); data = json.loads(raw)
     assert data["license"] == "CC BY 4.0"
-    manifest["sources"].append({"url": "https://sixtyforever.com/data/books.json", "updated": data["updated"], "sha256": hashlib.sha256(raw).hexdigest()})
+    manifest["sources"].append({"url": "https://sixtyforever.com/data/books.json", "updated": data["updated"], "revision": data["updated"], "license":"CC BY 4.0", "distribution":"restricted", "sha256": hashlib.sha256(raw).hexdigest()})
     lib = source("coffeelover1010/library-guide-forever", LIBRARY, "Books.lua")
     # Books.lua is a literal catalog followed by table indexing. Only the initial assignment is read.
     tree = ast.parse(lib)
@@ -402,6 +402,19 @@ if __name__ == "__main__":
     import runpy, sys
     runpy.run_path(str(ROOT/"tools/Import-QuestSupport.py"))["build"](sys.modules[__name__])
     runpy.run_path(str(ROOT/"tools/Import-GearSources.py"))["build"](sys.modules[__name__])
+    # A base rebuild cannot discard pins owned by independent domain imports.
+    # Preserve distinct evidence for shared paths and stop on changed bytes.
+    for key,value in previous.items():
+        if key not in ("sources","counts"):
+            manifest[key]=value
+    manifest["counts"]={**previous.get("counts",{}),**manifest["counts"]}
+    pinned={r["localFile"]:r["sha256"] for r in manifest["sources"] if r.get("localFile") and r.get("sha256")}
+    for row in previous["sources"]:
+        name=row.get("localFile")
+        if name in pinned and row.get("sha256") and pinned[name]!=row["sha256"]:
+            raise ValueError(f"Changed source bytes for {name}. Use a new revision path.")
+        if row not in manifest["sources"]:
+            manifest["sources"].append(row)
     manifest["sources"].sort(key=lambda s:(s.get("repository",s.get("url","")),s.get("file","")))
     (DEST / "SOURCE-MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     runpy.run_path(str(ROOT/"tools/Import-DungeonPreparation.py"))

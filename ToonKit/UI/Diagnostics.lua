@@ -38,6 +38,7 @@ function ns.DiagnosticText()
         "Bag assignment mode: "..tostring(ns.Inventory.assignMode==true).."; native destination API="..tostring(C_Container and type(C_Container.SetBagSlotFlag)=="function" or false),
         "Encounter history: "..count(ns.char.encounters).."; custom bag groups="..#ns.db.settings.bagGroups.."; rules="..#ns.db.settings.bagRules}
     for _,line in ipairs(details) do lines[#lines+1]=line end
+    ns.Forever.Report(lines)
     local function errors(title,records)
         lines[#lines+1]=title..": "..count(records)
         local keys={};for key in pairs(records) do keys[#keys+1]=key end;table.sort(keys)
@@ -59,23 +60,83 @@ local function showReport(read)
     f.edit:SetMaxLetters(0)
     f.edit:SetText(read());f.scroll:SetVerticalScroll(0);f:Show()
 end
+function ns.ShowFlightLog()
+    showReport(function()
+        local rows={"build,faction,orderedNodes,landingTime,seconds,positionSource"}
+        for _,r in ipairs(ns.db.flightLog or {}) do
+            local build,side,path,unknown=ns.Forever.RideIdentity(r.key)
+            if build and type(r.seconds)=="number" and r.seconds>=5 and r.seconds<=3600
+                and (r.evidence=="world" or r.evidence=="map") then
+                if unknown then path=path:gsub(">",">?>") end
+                rows[#rows+1]=table.concat({build,side,path,r.landed or "",("%.1f"):format(r.seconds),r.evidence},",")
+            end
+        end
+        return table.concat(rows,"\n")
+    end)
+end
 function ns.ShowFlightReport()
     showReport(function()
         local rows={}
-        for key,entry in pairs(ns.db.timedFlights or {}) do
-            local build,faction,path=key:match("^(%d+):(%a+):([%d>]+)$")
-            if not build then
-                build,faction,path=key:match("^unknown:(%d+):(%a+):(%d+>%d+)$")
-                if path then path=path:gsub(">",">?>") end
-            end
+        for key,entry in pairs(ns.db.timedFlights or {}) do if ns.Forever.Ride(key,entry) then
+            local build,faction,path,unknown=ns.Forever.RideIdentity(key)
+            if unknown then path=path:gsub(">",">?>") end
             if build and (faction=="Alliance" or faction=="Horde") and entry.low and entry.high then
                 rows[#rows+1]=string.format("%s,%s,%s,%d,%.1f,%.1f,%.1f",build,faction,path,
                     entry.count,entry.seconds,entry.low,entry.high)
             end
-        end
+        end end
         table.sort(rows)
         table.insert(rows,1,"build,faction,orderedNodes,trips,meanSeconds,minSeconds,maxSeconds")
         return table.concat(rows,"\n")
+    end)
+end
+function ns.ShowObservations()
+    showReport(function()
+        local lines={}
+        for key,row in pairs(ns.char.floorWalks or {}) do
+            if ns.DungeonCrossings.Points(row) then
+                local points={}
+                for i=1,#row.points,3 do
+                    points[#points+1]=("%.5f,%.5f,%.2f"):format(row.points[i],row.points[i+1],row.points[i+2])
+                end
+                lines[#lines+1]=table.concat({"walk",row.build,row.instance,key,table.concat(points,"/")}," ")
+            end
+        end
+        for key,row in pairs(ns.char.doorVisits or {}) do
+            lines[#lines+1]=table.concat({"opening",row.map or "?",key,"in",row.entryBuild or (row.entered and "legacy" or "-"),
+                "out",row.exitBuild or (row.exited and "legacy" or "-")}," ")
+        end
+        for map,list in pairs(ns.char.savedOpenings or {}) do
+            for _,p in ipairs(list) do
+                lines[#lines+1]=table.concat({"marked",map,("%.5f,%.5f"):format(p.x,p.y),p.z or "?",
+                    "in",p.entryBuild or (p.entered and "legacy" or "-"),
+                    "out",p.exitBuild or (p.exited and "legacy" or "-")}," ")
+            end
+        end
+        for map,list in pairs(ns.char.zoneCrossings or {}) do
+            for _,p in ipairs(list) do
+                if p.arrival then
+                    lines[#lines+1]=table.concat({"crossing",p.build or "legacy",map,("%.5f,%.5f"):format(p.x,p.y),
+                        p.to,("%.5f,%.5f"):format(p.arrival.x,p.arrival.y)}," ")
+                end
+            end
+        end
+        for map,list in pairs(ns.char.interiorArrivals or {}) do
+            for _,p in ipairs(list) do
+                lines[#lines+1]=table.concat({"interior",p.build or "legacy",map,
+                    ("%.5f,%.5f"):format(p.x,p.y),p.z or "?","adjacent",p.from}," ")
+            end
+        end
+        for event,history in pairs(ns.char.encounters or {}) do
+            for _,drop in pairs(history.loot or {}) do
+                if drop.foreverRaid then
+                    lines[#lines+1]=table.concat({"group",drop.observedBuild or "?",drop.foreverRaid,event,drop.id,drop.count}," ")
+                end
+            end
+        end
+        table.sort(lines)
+        table.insert(lines,1,"Personal crossings and raid observations. Use /tk flightreport for measured flights.")
+        return table.concat(lines,"\n")
     end)
 end
 function ns.ShowDiagnostics()

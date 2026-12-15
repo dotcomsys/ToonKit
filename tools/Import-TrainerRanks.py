@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / ".sources/content"
 REVISION = "c1bf99bc2835bbe1b2dad82fb99f994c0cfffe33"
 RELATIVE = Path("efficient-games-trainers") / REVISION
+RECENT = "cc1a3c7a35079b9d1b5e4fdbbd742d7fbaad036a"
+NEWER = ("71309","71346")
 BASE = f"https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/{REVISION}"
 BUILDS = ("70790", "70840", "70862", "70888", "70938", "70959", "71037", "71091", "71139")
 PROFESSION_IDS = (129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393, 3012)
@@ -25,7 +27,7 @@ def quote(value):
 
 def manifest_entry(path, url):
     return {
-        "revision": REVISION,
+        "revision": path.parent.name,
         "sha256": hashlib.sha256((CONTENT / path).read_bytes()).hexdigest(),
         "localFile": path.as_posix(),
         "license": "CC BY 4.0",
@@ -34,7 +36,7 @@ def manifest_entry(path, url):
 
 
 def main():
-    skill_path = CONTENT / "reagent-uses/1.60.1.70959/SkillLine.csv"
+    skill_path = CONTENT / "reagent-uses/1.60.1.71427/SkillLine.csv"
     with skill_path.open(encoding="utf-8-sig", newline="") as file:
         skills = {
             row["DisplayName_lang"]: int(row["ID"])
@@ -47,9 +49,12 @@ def main():
     trainer_hubs = {}
     trainer_positions = {}
     sources = [manifest_entry(RELATIVE / "LICENSE", f"{BASE}/LICENSE")]
-    for build in BUILDS:
-        path = RELATIVE / f"{build}.json"
-        sources.append(manifest_entry(path, f"{BASE}/data/wowf/1.60.1.{build}/trainers.json"))
+    recent=RELATIVE.parent/RECENT
+    sources.append(manifest_entry(recent/'LICENSE',BASE.replace(REVISION,RECENT)+'/LICENSE'))
+    conflicts={}
+    for build in BUILDS+NEWER:
+        path = (recent if build in NEWER else RELATIVE) / f"{build}.json"
+        sources.append(manifest_entry(path, f"{BASE.replace(REVISION,path.parent.name)}/data/wowf/1.60.1.{build}/trainers.json"))
         payload = json.loads((CONTENT / path).read_text(encoding="utf-8"))
         meta = payload["meta"]
         if (meta["product"], meta["schemaVersion"], meta["clientBuild"]) != ("wowf", 1, f"1.60.1.{build}"):
@@ -75,7 +80,18 @@ def main():
                         trainer_hubs.setdefault(npc, set()).add(faction)
                 level = service.get("level")
                 level = level if type(level) is int and level > 0 else 0
-                observations.setdefault(spell, {})[npc] = (skill, rank, level, build)
+                group=observations.setdefault(spell,{})
+                previous=group.get(npc)
+                key=f'{spell}/{npc}/{build}'
+                result=(skill,rank,level,build)
+                if previous and previous[-1]==build and previous!=result:
+                    conflicts[key]=[previous,result]
+                    del group[npc]
+                elif key not in conflicts:
+                    group[npc]=result
+
+    (ROOT/'audit').mkdir(exist_ok=True)
+    (ROOT/'audit/trainer-conflicts.json').write_text(json.dumps(conflicts,indent=2)+'\n',encoding='utf-8')
 
     lines = [
         "local addonName, ns = ...",

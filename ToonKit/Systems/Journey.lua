@@ -365,9 +365,10 @@ function J.Recommended(excluded)
                 for id,records in pairs(J.QuestIndex(r)) do
                     if completed[id]==nil then completed[id]=J.QuestDone(id) end
                     if not completed[id] then
-                        if not r.catalogBatch or J.OnQuest(id) then unfinished=true;break end
+                        if J.OnQuest(id) then unfinished=true;break end
                         for _,entry in ipairs(records) do
-                            if entry.goal.t=="accept" and not J.Blocked(entry.goal) then unfinished=true;break end
+                            if entry.goal.t=="accept" and J.Applies(entry.goal.only) and not J.OptionalDeferred(entry.goal)
+                                and not J.GoalDone(entry.goal) and not J.Blocked(entry.goal) then unfinished=true;break end
                         end
                         if unfinished then break end
                     end
@@ -376,7 +377,7 @@ function J.Recommended(excluded)
             if unfinished then best,score=r,s end
         end
     end end
-    return best or (not excluded and J.Routes()[1] or nil)
+    return best or (not excluded and J.Get("live") or nil)
 end
 function J.Join(route, catchUp)
     if not route or route.category~="Leveling" then return end
@@ -814,7 +815,7 @@ function J.QuestsOutsideRoute(route)
     return missing
 end
 function J.PrerequisiteGroups(g)
-    local meta=g.quest and ns.Data.questSupport and ns.Data.questSupport.meta[g.quest]
+    local meta=ns.Forever.Quest(g.quest)
     local all,any
     if meta and meta.correctedPrerequisites then
         all,any=meta.preAll or {},meta.pre or {}
@@ -845,7 +846,7 @@ function J.MissingPrerequisites(g)
     return missing,firstGroup,requiredCount>0 and requiredCount or #missing
 end
 function J.PickupPrerequisites(g)
-    local meta=g.quest and ns.Data.questSupport and ns.Data.questSupport.meta[g.quest]
+    local meta=ns.Forever.Quest(g.quest)
     if meta and meta.parent and not J.OnQuest(meta.parent) then
         if J.QuestDone(meta.parent) then return {},0 end
         return {meta.parent},1
@@ -888,32 +889,8 @@ function J.Blocked(g)
     if g.minLevel and g.minLevel>ns.State.level then return "Requires level "..g.minLevel end
     if g.t=="accept" then
         local support=ns.Data.questSupport
-        local record=support and support.meta[g.quest]
-        if record and not J.OnQuest(g.quest) then
-            if type(record.min)=="number" and record.min>ns.State.level then return "Requires level "..record.min end
-            if not ns.Rules.MaskAllows(record.classes,ns.State.classID) or not ns.Rules.QuestRaceAllowed(record.races) then
-                return "The listed quest restrictions exclude this character. Check the native quest offer."
-            end
-            if record.skill and ns.GearRequirements then
-                local requirement,met=ns.GearRequirements.Skill(record.skill)
-                if met~=true then return "Check profession requirement before this pickup: "..requirement end
-            end
-            if record.minRep and ns.GearRequirements then
-                local requirement,met=ns.GearRequirements.Reputation(record.minRep,true)
-                if met~=true then return "Check reputation before this pickup: "..requirement end
-            end
-            if record.maxRep and ns.GearRequirements then
-                local requirement,met=ns.GearRequirements.Reputation(record.maxRep,false)
-                if met~=true then return "Check reputation before this pickup: "..requirement end
-            end
-            if record.parent and not J.OnQuest(record.parent) then
-                if J.QuestDone(record.parent) then return "The required parent quest was already turned in. Check the native quest offer." end
-                return "Accept the parent quest before this pickup"
-            end
-            for _,id in ipairs(record.excl or {}) do
-                if J.OnQuest(id) or J.QuestDone(id) then return "An alternative quest branch was selected" end
-            end
-        end
+        local restriction=ns.Forever.PickupRestriction(g.quest,ns.State.level)
+        if restriction then return restriction end
         local missing,group=J.MissingPrerequisites(g)
         if missing[1] then
             local names={}
@@ -1284,7 +1261,14 @@ function J.GoalDone(g)
         local nativeQuest=g.quest and (g.t=="accept" or g.t=="turnin" or g.t=="complete" or g.t=="collect" or g.t=="kill" or g.t=="interact" or g.oi)
         if nativeQuest then
             if evidence=="skipped" then return true,evidence end
-        elseif evidence~="observed-item" and evidence~="item-started-quest" then return true,evidence end
+        elseif evidence=="manual" or evidence=="skipped" then return true,evidence
+        elseif g.t=="collect" and (evidence=="item-started-quest-v2" or evidence=="quest-starter-collected-v2") then
+            return true,evidence
+        else
+            local observation=(ns.char.actionEvidence or {})[g.id]
+            if type(observation)=="table" and observation.kind==g.t and observation.reason==evidence then return true,evidence end
+            ns.Forever.Limit("Saved goal status lacks matching action evidence")
+        end
     end
     if g.t=="accept" and g.quest and g.closedBy and not J.OnQuest(g.quest) and not J.QuestDone(g.quest) then
         for _,successor in ipairs(g.closedBy) do
@@ -1338,9 +1322,9 @@ function J.GoalDone(g)
         end
         return false
     end
-    if g.t=="accept" then return J.OnQuest(g.quest)
+    if g.t=="accept" then return g.quest~=nil and J.OnQuest(g.quest) or false
     elseif g.t=="turnin" then return false
-    elseif g.t=="level" then return ns.State.level>=(g.level or 60)
+    elseif g.t=="level" then return type(g.level)=="number" and g.level>0 and ns.State.level>=g.level
     elseif g.quest and g.oi then
         if not J.OnQuest(g.quest) then return false,"Accept the quest first" end
         local objectives=ns.Safe(ns.API.Call("C_QuestLog","GetQuestObjectives",g.quest))

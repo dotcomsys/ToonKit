@@ -66,18 +66,18 @@ function A.KeepReason(row)
     if attunement then return attunement end
     if type(quest)~="table" or ns.Safe(quest.isQuestItem)~=false or ns.Safe(quest.questID)~=nil then return "Quest-item status is unknown or protected." end
     if row.info.classID==12 then return "Quest item." end
-    if (ns.char.itemGroups or {})[id] or (ns.char.questKeep or {})[id] then return "Manually kept or categorized." end
+    if (ns.char.itemGroups or {})[id] then return "Manually categorized." end
     if (ns.char.farming or {})[id] then return "Tracked acquisition." end
     if ns.InventoryRules.itemSets and ns.InventoryRules.itemSets[id] then return "Equipment set item." end
     for _,target in ipairs(ns.Gear.SelectedTargets(ns.Rules.Cap())) do if target.id==id then return "Selected equipment target." end end
     for _,equipped in pairs(ns.State.equipment or {}) do if equipped.id==id then return "An equipped item of this type is protected." end end
     if not ns.QuestSupplies then return "Quest-supply protection is unavailable." end
+    if ns.QuestSupplies.Protected(id) then return "Required by an active or pinned quest." end
     if #ns.QuestSupplies.Lines(id)>0 then return "Known quest supply." end
 end
 function A.SaleProtection(row,location)
     local keep=A.KeepReason(row);if keep then return keep end
-    local index=ns.Data.reagentRecipeIndex
-    if row.info.reagent or row.info.classID==7 or index and index.items[row.id] then return "Crafting material." end
+    if ns.Forever.Material(row.id,row.info)~=false then return "Crafting material or earlier recipe reference." end
     if not location or ns.Safe(ns.API.Call("C_Item","CanBeRefunded",location))~=false then return "Refund status is unknown or protected." end
 end
 function A.Allowed(plan,row)

@@ -1,6 +1,8 @@
 param([string]$AddonPath = (Join-Path $PSScriptRoot '..\ToonKit'), [string]$Destination = (Join-Path $PSScriptRoot '..\Share\ToonKit.zip'))
 $ErrorActionPreference = 'Stop'
 $resolvedAddon = (Resolve-Path -LiteralPath $AddonPath).Path
+& node (Join-Path $PSScriptRoot 'Distribution.cjs') (Split-Path $resolvedAddon -Parent)
+if ($LASTEXITCODE -ne 0) { throw 'Resolve redistribution evidence before packaging.' }
 $addonId = Split-Path $resolvedAddon -Leaf
 $tocPath = Join-Path $resolvedAddon "$addonId.toc"
 if (-not (Test-Path -LiteralPath $tocPath -PathType Leaf)) { throw "Missing matching TOC: $tocPath" }

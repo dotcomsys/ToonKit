@@ -16,7 +16,7 @@ local function key(ids)
 end
 local function sample(ids)
     local id=key(ids)
-    return id and (ns.db.timedFlights or {})[id]
+    return id and ns.Forever.Ride(id,(ns.db.timedFlights or {})[id])
 end
 -- Only the taxi UI establishes the path. A direct distance record does
 -- not imply that the player's route is direct, or even reachable.
@@ -79,29 +79,38 @@ function T.FlightSlots(origin,rows,states)
                 ids[slot]=false
                 local stale=slots[slot]
                 if stale then
-                    local paths=(ns.char.taxiPaths or {})[origin]
-                    if paths then paths[stale.b]=nil end
+                    local prior=(ns.char.offeredFlights or {})[tostring(build)..":"..tostring(ns.State.faction)]
+                    if prior and prior[origin] then prior[origin][stale.b]=nil end
                     destinations[stale.b]={a=origin,b=stale.b}
                     slots[slot]=nil
                 end
             end
         end
     end
-    local known=ns.char.taxiPaths or {}
-    ns.char.taxiPaths=known
-    known[origin]=known[origin] or {}
+    local offered
+    if build and ns.State.faction then
+        ns.char.offeredFlights=ns.char.offeredFlights or {}
+        local offers=ns.char.offeredFlights
+        local group=tostring(build)..":"..ns.State.faction
+        offers[group]=offers[group] or {}
+        offers[group][origin]=offers[group][origin] or {}
+        offered=offers[group][origin]
+    end
     if conflict then
         -- An ambiguous intermediate slot also invalidates previously
         -- resolved stop sequences that used that slot.
         for _,row in pairs(slots) do
             row.path=nil
-            known[origin][row.b]=nil
+            if offered then offered[row.b]=true end
         end
     end
     for _,raw in ipairs(rows) do
         local id,slot,name=ns.Safe(raw.nodeID),slotFor(raw),ns.Safe(raw.name)
         local reachable=type(id)=="number" and id>0 and id~=origin and T.TaxiState(raw,states)==states.Reachable
-        if reachable and not destinations[id] then destinations[id]={a=origin,b=id} end
+        if reachable and not destinations[id] then
+            destinations[id]={a=origin,b=id}
+            if offered then offered[id]=true end
+        end
         if reachable and type(slot)=="number" and slot>0 and ids[slot]==id then
             local previous=slots[slot]
             local ok,route
@@ -113,7 +122,7 @@ function T.FlightSlots(origin,rows,states)
             if not ok or not route or route[1]~=origin or route[#route]~=id then route=nil end
             slots[slot]={a=origin,b=id,path=route,slot=slot}
             destinations[id]=slots[slot]
-            known[origin][id]=route
+            if offered then offered[id]=route or true end
             if type(name)=="string" and name~="" then
                 if names[name]~=nil and names[name]~=slot then names[name]=false
                 elseif names[name]==nil then names[name]=slot end
@@ -128,7 +137,7 @@ function T.FlightSlots(origin,rows,states)
                 local ok,route=pcall(path,slot,ids,origin)
                 if ok and route and route[#route]==row.b then
                     row.path=route
-                    known[origin][row.b]=route
+                    if offered then offered[row.b]=route end
                 end
             end
         end
@@ -149,18 +158,21 @@ local function rideKey(path,a,b)
 end
 local function personalEndpoint(a,b)
     local id=rideKey(nil,a,b)
-    return id and (ns.db.timedFlights or {})[id]
+    return id and ns.Forever.Ride(id,(ns.db.timedFlights or {})[id])
+end
+-- Preserve older, unversioned taxiPaths in SavedVariables. They cannot
+-- identify a live itinerary on a different build.
+function T.OfferedPath(a,b)
+    local group=tostring(build)..":"..tostring(ns.State.faction)
+    local offers=(ns.char.offeredFlights or {})[group]
+    local path=offers and offers[a] and offers[a][b]
+    if type(path)=="table" and path[1]==a and path[#path]==b then return path end
 end
 function T.FlightRecord(a,b)
-    local routes=(ns.char.taxiPaths or {})[a]
-    local path=routes and routes[b]
-    local exact=ns.Data.flightRoutes[ns.State.faction]
-    return sample(path) or (not (path and exact and exact[table.concat(path,">")]) and personalEndpoint(a,b) or nil)
+    local path=T.OfferedPath(a,b)
+    return sample(path) or (not (path and ns.Forever.Flight(ns.State.faction,table.concat(path,">"))) and personalEndpoint(a,b) or nil)
 end
-local function endpoint(faction,a,b)
-    local from=ns.Data.foreverTimes[faction]
-    return from and from[a] and from[a][b]
-end
+local endpoint=ns.Forever.Endpoint
 function T.FlightSource(faction,a,b)
     return ns.Data.flightSources[tostring(faction)..":"..a..">"..b] or "InFlight"
 end
@@ -173,32 +185,34 @@ function T.RouteSource(faction,sequence)
     return ns.Data.routeSources[faction..":"..sequence] or "DBM"
 end
 function T.RouteReport(faction,sequence)
-    local routes=ns.Data.flightRoutes[faction]
-    local seconds=routes and routes[sequence]
+    local seconds=ns.Forever.Flight(faction,sequence)
     return seconds and duration(seconds)
 end
 -- Include completed account rides even when the current character has
 -- never visited that departure point. Do not merge different stop lists.
+local accountByFaction={}
 function T.AccountFlights(side)
     local rows={}
-    if not build or not ns.API.Client().supported then return rows end
-    for id,r in pairs(ns.db.timedFlights or {}) do
-        local version,faction,sequence=id:match("^(%d+):(%a+):([%d>]+)$")
-        local unknown=not version
-        if unknown then version,faction,sequence=id:match("^unknown:(%d+):(%a+):(%d+>%d+)$") end
-        if version==tostring(build) and faction==side and r.count and r.count>0 and r.seconds and r.seconds>=5 then
-            local nodes={}
-            for token in sequence:gmatch("%d+") do nodes[#nodes+1]=tonumber(token) end
-            if #nodes>=2 then
-                rows[#rows+1]={nodes=nodes,unknown=unknown,count=r.count,time=duration(r.seconds)}
-            end
+    if not build or not side or not ns.API.Client().supported then return rows end
+    if accountByFaction[side] then return accountByFaction[side] end
+    for id,r in pairs(ns.db.timedFlights or {}) do if ns.Forever.Ride(id,r) then
+        local version,faction,_,unknown,nodes=ns.Forever.RideIdentity(id)
+        if version==tostring(build) and faction==side then
+            rows[#rows+1]={nodes=nodes,unknown=unknown,count=r.count,time=duration(r.seconds)}
         end
-    end
+    end end
+    -- Multiple itineraries can end at the same node. Show a known stop
+    -- sequence before an endpoint-only observation in compact pin lists.
+    table.sort(rows,function(a,b)
+        if a.unknown~=b.unknown then return not a.unknown end
+        if a.count~=b.count then return a.count>b.count end
+        return table.concat(a.nodes,">")<table.concat(b.nodes,">")
+    end)
+    accountByFaction[side]=rows
     return rows
 end
 local function reportedSeconds(route)
-    local routes=ns.Data.flightRoutes[ns.State.faction]
-    return routes and route and routes[table.concat(route,">")]
+    return route and ns.Forever.Flight(ns.State.faction,table.concat(route,">"))
 end
 local function timeForPath(a,b,route)
     local record=sample(route)
@@ -219,8 +233,7 @@ local function timeForPath(a,b,route)
 end
 local priorPath
 function T.FlightTime(a,b)
-    local routes=(ns.char.taxiPaths or {})[a]
-    local path=routes and routes[b]
+    local path=T.OfferedPath(a,b)
     local time=timeForPath(a,b,path)
     if not path then
         local historical=priorPath(a,b)
@@ -229,8 +242,7 @@ function T.FlightTime(a,b)
     return time
 end
 function T.FlightHistory(a,b)
-    local paths=(ns.char.taxiPaths or {})[a]
-    local route=paths and paths[b]
+    local route=T.OfferedPath(a,b)
     if not route then
         local record=personalEndpoint(a,b)
         if record then return nil,duration(record.last),record.count>1 and (duration(record.low).." - "..duration(record.high)) or nil end
@@ -246,12 +258,21 @@ function T.FlightHistory(a,b)
     return table.concat(names," -> "),record and duration(record.last),range
 end
 local function arrived(id)
+    local landing=ns.Forever.Landing(id,ns.State.faction)
+    if landing and type(UnitPosition)=="function" then
+        local ok,n,w,_,c=pcall(UnitPosition,"player")
+        n,w,c=ns.Safe(n),ns.Safe(w),ns.Safe(c)
+        if ok and type(n)=="number" and type(w)=="number" and type(c)=="number" and (n~=0 or w~=0) then
+            if c~=landing[1] then return false end
+            return (n-landing[2])^2+(w-landing[3])^2<=65^2 and "world"
+        end
+    end
     local node=(ns.char.travelNodes or {})[id]
     local map,x,y=ns.API.Position()
     if not node or not map or not x or not y then return end
     local p=T.NodePoint(node,map)
     local w,h=ns.WalkingNavigation.Scale(map)
-    return p and w and h and ((p.x-x)*w)^2+((p.y-y)*h)^2<100^2
+    return p and w and h and ((p.x-x)*w)^2+((p.y-y)*h)^2<100^2 and "map"
 end
 local function cancel()
     ride=nil
@@ -285,21 +306,38 @@ local function tick()
         if now-ride.landed<.25 then ns.After("flightTimer",tick,.1);return end
         -- The map can still report the previous position after dismount.
         -- Keep the first landing timestamp and require destination evidence.
-        if not arrived(ride.b) then
-            if now-ride.landed<2 then ns.After("flightTimer",tick,.2) else cancel() end
+        local evidence=arrived(ride.b)
+        if not evidence then
+            if now-ride.landed<5 then ns.After("flightTimer",tick,.2) else cancel() end
             return
         end
         local r=ride
         cancel()
         local elapsed=r.landed-r.start
-        if elapsed<5 or not r.key or r.key~=rideKey(r.path,r.a,r.b) then return end
+        if elapsed<5 or elapsed>3600 or not ns.Forever.RideIdentity(r.key) or r.key~=rideKey(r.path,r.a,r.b) then return end
         ns.db.timedFlights=ns.db.timedFlights or {}
-        local prior=ns.db.timedFlights[r.key]
+        local saved=ns.db.timedFlights[r.key]
+        local prior=ns.Forever.Ride(r.key,saved)
+        if saved~=nil and not prior then
+            ns.db.flightArchive=ns.db.flightArchive or {}
+            table.insert(ns.db.flightArchive,{key=r.key,sample=saved})
+        end
         local count=prior and prior.count or 0
-        ns.db.timedFlights[r.key]={count=count+1,last=elapsed,
+        local stamp=type(GetServerTime)=="function" and ns.Safe(GetServerTime())
+        if type(stamp)=="number" then stamp=math.floor(stamp-(now-r.landed)+.5) else stamp=nil end
+        -- Retain individual measurements for review alongside the all-time
+        -- summary. No character names or account identifiers in the export.
+        local log=ns.db.flightLog or {}
+        ns.db.flightLog=log
+        log[#log+1]={key=r.key,seconds=elapsed,landed=stamp,evidence=evidence}
+        if #log>512 then table.remove(log,1) end
+        ns.db.timedFlights[r.key]={count=count+1,last=elapsed,build=build,side=ns.State.faction,
+            origin=r.a,destination=r.b,sequence=r.path and table.concat(r.path,">"),
+            recordedAt=stamp,
             low=math.min(prior and prior.low or elapsed,elapsed),
             high=math.max(prior and prior.high or elapsed,elapsed),
             seconds=((prior and prior.seconds or 0)*count+elapsed)/(count+1)}
+        accountByFaction[ns.State.faction]=nil
         T.optionCache=nil
         ns.Message(r.name.." - "..duration(elapsed).." recorded")
         ns.Emit("STATE_CHANGED","journey")
@@ -411,7 +449,7 @@ local function addTime(tip,a,b,path)
         end
     end
     if text=="Stops unknown" or text=="Not timed" then
-        tip:AddLine("No recorded time for this route",.86,.8,.68,true)
+        tip:AddLine("Untimed - fly to this stop to record the trip",.86,.8,.68,true)
         shorterRide(tip,path)
     else
         tip:AddLine("Flight - "..text,1,.82,.4,true)
@@ -480,10 +518,11 @@ function T.FlightHover(tip,id,canChoose)
     if opened and id~=activeOrigin then return showDestination(tip,id) end
     if not opened then
         local origin=compareFrom or nearbyDeparture()
-        if origin and origin~=id and (compareFrom or endpoint(ns.State.faction,origin,id)
-            or personalEndpoint(origin,id) or priorPath(origin,id)) then
+        if origin and origin~=id then
             tip:AddLine((compareFrom and "From " or "Nearby departure - ")..nodeName(origin),1,.82,.4,true)
-            addTime(tip,origin,id,nil)
+            local prior=T.OfferedPath(origin,id)
+            if prior then tip:AddLine("Last offered itinerary",.76,.86,1,true) end
+            addTime(tip,origin,id,prior)
         end
         if canChoose then
             tip:AddLine(compareFrom==id and "Shift-click to clear departure" or "Shift-click to compare from here",.75,.87,1,true)
@@ -508,7 +547,7 @@ function T.FlightHover(tip,id,canChoose)
     end
     for dest in pairs((ns.Data.foreverTimes[side] or {})[id] or {}) do
         local source=T.FlightSource(side,id,dest)
-        add(dest,T.ReportedFlight(side,id,dest),source:find("resumed",1,true) and "resumed, stops unknown" or "stops unknown")
+        add(dest,T.ReportedFlight(side,id,dest),source:find("resumed",1,true) and "resumed, stops unknown" or source.." / stops unknown")
     end
     if #rows==0 then tip:AddLine("No recorded departures here",.86,.8,.68,true);return end
     table.sort(rows,function(a,b) return a.name<b.name end)
@@ -601,6 +640,9 @@ local function knownNames(side)
         if not name or name=="" then return end
         if index[name]==nil then index[name]=id
         elseif index[name]~=id then index[name]=false end
+    end
+    for id,p in pairs(ns.Data.flightLandings or {}) do
+        if type(p)=="table" and ns.Forever.Landing(id,side) then note(id) end
     end
     for origin,rows in pairs(ns.Data.foreverTimes[side] or {}) do
         note(origin)
@@ -728,8 +770,9 @@ ns.On("PLAYER_LOGIN",function()
     if type(TaxiRequestEarlyLanding)=="function" then hooksecurefunc("TaxiRequestEarlyLanding",cancel) end
     hooksecurefunc("TakeTaxiNode",function(slot)
         local r=slots[ns.Safe(slot)]
-        if ride then cancel();return end
-        if not r or not ns.char or (not opened and closedAt~=GetTime()) then return end
+        if not r or not ns.char or (not opened and (not closedAt or GetTime()-closedAt>.3)) then return end
+        if ride and (ride.start or ride.a==r.a and ride.b==r.b) then return end
+        if ride then cancel() end
         local previous=sample(r.path)
         ride={a=r.a,b=r.b,path=r.path,key=rideKey(r.path,r.a,r.b),name=nodeName(r.b),click=GetTime(),expected=previous and previous.seconds or reportedSeconds(r.path),personal=previous~=nil}
         if ride.expected and not previous then ride.routeSource=T.RouteSource(ns.State.faction,table.concat(r.path,">")) end

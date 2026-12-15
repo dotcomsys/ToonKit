@@ -63,7 +63,9 @@ function S.Inventory(dirtyBags)
                 if type(raw)=="table" then
                     item.id=ns.Safe(raw.itemID) or item.id
                     item.link=ns.Safe(raw.hyperlink) or item.link
-                    item.count=ns.Safe(raw.stackCount,1); item.quality=ns.Safe(raw.quality)
+                    local count=ns.Safe(raw.stackCount)
+                    item.countKnown=type(count)=="number" and count>0 and count<math.huge and count==math.floor(count)
+                    item.count=item.countKnown and count or nil; item.quality=ns.Safe(raw.quality)
                     item.locked=ns.Safe(raw.isLocked,false); item.icon=ns.Safe(raw.iconFileID)
                     item.readable=ns.Safe(raw.isReadable,ns.Safe(raw.IsReadable,false))
                     local binding=ns.Safe(raw.isBound)
@@ -90,7 +92,7 @@ function S.Inventory(dirtyBags)
                                 or ns.Safe(quest.isActive)~=ns.Safe(prior.isActive))
                 end
             end
-            if item.id then S.owned[item.id]=(S.owned[item.id] or 0)+(item.count or 1);S.inventoryItemIDs[item.id]=true end
+            if item.id then S.owned[item.id]=(S.owned[item.id] or 0)+(item.count or 0);S.inventoryItemIDs[item.id]=true end
             S.bags[#S.bags+1]=item;S.bagLookup[key]=item
         end
     end

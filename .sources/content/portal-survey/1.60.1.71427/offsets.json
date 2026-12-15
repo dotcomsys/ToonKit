@@ -1,0 +1,2502 @@
+{
+ "0-118213:18": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false
+   ]
+  }
+ ],
+ "0-118213:40": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-126354:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-126354:2": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-163164:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-163164:20": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-171978:3": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-171978:6": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-171979:3": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-171979:6": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-210351:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": -3,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": 3,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-324550:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-326121:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-326121:2": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-35530:26": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-374362:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": 3,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-464691:10": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    false,
+    false,
+    false
+   ]
+  }
+ ],
+ "0-481867:1": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-48527:2": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-48527:8": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-566705:5": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-66781436:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-66782136:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-67551018:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": -3,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": 3,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-68441596:3": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-68441596:6": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-68441769:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-68441769:2": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-68443158:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-68443158:2": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-68463626:5": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-70145046:16": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-70145046:17": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+   ]
+  }
+ ],
+ "0-73025:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-73025:2": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-73026:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "0-73026:2": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-87027:3": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  }
+ ],
+ "0-87027:6": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "1-209084:0": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": -2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": 2,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": -3,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": true,
+   "offset": 3,
+   "supported": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "1-70062766:4": [
+  {
+   "crosses": false,
+   "offset": -1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 1,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 2,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": -3,
+   "supported": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "crosses": false,
+   "offset": 3,
+   "supported": [
+    true,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ]
+}

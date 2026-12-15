@@ -2,7 +2,11 @@
 
 ## Resume on another PC
 
-Work from the `dotcomsys/ToonKit` checkout on branch `main`. The development version is **1.39** for **WoW Forever**, interface **16001**. Keep the installable addon and matching corresponding-source archive together for distribution.
+Work from the `dotcomsys/ToonKit` checkout on branch `main`. Local development is **1.73** for **WoW Forever**, interface **16001**. Keep the installable addon and matching corresponding-source archive together for distribution.
+
+Read [the current evidence and continuation notes](FOREVER-1.73.md) and [the historical audit](DATA-REVIEW-1.72.md) and preserve audit/ plus .sources/content/ including historical hashes. No 1.72 or 1.73 packages were created. Distribution is blocked pending source clearance. In-game acceptance is pending.
+
+For the earlier snapshot see [the 1.71 data review](DATA-REVIEW-1.71.md) before continuing. This local version introduces the shared Forever evidence layer, imported talent orders, recipe thresholds, stricter recommendation checks and Journey recovery. In-game acceptance is pending. No 1.71 archives were created. Earlier version notes below describe their own snapshots.
 
 Before updating an existing checkout, run `git status --short` and preserve any local work. With a clean checkout, run `git pull --ff-only origin main`. Read [the addon development instructions](ToonKit/AGENTS.md) before editing.
 

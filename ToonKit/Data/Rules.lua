@@ -18,6 +18,7 @@ function ns.Rules.QuestRaceAllowed(mask)
 end
 function ns.Rules.ForeverContent(record)
     if not record or record.classic then return false end
+    -- Visibility only. Nested source records inherit the parent's catalog.
     local ruleset=record.ruleset
     return ruleset==nil or type(ruleset)=="string" and ruleset:lower()=="forever"
 end
@@ -37,7 +38,7 @@ function ns.Rules.Available(record, actionable, contentCap)
         if side~="both" and side~=(ns.State.faction or ""):lower() then return false,"Other faction" end
     end
     if (record.min or record.required or record.req or 1)>(contentCap or ns.Rules.Cap()) then return false,"Above active content cap" end
-    if actionable and record.availability~="confirmed" and not record.live then return false,"Availability unverified" end
+    if actionable and not ns.Forever.Current(record) then return false,"No current Forever acquisition evidence" end
     if actionable and ns.State and (record.required or record.req or record.min or 1)>ns.State.level then return false,"Requires a higher level" end
     return true
 end

@@ -1,4 +1,4 @@
-"""Run from ToonKit with the locally installed Forever 71346 client and pinned inputs."""
+"""Run from ToonKit with the locally installed Forever 71427 client and pinned inputs."""
 from pathlib import Path
 import sys,struct
 sys.dont_write_bytecode=True
@@ -9,7 +9,7 @@ casc.DATA=casc.WOW+r'\Data'
 builds=(Path(casc.WOW)/'.build.info').read_text(encoding='utf8').splitlines()
 keys=[s.split('!')[0] for s in builds[0].split('|')]
 client=next(row for row in (dict(zip(keys,s.split('|'))) for s in builds[1:]) if row.get('Product')=='wowf')
-if client.get('Version')!='1.60.1.71346':
+if client.get('Version')!='1.60.1.71427':
  raise RuntimeError('Review the new Forever build before replacing surveyed floors')
 db=casc.CASC()
 import math
@@ -85,11 +85,14 @@ def ground(fd,pts,h):
      h[i,j].add(round(z+val,1))
 
 import heapq
+coverage=[]
+unresolved=[]
+review=[]
 
 # Keep the search in the same portion of each dungeon as its guide.
 # Never join disconnected floors through a short horizontal gap.
 bands={1029991:(57,79,62),1029981:(123,180,135),1029591:(86,114,95)}
-def trace(fl,h,pts,fr):
+def trace(fl,h,pts,fr,supplement=None):
  lo,hi,base=bands[fl]
  a,b,c,d,e,f=fr
  scale=math.hypot(a*1002,d*668)
@@ -236,7 +239,7 @@ def trace(fl,h,pts,fr):
  # Find the approach and exit beyond the entire cluster of bad snaps.
  # Cost includes deviation from the guide. Never substitute a chord.
  radius=max(12,min(36,round(18/scale)))
- def crossing(left,right):
+ def crossing(left,right,detour=False):
   start=records[left][0];end=records[right][0]
   if start==end or start[2] not in h.get(start[:2],()) or end[2] not in h.get(end[:2],()):return
   points=[p for p,_ in records[left:right+1]]
@@ -258,6 +261,7 @@ def trace(fl,h,pts,fr):
   queue=[(0,0,start)]
   costs={start:0};parent={}
   limit=sum(math.dist(p[:2],q[:2]) for p,q in zip(points,points[1:]))*2.2+radius*2
+  if detour:limit+=radius*2
   while queue:
    _,cost,p=heapq.heappop(queue)
    if cost>costs[p]:continue
@@ -334,6 +338,158 @@ def trace(fl,h,pts,fr):
     k=left+len(path)+1
     break
   else:k=end+1
+ # Break up long approaches around intermediate surveyed points. Both
+ # legs must pass the same ordered corridor and elevation checks.
+ before=sum(g for _,g in records[1:])
+ k=1
+ while k<len(records):
+  if not records[k][1]:
+   k+=1;continue
+  end=k
+  while end+1<len(records) and records[end+1][1]:end+=1
+  def repair():
+   for pad in (1,4,8,16,26,48):
+    left=max(0,k-1-pad);right=min(len(records)-1,end+pad)
+    if right-left>125:continue
+    for mid in sorted(range(left+1,right),key=lambda j:abs(j-(k+end)/2))[:5]:
+     p=records[mid][0]
+     if p[2] not in h.get(p[:2],()):continue
+     first=crossing(left,mid)
+     if not first:continue
+     second=crossing(mid,right)
+     if second:return left,right,first+second
+    path=crossing(left,right)
+    if path:return left,right,path
+  fixed=repair()
+  if fixed:
+   left,right,path=fixed
+   records[left+1:right+1]=path
+   k=left+len(path)+1
+  else:k=end+1
+ # Look for sampled brackets around several consecutive breaks
+ # when a guide briefly snaps to another elevation in a stacked room.
+ k=1
+ while k<len(records):
+  if not records[k][1]:
+   k+=1;continue
+  end=k
+  while end+1<len(records) and records[end+1][1]:end+=1
+  left=max(0,k-36);right=min(len(records)-1,end+35)
+  def brackets():
+   if end-k>60:return
+   valid={j:records[j][0] for j in range(left,right+1) if j<k or j>=end}
+   valid={j:p for j,p in valid.items() if p[2] in h.get(p[:2],())}
+   for side in (range(k-1,left-1,-1),range(end,right+1)):
+    if not any(j in valid for j in side):return
+   # Only try new endpoints beside other unsupported joins. Moving
+   # along an already continuous stretch cannot change components.
+   starts=[j for j in range(k-1,left-1,-1) if j in valid and (j==k-1 or records[j+1][1] or j==left)]
+   ends=[j for j in range(end,right+1) if j in valid and (j==end or records[j][1] or j==right)]
+   pairs=sorted(((j-i,i,j) for i in starts for j in ends if i<k-1 or j>end))
+   for _,i,j in pairs[:12]:
+    if valid[i]==valid[j]:continue
+    path=crossing(i,j)
+    if path:return i,j,path
+  fixed=brackets()
+  if fixed:
+   left,right,path=fixed
+   records[left+1:right+1]=path
+   k=left+len(path)+1
+  else:k=end+1
+ visit=1+sum(row[0]==fl for row in coverage)
+ # Evaluate each original discontinuity against the connected components
+ # of this visit's terrain. No edge across unsupported diagonals or decks.
+ gaps=[i for i in range(1,len(records)) if records[i][1]]
+ # Native minimap groups can omit the landing of a ramp. Search other
+ # groups of the same placement only near a gap, within the elevation
+ # envelope of its sampled approaches. Never use a substitute endpoint.
+ if supplement and gaps:
+  full=supplement()
+  h=h.copy()
+  for n in gaps:
+   x,y,z=records[n][0]
+   samples=[p[2] for p,_ in records[max(0,n-6):n+6] if p[2] in h.get(p[:2],())]
+   if not samples:continue
+   low,high=max(lo,min(samples)-3),min(hi,max(samples)+3)
+   for i in range(round(x)-radius,round(x)+radius+1):
+    for j in range(round(y)-radius,round(y)+radius+1):
+     if h.get((i,j)):continue
+     extra={v for v in full.get((i,j),()) if low<=v<=high}
+     if extra:h[i,j]=extra
+ cells={}
+ for p,_ in records:
+  x,y=p[:2]
+  for ix in range(math.floor((x-radius)/16),math.floor((x+radius)/16)+1):
+   for iy in range(math.floor((y-radius)/16),math.floor((y+radius)/16)+1):
+    cells[ix,iy]=True
+ components={}
+ def component(p):
+  if p[2] not in h.get(p[:2],()):return None
+  if p in components:return components[p]
+  ident=len(components)+1
+  components[p]=ident
+  stack=[p]
+  while stack:
+   i,j,k=stack.pop()
+   for u in (i-1,i,i+1):
+    for v in (j-1,j,j+1):
+     if (u==i and v==j) or (u//16,v//16) not in cells:continue
+     for z in h.get((u,v),()):
+      q=u,v,z
+      if q in components or not lo<=z<=hi or abs(z-k)>.85*math.hypot(u-i,v-j):continue
+      if i!=u and j!=v and not any(lo<=w<=hi and abs(w-k)<=.85 and abs(w-z)<=.85 for cell in ((u,j),(i,v)) for w in h.get(cell,())):continue
+      components[q]=ident
+      stack.append(q)
+  return ident
+ # Keep original indices for provenance. Apply non-overlapping solutions
+ # from right to left only after every candidate has been examined.
+ fixes=[]
+ last=0
+ for n in gaps:
+  p,q=records[n-1][0],records[n][0]
+  cp,cq=component(p),component(q)
+  status='missing surface' if None in (cp,cq) else 'separate surfaces' if cp!=cq else 'guide constraints'
+  tries=0
+  if n<=last:status='covered by earlier repair'
+  else:
+   starts=range(n-1,max(last-1,n-82),-1)
+   ends=range(n,min(n+81,len(records)))
+   pairs=[]
+   for i in starts:
+    u=records[i][0]
+    group=component(u)
+    if not group:continue
+    for j in ends:
+     v=records[j][0]
+     if u!=v and j-i<=120 and component(v)==group:pairs.append((j-i,i,j))
+   # Nearby brackets often differ by a single yard on the same approach.
+   # Also sample longer approaches on both sides without widening the
+   # corridor or relaxing the anchors, elevation or diagonal checks.
+   candidates=sorted(pairs)[:16]
+   if cp and cp==cq:
+    for back,ahead in ((8,8),(16,16),(32,32),(56,56),(5,40),(40,5),(12,75),(75,12)):
+     if not pairs:break
+     pair=min(pairs,key=lambda row:abs(n-1-row[1]-back)+abs(row[2]-n-ahead))
+     if pair not in candidates:candidates.append(pair)
+   for _,i,j in candidates:
+    tries+=1
+    path=crossing(i,j)
+    if not path and (tries<=3 or tries>16):path=crossing(i,j,True)
+    if not path:continue
+    fixes.append((i,j,path))
+    last=j
+    status='connected'
+    break
+  review.append((fl,visit,n+1,*p,*q,cp or '',cq or '',tries,status))
+ for i,j,path in reversed(fixes):records[i+1:j+1]=path
+ for n,((p,_),(q,gap)) in enumerate(zip(records,records[1:]),2):
+  if not gap:continue
+  def xy(point):
+   x,y,_=point
+   return (round(a*x+b*y+c,5),round(d*x+e*y+f,5))
+  reason='missing sample' if any(point[2] not in h.get(point[:2],()) for point in (p,q)) else 'unresolved crossing'
+  unresolved.append((fl,visit,n,*xy(p),*xy(q),reason))
+ coverage.append((fl,before,sum(g for _,g in records[1:])))
  terrain(fl,h,records,fr,base,scale)
  data=[]
  for (x,y,z),gap in records:
@@ -384,7 +540,8 @@ def terrain(fl,h,records,fr,base,scale):
    relief[fl][x,y,z]='%.5f,%.5f,'%(a*x+b*y+c,d*x+e*y+f)+','.join('%.2f'%((w-base)*scale) for w in corners)
    axes[fl]=(a*step,d*step,b*step,e*step)
 axes={}
-output=['local addonName, ns = ...','-- Forever build 71346. Rebuild with tools/Survey-DungeonFloors.py.',
+output=['local addonName, ns = ...','-- Forever build 71427. Rebuild with tools/Survey-DungeonFloors.py.',
+ 'ns.Data.surveyBuild=71427',
  '-- Guide anchors and frames from Forever Dungeon Routes (GPL-3.0-or-later).',
  '-- Map X, Y, relative height in map units, break before point (1 = guide only).',
  'ns.Data.floorSurveys={']
@@ -509,6 +666,10 @@ def exterior(fd,pts,h):
   if not any(x-40<=a<=u+40 and y-40<=b<=v+40 for a,b in pts):continue
   for cell,levels in geometry(fd,p['id'],None,p).items():
    h[cell].update(levels)
+from functools import lru_cache
+@lru_cache(maxsize=1)
+def whole_placement(fd,id):
+ return geometry(fd,id,None)
 def survey_native(fd,id,fl):
  row=re.search(r'^\s*\['+str(fl)+r'\] = .*?world = \{ ([^}]+)',native,re.M)
  if not row:return
@@ -532,7 +693,7 @@ def survey_native(fd,id,fl):
          243:(-120,-10),317:(110,158),318:(110,158)}
  if fl in limits:
   lo,hi=limits[fl]
-  extra=geometry(fd,id,None)
+  extra=whole_placement(fd,id)
   for cell,levels in extra.items():
    if not h.get(cell):
     additions={v for v in levels if lo<=v<=hi}
@@ -544,7 +705,7 @@ def survey_native(fd,id,fl):
  bands[fl]=(*limits.get(fl,(-5000,5000)),base)
  result=[]
  for match,raw,pts in visits:
-  data=trace(fl,h,pts,fr)
+  data=trace(fl,h,pts,fr,(lambda:whole_placement(fd,id)) if id and fl in groups else None)
   result.append('    {first=%s,last=%s,startX=%s,startY=%s,points={\n        %s\n    }},'%(match[1],match[2],raw[0],raw[1],data))
  output.append('    [%s]={\n%s\n    },'%(fl,'\n'.join(result)))
 
@@ -594,5 +755,11 @@ for fl,faces in relief.items():
  output.append('    }},')
 output.append('}')
 print('Relief:',len(relief),'floors,',sum(map(len,relief.values())),'cells')
+reports=Path('../audit')
+reports.mkdir(exist_ok=True,parents=True)
+(reports/'components-71427.csv').write_text('floor,visit,originalPoint,x,y,z,nextX,nextY,nextZ,component,nextComponent,searches,result\n'+''.join(','.join(map(str,r))+'\n' for r in review),encoding='utf8')
+(reports/'floors-71427.csv').write_text('floor,baseline,remaining\n'+''.join('%s,%s,%s\n'%r for r in coverage),encoding='utf8')
+(reports/'joins-71427.csv').write_text('floor,visit,point,fromX,fromY,toX,toY,reason\n'+''.join(','.join(map(str,r))+'\n' for r in unresolved),encoding='utf8')
+print('Visits',len(coverage),'baseline',sum(r[1] for r in coverage),'remaining',sum(r[2] for r in coverage))
 Path('Data/DungeonSurveys.lua').write_text('\n'.join(output)+'\n',encoding='utf8')
 

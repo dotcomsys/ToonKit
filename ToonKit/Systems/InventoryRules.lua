@@ -35,7 +35,7 @@ function I.Exists(id)
     return false
 end
 function I.SellableGear(item)
-    if not item or not item.id or item.recorded then return false end
+    if not item or not item.id or item.recorded or not item.countKnown then return false end
     if I.AttunementReason(item.id) then return false end
     local info=item.info
     if not info or not ns.Data.equipSlots[info.equip] then return false end
@@ -44,10 +44,14 @@ function I.SellableGear(item)
     if ns.QuestSupplies and #ns.QuestSupplies.ForItem(item.id)>0 then return false end
     if ns.TripPlanning and #ns.TripPlanning.KeepLines(item.id)>0 then return false end
     -- Level locks are temporary. Never mistake them for a class/proficiency restriction.
-    if type(info.required)~="number" or info.required>(ns.State.level or 0) then return false end
+    if info.requiredUnknown or type(info.required)~="number" or info.required>(ns.State.level or 0) then return false end
+    local skill=ns.Gear.EquipmentProficiency(info)
+    if skill and skill.trainable and not skill.learned then return false end
     if info.sellPriceKnown~=true or type(info.sellPrice)~="number" or info.sellPrice<=0 then return false end
-    local usable=ns.API.ItemEligibility(item.id,info)
-    if usable==false then return true,"The client reports this character cannot use this item now. Future or other-character use is unconfirmed." end
+    local usable=ns.Forever.Equip(item.id,info)
+    if usable==false and ns.API.ItemEligibility(item.id,info)==false then
+        return true,"The client reports this character cannot use this item now. Future or other-character use is unconfirmed."
+    end
     return false
 end
 function I.Basic(item)
@@ -56,23 +60,22 @@ function I.Basic(item)
     if item.id==2251 and ns.TripPlanning and #ns.TripPlanning.KeepLines(item.id)>0 then return "Quest items" end
     local info=item.info
     if item.quest and (ns.Safe(item.quest.isQuestItem,false) or ns.Safe(item.quest.questID)) then return "Quest items" end
+    if info and info.classID==12 then return "Quest items" end
+    if ns.QuestSupplies and (ns.QuestSupplies.Protected(item.id) or #ns.QuestSupplies.ForItem(item.id)>0) then return "Quest items" end
+    if ns.Forever.Material(item.id,info) then return "Materials" end
     if (item.quality or info and info.quality)==0 then
-        if ns.QuestSupplies and #ns.QuestSupplies.ForItem(item.id)>0 then return "Quest items" end
         return "Junk"
     end
     if I.SellableGear(item) then return "Sellable Gear" end
-    if ns.QuestSupplies and #ns.QuestSupplies.ForItem(item.id)>0 then return "Quest items" end
     if info and ns.Data.equipSlots[info.equip] then return "Equipment" end
     if info and info.classID==0 then return "Consumables" end
-    if info and info.classID==12 then return "Quest items" end
-    if info and (info.classID==7 or info.reagent) then return "Materials" end
     if info and (info.classID==5 or info.classID==9 or info.classID==19) then return "Trade goods" end
     return "Miscellaneous"
 end
 function I.Upgrade(item)
     if not ns.ItemComparison then return false end
     local advice=ns.ItemComparison.Cached(item.id,item.link)
-    return advice and advice.kind=="upgrade" or false
+    return ns.Forever.Upgrade(advice)
 end
 function I.RuleMatches(rule,item)
     if rule.enabled==false or not item.id then return false end
@@ -203,7 +206,8 @@ function I.Snapshot()
     for _,item in ipairs(ns.State.bags) do if item.id then
         local key=item.link or tostring(item.id);local record=items[key]
         if not record then record={id=item.id,link=item.link,name=item.info and item.info.name or item.name,icon=item.icon,quality=item.quality,count=0};items[key]=record end
-        record.count=record.count+(item.count or 1);counts[item.id]=(counts[item.id] or 0)+(item.count or 1)
+        if not item.countKnown then return end
+        record.count=record.count+item.count;counts[item.id]=(counts[item.id] or 0)+item.count
     end end
     local now=type(GetServerTime)=="function" and ns.Safe(GetServerTime(),0) or 0
     ns.char.bagNew=ns.char.bagNew or {}

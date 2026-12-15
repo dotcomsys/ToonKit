@@ -23,10 +23,16 @@ foreach ($folder in @('ToonKit','ToonKit_WalkingEngine','ToonKit_WalkingEK','Too
     Get-ChildItem -LiteralPath $addonRoot -File -Recurse | ForEach-Object { [void]$addonFiles.Add($_.FullName) }
 }
 $sourceFiles = [Collections.Generic.HashSet[string]]::new($addonFiles,[StringComparer]::OrdinalIgnoreCase)
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/ClientTables.cjs'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Distribution.cjs'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-Proficiencies.py'))
 foreach ($name in @('AGENTS.md','SOURCE-MANIFEST.json')) {
     [void]$addonFiles.Remove((Join-Path $reviewRoot "ToonKit/$name"))
 }
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ReagentUses.ps1'))
+foreach ($scriptName in @('Import-TalentGuides.cjs','Refresh-SourceIndex.cjs','Refresh-Forever.ps1','Inventory-Forever.cjs','SourceEvidence.cjs','Survey-DungeonFloors.py')) {
+    [void]$sourceFiles.Add((Join-Path $reviewRoot "tools/$scriptName"))
+}
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ProfessionLeveling.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ProfessionGathering.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-PublishedProfessions.py'))
@@ -44,6 +50,10 @@ foreach ($scriptName in @('Import-LiveForever.py','Import-ForeverAdvice.py','Imp
     [void]$sourceFiles.Add((Join-Path $reviewRoot "tools/$scriptName"))
 }
 $manifest = Get-Content -LiteralPath (Join-Path $reviewRoot 'ToonKit/SOURCE-MANIFEST.json') -Raw | ConvertFrom-Json
+# Evaluate the current pins rather than trusting a previously generated report.
+# Refuse both archives if any input has unresolved permissions.
+& node (Join-Path $PSScriptRoot 'Distribution.cjs') $reviewRoot
+if ($LASTEXITCODE -ne 0) { throw 'Resolve redistribution evidence before creating either archive.' }
 $recoveredEntries = @{}
 $blocked = [Collections.Generic.List[string]]::new()
 foreach ($record in $manifest.sources) {

@@ -2,9 +2,7 @@ local addonName, ns = ...
 local E={};ns.EffectMath=E
 ns.Defaults.simulationCombat={spellPower=0,healingPower=0,attackPower=0,damageMultiplier=1,healingMultiplier=1,overhealing=0,manaWeight=0,melee=0,ranged=0,spell=0,struck=0,fixedEvents=true}
 function E.Snapshot()
-    local build=type(GetBuildInfo)=="function" and select(2,GetBuildInfo())
-    build=ns.Safe(build)
-    return build and (ns.Data.effectCoverage or {})[tostring(build)]
+    return ns.Forever.Effects()
 end
 function E.Combat(scenario) return scenario.combat or ns.db.settings.simulationCombat or ns.Defaults.simulationCombat end
 function E.ValidCombat(config)

@@ -1,0 +1,8344 @@
+[
+  {
+    "site": "1-176000",
+    "face": 9,
+    "area": [
+      363,
+      "Valley of Trials",
+      "Durotar"
+    ],
+    "landmark": "Burning Blade Coven",
+    "terrain": 1411,
+    "guideZone": 1411,
+    "zone": 1411,
+    "point": {
+      "map": 1411,
+      "x": 0.453528,
+      "y": 0.559275
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-183741",
+    "face": 15,
+    "area": [
+      372,
+      "Tiragarde Keep",
+      "Durotar"
+    ],
+    "landmark": "Tiragarde Keep",
+    "terrain": 1411,
+    "guideZone": null,
+    "zone": 1411,
+    "point": {
+      "map": 1411,
+      "x": 0.597456,
+      "y": 0.576883
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-183741",
+    "face": 0,
+    "area": [
+      372,
+      "Tiragarde Keep",
+      "Durotar"
+    ],
+    "landmark": "Tiragarde Keep",
+    "terrain": 1411,
+    "guideZone": null,
+    "zone": 1411,
+    "point": {
+      "map": 1411,
+      "x": 0.59099,
+      "y": 0.583031
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-250582",
+    "face": 9,
+    "area": [
+      817,
+      "Skull Rock",
+      "Durotar"
+    ],
+    "landmark": "Skull Rock",
+    "terrain": 1411,
+    "guideZone": 1411,
+    "zone": 1411,
+    "point": {
+      "map": 1411,
+      "x": 0.548509,
+      "y": 0.09439
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-172378",
+    "face": 5,
+    "area": [
+      14,
+      "Durotar",
+      "Durotar"
+    ],
+    "landmark": "Dustwind Cave",
+    "terrain": 1411,
+    "guideZone": 1411,
+    "zone": 1411,
+    "point": {
+      "map": 1411,
+      "x": 0.527974,
+      "y": 0.284409
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-398076",
+    "face": 0,
+    "area": [
+      818,
+      "Palemane Rock",
+      "Mulgore"
+    ],
+    "landmark": "Palemane Rock",
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.352746,
+      "y": 0.648943
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-170819",
+    "face": 0,
+    "area": [
+      360,
+      "The Venture Co. Mine",
+      "Mulgore"
+    ],
+    "landmark": "The Venture Co. Mine",
+    "terrain": 1412,
+    "guideZone": 1412,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.584737,
+      "y": 0.520925
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-170819",
+    "face": 9,
+    "area": [
+      215,
+      "Mulgore",
+      "Mulgore"
+    ],
+    "landmark": "The Venture Co. Mine",
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.573211,
+      "y": 0.433489
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-170819",
+    "face": 3,
+    "area": [
+      215,
+      "Mulgore",
+      "Mulgore"
+    ],
+    "landmark": "The Venture Co. Mine",
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.570592,
+      "y": 0.49311
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-371662",
+    "face": 13,
+    "area": [
+      387,
+      "Lushwater Oasis",
+      "The Barrens"
+    ],
+    "landmark": "Wailing Caverns",
+    "terrain": 1413,
+    "guideZone": 1413,
+    "zone": 1413,
+    "point": {
+      "map": 1413,
+      "x": 0.459731,
+      "y": 0.362493
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-371662",
+    "face": 14,
+    "area": [
+      17,
+      "The Barrens",
+      "The Barrens"
+    ],
+    "landmark": "Wailing Caverns",
+    "terrain": 1413,
+    "guideZone": null,
+    "zone": 1413,
+    "point": {
+      "map": 1413,
+      "x": 0.458513,
+      "y": 0.359544
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-180253",
+    "face": 20,
+    "area": [
+      1897,
+      "The Maker's Terrace",
+      "Badlands"
+    ],
+    "landmark": "Uldaman",
+    "terrain": 1418,
+    "guideZone": 1418,
+    "zone": 1418,
+    "point": {
+      "map": 1418,
+      "x": 0.441444,
+      "y": 0.122308
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-129262",
+    "face": 0,
+    "area": [
+      161,
+      "Terrace of Repose",
+      "Tirisfal Glades"
+    ],
+    "landmark": "Scarlet Monastery Entrance",
+    "terrain": 1420,
+    "guideZone": null,
+    "zone": 1420,
+    "point": {
+      "map": 1420,
+      "x": 0.825258,
+      "y": 0.332906
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-129262",
+    "face": 1,
+    "area": [
+      161,
+      "Terrace of Repose",
+      "Tirisfal Glades"
+    ],
+    "landmark": "Scarlet Monastery Entrance",
+    "terrain": 1420,
+    "guideZone": null,
+    "zone": 1420,
+    "point": {
+      "map": 1420,
+      "x": 0.823684,
+      "y": 0.327207
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-48527",
+    "face": 2,
+    "area": [
+      800,
+      "Coldridge Pass",
+      "Dun Morogh"
+    ],
+    "landmark": "Coldridge Pass",
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.341227,
+      "y": 0.714943
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-48527",
+    "face": 8,
+    "area": [
+      800,
+      "Coldridge Pass",
+      "Dun Morogh"
+    ],
+    "landmark": "Coldridge Pass",
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.356717,
+      "y": 0.659633
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-350747",
+    "face": 0,
+    "area": [
+      136,
+      "The Grizzled Den",
+      "Dun Morogh"
+    ],
+    "landmark": "The Grizzled Den",
+    "terrain": 1426,
+    "guideZone": 1426,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.421966,
+      "y": 0.533277
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-350748",
+    "face": 0,
+    "area": [
+      134,
+      "Gol'Bolar Quarry",
+      "Dun Morogh"
+    ],
+    "landmark": "Gol'Bolar Quarry",
+    "terrain": 1426,
+    "guideZone": 1426,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.70754,
+      "y": 0.562778
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-373730",
+    "face": 3,
+    "area": [
+      254,
+      "Blackrock Mountain",
+      "Burning Steppes"
+    ],
+    "landmark": "Blackrock Mountain",
+    "terrain": 1428,
+    "guideZone": null,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.294942,
+      "y": 0.383052
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-373730",
+    "face": 5,
+    "area": [
+      1445,
+      "Blackrock Mountain",
+      "Searing Gorge"
+    ],
+    "landmark": "Blackrock Mountain",
+    "terrain": 1427,
+    "guideZone": 1427,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.349429,
+      "y": 0.858151
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-568329",
+    "face": 0,
+    "area": [
+      254,
+      "Blackrock Mountain",
+      "Burning Steppes"
+    ],
+    "landmark": "Blackrock Mountain",
+    "terrain": 1428,
+    "guideZone": null,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.308836,
+      "y": 0.236793
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-568329",
+    "face": 1,
+    "area": [
+      254,
+      "Blackrock Mountain",
+      "Burning Steppes"
+    ],
+    "landmark": "Blackrock Mountain",
+    "terrain": 1428,
+    "guideZone": null,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.322082,
+      "y": 0.265183
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-568329",
+    "face": 2,
+    "area": [
+      254,
+      "Blackrock Mountain",
+      "Burning Steppes"
+    ],
+    "landmark": "Blackrock Mountain",
+    "terrain": 1428,
+    "guideZone": null,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.308898,
+      "y": 0.225119
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-210351",
+    "face": 0,
+    "area": [
+      57,
+      "Fargodeep Mine",
+      "Elwynn Forest"
+    ],
+    "landmark": "Fargodeep Mine",
+    "terrain": 1429,
+    "guideZone": 1429,
+    "zone": 1429,
+    "point": {
+      "map": 1429,
+      "x": 0.389107,
+      "y": 0.821849
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-210351",
+    "face": 9,
+    "area": [
+      57,
+      "Fargodeep Mine",
+      "Elwynn Forest"
+    ],
+    "landmark": "Fargodeep Mine",
+    "terrain": 1429,
+    "guideZone": 1429,
+    "zone": 1429,
+    "point": {
+      "map": 1429,
+      "x": 0.384653,
+      "y": 0.814975
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-71446",
+    "face": 12,
+    "area": [
+      54,
+      "Jasperlode Mine",
+      "Elwynn Forest"
+    ],
+    "landmark": "Jasperlode Mine",
+    "terrain": 1429,
+    "guideZone": 1429,
+    "zone": 1429,
+    "point": {
+      "map": 1429,
+      "x": 0.616534,
+      "y": 0.536186
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-566705",
+    "face": 5,
+    "area": [
+      2562,
+      "Karazhan",
+      "Deadwind Pass"
+    ],
+    "landmark": "The Master's Cellar",
+    "terrain": 1430,
+    "guideZone": null,
+    "zone": 1430,
+    "point": {
+      "map": 1430,
+      "x": 0.493331,
+      "y": 0.789536
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-570878",
+    "face": 0,
+    "area": [
+      2562,
+      "Karazhan",
+      "Deadwind Pass"
+    ],
+    "landmark": "The Master's Cellar",
+    "terrain": 1430,
+    "guideZone": null,
+    "zone": 1430,
+    "point": {
+      "map": 1430,
+      "x": 0.470587,
+      "y": 0.782168
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-170486",
+    "face": 5,
+    "area": [
+      113,
+      "Gold Coast Quarry",
+      "Westfall"
+    ],
+    "landmark": "Gold Coast Quarry",
+    "terrain": 1436,
+    "guideZone": 1436,
+    "zone": 1436,
+    "point": {
+      "map": 1436,
+      "x": 0.309916,
+      "y": 0.453039
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-16632",
+    "face": 9,
+    "area": [
+      111,
+      "Jangolode Mine",
+      "Westfall"
+    ],
+    "landmark": "Jangolode Mine",
+    "terrain": 1436,
+    "guideZone": 1436,
+    "zone": 1436,
+    "point": {
+      "map": 1436,
+      "x": 0.445656,
+      "y": 0.246909
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-35530",
+    "face": 26,
+    "area": [
+      20,
+      "Moonbrook",
+      "Westfall"
+    ],
+    "landmark": "The Deadmines",
+    "terrain": 1436,
+    "guideZone": 1436,
+    "zone": 1436,
+    "point": {
+      "map": 1436,
+      "x": 0.425662,
+      "y": 0.718672
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-361332",
+    "face": 0,
+    "area": [
+      188,
+      "Shadowglen",
+      "Teldrassil"
+    ],
+    "landmark": "Shadowthread Cave",
+    "terrain": 1438,
+    "guideZone": 1438,
+    "zone": 1438,
+    "point": {
+      "map": 1438,
+      "x": 0.567685,
+      "y": 0.31335
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-138950",
+    "face": 9,
+    "area": [
+      141,
+      "Teldrassil",
+      "Teldrassil"
+    ],
+    "landmark": "Fel Rock",
+    "terrain": 1438,
+    "guideZone": 1438,
+    "zone": 1438,
+    "point": {
+      "map": 1438,
+      "x": 0.545997,
+      "y": 0.520884
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-173805",
+    "face": 25,
+    "area": [
+      736,
+      "Ban'ethil Hollow",
+      "Teldrassil"
+    ],
+    "landmark": "Ban'ethil Barrow Den",
+    "terrain": 1438,
+    "guideZone": null,
+    "zone": 1438,
+    "point": {
+      "map": 1438,
+      "x": 0.443362,
+      "y": 0.579418
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-492637",
+    "face": 0,
+    "area": [
+      607,
+      "Valley of Spears",
+      "Desolace"
+    ],
+    "landmark": "Maraudon",
+    "terrain": 1443,
+    "guideZone": 1443,
+    "zone": 1443,
+    "point": {
+      "map": 1443,
+      "x": 0.288517,
+      "y": 0.625365
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-24646472",
+    "face": 0,
+    "area": [
+      982,
+      "The Noxious Lair",
+      "Tanaris"
+    ],
+    "landmark": "The Noxious Lair",
+    "terrain": 1446,
+    "guideZone": 1446,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.335116,
+      "y": 0.472817
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-24646472",
+    "face": 9,
+    "area": [
+      982,
+      "The Noxious Lair",
+      "Tanaris"
+    ],
+    "landmark": "The Noxious Lair",
+    "terrain": 1446,
+    "guideZone": 1446,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.327841,
+      "y": 0.480352
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-298596",
+    "face": 12,
+    "area": [
+      981,
+      "The Gaping Chasm",
+      "Tanaris"
+    ],
+    "landmark": "The Gaping Chasm",
+    "terrain": 1446,
+    "guideZone": 1446,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.546064,
+      "y": 0.707457
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-298596",
+    "face": 0,
+    "area": [
+      981,
+      "The Gaping Chasm",
+      "Tanaris"
+    ],
+    "landmark": "The Gaping Chasm",
+    "terrain": 1446,
+    "guideZone": null,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.557717,
+      "y": 0.689698
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-310138",
+    "face": 6,
+    "area": [
+      540,
+      "The Slithering Scar",
+      "Un'Goro Crater"
+    ],
+    "landmark": "The Slithering Scar",
+    "terrain": 1449,
+    "guideZone": 1449,
+    "zone": 1449,
+    "point": {
+      "map": 1449,
+      "x": 0.499455,
+      "y": 0.816285
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-604994",
+    "face": 0,
+    "area": [
+      3426,
+      "Staghelm Point",
+      "Silithus"
+    ],
+    "landmark": "Twilight's Run",
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.692704,
+      "y": 0.147924
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-71448",
+    "face": 9,
+    "area": [
+      34,
+      "Echo Ridge Mine",
+      "Elwynn Forest"
+    ],
+    "landmark": "Echo Ridge Mine",
+    "terrain": 1429,
+    "guideZone": 1429,
+    "zone": 1429,
+    "point": {
+      "map": 1429,
+      "x": 0.477285,
+      "y": 0.316436
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-8515",
+    "face": 9,
+    "area": [
+      132,
+      "Coldridge Valley",
+      "Dun Morogh"
+    ],
+    "landmark": "Frostmane Hovel",
+    "terrain": 1426,
+    "guideZone": 1426,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.269207,
+      "y": 0.801852
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-70052623",
+    "face": 12,
+    "area": [
+      155,
+      "Night Web's Hollow",
+      "Tirisfal Glades"
+    ],
+    "landmark": "Night Web's Hollow",
+    "terrain": 1420,
+    "guideZone": 1420,
+    "zone": 1420,
+    "point": {
+      "map": 1420,
+      "x": 0.266982,
+      "y": 0.59446
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-463649",
+    "face": 2,
+    "area": [
+      2277,
+      "Plaguewood",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.206075,
+      "y": 0.119612
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-463649",
+    "face": 1,
+    "area": [
+      2277,
+      "Plaguewood",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.191951,
+      "y": 0.114581
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-481867",
+    "face": 1,
+    "area": [
+      2625,
+      "Eastwall Gate",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.414401,
+      "y": 0.177215
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-153834",
+    "face": 1,
+    "area": [
+      190,
+      "Hearthglen",
+      "Western Plaguelands"
+    ],
+    "terrain": 1422,
+    "guideZone": null,
+    "zone": 1422,
+    "point": {
+      "map": 1422,
+      "x": 0.458337,
+      "y": 0.11793
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-126417",
+    "face": 7,
+    "area": [
+      157,
+      "Agamand Mills",
+      "Tirisfal Glades"
+    ],
+    "landmark": "Agamand Mills",
+    "terrain": 1420,
+    "guideZone": 1420,
+    "zone": 1420,
+    "point": {
+      "map": 1420,
+      "x": 0.522541,
+      "y": 0.267104
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-392956",
+    "face": 15,
+    "area": [
+      2627,
+      "Terrordale",
+      "Eastern Plaguelands"
+    ],
+    "landmark": "Terrordale",
+    "terrain": 1423,
+    "guideZone": 1423,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.119902,
+      "y": 0.230263
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-392956",
+    "face": 0,
+    "area": [
+      2619,
+      "Thondroril River",
+      "Eastern Plaguelands"
+    ],
+    "landmark": "Thondroril River",
+    "terrain": 1423,
+    "guideZone": 1423,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.052063,
+      "y": 0.326437
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-67551018",
+    "face": 0,
+    "area": [
+      16335,
+      "New Avalon",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.850155,
+      "y": 0.442415
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-67551018",
+    "face": 9,
+    "area": [
+      16335,
+      "New Avalon",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.846055,
+      "y": 0.437727
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-127328",
+    "face": 0,
+    "area": [
+      198,
+      "The Weeping Cave",
+      "Western Plaguelands"
+    ],
+    "landmark": "The Weeping Cave",
+    "terrain": 1422,
+    "guideZone": 1422,
+    "zone": 1422,
+    "point": {
+      "map": 1422,
+      "x": 0.645288,
+      "y": 0.384609
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-67556289",
+    "face": 5,
+    "area": [
+      2265,
+      "Scarlet Base Camp",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.603122,
+      "y": 0.754094
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-65808843",
+    "face": 12,
+    "area": [
+      226,
+      "The Skittering Dark",
+      "Silverpine Forest"
+    ],
+    "terrain": 1421,
+    "guideZone": null,
+    "zone": 1421,
+    "point": {
+      "map": 1421,
+      "x": 0.356,
+      "y": 0.13382
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-67556218",
+    "face": 5,
+    "area": [
+      139,
+      "Eastern Plaguelands",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.708301,
+      "y": 0.802513
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-455532",
+    "face": 0,
+    "area": [
+      2298,
+      "Caer Darrow",
+      "Western Plaguelands"
+    ],
+    "terrain": 1422,
+    "guideZone": null,
+    "zone": 1422,
+    "point": {
+      "map": 1422,
+      "x": 0.695316,
+      "y": 0.690264
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-392806",
+    "face": 15,
+    "area": [
+      2298,
+      "Caer Darrow",
+      "Western Plaguelands"
+    ],
+    "terrain": 1422,
+    "guideZone": null,
+    "zone": 1422,
+    "point": {
+      "map": 1422,
+      "x": 0.693988,
+      "y": 0.733586
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-392806",
+    "face": 13,
+    "area": [
+      2298,
+      "Caer Darrow",
+      "Western Plaguelands"
+    ],
+    "terrain": 1422,
+    "guideZone": null,
+    "zone": 1422,
+    "point": {
+      "map": 1422,
+      "x": 0.689013,
+      "y": 0.726693
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-392806",
+    "face": 0,
+    "area": [
+      2298,
+      "Caer Darrow",
+      "Western Plaguelands"
+    ],
+    "terrain": 1422,
+    "guideZone": null,
+    "zone": 1422,
+    "point": {
+      "map": 1422,
+      "x": 0.697197,
+      "y": 0.733677
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-129390",
+    "face": 10,
+    "area": [
+      197,
+      "Sorrow Hill",
+      "Western Plaguelands"
+    ],
+    "terrain": 1422,
+    "guideZone": null,
+    "zone": 1422,
+    "point": {
+      "map": 1422,
+      "x": 0.543311,
+      "y": 0.803441
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-197583",
+    "face": 0,
+    "area": [
+      283,
+      "Slaughter Hollow",
+      "Alterac Mountains"
+    ],
+    "terrain": 1416,
+    "guideZone": null,
+    "zone": 1416,
+    "point": {
+      "map": 1416,
+      "x": 0.478701,
+      "y": 0.332877
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-196091",
+    "face": 0,
+    "area": [
+      282,
+      "Crushridge Hold",
+      "Alterac Mountains"
+    ],
+    "landmark": "Crushridge Hold",
+    "terrain": 1416,
+    "guideZone": 1416,
+    "zone": 1416,
+    "point": {
+      "map": 1416,
+      "x": 0.496562,
+      "y": 0.451382
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-574090",
+    "face": 0,
+    "area": [
+      36,
+      "Alterac Mountains",
+      "Alterac Mountains"
+    ],
+    "landmark": "Alterac Mountains",
+    "terrain": 1416,
+    "guideZone": 1416,
+    "zone": 1416,
+    "point": {
+      "map": 1416,
+      "x": 0.640894,
+      "y": 0.584957
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-170822",
+    "face": 0,
+    "area": [
+      351,
+      "Skulk Rock",
+      "The Hinterlands"
+    ],
+    "landmark": "Skulk Rock",
+    "terrain": 1425,
+    "guideZone": 1425,
+    "zone": 1425,
+    "point": {
+      "map": 1425,
+      "x": 0.575494,
+      "y": 0.395099
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-123907",
+    "face": 1,
+    "area": [
+      213,
+      "Deep Elem Mine",
+      "Silverpine Forest"
+    ],
+    "terrain": 1421,
+    "guideZone": null,
+    "zone": 1421,
+    "point": {
+      "map": 1421,
+      "x": 0.566974,
+      "y": 0.459663
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-197582",
+    "face": 0,
+    "area": [
+      1683,
+      "Growless Cave",
+      "Alterac Mountains"
+    ],
+    "terrain": 1416,
+    "guideZone": null,
+    "zone": 1416,
+    "point": {
+      "map": 1416,
+      "x": 0.37478,
+      "y": 0.67117
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-574091",
+    "face": 0,
+    "area": [
+      1680,
+      "The Headland",
+      "Alterac Mountains"
+    ],
+    "landmark": "The Headland",
+    "terrain": 1416,
+    "guideZone": 1416,
+    "zone": 1416,
+    "point": {
+      "map": 1416,
+      "x": 0.387815,
+      "y": 0.797727
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-354085",
+    "face": 2,
+    "area": [
+      3486,
+      "Ravenholdt Manor",
+      "Alterac Mountains"
+    ],
+    "terrain": 1416,
+    "guideZone": null,
+    "zone": 1416,
+    "point": {
+      "map": 1416,
+      "x": 0.810623,
+      "y": 0.784736
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-354085",
+    "face": 1,
+    "area": [
+      267,
+      "Hillsbrad Foothills",
+      "Hillsbrad Foothills"
+    ],
+    "terrain": 1424,
+    "guideZone": null,
+    "zone": 1424,
+    "point": {
+      "map": 1424,
+      "x": 0.781687,
+      "y": 0.187448
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-475912",
+    "face": 0,
+    "area": [
+      1056,
+      "Darrow Hill",
+      "Hillsbrad Foothills"
+    ],
+    "landmark": "Darrow Hill",
+    "terrain": 1424,
+    "guideZone": 1424,
+    "zone": 1424,
+    "point": {
+      "map": 1424,
+      "x": 0.457871,
+      "y": 0.315094
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-184800",
+    "face": 0,
+    "area": [
+      1887,
+      "Bogen's Ledge",
+      "The Hinterlands"
+    ],
+    "terrain": 1425,
+    "guideZone": null,
+    "zone": 1425,
+    "point": {
+      "map": 1425,
+      "x": 0.249494,
+      "y": 0.657996
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-181145",
+    "face": 2,
+    "area": [
+      354,
+      "Jintha'Alor",
+      "The Hinterlands"
+    ],
+    "terrain": 1425,
+    "guideZone": null,
+    "zone": 1425,
+    "point": {
+      "map": 1425,
+      "x": 0.548961,
+      "y": 0.676974
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-181145",
+    "face": 1,
+    "area": [
+      354,
+      "Jintha'Alor",
+      "The Hinterlands"
+    ],
+    "terrain": 1425,
+    "guideZone": null,
+    "zone": 1425,
+    "point": {
+      "map": 1425,
+      "x": 0.564564,
+      "y": 0.683621
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-127585",
+    "face": 5,
+    "area": [
+      231,
+      "Beren's Peril",
+      "Silverpine Forest"
+    ],
+    "landmark": "Beren's Peril",
+    "terrain": 1421,
+    "guideZone": 1421,
+    "zone": 1421,
+    "point": {
+      "map": 1421,
+      "x": 0.601174,
+      "y": 0.720785
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-398380",
+    "face": 0,
+    "area": [
+      318,
+      "Drywhisker Gorge",
+      "Arathi Highlands"
+    ],
+    "landmark": "Drywhisker Gorge",
+    "terrain": 1417,
+    "guideZone": 1417,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.828651,
+      "y": 0.357407
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-600550",
+    "face": 0,
+    "area": [
+      321,
+      "Hammerfall",
+      "Arathi Highlands"
+    ],
+    "terrain": 1417,
+    "guideZone": null,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.733176,
+      "y": 0.282749
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-209515",
+    "face": 0,
+    "area": [
+      288,
+      "Azurelode Mine",
+      "Hillsbrad Foothills"
+    ],
+    "landmark": "Azurelode Mine",
+    "terrain": 1424,
+    "guideZone": 1424,
+    "zone": 1424,
+    "point": {
+      "map": 1424,
+      "x": 0.272668,
+      "y": 0.590002
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-209515",
+    "face": 11,
+    "area": [
+      288,
+      "Azurelode Mine",
+      "Hillsbrad Foothills"
+    ],
+    "terrain": 1424,
+    "guideZone": null,
+    "zone": 1424,
+    "point": {
+      "map": 1424,
+      "x": 0.266596,
+      "y": 0.584991
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-209515",
+    "face": 1,
+    "area": [
+      288,
+      "Azurelode Mine",
+      "Hillsbrad Foothills"
+    ],
+    "landmark": "Azurelode Mine",
+    "terrain": 1424,
+    "guideZone": 1424,
+    "zone": 1424,
+    "point": {
+      "map": 1424,
+      "x": 0.269921,
+      "y": 0.590358
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-67156925",
+    "face": 4,
+    "area": [
+      17065,
+      "Gilneas",
+      "Gilneas"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-600565",
+    "face": 0,
+    "area": [
+      320,
+      "Refuge Pointe",
+      "Arathi Highlands"
+    ],
+    "terrain": 1417,
+    "guideZone": null,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.46259,
+      "y": 0.440757
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-194844",
+    "face": 0,
+    "area": [
+      1858,
+      "Boulder'gor",
+      "Arathi Highlands"
+    ],
+    "landmark": "Boulder'gor",
+    "terrain": 1417,
+    "guideZone": 1417,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.346526,
+      "y": 0.439611
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-493789",
+    "face": 1,
+    "area": [
+      317,
+      "Witherbark Village",
+      "Arathi Highlands"
+    ],
+    "landmark": "Witherbark Village",
+    "terrain": 1417,
+    "guideZone": 1417,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.68342,
+      "y": 0.75764
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-70052166",
+    "face": 0,
+    "area": [
+      316,
+      "Boulderfist Hall",
+      "Arathi Highlands"
+    ],
+    "terrain": 1417,
+    "guideZone": null,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.562926,
+      "y": 0.764524
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-227011",
+    "face": 2,
+    "area": [
+      45,
+      "Arathi Highlands",
+      "Arathi Highlands"
+    ],
+    "terrain": 1417,
+    "guideZone": null,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.217045,
+      "y": 0.761649
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-227011",
+    "face": 1,
+    "area": [
+      327,
+      "Faldir's Cove",
+      "Arathi Highlands"
+    ],
+    "terrain": 1417,
+    "guideZone": null,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.218301,
+      "y": 0.787599
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-70052017",
+    "face": 0,
+    "area": [
+      316,
+      "Boulderfist Hall",
+      "Arathi Highlands"
+    ],
+    "landmark": "Boulderfist Hall",
+    "terrain": 1417,
+    "guideZone": 1417,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.538798,
+      "y": 0.777224
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-228054",
+    "face": 0,
+    "area": [
+      327,
+      "Faldir's Cove",
+      "Arathi Highlands"
+    ],
+    "terrain": 1417,
+    "guideZone": null,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.35477,
+      "y": 0.799128
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-398079",
+    "face": 0,
+    "area": [
+      1017,
+      "Raptor Ridge",
+      "Wetlands"
+    ],
+    "landmark": "Raptor Ridge",
+    "terrain": 1437,
+    "guideZone": 1437,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.694744,
+      "y": 0.343497
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-68442679",
+    "face": 0,
+    "area": [
+      118,
+      "Whelgar's Excavation Site",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.385847,
+      "y": 0.519112
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-68442253",
+    "face": 0,
+    "area": [
+      1021,
+      "Thelgen Rock",
+      "Wetlands"
+    ],
+    "landmark": "Thelgen Rock",
+    "terrain": 1437,
+    "guideZone": 1437,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.521797,
+      "y": 0.627985
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-68443158",
+    "face": 0,
+    "area": [
+      836,
+      "Dun Algaz",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.538078,
+      "y": 0.703341
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-68443158",
+    "face": 2,
+    "area": [
+      836,
+      "Dun Algaz",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.493645,
+      "y": 0.705666
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-68441769",
+    "face": 0,
+    "area": [
+      836,
+      "Dun Algaz",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.501349,
+      "y": 0.716333
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-68441769",
+    "face": 2,
+    "area": [
+      836,
+      "Dun Algaz",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.501736,
+      "y": 0.783036
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-68441596",
+    "face": 6,
+    "area": [
+      1,
+      "Dun Morogh",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.650311,
+      "y": 0.088616
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-68441596",
+    "face": 3,
+    "area": [
+      1,
+      "Dun Morogh",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.65131,
+      "y": 0.12295
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-67736841",
+    "face": 0,
+    "area": [
+      11,
+      "Wetlands",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.656971,
+      "y": 0.762348
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-126835",
+    "face": 0,
+    "area": [
+      11,
+      "Wetlands",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.635756,
+      "y": 0.778316
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-126354",
+    "face": 0,
+    "area": [
+      836,
+      "Dun Algaz",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.50687,
+      "y": 0.825931
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-126354",
+    "face": 2,
+    "area": [
+      836,
+      "Dun Algaz",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.550894,
+      "y": 0.835219
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-73025",
+    "face": 0,
+    "area": [
+      836,
+      "Dun Algaz",
+      "Wetlands"
+    ],
+    "terrain": 1437,
+    "guideZone": null,
+    "zone": 1437,
+    "point": {
+      "map": 1437,
+      "x": 0.556492,
+      "y": 0.849939
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-73025",
+    "face": 2,
+    "area": [
+      837,
+      "Dun Algaz",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.255651,
+      "y": 0.101512
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-83292",
+    "face": 0,
+    "area": [
+      143,
+      "Mo'grosh Stronghold",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.751827,
+      "y": 0.197811
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-324550",
+    "face": 0,
+    "area": [
+      133,
+      "Gnomeregan",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.241653,
+      "y": 0.397677
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-73026",
+    "face": 0,
+    "area": [
+      838,
+      "North Gate Pass",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.190557,
+      "y": 0.17355
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-73026",
+    "face": 2,
+    "area": [
+      808,
+      "North Gate Outpost",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.844644,
+      "y": 0.309867
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-83294",
+    "face": 0,
+    "area": [
+      143,
+      "Mo'grosh Stronghold",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.687669,
+      "y": 0.196072
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-73024",
+    "face": 9,
+    "area": [
+      149,
+      "Silver Stream Mine",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.355084,
+      "y": 0.191636
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-83293",
+    "face": 0,
+    "area": [
+      143,
+      "Mo'grosh Stronghold",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.747415,
+      "y": 0.252427
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-66629",
+    "face": 0,
+    "area": [
+      802,
+      "Shimmer Ridge",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.410269,
+      "y": 0.351904
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-113392",
+    "face": 0,
+    "area": [
+      38,
+      "Loch Modan",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.258156,
+      "y": 0.310744
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-326372",
+    "face": 0,
+    "area": [
+      1,
+      "Dun Morogh",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.664512,
+      "y": 0.404085
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-171979",
+    "face": 6,
+    "area": [
+      808,
+      "North Gate Outpost",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.829444,
+      "y": 0.403829
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-171979",
+    "face": 3,
+    "area": [
+      807,
+      "North Gate Pass",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.812283,
+      "y": 0.426599
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-53274",
+    "face": 0,
+    "area": [
+      211,
+      "Iceflow Lake",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.382896,
+      "y": 0.430884
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-568885",
+    "face": 0,
+    "area": [
+      1,
+      "Dun Morogh",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.877121,
+      "y": 0.441733
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-119399",
+    "face": 0,
+    "area": [
+      803,
+      "Amberstill Ranch",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.623664,
+      "y": 0.464868
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-83004",
+    "face": 0,
+    "area": [
+      38,
+      "Loch Modan",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.797529,
+      "y": 0.518204
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-349103",
+    "face": 0,
+    "area": [
+      135,
+      "Frostmane Hold",
+      "Dun Morogh"
+    ],
+    "landmark": "Frostmane Hold",
+    "terrain": 1426,
+    "guideZone": 1426,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.244959,
+      "y": 0.508875
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-171978",
+    "face": 6,
+    "area": [
+      806,
+      "South Gate Outpost",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.841751,
+      "y": 0.513611
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-171978",
+    "face": 3,
+    "area": [
+      805,
+      "South Gate Pass",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.823215,
+      "y": 0.53381
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-87027",
+    "face": 6,
+    "area": [
+      839,
+      "South Gate Pass",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.195009,
+      "y": 0.626359
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-87027",
+    "face": 3,
+    "area": [
+      806,
+      "South Gate Outpost",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.86292,
+      "y": 0.513852
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-51586",
+    "face": 0,
+    "area": [
+      801,
+      "Chill Breeze Valley",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.346571,
+      "y": 0.522931
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-53026",
+    "face": 0,
+    "area": [
+      936,
+      "Grizzlepaw Ridge",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.37059,
+      "y": 0.616933
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-71472",
+    "face": 0,
+    "area": [
+      38,
+      "Loch Modan",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.616601,
+      "y": 0.74325
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-163164",
+    "face": 0,
+    "area": [
+      924,
+      "Valley of Kings",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.179659,
+      "y": 0.840957
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-163164",
+    "face": 20,
+    "area": [
+      1959,
+      "Dustfire Valley",
+      "Searing Gorge"
+    ],
+    "terrain": 1427,
+    "guideZone": null,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.787206,
+      "y": 0.171274
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-404723",
+    "face": 7,
+    "area": [
+      246,
+      "The Cauldron",
+      "Searing Gorge"
+    ],
+    "terrain": 1427,
+    "guideZone": null,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.453725,
+      "y": 0.499099
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-404723",
+    "face": 14,
+    "area": [
+      246,
+      "The Cauldron",
+      "Searing Gorge"
+    ],
+    "terrain": 1427,
+    "guideZone": null,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.413801,
+      "y": 0.533432
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-404723",
+    "face": 8,
+    "area": [
+      246,
+      "The Cauldron",
+      "Searing Gorge"
+    ],
+    "landmark": "The Cauldron",
+    "terrain": 1427,
+    "guideZone": 1427,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.493371,
+      "y": 0.449089
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-404723",
+    "face": 9,
+    "area": [
+      246,
+      "The Cauldron",
+      "Searing Gorge"
+    ],
+    "landmark": "The Cauldron",
+    "terrain": 1427,
+    "guideZone": 1427,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.474932,
+      "y": 0.460383
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-351431",
+    "face": 0,
+    "area": [
+      3,
+      "Badlands",
+      "Badlands"
+    ],
+    "terrain": 1418,
+    "guideZone": null,
+    "zone": 1418,
+    "point": {
+      "map": 1418,
+      "x": 0.155603,
+      "y": 0.350886
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-392977",
+    "face": 0,
+    "area": [
+      1442,
+      "Firewatch Ridge",
+      "Searing Gorge"
+    ],
+    "landmark": "Firewatch Ridge",
+    "terrain": 1427,
+    "guideZone": 1427,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.210767,
+      "y": 0.360397
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-355584",
+    "face": 4,
+    "area": [
+      1898,
+      "Dustwind Gulch",
+      "Badlands"
+    ],
+    "terrain": 1418,
+    "guideZone": null,
+    "zone": 1418,
+    "point": {
+      "map": 1418,
+      "x": 0.654638,
+      "y": 0.436901
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-69361585",
+    "face": 0,
+    "area": [
+      16726,
+      "Bolder'ok",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.685531,
+      "y": 0.129694
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-67224304",
+    "face": 0,
+    "area": [
+      17847,
+      "Twilight Hollow",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.763933,
+      "y": 0.264326
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-397019",
+    "face": 0,
+    "area": [
+      51,
+      "Searing Gorge",
+      "Searing Gorge"
+    ],
+    "terrain": 1427,
+    "guideZone": null,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.73281,
+      "y": 0.813015
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-235342",
+    "face": 0,
+    "area": [
+      347,
+      "Dustbelch Grotto",
+      "Badlands"
+    ],
+    "terrain": 1418,
+    "guideZone": null,
+    "zone": 1418,
+    "point": {
+      "map": 1418,
+      "x": 0.073456,
+      "y": 0.865065
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-68573427",
+    "face": 11,
+    "area": [
+      16685,
+      "Twilight's Shroud",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.275269,
+      "y": 0.365302
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-70157956",
+    "face": 2,
+    "area": [
+      17780,
+      "Krol'dok Stronghold",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.376304,
+      "y": 0.353652
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-70157956",
+    "face": 1,
+    "area": [
+      17780,
+      "Krol'dok Stronghold",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.374434,
+      "y": 0.372762
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-56718",
+    "face": 0,
+    "area": [
+      2419,
+      "Slither Rock",
+      "Burning Steppes"
+    ],
+    "landmark": "Slither Rock",
+    "terrain": 1428,
+    "guideZone": 1428,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.946301,
+      "y": 0.316856
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-10009",
+    "face": 0,
+    "area": [
+      249,
+      "Dreadmaul Rock",
+      "Burning Steppes"
+    ],
+    "landmark": "Dreadmaul Rock",
+    "terrain": 1428,
+    "guideZone": 1428,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.773897,
+      "y": 0.474596
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-70145047",
+    "face": 0,
+    "area": [
+      16723,
+      "Sunnyglade",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.460005,
+      "y": 0.508999
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-69515311",
+    "face": 0,
+    "area": [
+      46,
+      "Burning Steppes",
+      "Burning Steppes"
+    ],
+    "terrain": 1428,
+    "guideZone": null,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.734326,
+      "y": 0.672072
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-66253",
+    "face": 0,
+    "area": [
+      46,
+      "Burning Steppes",
+      "Burning Steppes"
+    ],
+    "terrain": 1428,
+    "guideZone": null,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.306334,
+      "y": 0.707388
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-66782607",
+    "face": 0,
+    "area": [
+      16737,
+      "Bristle Hills",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.214413,
+      "y": 0.633793
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-213961",
+    "face": 0,
+    "area": [
+      12,
+      "Elwynn Forest",
+      "Elwynn Forest"
+    ],
+    "terrain": 1429,
+    "guideZone": null,
+    "zone": 1429,
+    "point": {
+      "map": 1429,
+      "x": 0.777847,
+      "y": 0.278092
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-398368",
+    "face": 0,
+    "area": [
+      98,
+      "Rethban Caverns",
+      "Redridge Mountains"
+    ],
+    "landmark": "Rethban Caverns",
+    "terrain": 1433,
+    "guideZone": 1433,
+    "zone": 1433,
+    "point": {
+      "map": 1433,
+      "x": 0.147611,
+      "y": 0.268697
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-70604235",
+    "face": 1,
+    "area": [
+      16591,
+      "Riverglades",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.627621,
+      "y": 0.693564
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-66782694",
+    "face": 0,
+    "area": [
+      16737,
+      "Bristle Hills",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.302539,
+      "y": 0.695311
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-66784274",
+    "face": 0,
+    "area": [
+      16737,
+      "Bristle Hills",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.210522,
+      "y": 0.712631
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-66786223",
+    "face": 0,
+    "area": [
+      16591,
+      "Riverglades",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.163347,
+      "y": 0.730111
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-66782752",
+    "face": 0,
+    "area": [
+      16737,
+      "Bristle Hills",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.220308,
+      "y": 0.7432
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-66784064",
+    "face": 0,
+    "area": [
+      1000,
+      "Galardell Valley",
+      "Redridge Mountains"
+    ],
+    "terrain": 1433,
+    "guideZone": null,
+    "zone": 1433,
+    "point": {
+      "map": 1433,
+      "x": 0.705964,
+      "y": 0.311171
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-67833067",
+    "face": 0,
+    "area": [
+      16591,
+      "Riverglades",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.540908,
+      "y": 0.860191
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-72862",
+    "face": 0,
+    "area": [
+      997,
+      "Render's Valley",
+      "Redridge Mountains"
+    ],
+    "terrain": 1433,
+    "guideZone": null,
+    "zone": 1433,
+    "point": {
+      "map": 1433,
+      "x": 0.721202,
+      "y": 0.8515
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-362609",
+    "face": 33,
+    "area": [
+      74,
+      "Pool of Tears",
+      "Swamp of Sorrows"
+    ],
+    "terrain": 1435,
+    "guideZone": null,
+    "zone": 1435,
+    "point": {
+      "map": 1435,
+      "x": 0.699912,
+      "y": 0.529927
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-60024",
+    "face": 0,
+    "area": [
+      116,
+      "Misty Valley",
+      "Swamp of Sorrows"
+    ],
+    "landmark": "Misty Valley",
+    "terrain": 1435,
+    "guideZone": 1435,
+    "zone": 1435,
+    "point": {
+      "map": 1435,
+      "x": 0.059389,
+      "y": 0.312619
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-464691",
+    "face": 9,
+    "area": [
+      492,
+      "Raven Hill Cemetery",
+      "Duskwood"
+    ],
+    "landmark": "Raven Hill Cemetery",
+    "terrain": 1431,
+    "guideZone": 1431,
+    "zone": 1431,
+    "point": {
+      "map": 1431,
+      "x": 0.157042,
+      "y": 0.386619
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-464691",
+    "face": 10,
+    "area": [
+      492,
+      "Raven Hill Cemetery",
+      "Duskwood"
+    ],
+    "landmark": "Raven Hill Cemetery",
+    "terrain": 1431,
+    "guideZone": 1431,
+    "zone": 1431,
+    "point": {
+      "map": 1431,
+      "x": 0.238534,
+      "y": 0.34818
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-398381",
+    "face": 1,
+    "area": [
+      1457,
+      "Garrison Armory",
+      "Blasted Lands"
+    ],
+    "landmark": "Garrison Armory",
+    "terrain": 1419,
+    "guideZone": 1419,
+    "zone": 1419,
+    "point": {
+      "map": 1419,
+      "x": 0.577383,
+      "y": 0.13982
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-398381",
+    "face": 0,
+    "area": [
+      4,
+      "Blasted Lands",
+      "Blasted Lands"
+    ],
+    "landmark": "Blasted Lands",
+    "terrain": 1419,
+    "guideZone": 1419,
+    "zone": 1419,
+    "point": {
+      "map": 1419,
+      "x": 0.541547,
+      "y": 0.1153
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-91786",
+    "face": 0,
+    "area": [
+      10,
+      "Duskwood",
+      "Duskwood"
+    ],
+    "terrain": 1431,
+    "guideZone": null,
+    "zone": 1431,
+    "point": {
+      "map": 1431,
+      "x": 0.864016,
+      "y": 0.483047
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-560834",
+    "face": 0,
+    "area": [
+      1777,
+      "Itharius's Cave",
+      "Swamp of Sorrows"
+    ],
+    "landmark": "Itharius's Cave",
+    "terrain": 1435,
+    "guideZone": 1435,
+    "zone": 1435,
+    "point": {
+      "map": 1435,
+      "x": 0.136211,
+      "y": 0.704924
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-562503",
+    "face": 0,
+    "area": [
+      2561,
+      "The Vice",
+      "Deadwind Pass"
+    ],
+    "terrain": 1430,
+    "guideZone": null,
+    "zone": 1430,
+    "point": {
+      "map": 1430,
+      "x": 0.597687,
+      "y": 0.61688
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-50545",
+    "face": 0,
+    "area": [
+      93,
+      "Vul'Gol Ogre Mound",
+      "Duskwood"
+    ],
+    "landmark": "Vul'Gol Ogre Mound",
+    "terrain": 1431,
+    "guideZone": 1431,
+    "zone": 1431,
+    "point": {
+      "map": 1431,
+      "x": 0.341305,
+      "y": 0.775374
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-183554",
+    "face": 1,
+    "area": [
+      10,
+      "Duskwood",
+      "Duskwood"
+    ],
+    "landmark": "Duskwood",
+    "terrain": 1431,
+    "guideZone": 1431,
+    "zone": 1431,
+    "point": {
+      "map": 1431,
+      "x": 0.730709,
+      "y": 0.754074
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-335909",
+    "face": 11,
+    "area": [
+      1440,
+      "Serpent's Coil",
+      "Blasted Lands"
+    ],
+    "landmark": "Serpent's Coil",
+    "terrain": 1419,
+    "guideZone": 1419,
+    "zone": 1419,
+    "point": {
+      "map": 1419,
+      "x": 0.651314,
+      "y": 0.328327
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-91296",
+    "face": 0,
+    "area": [
+      10,
+      "Duskwood",
+      "Duskwood"
+    ],
+    "terrain": 1431,
+    "guideZone": null,
+    "zone": 1431,
+    "point": {
+      "map": 1431,
+      "x": 0.63169,
+      "y": 0.831552
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-117279",
+    "face": 0,
+    "area": [
+      101,
+      "Kurzen's Compound",
+      "Stranglethorn Vale"
+    ],
+    "landmark": "Kurzen's Compound",
+    "terrain": 1434,
+    "guideZone": 1434,
+    "zone": 1434,
+    "point": {
+      "map": 1434,
+      "x": 0.46068,
+      "y": 0.079534
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-53608",
+    "face": 0,
+    "area": [
+      1439,
+      "Dreadmaul Post",
+      "Blasted Lands"
+    ],
+    "terrain": 1419,
+    "guideZone": null,
+    "zone": 1419,
+    "point": {
+      "map": 1419,
+      "x": 0.492365,
+      "y": 0.436537
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-60138",
+    "face": 0,
+    "area": [
+      105,
+      "Mosh'Ogg Ogre Mound",
+      "Stranglethorn Vale"
+    ],
+    "landmark": "Mosh'Ogg Ogre Mound",
+    "terrain": 1434,
+    "guideZone": 1434,
+    "zone": 1434,
+    "point": {
+      "map": 1434,
+      "x": 0.504212,
+      "y": 0.280772
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-68222883",
+    "face": 5,
+    "area": [
+      104,
+      "The Vile Reef",
+      "Stranglethorn Vale"
+    ],
+    "terrain": 1434,
+    "guideZone": null,
+    "zone": 1434,
+    "point": {
+      "map": 1434,
+      "x": 0.213418,
+      "y": 0.279453
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-342189",
+    "face": 0,
+    "area": [
+      33,
+      "Stranglethorn Vale",
+      "Stranglethorn Vale"
+    ],
+    "terrain": 1434,
+    "guideZone": null,
+    "zone": 1434,
+    "point": {
+      "map": 1434,
+      "x": 0.565675,
+      "y": 0.394322
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-100387",
+    "face": 0,
+    "area": [
+      310,
+      "Crystalvein Mine",
+      "Stranglethorn Vale"
+    ],
+    "terrain": 1434,
+    "guideZone": null,
+    "zone": 1434,
+    "point": {
+      "map": 1434,
+      "x": 0.420536,
+      "y": 0.499313
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-70920303",
+    "face": 5,
+    "area": [
+      2338,
+      "South Seas",
+      "Stranglethorn Vale"
+    ],
+    "terrain": 1434,
+    "guideZone": null,
+    "zone": 1434,
+    "point": {
+      "map": 1434,
+      "x": 0.005524,
+      "y": 0.497964
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-70920129",
+    "face": 4,
+    "area": [
+      2338,
+      "South Seas",
+      "Stranglethorn Vale"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-70920129",
+    "face": 7,
+    "area": [
+      408,
+      "Gillijim's Isle",
+      "Gillijim's Isle"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-119912",
+    "face": 0,
+    "area": [
+      1742,
+      "Spirit Den",
+      "Stranglethorn Vale"
+    ],
+    "terrain": 1434,
+    "guideZone": null,
+    "zone": 1434,
+    "point": {
+      "map": 1434,
+      "x": 0.351245,
+      "y": 0.606048
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-128855",
+    "face": 0,
+    "area": [
+      141,
+      "Teldrassil",
+      "Teldrassil"
+    ],
+    "terrain": 1438,
+    "guideZone": null,
+    "zone": 1438,
+    "point": {
+      "map": 1438,
+      "x": 0.513982,
+      "y": 0.452626
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-153861",
+    "face": 0,
+    "area": [
+      736,
+      "Ban'ethil Hollow",
+      "Teldrassil"
+    ],
+    "terrain": 1438,
+    "guideZone": null,
+    "zone": 1438,
+    "point": {
+      "map": 1438,
+      "x": 0.462417,
+      "y": 0.515651
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-146172",
+    "face": 0,
+    "area": [
+      259,
+      "Lake Al'Ameth",
+      "Teldrassil"
+    ],
+    "terrain": 1438,
+    "guideZone": null,
+    "zone": 1438,
+    "point": {
+      "map": 1438,
+      "x": 0.534849,
+      "y": 0.749501
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-309455",
+    "face": 25,
+    "area": [
+      2363,
+      "Stormrage Barrow Dens",
+      "Moonglade"
+    ],
+    "terrain": 1450,
+    "guideZone": null,
+    "zone": 1450,
+    "point": {
+      "map": 1450,
+      "x": 0.712345,
+      "y": 0.56126
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-345837",
+    "face": 2,
+    "area": [
+      2242,
+      "The Hidden Grove",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.642805,
+      "y": 0.174871
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-345837",
+    "face": 1,
+    "area": [
+      618,
+      "Winterspring",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.648237,
+      "y": 0.185246
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-309454",
+    "face": 4,
+    "area": [
+      2363,
+      "Stormrage Barrow Dens",
+      "Moonglade"
+    ],
+    "landmark": "Stormrage Barrow Dens",
+    "terrain": 1450,
+    "guideZone": 1450,
+    "zone": 1450,
+    "point": {
+      "map": 1450,
+      "x": 0.716712,
+      "y": 0.61808
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-574421",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "terrain": 1439,
+    "guideZone": null,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.705914,
+      "y": 0.205542
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-372018",
+    "face": 0,
+    "area": [
+      493,
+      "Moonglade",
+      "Moonglade"
+    ],
+    "terrain": 1450,
+    "guideZone": null,
+    "zone": 1450,
+    "point": {
+      "map": 1450,
+      "x": 0.355378,
+      "y": 0.737567
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-372018",
+    "face": 18,
+    "area": [
+      1769,
+      "Timbermaw Hold",
+      "Felwood"
+    ],
+    "terrain": 1448,
+    "guideZone": null,
+    "zone": 1448,
+    "point": {
+      "map": 1448,
+      "x": 0.652053,
+      "y": 0.077377
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-372018",
+    "face": 14,
+    "area": [
+      618,
+      "Winterspring",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.276833,
+      "y": 0.341143
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-559408",
+    "face": 25,
+    "area": [
+      2253,
+      "Starfall Village",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.50232,
+      "y": 0.29308
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-353134",
+    "face": 0,
+    "area": [
+      618,
+      "Winterspring",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.609998,
+      "y": 0.297888
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-462620",
+    "face": 0,
+    "area": [
+      445,
+      "Cliffspring Falls",
+      "Darkshore"
+    ],
+    "landmark": "Cliffspring Falls",
+    "terrain": 1439,
+    "guideZone": 1439,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.550855,
+      "y": 0.335916
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-349081",
+    "face": 0,
+    "area": [
+      2247,
+      "Ice Thistle Hills",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.680843,
+      "y": 0.413608
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-360020",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "terrain": 1439,
+    "guideZone": null,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.515584,
+      "y": 0.378649
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-398484",
+    "face": 0,
+    "area": [
+      1767,
+      "Irontree Woods",
+      "Felwood"
+    ],
+    "landmark": "Irontree Woods",
+    "terrain": 1448,
+    "guideZone": 1448,
+    "zone": 1448,
+    "point": {
+      "map": 1448,
+      "x": 0.56269,
+      "y": 0.173727
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-462308",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "terrain": 1439,
+    "guideZone": null,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.465319,
+      "y": 0.456699
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-462303",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "landmark": "Darkshore",
+    "terrain": 1439,
+    "guideZone": 1439,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.432571,
+      "y": 0.4571
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-70062766",
+    "face": 4,
+    "area": [
+      2252,
+      "The Ruins of Kel'Theril",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.496467,
+      "y": 0.473912
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-462319",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "terrain": 1439,
+    "guideZone": null,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.432856,
+      "y": 0.490682
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-462335",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "terrain": 1439,
+    "guideZone": null,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.457398,
+      "y": 0.50243
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-462339",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "terrain": 1439,
+    "guideZone": null,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.436193,
+      "y": 0.504161
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-462367",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "terrain": 1439,
+    "guideZone": null,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.425972,
+      "y": 0.524609
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-462414",
+    "face": 0,
+    "area": [
+      148,
+      "Darkshore",
+      "Darkshore"
+    ],
+    "terrain": 1439,
+    "guideZone": null,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.453897,
+      "y": 0.532867
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-350085",
+    "face": 0,
+    "area": [
+      2250,
+      "Owl Wing Thicket",
+      "Winterspring"
+    ],
+    "landmark": "Owl Wing Thicket",
+    "terrain": 1452,
+    "guideZone": 1452,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.657964,
+      "y": 0.58814
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-350009",
+    "face": 0,
+    "area": [
+      2248,
+      "Dun Mandarr",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.58912,
+      "y": 0.589171
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-350089",
+    "face": 0,
+    "area": [
+      2250,
+      "Owl Wing Thicket",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.664657,
+      "y": 0.60021
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-350091",
+    "face": 0,
+    "area": [
+      2250,
+      "Owl Wing Thicket",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.646331,
+      "y": 0.610256
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-350092",
+    "face": 0,
+    "area": [
+      2250,
+      "Owl Wing Thicket",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.662133,
+      "y": 0.613927
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-350099",
+    "face": 0,
+    "area": [
+      2250,
+      "Owl Wing Thicket",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.655155,
+      "y": 0.644675
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-445701",
+    "face": 0,
+    "area": [
+      1763,
+      "Jaedenar",
+      "Felwood"
+    ],
+    "landmark": "Jaedenar",
+    "terrain": 1448,
+    "guideZone": 1448,
+    "zone": 1448,
+    "point": {
+      "map": 1448,
+      "x": 0.354052,
+      "y": 0.586644
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-68223216",
+    "face": 26,
+    "area": [
+      616,
+      "Mount Hyjal",
+      "Mount Hyjal"
+    ],
+    "terrain": 2482,
+    "guideZone": null,
+    "zone": 2482,
+    "point": {
+      "map": 2482,
+      "x": 0.700988,
+      "y": 0.620157
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-68121825",
+    "face": 0,
+    "area": [
+      17144,
+      "Malorne's Retreat",
+      "Mount Hyjal"
+    ],
+    "terrain": 2482,
+    "guideZone": null,
+    "zone": 2482,
+    "point": {
+      "map": 2482,
+      "x": 0.242469,
+      "y": 0.630241
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-251988",
+    "face": 4,
+    "area": [
+      1763,
+      "Jaedenar",
+      "Felwood"
+    ],
+    "terrain": 1448,
+    "guideZone": null,
+    "zone": 1448,
+    "point": {
+      "map": 1448,
+      "x": 0.391194,
+      "y": 0.59453
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359228",
+    "face": 0,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.58951,
+      "y": 0.780626
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359212",
+    "face": 2,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.61563,
+      "y": 0.787158
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359212",
+    "face": 1,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.624419,
+      "y": 0.787699
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359211",
+    "face": 2,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.611771,
+      "y": 0.803599
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359211",
+    "face": 1,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.611562,
+      "y": 0.816789
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359213",
+    "face": 2,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.580871,
+      "y": 0.809111
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359213",
+    "face": 1,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.582947,
+      "y": 0.821931
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359214",
+    "face": 2,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.557733,
+      "y": 0.812984
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359214",
+    "face": 1,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.557143,
+      "y": 0.826146
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-140388",
+    "face": 0,
+    "area": [
+      455,
+      "Blackwood Den",
+      "Darkshore"
+    ],
+    "landmark": "Blackwood Den",
+    "terrain": 1439,
+    "guideZone": 1439,
+    "zone": 1439,
+    "point": {
+      "map": 1439,
+      "x": 0.447964,
+      "y": 0.852525
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-70940557",
+    "face": 16,
+    "area": [
+      1216,
+      "Blackmaw Hold",
+      "Azshara"
+    ],
+    "terrain": 1447,
+    "guideZone": null,
+    "zone": 1447,
+    "point": {
+      "map": 1447,
+      "x": 0.38577,
+      "y": 0.330457
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-361693",
+    "face": 2,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.512361,
+      "y": 0.840708
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-361693",
+    "face": 1,
+    "area": [
+      616,
+      "Mount Hyjal",
+      "Mount Hyjal"
+    ],
+    "terrain": 2482,
+    "guideZone": null,
+    "zone": 2482,
+    "point": {
+      "map": 2482,
+      "x": 0.858418,
+      "y": 0.740166
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-65876790",
+    "face": 0,
+    "area": [
+      616,
+      "Mount Hyjal",
+      "Mount Hyjal"
+    ],
+    "terrain": 2482,
+    "guideZone": null,
+    "zone": 2482,
+    "point": {
+      "map": 2482,
+      "x": 0.210202,
+      "y": 0.745368
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359217",
+    "face": 2,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.589238,
+      "y": 0.853503
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359217",
+    "face": 1,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.590744,
+      "y": 0.840506
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359215",
+    "face": 2,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.541072,
+      "y": 0.845918
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359215",
+    "face": 1,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.549686,
+      "y": 0.843254
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359216",
+    "face": 2,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.527323,
+      "y": 0.879375
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-359216",
+    "face": 1,
+    "area": [
+      2256,
+      "Darkwhisper Gorge",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.530381,
+      "y": 0.867007
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-68204033",
+    "face": 5,
+    "area": [
+      616,
+      "Mount Hyjal",
+      "Mount Hyjal"
+    ],
+    "terrain": 2482,
+    "guideZone": null,
+    "zone": 2482,
+    "point": {
+      "map": 2482,
+      "x": 0.733102,
+      "y": 0.820198
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-289177",
+    "face": 0,
+    "area": [
+      1227,
+      "Bay of Storms",
+      "Azshara"
+    ],
+    "terrain": 1447,
+    "guideZone": null,
+    "zone": 1447,
+    "point": {
+      "map": 1447,
+      "x": 0.547976,
+      "y": 0.483743
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-494932",
+    "face": 0,
+    "area": [
+      2301,
+      "Thistlefur Village",
+      "Ashenvale"
+    ],
+    "landmark": "Thistlefur Village",
+    "terrain": 1440,
+    "guideZone": 1440,
+    "zone": 1440,
+    "point": {
+      "map": 1440,
+      "x": 0.38546,
+      "y": 0.306354
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-254584",
+    "face": 2,
+    "area": [
+      419,
+      "The Howling Vale",
+      "Ashenvale"
+    ],
+    "terrain": 1440,
+    "guideZone": null,
+    "zone": 1440,
+    "point": {
+      "map": 1440,
+      "x": 0.515887,
+      "y": 0.380521
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-254584",
+    "face": 1,
+    "area": [
+      2457,
+      "Nightsong Woods",
+      "Ashenvale"
+    ],
+    "terrain": 1440,
+    "guideZone": null,
+    "zone": 1440,
+    "point": {
+      "map": 1440,
+      "x": 0.526578,
+      "y": 0.377937
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-289178",
+    "face": 2,
+    "area": [
+      1227,
+      "Bay of Storms",
+      "Azshara"
+    ],
+    "terrain": 1447,
+    "guideZone": null,
+    "zone": 1447,
+    "point": {
+      "map": 1447,
+      "x": 0.619732,
+      "y": 0.643335
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-289178",
+    "face": 1,
+    "area": [
+      1227,
+      "Bay of Storms",
+      "Azshara"
+    ],
+    "terrain": 1447,
+    "guideZone": null,
+    "zone": 1447,
+    "point": {
+      "map": 1447,
+      "x": 0.609789,
+      "y": 0.654228
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-568081",
+    "face": 0,
+    "area": [
+      1233,
+      "Forlorn Ridge",
+      "Azshara"
+    ],
+    "terrain": 1447,
+    "guideZone": null,
+    "zone": 1447,
+    "point": {
+      "map": 1447,
+      "x": 0.255064,
+      "y": 0.658682
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-568666",
+    "face": 0,
+    "area": [
+      1233,
+      "Forlorn Ridge",
+      "Azshara"
+    ],
+    "terrain": 1447,
+    "guideZone": null,
+    "zone": 1447,
+    "point": {
+      "map": 1447,
+      "x": 0.260669,
+      "y": 0.76589
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-309846",
+    "face": 0,
+    "area": [
+      406,
+      "Stonetalon Mountains",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.194779,
+      "y": 0.063591
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-70049859",
+    "face": 10,
+    "area": [
+      468,
+      "The Talon Den",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.293683,
+      "y": 0.158983
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-475416",
+    "face": 11,
+    "area": [
+      431,
+      "Splintertree Post",
+      "Ashenvale"
+    ],
+    "terrain": 1440,
+    "guideZone": null,
+    "zone": 1440,
+    "point": {
+      "map": 1440,
+      "x": 0.732916,
+      "y": 0.596055
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-310678",
+    "face": 0,
+    "area": [
+      16,
+      "Azshara",
+      "Azshara"
+    ],
+    "terrain": 1447,
+    "guideZone": null,
+    "zone": 1447,
+    "point": {
+      "map": 1447,
+      "x": 0.636333,
+      "y": 0.85717
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-250424",
+    "face": 0,
+    "area": [
+      427,
+      "The Shady Nook",
+      "Ashenvale"
+    ],
+    "terrain": 1440,
+    "guideZone": null,
+    "zone": 1440,
+    "point": {
+      "map": 1440,
+      "x": 0.624473,
+      "y": 0.607521
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-70612836",
+    "face": 0,
+    "area": [
+      406,
+      "Stonetalon Mountains",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.611784,
+      "y": 0.335735
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-70612836",
+    "face": 9,
+    "area": [
+      406,
+      "Stonetalon Mountains",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.537003,
+      "y": 0.330222
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-70612836",
+    "face": 3,
+    "area": [
+      461,
+      "Windshear Crag",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.5848,
+      "y": 0.353197
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-345879",
+    "face": 0,
+    "area": [
+      406,
+      "Stonetalon Mountains",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.392898,
+      "y": 0.293598
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-300408",
+    "face": 15,
+    "area": [
+      1277,
+      "The Talondeep Path",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.783463,
+      "y": 0.421573
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-300408",
+    "face": 0,
+    "area": [
+      1276,
+      "The Talondeep Path",
+      "Ashenvale"
+    ],
+    "terrain": 1440,
+    "guideZone": null,
+    "zone": 1440,
+    "point": {
+      "map": 1440,
+      "x": 0.421053,
+      "y": 0.716955
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-236739",
+    "face": 26,
+    "area": [
+      432,
+      "The Dor'Danil Barrow Den",
+      "Ashenvale"
+    ],
+    "terrain": 1440,
+    "guideZone": null,
+    "zone": 1440,
+    "point": {
+      "map": 1440,
+      "x": 0.759619,
+      "y": 0.753865
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-281496",
+    "face": 26,
+    "area": [
+      436,
+      "Demon Fall Ridge",
+      "Ashenvale"
+    ],
+    "terrain": 1440,
+    "guideZone": null,
+    "zone": 1440,
+    "point": {
+      "map": 1440,
+      "x": 0.78342,
+      "y": 0.817042
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-205790",
+    "face": 0,
+    "area": [
+      406,
+      "Stonetalon Mountains",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.404517,
+      "y": 0.454322
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-234554",
+    "face": 11,
+    "area": [
+      381,
+      "Boulder Lode Mine",
+      "The Barrens"
+    ],
+    "landmark": "Boulder Lode Mine",
+    "terrain": 1413,
+    "guideZone": 1413,
+    "zone": 1413,
+    "point": {
+      "map": 1413,
+      "x": 0.609118,
+      "y": 0.038191
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-209084",
+    "face": 0,
+    "area": [
+      461,
+      "Windshear Crag",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.738296,
+      "y": 0.594766
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-209084",
+    "face": 9,
+    "area": [
+      461,
+      "Windshear Crag",
+      "Stonetalon Mountains"
+    ],
+    "landmark": "Windshear Crag",
+    "terrain": 1442,
+    "guideZone": 1442,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.741654,
+      "y": 0.599351
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-234388",
+    "face": 0,
+    "area": [
+      384,
+      "Dreadmist Peak",
+      "The Barrens"
+    ],
+    "terrain": 1413,
+    "guideZone": null,
+    "zone": 1413,
+    "point": {
+      "map": 1413,
+      "x": 0.478245,
+      "y": 0.191352
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-66604799",
+    "face": 0,
+    "area": [
+      2540,
+      "Boulderslide Ravine",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.613967,
+      "y": 0.92775
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-70379870",
+    "face": 5,
+    "area": [
+      1699,
+      "Thorn Hill",
+      "The Barrens"
+    ],
+    "landmark": "Thorn Hill",
+    "terrain": 1413,
+    "guideZone": 1413,
+    "zone": 1413,
+    "point": {
+      "map": 1413,
+      "x": 0.580049,
+      "y": 0.256216
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-70195699",
+    "face": 0,
+    "area": [
+      2540,
+      "Boulderslide Ravine",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.643614,
+      "y": 0.963912
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-66604794",
+    "face": 0,
+    "area": [
+      2539,
+      "Malaka'jin",
+      "Stonetalon Mountains"
+    ],
+    "terrain": 1442,
+    "guideZone": null,
+    "zone": 1442,
+    "point": {
+      "map": 1442,
+      "x": 0.744293,
+      "y": 0.975004
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-483877",
+    "face": 0,
+    "area": [
+      599,
+      "Thunder Axe Fortress",
+      "Desolace"
+    ],
+    "terrain": 1443,
+    "guideZone": null,
+    "zone": 1443,
+    "point": {
+      "map": 1443,
+      "x": 0.536024,
+      "y": 0.31499
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-363840",
+    "face": 1,
+    "area": [
+      17,
+      "The Barrens",
+      "The Barrens"
+    ],
+    "terrain": 1413,
+    "guideZone": null,
+    "zone": 1413,
+    "point": {
+      "map": 1413,
+      "x": 0.571097,
+      "y": 0.328722
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-175999",
+    "face": 1,
+    "area": [
+      363,
+      "Valley of Trials",
+      "Durotar"
+    ],
+    "landmark": "Valley of Trials",
+    "terrain": 1411,
+    "guideZone": 1411,
+    "zone": 1411,
+    "point": {
+      "map": 1411,
+      "x": 0.422888,
+      "y": 0.684253
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-310631",
+    "face": 5,
+    "area": [
+      215,
+      "Mulgore",
+      "Mulgore"
+    ],
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.591251,
+      "y": 0.259043
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-497832",
+    "face": 1,
+    "area": [
+      606,
+      "Gelkis Village",
+      "Desolace"
+    ],
+    "landmark": "Gelkis Village",
+    "terrain": 1443,
+    "guideZone": 1443,
+    "zone": 1443,
+    "point": {
+      "map": 1443,
+      "x": 0.386232,
+      "y": 0.91471
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-65973902",
+    "face": 4,
+    "area": [
+      16651,
+      "Shen'dralas",
+      "Shen'dralas"
+    ],
+    "terrain": 2652,
+    "guideZone": null,
+    "zone": 2652,
+    "point": {
+      "map": 2652,
+      "x": 0.427937,
+      "y": 0.613647
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-73027",
+    "face": 12,
+    "area": [
+      499,
+      "Darkmist Cavern",
+      "Dustwallow Marsh"
+    ],
+    "terrain": 1445,
+    "guideZone": null,
+    "zone": 1445,
+    "point": {
+      "map": 1445,
+      "x": 0.331,
+      "y": 0.227165
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-172402",
+    "face": 0,
+    "area": [
+      358,
+      "Brambleblade Ravine",
+      "Mulgore"
+    ],
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.598901,
+      "y": 0.819583
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-172098",
+    "face": 2,
+    "area": [
+      358,
+      "Brambleblade Ravine",
+      "Mulgore"
+    ],
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.565884,
+      "y": 0.830663
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-172098",
+    "face": 1,
+    "area": [
+      220,
+      "Red Cloud Mesa",
+      "Mulgore"
+    ],
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.557293,
+      "y": 0.838763
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-299348",
+    "face": 0,
+    "area": [
+      496,
+      "Brackenwall Village",
+      "Dustwallow Marsh"
+    ],
+    "terrain": 1445,
+    "guideZone": null,
+    "zone": 1445,
+    "point": {
+      "map": 1445,
+      "x": 0.369093,
+      "y": 0.327319
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-291496",
+    "face": 0,
+    "area": [
+      1103,
+      "Gordunni Outpost",
+      "Feralas"
+    ],
+    "landmark": "Gordunni Outpost",
+    "terrain": 1444,
+    "guideZone": 1444,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.747987,
+      "y": 0.272763
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-387503",
+    "face": 0,
+    "area": [
+      1115,
+      "Rage Scar Hold",
+      "Feralas"
+    ],
+    "terrain": 1444,
+    "guideZone": null,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.5338,
+      "y": 0.318646
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-245558",
+    "face": 0,
+    "area": [
+      1103,
+      "Gordunni Outpost",
+      "Feralas"
+    ],
+    "terrain": 1444,
+    "guideZone": null,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.752597,
+      "y": 0.326532
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-562271",
+    "face": 4,
+    "area": [
+      2518,
+      "Lariss Pavilion",
+      "Feralas"
+    ],
+    "terrain": 1444,
+    "guideZone": null,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.770667,
+      "y": 0.369076
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-253879",
+    "face": 0,
+    "area": [
+      359,
+      "Bael Modan",
+      "The Barrens"
+    ],
+    "terrain": 1413,
+    "guideZone": null,
+    "zone": 1413,
+    "point": {
+      "map": 1413,
+      "x": 0.477733,
+      "y": 0.862828
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-119854",
+    "face": 0,
+    "area": [
+      498,
+      "Bloodfen Burrow",
+      "Dustwallow Marsh"
+    ],
+    "landmark": "Bloodfen Burrow",
+    "terrain": 1445,
+    "guideZone": 1445,
+    "zone": 1445,
+    "point": {
+      "map": 1445,
+      "x": 0.31443,
+      "y": 0.658705
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-299387",
+    "face": 0,
+    "area": [
+      509,
+      "The Den of Flame",
+      "Dustwallow Marsh"
+    ],
+    "landmark": "The Den of Flame",
+    "terrain": 1445,
+    "guideZone": 1445,
+    "zone": 1445,
+    "point": {
+      "map": 1445,
+      "x": 0.38325,
+      "y": 0.660445
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-491970",
+    "face": 0,
+    "area": [
+      2097,
+      "Darkcloud Pinnacle",
+      "Thousand Needles"
+    ],
+    "terrain": 1441,
+    "guideZone": null,
+    "zone": 1441,
+    "point": {
+      "map": 1441,
+      "x": 0.390033,
+      "y": 0.262119
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-384954",
+    "face": 0,
+    "area": [
+      511,
+      "Wyrmbog",
+      "Dustwallow Marsh"
+    ],
+    "terrain": 1445,
+    "guideZone": null,
+    "zone": 1445,
+    "point": {
+      "map": 1445,
+      "x": 0.526829,
+      "y": 0.769742
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-70048946",
+    "face": 0,
+    "area": [
+      17052,
+      "Scalding Ridge",
+      "Thousand Needles"
+    ],
+    "terrain": 1441,
+    "guideZone": null,
+    "zone": 1441,
+    "point": {
+      "map": 1441,
+      "x": 0.945038,
+      "y": 0.268354
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-337455",
+    "face": 0,
+    "area": [
+      2520,
+      "Woodpaw Den",
+      "Feralas"
+    ],
+    "landmark": "Woodpaw Den",
+    "terrain": 1444,
+    "guideZone": 1444,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.657217,
+      "y": 0.534829
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-282171",
+    "face": 9,
+    "area": [
+      481,
+      "Splithoof Crag",
+      "Thousand Needles"
+    ],
+    "landmark": "Splithoof Crag",
+    "terrain": 1441,
+    "guideZone": 1441,
+    "zone": 1441,
+    "point": {
+      "map": 1441,
+      "x": 0.442131,
+      "y": 0.369015
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-276930",
+    "face": 2,
+    "area": [
+      1105,
+      "Feral Scar Vale",
+      "Feralas"
+    ],
+    "terrain": 1444,
+    "guideZone": null,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.541119,
+      "y": 0.55682
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-276930",
+    "face": 1,
+    "area": [
+      1105,
+      "Feral Scar Vale",
+      "Feralas"
+    ],
+    "terrain": 1444,
+    "guideZone": null,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.549169,
+      "y": 0.562803
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-475727",
+    "face": 0,
+    "area": [
+      511,
+      "Wyrmbog",
+      "Dustwallow Marsh"
+    ],
+    "landmark": "Wyrmbog",
+    "terrain": 1445,
+    "guideZone": 1445,
+    "zone": 1445,
+    "point": {
+      "map": 1445,
+      "x": 0.546242,
+      "y": 0.848273
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-277232",
+    "face": 0,
+    "area": [
+      1105,
+      "Feral Scar Vale",
+      "Feralas"
+    ],
+    "landmark": "Feral Scar Vale",
+    "terrain": 1444,
+    "guideZone": 1444,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.530139,
+      "y": 0.565695
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-281971",
+    "face": 0,
+    "area": [
+      2303,
+      "Windbreak Canyon",
+      "Thousand Needles"
+    ],
+    "terrain": 1441,
+    "guideZone": null,
+    "zone": 1441,
+    "point": {
+      "map": 1441,
+      "x": 0.537699,
+      "y": 0.419906
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-337630",
+    "face": 6,
+    "area": [
+      1101,
+      "The Writhing Deep",
+      "Feralas"
+    ],
+    "terrain": 1444,
+    "guideZone": null,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.769788,
+      "y": 0.615281
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-337629",
+    "face": 2,
+    "area": [
+      1101,
+      "The Writhing Deep",
+      "Feralas"
+    ],
+    "terrain": 1444,
+    "guideZone": null,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.730243,
+      "y": 0.640037
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-337629",
+    "face": 3,
+    "area": [
+      1101,
+      "The Writhing Deep",
+      "Feralas"
+    ],
+    "terrain": 1444,
+    "guideZone": null,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.736709,
+      "y": 0.630232
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-337629",
+    "face": 5,
+    "area": [
+      1101,
+      "The Writhing Deep",
+      "Feralas"
+    ],
+    "landmark": "The Writhing Deep",
+    "terrain": 1444,
+    "guideZone": 1444,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.736322,
+      "y": 0.643328
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-70492779",
+    "face": 0,
+    "area": [
+      16985,
+      "The Shaper's Terrace",
+      "Un'Goro Crater"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-288682",
+    "face": 0,
+    "area": [
+      1121,
+      "Isle of Dread",
+      "Feralas"
+    ],
+    "landmark": "Isle of Dread",
+    "terrain": 1444,
+    "guideZone": 1444,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.261697,
+      "y": 0.674733
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-338567",
+    "face": 0,
+    "area": [
+      2522,
+      "Ruins of Isildien",
+      "Feralas"
+    ],
+    "landmark": "Ruins of Isildien",
+    "terrain": 1444,
+    "guideZone": 1444,
+    "zone": 1444,
+    "point": {
+      "map": 1444,
+      "x": 0.618069,
+      "y": 0.694147
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-70492343",
+    "face": 0,
+    "area": [
+      16985,
+      "The Shaper's Terrace",
+      "Un'Goro Crater"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-70492190",
+    "face": 0,
+    "area": [
+      16985,
+      "The Shaper's Terrace",
+      "Un'Goro Crater"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-69460565",
+    "face": 5,
+    "area": [
+      541,
+      "Marshal's Refuge",
+      "Un'Goro Crater"
+    ],
+    "landmark": "Marshal's Refuge",
+    "terrain": 1449,
+    "guideZone": 1449,
+    "zone": 1449,
+    "point": {
+      "map": 1449,
+      "x": 0.433195,
+      "y": 0.064647
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-69460919",
+    "face": 5,
+    "area": [
+      16985,
+      "The Shaper's Terrace",
+      "Un'Goro Crater"
+    ],
+    "terrain": 1449,
+    "guideZone": null,
+    "zone": 1449,
+    "point": {
+      "map": 1449,
+      "x": 0.644804,
+      "y": 0.031051
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-69461145",
+    "face": 0,
+    "area": [
+      541,
+      "Marshal's Refuge",
+      "Un'Goro Crater"
+    ],
+    "terrain": 1449,
+    "guideZone": null,
+    "zone": 1449,
+    "point": {
+      "map": 1449,
+      "x": 0.481963,
+      "y": 0.052643
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-495818",
+    "face": 0,
+    "area": [
+      978,
+      "Zul'Farrak",
+      "Tanaris"
+    ],
+    "terrain": 1446,
+    "guideZone": null,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.409267,
+      "y": 0.067807
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-681641",
+    "face": 0,
+    "area": [
+      2742,
+      "Hive'Ashi",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.439326,
+      "y": 0.161033
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-681641",
+    "face": 9,
+    "area": [
+      2742,
+      "Hive'Ashi",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.430473,
+      "y": 0.183686
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-301421",
+    "face": 0,
+    "area": [
+      542,
+      "Fungal Rock",
+      "Un'Goro Crater"
+    ],
+    "landmark": "Fungal Rock",
+    "terrain": 1449,
+    "guideZone": 1449,
+    "zone": 1449,
+    "point": {
+      "map": 1449,
+      "x": 0.642049,
+      "y": 0.16314
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-24647172",
+    "face": 0,
+    "area": [
+      479,
+      "The Rustmaul Dig Site",
+      "Thousand Needles"
+    ],
+    "terrain": 1441,
+    "guideZone": null,
+    "zone": 1441,
+    "point": {
+      "map": 1441,
+      "x": 0.65912,
+      "y": 0.862886
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-322975",
+    "face": 2,
+    "area": [
+      2742,
+      "Hive'Ashi",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.490794,
+      "y": 0.255922
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-322975",
+    "face": 3,
+    "area": [
+      2742,
+      "Hive'Ashi",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.475289,
+      "y": 0.270628
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-322975",
+    "face": 5,
+    "area": [
+      2742,
+      "Hive'Ashi",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.47996,
+      "y": 0.245435
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-322979",
+    "face": 0,
+    "area": [
+      2742,
+      "Hive'Ashi",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.429876,
+      "y": 0.297865
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-24646128",
+    "face": 0,
+    "area": [
+      2743,
+      "Hive'Zora",
+      "Silithus"
+    ],
+    "landmark": "Hive'Zora",
+    "terrain": 1451,
+    "guideZone": 1451,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.278658,
+      "y": 0.659871
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-317115",
+    "face": 0,
+    "area": [
+      537,
+      "Fire Plume Ridge",
+      "Un'Goro Crater"
+    ],
+    "terrain": 1449,
+    "guideZone": null,
+    "zone": 1449,
+    "point": {
+      "map": 1449,
+      "x": 0.49662,
+      "y": 0.49593
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-454613",
+    "face": 0,
+    "area": [
+      537,
+      "Fire Plume Ridge",
+      "Un'Goro Crater"
+    ],
+    "landmark": "Fire Plume Ridge",
+    "terrain": 1449,
+    "guideZone": 1449,
+    "zone": 1449,
+    "point": {
+      "map": 1449,
+      "x": 0.521676,
+      "y": 0.505477
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-294681",
+    "face": 0,
+    "area": [
+      986,
+      "Zalashji's Den",
+      "Tanaris"
+    ],
+    "terrain": 1446,
+    "guideZone": null,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.671704,
+      "y": 0.320443
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-334110",
+    "face": 0,
+    "area": [
+      2744,
+      "Hive'Regal",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.637223,
+      "y": 0.815133
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-334110",
+    "face": 9,
+    "area": [
+      2744,
+      "Hive'Regal",
+      "Silithus"
+    ],
+    "landmark": "Hive'Regal",
+    "terrain": 1451,
+    "guideZone": 1451,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.621275,
+      "y": 0.804293
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-386503",
+    "face": 2,
+    "area": [
+      988,
+      "Wavestrider Beach",
+      "Tanaris"
+    ],
+    "terrain": 1446,
+    "guideZone": null,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.688303,
+      "y": 0.41575
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-386503",
+    "face": 1,
+    "area": [
+      1336,
+      "Lost Rigger Cove",
+      "Tanaris"
+    ],
+    "terrain": 1446,
+    "guideZone": null,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.695775,
+      "y": 0.423409
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-24646307",
+    "face": 0,
+    "area": [
+      2744,
+      "Hive'Regal",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.549591,
+      "y": 0.87972
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-398759",
+    "face": 4,
+    "area": [
+      2300,
+      "Caverns of Time",
+      "Tanaris"
+    ],
+    "terrain": 1446,
+    "guideZone": null,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.656523,
+      "y": 0.499428
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-334108",
+    "face": 6,
+    "area": [
+      2744,
+      "Hive'Regal",
+      "Silithus"
+    ],
+    "terrain": 1451,
+    "guideZone": null,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.619676,
+      "y": 0.936291
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "1-24647056",
+    "face": 0,
+    "area": [
+      983,
+      "Dunemaul Compound",
+      "Tanaris"
+    ],
+    "landmark": "Dunemaul Compound",
+    "terrain": 1446,
+    "guideZone": 1446,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.412267,
+      "y": 0.575967
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-360783",
+    "face": 0,
+    "area": [
+      2477,
+      "The Veiled Sea",
+      "Silithus"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": false
+  },
+  {
+    "site": "0-67551706",
+    "face": 0,
+    "area": [
+      139,
+      "Eastern Plaguelands",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.811186,
+      "y": 0.352387
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-67551706",
+    "face": 1,
+    "area": [
+      139,
+      "Eastern Plaguelands",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.815463,
+      "y": 0.351484
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-65678505",
+    "face": 15,
+    "area": [
+      16602,
+      "Bandarion Keep",
+      "Tirisfal Glades"
+    ],
+    "terrain": 1420,
+    "guideZone": null,
+    "zone": 1420,
+    "point": {
+      "map": 1420,
+      "x": 0.21672,
+      "y": 0.443051
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-65678505",
+    "face": 0,
+    "area": [
+      16602,
+      "Bandarion Keep",
+      "Tirisfal Glades"
+    ],
+    "terrain": 1420,
+    "guideZone": null,
+    "zone": 1420,
+    "point": {
+      "map": 1420,
+      "x": 0.217556,
+      "y": 0.456428
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-67551720",
+    "face": 0,
+    "area": [
+      2270,
+      "The Noxious Glade",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.782054,
+      "y": 0.405819
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-67551720",
+    "face": 1,
+    "area": [
+      2270,
+      "The Noxious Glade",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.785815,
+      "y": 0.409011
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-67556317",
+    "face": 0,
+    "area": [
+      16335,
+      "New Avalon",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.801226,
+      "y": 0.460945
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-67556317",
+    "face": 1,
+    "area": [
+      16335,
+      "New Avalon",
+      "Eastern Plaguelands"
+    ],
+    "terrain": 1423,
+    "guideZone": null,
+    "zone": 1423,
+    "point": {
+      "map": 1423,
+      "x": 0.797667,
+      "y": 0.464619
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-68463626",
+    "face": 5,
+    "area": [
+      16881,
+      "Shadowvale",
+      "Tirisfal Glades"
+    ],
+    "landmark": "Shadowvale",
+    "terrain": 1420,
+    "guideZone": 1420,
+    "zone": 1420,
+    "point": {
+      "map": 1420,
+      "x": 0.125529,
+      "y": 0.65769
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-398083",
+    "face": 0,
+    "area": [
+      354,
+      "Jintha'Alor",
+      "The Hinterlands"
+    ],
+    "landmark": "Jintha'Alor",
+    "terrain": 1425,
+    "guideZone": 1425,
+    "zone": 1425,
+    "point": {
+      "map": 1425,
+      "x": 0.584909,
+      "y": 0.793931
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-188716",
+    "face": 15,
+    "area": [
+      324,
+      "Stromgarde Keep",
+      "Arathi Highlands"
+    ],
+    "terrain": 1417,
+    "guideZone": null,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.266517,
+      "y": 0.65542
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-188716",
+    "face": 0,
+    "area": [
+      324,
+      "Stromgarde Keep",
+      "Arathi Highlands"
+    ],
+    "terrain": 1417,
+    "guideZone": null,
+    "zone": 1417,
+    "point": {
+      "map": 1417,
+      "x": 0.260334,
+      "y": 0.641332
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-363311",
+    "face": 0,
+    "area": [
+      1,
+      "Dun Morogh",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.535826,
+      "y": 0.225876
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-326121",
+    "face": 0,
+    "area": [
+      1,
+      "Dun Morogh",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.695668,
+      "y": 0.30165
+    },
+    "tentative": true,
+    "pairedFace": false,
+    "alternateSamples": [
+      {
+        "crosses": false,
+        "offset": -1,
+        "supported": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 1,
+        "supported": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": -2,
+        "supported": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 2,
+        "supported": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "reviewed": true,
+    "probe": {
+      "crosses": false,
+      "supported": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "no continuous two-sided floor"
+  },
+  {
+    "site": "0-326121",
+    "face": 2,
+    "area": [
+      1,
+      "Dun Morogh",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.658338,
+      "y": 0.301159
+    },
+    "tentative": true,
+    "pairedFace": false,
+    "alternateSamples": [
+      {
+        "crosses": false,
+        "offset": -1,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 1,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": -2,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 2,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
+      }
+    ],
+    "reviewed": true,
+    "probe": {
+      "crosses": false,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    "reason": "no continuous two-sided floor"
+  },
+  {
+    "site": "0-51584",
+    "face": 0,
+    "area": [
+      801,
+      "Chill Breeze Valley",
+      "Dun Morogh"
+    ],
+    "terrain": 1426,
+    "guideZone": null,
+    "zone": 1426,
+    "point": {
+      "map": 1426,
+      "x": 0.381475,
+      "y": 0.538647
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-53545",
+    "face": 0,
+    "area": [
+      923,
+      "Stonesplinter Valley",
+      "Loch Modan"
+    ],
+    "terrain": 1432,
+    "guideZone": null,
+    "zone": 1432,
+    "point": {
+      "map": 1432,
+      "x": 0.378685,
+      "y": 0.86924
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-394303",
+    "face": 0,
+    "area": [
+      246,
+      "The Cauldron",
+      "Searing Gorge"
+    ],
+    "terrain": 1427,
+    "guideZone": null,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.354287,
+      "y": 0.524605
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-213871",
+    "face": 0,
+    "area": [
+      1957,
+      "Blackchar Cave",
+      "Searing Gorge"
+    ],
+    "terrain": 1427,
+    "guideZone": null,
+    "zone": 1427,
+    "point": {
+      "map": 1427,
+      "x": 0.204389,
+      "y": 0.804054
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-57976",
+    "face": 0,
+    "area": [
+      251,
+      "Flame Crest",
+      "Burning Steppes"
+    ],
+    "landmark": "Flame Crest",
+    "terrain": 1428,
+    "guideZone": 1428,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.65684,
+      "y": 0.225288
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "0-180578",
+    "face": 2,
+    "area": [
+      254,
+      "Blackrock Mountain",
+      "Burning Steppes"
+    ],
+    "terrain": 1428,
+    "guideZone": null,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.331874,
+      "y": 0.352301
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-180578",
+    "face": 1,
+    "area": [
+      252,
+      "Blackrock Stronghold",
+      "Burning Steppes"
+    ],
+    "terrain": 1428,
+    "guideZone": null,
+    "zone": 1428,
+    "point": {
+      "map": 1428,
+      "x": 0.344208,
+      "y": 0.326211
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-66781436",
+    "face": 0,
+    "area": [
+      16723,
+      "Sunnyglade",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.498953,
+      "y": 0.465663
+    },
+    "tentative": true,
+    "pairedFace": false,
+    "alternateSamples": [
+      {
+        "crosses": false,
+        "offset": -1,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 1,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": -2,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 2,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": -3,
+        "supported": [
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 3,
+        "supported": [
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "reviewed": true,
+    "probe": {
+      "crosses": false,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "no continuous two-sided floor"
+  },
+  {
+    "site": "0-66782136",
+    "face": 0,
+    "area": [
+      16731,
+      "Windstead",
+      "Riverglades"
+    ],
+    "terrain": 2548,
+    "guideZone": null,
+    "zone": 2548,
+    "point": {
+      "map": 2548,
+      "x": 0.798463,
+      "y": 0.329067
+    },
+    "tentative": true,
+    "pairedFace": false,
+    "alternateSamples": [
+      {
+        "crosses": false,
+        "offset": -1,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 1,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": -2,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 2,
+        "supported": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": -3,
+        "supported": [
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "crosses": false,
+        "offset": 3,
+        "supported": [
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "reviewed": true,
+    "probe": {
+      "crosses": false,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "no continuous two-sided floor"
+  },
+  {
+    "site": "0-53677",
+    "face": 15,
+    "area": [
+      70,
+      "Stonewatch",
+      "Redridge Mountains"
+    ],
+    "terrain": 1433,
+    "guideZone": null,
+    "zone": 1433,
+    "point": {
+      "map": 1433,
+      "x": 0.643771,
+      "y": 0.543153
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-53677",
+    "face": 0,
+    "area": [
+      70,
+      "Stonewatch",
+      "Redridge Mountains"
+    ],
+    "terrain": 1433,
+    "guideZone": null,
+    "zone": 1433,
+    "point": {
+      "map": 1433,
+      "x": 0.629049,
+      "y": 0.560309
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-562500",
+    "face": 0,
+    "area": [
+      2561,
+      "The Vice",
+      "Deadwind Pass"
+    ],
+    "terrain": 1430,
+    "guideZone": null,
+    "zone": 1430,
+    "point": {
+      "map": 1430,
+      "x": 0.602559,
+      "y": 0.750602
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "0-446121",
+    "face": 0,
+    "area": [
+      33,
+      "Stranglethorn Vale",
+      "Stranglethorn Vale"
+    ],
+    "terrain": 1434,
+    "guideZone": null,
+    "zone": 1434,
+    "point": {
+      "map": 1434,
+      "x": 0.421322,
+      "y": 0.458092
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-309456",
+    "face": 4,
+    "area": [
+      2363,
+      "Stormrage Barrow Dens",
+      "Moonglade"
+    ],
+    "terrain": 1450,
+    "guideZone": null,
+    "zone": 1450,
+    "point": {
+      "map": 1450,
+      "x": 0.685443,
+      "y": 0.522957
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-349029",
+    "face": 0,
+    "area": [
+      2244,
+      "Winterfall Village",
+      "Winterspring"
+    ],
+    "terrain": 1452,
+    "guideZone": null,
+    "zone": 1452,
+    "point": {
+      "map": 1452,
+      "x": 0.696182,
+      "y": 0.382672
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-190827",
+    "face": 2,
+    "area": [
+      370,
+      "Drygulch Ravine",
+      "Durotar"
+    ],
+    "terrain": 1411,
+    "guideZone": null,
+    "zone": 1411,
+    "point": {
+      "map": 1411,
+      "x": 0.533904,
+      "y": 0.277882
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-190827",
+    "face": 1,
+    "area": [
+      410,
+      "Razorwind Canyon",
+      "Durotar"
+    ],
+    "terrain": 1411,
+    "guideZone": null,
+    "zone": 1411,
+    "point": {
+      "map": 1411,
+      "x": 0.522326,
+      "y": 0.274395
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-69281620",
+    "face": 0,
+    "area": [
+      17044,
+      "Gloomrise",
+      "Mulgore"
+    ],
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.335715,
+      "y": 0.071012
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-175997",
+    "face": 0,
+    "area": [
+      215,
+      "Mulgore",
+      "Mulgore"
+    ],
+    "terrain": 1412,
+    "guideZone": null,
+    "zone": 1412,
+    "point": {
+      "map": 1412,
+      "x": 0.345465,
+      "y": 0.434666
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-70492180",
+    "face": 0,
+    "area": [
+      16985,
+      "The Shaper's Terrace",
+      "Un'Goro Crater"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": true,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "no unique zone projection"
+  },
+  {
+    "site": "1-69460539",
+    "face": 5,
+    "area": [
+      483,
+      "The Screeching Canyon",
+      "Thousand Needles"
+    ],
+    "landmark": "The Screeching Canyon",
+    "terrain": 1441,
+    "guideZone": 1441,
+    "zone": 1441,
+    "point": {
+      "map": 1441,
+      "x": 0.271529,
+      "y": 0.516574
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-70493158",
+    "face": 0,
+    "area": [
+      16985,
+      "The Shaper's Terrace",
+      "Un'Goro Crater"
+    ],
+    "terrain": null,
+    "guideZone": null,
+    "zone": null,
+    "point": null,
+    "tentative": true,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "no unique zone projection"
+  },
+  {
+    "site": "1-70492370",
+    "face": 5,
+    "area": [
+      16985,
+      "The Shaper's Terrace",
+      "Un'Goro Crater"
+    ],
+    "terrain": 1449,
+    "guideZone": null,
+    "zone": 1449,
+    "point": {
+      "map": 1449,
+      "x": 0.637925,
+      "y": 0.039058
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-607503",
+    "face": 0,
+    "area": [
+      2744,
+      "Hive'Regal",
+      "Silithus"
+    ],
+    "landmark": "Hive'Regal",
+    "terrain": 1451,
+    "guideZone": 1451,
+    "zone": 1451,
+    "point": {
+      "map": 1451,
+      "x": 0.667688,
+      "y": 0.697479
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-24646413",
+    "face": 2,
+    "area": [
+      982,
+      "The Noxious Lair",
+      "Tanaris"
+    ],
+    "landmark": "The Noxious Lair",
+    "terrain": 1446,
+    "guideZone": 1446,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.340812,
+      "y": 0.411535
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-24646413",
+    "face": 3,
+    "area": [
+      982,
+      "The Noxious Lair",
+      "Tanaris"
+    ],
+    "landmark": "The Noxious Lair",
+    "terrain": 1446,
+    "guideZone": 1446,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.346165,
+      "y": 0.422872
+    },
+    "tentative": false,
+    "pairedFace": true,
+    "reviewed": false
+  },
+  {
+    "site": "1-24646413",
+    "face": 5,
+    "area": [
+      982,
+      "The Noxious Lair",
+      "Tanaris"
+    ],
+    "terrain": 1446,
+    "guideZone": null,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.337571,
+      "y": 0.420004
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  },
+  {
+    "site": "1-299116",
+    "face": 0,
+    "area": [
+      981,
+      "The Gaping Chasm",
+      "Tanaris"
+    ],
+    "terrain": 1446,
+    "guideZone": null,
+    "zone": 1446,
+    "point": {
+      "map": 1446,
+      "x": 0.546906,
+      "y": 0.75887
+    },
+    "tentative": false,
+    "pairedFace": false,
+    "reviewed": true,
+    "probe": {
+      "crosses": true,
+      "supported": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "reason": "two-sided floor support, access unobserved"
+  }
+]

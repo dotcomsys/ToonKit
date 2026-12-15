@@ -78,8 +78,8 @@ local function sources()
             activeQuests[active.id]=true
             local quest=support.quests[active.id]
             for _,item in ipairs(quest and quest.rewards or {}) do
-                coroutine.yield({id=item,source=active.title.." · Active quest reward",sourceKind="quest",
-                    quest=active.id,liveQuest=true,sourceKnown=true,provenance=quest.source})
+                coroutine.yield({id=item,source=active.title.." · Listed reward",sourceKind="quest",
+                    quest=active.id,liveQuest=true,sourceKnown=false,referenceOnly=true,provenance=quest.source})
             end
         end
     end
@@ -114,7 +114,7 @@ local function sources()
             for _,item in ipairs(quest.rewards) do
                 if not knownRewards[id] or not knownRewards[id][item] then
                     coroutine.yield({id=item,source=title.." · Quest reward",sourceKind="quest",quest=id,
-                        required=meta and meta.min,sourceKnown=active==true,provenance=quest.source,
+                        required=meta and meta.min,sourceKnown=false,referenceOnly=true,provenance=quest.source,
                         requirements="Check the native quest panel for reward choices and availability."})
                 end
             end
@@ -130,9 +130,12 @@ local function sources()
                     local source=d.name..": "..boss.name
                     if boss.trash and item.wing and item.wing~="" and item.wing~=d.name then source=source.." · "..item.wing end
                     coroutine.yield({id=item.id,source=source,dungeon=d.key,classes=item.classes,sourceKind=raid and "raid" or "dungeon",
-                        boss=boss.name,bossKey=boss.id,trash=boss.trash,referenceOnly=item.referenceOnly,provenance=item.provenance,
-                        foreverLive=d.foreverLive==true,sourceKnown=d.foreverLive==true and not item.referenceOnly})
+                        boss=boss.name,bossKey=boss.id,trash=boss.trash,referenceOnly=not ns.Forever.ListedDrop(d,item),provenance=item.provenance,
+                        faction=item.faction,races=item.races,foreverLive=d.foreverLive==true,sourceKnown=ns.Forever.ListedDrop(d,item)})
                 end end
+                if raid and boss.eventID then
+                    for _,observed in ipairs(ns.Journal.ObservedRaidDrops(d,boss)) do coroutine.yield(observed) end
+                end
             end
         end
     end end
@@ -141,9 +144,9 @@ local function sourcePriority(raw)
     if raw.source=="In your bags" and raw.owned then return 3 end
     if raw.referenceOnly or raw.sourceKnown==false or not G.SourceConditions(raw)
         or raw.quest and ns.API.QuestDone(raw.quest) and (ns.State.owned[raw.id] or 0)==0 then return 0 end
-    return (raw.sourceKnown or raw.foreverLive or raw.capSourceKnown) and 2 or 1
+    return (raw.sourceKnown and raw.provenance or raw.capSourceKnown or ns.Forever.Current(raw)) and 2 or 1
 end
-local comparisonOrder={upgrade=3,noUpgrade=2,unusable=1,pending=0}
+local comparisonOrder={upgrade=4,estimate=3,conditional=3,noUpgrade=2,unusable=1,pending=0}
 local function better(a,b)
     if a.usable~=b.usable then return a.usable==true end
     if not not a.upgrade~=not not b.upgrade then return not not a.upgrade end
@@ -158,7 +161,7 @@ local function fitsSlot(item,slot)
     return false
 end
 local function rankScore(row)
-    if row.usable and not row.referenceOnly and not row.preferredArmor and (row.comparisonKind=="upgrade" or row.comparisonKind=="noUpgrade" or row.comparisonKind=="conditional") then
+    if row.usable and not row.estimated and not row.referenceOnly and not row.preferredArmor and (row.comparisonKind=="upgrade" or row.comparisonKind=="noUpgrade") then
         return row.rankDelta or row.delta
     end
 end
@@ -197,7 +200,7 @@ local function catalogRanks(job,rows)
                 candidate.healingGearForNonHealer=advice and advice.healingGearForNonHealer
                 candidate.preferredArmor=advice and advice.preferredArmor
                 candidate.estimated=advice and (advice.effectsUnresolved or advice.profileFallback or advice.kind=="conditional")
-                candidate.upgrade=candidate.usable and not row.referenceOnly and advice and advice.kind=="upgrade"
+                candidate.upgrade=candidate.usable and not row.referenceOnly and ns.Forever.Upgrade(advice)
                 candidate.decision=ns.ItemComparison.StatusText(advice,advice and advice.kind=="upgrade")
             end
             bySlot[slot]=bySlot[slot] or {}
@@ -289,7 +292,7 @@ local function score(job,raw,recheck)
     record.estimated=comparison and (comparison.effectsUnresolved or comparison.profileFallback or comparison.kind=="conditional")
     record.decision=decision
     record.futureRequirement=preview and requirement
-    record.upgrade=usable and not record.referenceOnly and comparison and comparison.kind=="upgrade"
+    record.upgrade=usable and not record.referenceOnly and ns.Forever.Upgrade(comparison)
     record.owned=(ns.State.owned[raw.id] or 0)>0
     if #slots>1 then
         record.slotAdvice={}

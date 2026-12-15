@@ -183,15 +183,23 @@ function G.Candidates()
     local cacheKey=table.concat({ns.State.inventoryRevision or 0,ns.State.questRevision or 0,ns.State.itemRevision or 0,ns.Rules.Cap(),ns.State.class,ns.State.level,ns.State.role or "unknown",ns.char and ns.char.gearArmor or "class"},":")
     if G.cacheKey==cacheKey then return G.candidates end
     local out,seen={},{}
-    local function add(id,source,available,quest,dungeon,infoLink,conditions)
+    local function add(id,source,available,quest,dungeon,infoLink,conditions,owned)
         if not id or conditions and not ns.Rules.ForeverContent(conditions) then return end
         local key=tostring(infoLink or id)..":"..source; if seen[key] then return end; seen[key]=true
-        local info=ns.API.Item(infoLink or id,true)
+        local info=ns.Forever.Item(infoLink or id,true)
         if not info or not ns.Data.equipSlots[info.equip] then return end
         local record={id=id,info=info,link=infoLink or info.link,source=source,quest=quest,dungeon=dungeon,required=info.required,
-            live=available,availability=available and "confirmed" or nil}
+            live=false,availability=conditions and conditions.availability,ruleset=conditions and conditions.ruleset}
+        -- Possession is direct evidence. An accepted quest does not prove
+        -- eligibility for every reward in the catalog.
+        if owned then
+            record.live=true;record.ruleset="forever";record.availability="confirmed"
+            record.verifiedBuild=ns.API.Client().build;record.provenance="Observed in player bags"
+        end
         if conditions then
             record.classic=conditions.classic;record.verifiedBuild=conditions.verifiedBuild
+            record.referenceOnly=conditions.referenceOnly;record.catalog=conditions.catalog
+            record.corroborated=conditions.corroborated;record.observedBuild=conditions.observedBuild
             record.class=conditions.class; record.faction=conditions.faction or conditions.side
             record.classes=conditions.classes;record.races=conditions.races;record.sourceKind=conditions.sourceKind
             record.map=conditions.map;record.x=conditions.x;record.y=conditions.y;record.locations=conditions.locations;record.sourceNPC=conditions.sourceNPC
@@ -199,12 +207,12 @@ function G.Candidates()
             record.required=math.max(record.required,conditions.required or conditions.min or 1)
         end
         local allowed,reason=ns.Rules.Available(record,true); record.actionable=allowed; record.reason=reason
-        local usable,eligibility=ns.API.ItemEligibility(id,info)
+        local usable,eligibility=ns.Forever.Equip(id,info)
         if usable~=true then record.actionable=false; record.reason=eligibility end
         if not G.ArmorAppropriate(info) then record.actionable=false;record.reason="Below class/role armor preference; compare manually" end
         out[#out+1]=record
     end
-    for _,item in ipairs(ns.State.bags) do if item.id then add(item.id,"In your bags",true,nil,nil,item.link) end end
+    for _,item in ipairs(ns.State.bags) do if item.id then add(item.id,"In your bags",true,nil,nil,item.link,nil,true) end end
     local live={}; for _,q in ipairs(ns.State.quests) do live[q.id]=true end
     for _,d in ipairs(ns.Data.dungeons or {}) do
         if ns.Rules.Available({min=d.min,classic=d.classic},false) then
@@ -228,9 +236,9 @@ function G.Candidates()
         end
     end end end
     local support=ns.Data.questSupport or {quests={},meta={}}
-    local function maskAllows(mask,id) return not mask or mask==0 or type(id)=="number" and math.floor(mask/2^(id-1))%2==1 end
+    local maskAllows=ns.Rules.MaskAllows
     for quest,rewards in pairs(support.quests) do
-        local meta=support.meta[quest]
+        local meta=ns.Forever.Quest(quest)
         if meta and (meta.min or 1)<=ns.Rules.Cap() and maskAllows(meta.classes,ns.State.classID) and ns.Rules.QuestRaceAllowed(meta.races)
             and not ns.API.QuestDone(quest) then
             for _,id in ipairs(rewards.rewards or {}) do
@@ -242,7 +250,7 @@ function G.Candidates()
         local facts=r
         if r.sourceKind=="quest" and r.sourceKnown then
             facts=ns.Copy(r);facts.sourceKnown=false
-            local quest=(ns.Data.questSupport.quests or {})[r.quest]
+            local _,quest=ns.Forever.Quest(r.quest)
             for _,reward in ipairs(quest and quest.rewards or {}) do if reward==r.id then facts.sourceKnown=true;break end end
         end
         add(r.id,r.source,r.availability=="confirmed",r.quest,r.dungeon,nil,facts)

@@ -7,7 +7,11 @@ function M.Key(key)
     if type(key)~="table" then return end
     local parts={}
     for _,field in ipairs({"itemID","itemLevel","itemSuffix","battlePetSpeciesID"}) do
-        local value=ns.Safe(key[field],0);if type(value)~="number" then return end
+        if type(issecretvalue)=="function" and issecretvalue(key[field]) then return end
+        local value=ns.Safe(key[field])
+        if field=="itemID" and (type(value)~="number" or value<=0) then return end
+        if value==nil then value=0 end
+        if type(value)~="number" or value<0 or value>=math.huge or value~=math.floor(value) then return end
         parts[#parts+1]=tostring(value)
     end
     return table.concat(parts,":")
@@ -20,11 +24,19 @@ function M.Record(key,rows,complete,commodity,link,browse)
     local identity=M.Key(key);if not identity or not ns.db then return end
     ns.db.market=ns.db.market or {};local scope=M.Scope();ns.db.market[scope]=ns.db.market[scope] or {}
     local entries=ns.db.market[scope];local sample={time=ns.Safe(GetServerTime(),0),complete=complete==true,commodity=commodity==true,browse=browse==true,offers=#rows,key=ns.Copy(key)}
-    for _,r in ipairs(rows) do if r.unitPrice and (not sample.lowest or r.unitPrice<sample.lowest) then sample.lowest=r.unitPrice end end
+    for _,r in ipairs(rows) do
+        local value=ns.Safe(r.unitPrice)
+        if type(value)=="number" and value>0 and value<math.huge and (not sample.lowest or value<sample.lowest) then sample.lowest=value end
+    end
     local history=entries[identity] or {};entries[identity]=history;history[#history+1]=sample
     while #history>20 do table.remove(history,1) end
     local alias=not commodity and linkIdentity(link)
-    if alias then entries[alias]={sample} end
+    if alias then
+        local saved=entries[alias] or {}
+        saved[#saved+1]=sample
+        while #saved>20 do table.remove(saved,1) end
+        entries[alias]=saved
+    end
     ns.After("marketHistoryPrune",function()
         local keys={};for k,v in pairs(entries) do keys[#keys+1]={key=k,time=v[#v] and v[#v].time or 0} end
         if #keys>500 then

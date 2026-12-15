@@ -106,7 +106,7 @@ function A.Profile()
     return A.profile
 end
 local function snapshot()
-    local _,build=GetBuildInfo();return (ns.Data.foreverAdviceFacts or {})[tostring(ns.Safe(build))]
+    return ns.Forever.Effects()
 end
 -- Weapon subclasses use the SkillLine identities in the pinned Forever tables.
 local function weaponSkill(subclass)
@@ -825,7 +825,15 @@ function A.Compare(id,link,wantedSlot,profile,preview)
         elseif canEquip==nil then comparisonPending=true
         else slotRestriction=slotRestriction or restriction end
     end end
-    if best then return best end
+    if best then
+        best.preview=preview==true
+        if best.kind=="upgrade" and not ns.Forever.Upgrade(best) then
+            best.kind="estimate"
+            best.text=(preview and "Future estimate" or best.profileFallback and "Fallback profile estimate" or "Incomplete estimate")
+                .." - higher modeled score for "..(best.specName or "selected profile")
+        end
+        return best
+    end
     if comparisonPending then return {kind="pending",text="Waiting for readable item and equipped stats"} end
     return {kind="unusable",text=slotRestriction or "Cannot equip in this slot"}
 end

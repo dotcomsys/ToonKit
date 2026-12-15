@@ -6,28 +6,44 @@ import json
 ROOT=Path(__file__).resolve().parent.parent
 spec=importlib.util.spec_from_file_location('effect_import',ROOT/'tools/Import-EffectCoverage.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-BUILD='1.60.1.70959'
-rate_path=ROOT/'.sources/content/forever-proc-rates-20261118.json'
-rate_data=json.loads(rate_path.read_text(encoding='utf-8'))
-path,facts=module.snapshot(BUILD,rate_data['seedItemIDs'])
-# Overlay measured rates on matching native item effects only; client amounts remain native.
-overrides={};effects={int(v['ID']):v for v in facts['tables']['ItemEffect']}
-for link in facts['tables']['ItemXItemEffect']:
-    observation=rate_data['rates'].get(str(link['ItemID']))
-    effect=effects.get(int(link['ItemEffectID']))
-    if observation and effect and int(effect['SpellID'])==observation['spell']:
-        overrides[str(effect['ID'])]={**observation,'source':rate_data['source']}
-facts['foreverObservedRates']=overrides
-compiled=module.compile(facts)
-compiled['observedRatesJoined']=len(overrides)
+# Reproduce the older snapshots from their pinned facts, with no
+# transfer of observed server rates to another build.
+manifest=ROOT/'ToonKit/SOURCE-MANIFEST.json'
+data=json.loads(manifest.read_text(encoding='utf-8'))
+snapshots={}
+for version in ('70959','71139','71427'):
+    build='1.60.1.'+version
+    if version=='71427':
+        path,facts=module.snapshot(build,equipment=True)
+        if any(not facts['tables'][name] for name in module.TABLES):
+            raise ValueError("Empty Forever effect input")
+    else:
+        path=ROOT/'.sources/content'/('effect-facts-'+build+'.json')
+        facts=json.loads(path.read_text(encoding='utf-8'))
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    if facts['build']!=build:raise ValueError("Effect identity mismatch")
+    existing=next((r for r in data['sources'] if r.get('localFile')==path.name),None)
+    if existing and existing['sha256']!=digest:raise ValueError("Changed effect snapshot "+build)
+    if not existing:
+        data['sources'].append(dict(url='https://wago.tools/db2',localFile=path.name,
+            revision=build,component="Forever effects",sha256=digest,purpose='Numeric item and set effects. Input table hashes in snapshot.'))
+    overrides={}
+    if version=='70959':
+        rates=ROOT/'.sources/content/forever-proc-rates-20261118.json'
+        pin=next(r for r in data['sources'] if r.get('localFile')==rates.name)
+        if hashlib.sha256(rates.read_bytes()).hexdigest()!=pin['sha256']:raise ValueError('Changed proc evidence')
+        report=json.loads(rates.read_text(encoding='utf-8'))
+        effects={int(r['ID']):r for r in facts['tables']['ItemEffect']}
+        for link in facts['tables']['ItemXItemEffect']:
+            observation=report['rates'].get(str(link['ItemID']))
+            effect=effects.get(int(link['ItemEffectID']))
+            if observation and effect and int(effect['SpellID'])==observation['spell']:
+                overrides[str(effect['ID'])]={**observation,'source':report['source']}
+        facts['foreverObservedRates']=overrides
+    result=module.compile(facts)
+    result['observedRatesJoined']=len(overrides)
+    snapshots[version]=result
+    print(build,len(result['items']),'effect entries,',len(result['sets']),'sets')
 output=ROOT/'ToonKit/Data/ForeverAdviceFacts.lua'
-output.write_text('local addonName, ns = ...\n-- Exact Forever client build; no cross-build or Classic fallback.\nns.Data.foreverAdviceFacts='+module.lua({compiled['build']:compiled})+'\n',encoding='utf-8')
-manifest=ROOT/'ToonKit/SOURCE-MANIFEST.json';data=json.loads(manifest.read_text(encoding='utf-8'))
-entry={'url':'https://wago.tools/db2','localFile':path.name,'generated':'2026-11-18','sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'purpose':'Exact-build Forever item effects for automatic item advice'}
-rate_entry={'repository':rate_data['repository'],'revision':rate_data['revision'],'file':rate_data['evidenceFile'],'localFile':rate_path.name,'generated':'2026-11-18','license':'MIT','sha256':hashlib.sha256(rate_path.read_bytes()).hexdigest()}
-data['sources']=[v for v in data['sources'] if v.get('localFile') not in (path.name,rate_path.name)]+[entry,rate_entry]
-manifest.write_text(json.dumps(data,indent=2)+'\n',encoding='utf-8')
-print('Imported Forever '+BUILD+': '+str(len(compiled['items']))+' effect-bearing items; '+str(len(compiled['sets']))+' sets.')
-
-print('Joined '+str(len(overrides))+' exact item-effect rate observations.')
-print('Numeric models with post-launch rate provenance: '+str(sum(1 for item in compiled['items'].values() for model in item['models'] if model.get('rateSource'))))
+output.write_text('local addonName, ns = ...\n-- Exact Forever client builds. Runtime chooses by build number.\nns.Data.foreverAdviceFacts='+module.lua(snapshots)+'\n',encoding='utf-8')
+manifest.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')

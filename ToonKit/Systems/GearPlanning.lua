@@ -17,13 +17,9 @@ function G.CapTargets(level,profile)
     end end
     for _,r in ipairs(G.Candidates()) do
         if r.info and (not G.SourceConditions or G.SourceConditions(r)) and math.max(r.info.required or 1,r.required or 1)<=cap and r.reason~="Other class" and (not r.class or r.class==ns.State.class) then
-            local native=ns.Safe(ns.API.Call("C_PlayerInfo","CanUseItem",r.id))
+            local native=ns.Forever.Equip(r.id,r.info)
             local evaluation=G.Evaluate(r.link,profile)
-            local known=not r.classic and (r.actionable==true or r.live==true or r.sourceKnown==true)
-            if not r.classic and r.catalog and r.corroborated and r.dungeon then
-                local d=ns.Journal.Get(r.dungeon)
-                known=d and d.required<=cap and d.foreverLive==true or false
-            end
+            local known=ns.Forever.CatalogGear(r,cap)
             for _,slot in ipairs(ns.Data.equipSlots[r.info.equip] or {}) do
                 -- Retribution's two-handed target remains separate from a
                 -- one-hand/off-hand build. Never apply this to another role.
@@ -40,7 +36,9 @@ function G.CapTargets(level,profile)
                     local slotAllowed=G.EquipCheck(copy,slot)==true
                     copy.capEquipAllowed=slotAllowed
                     local needsDPS=physicalWeapon
-                    local ranked=native==true and G.ArmorAppropriate(r.info,profile) and known and evaluation and roleKnown and slotAllowed and (r.info.classID~=2 or not needsDPS or copy.capDPS~=nil)
+                    local ranked=native==true and G.ArmorAppropriate(r.info,profile) and known and evaluation and roleKnown
+                        and not r.info.requiredUnknown and not r.referenceOnly and not copy.capIncomplete and not (profile and profile.fallback)
+                        and slotAllowed and (r.info.classID~=2 or not needsDPS or copy.capDPS~=nil)
                     local list=ranked and slots[slot].ranked or slots[slot].references;list[#list+1]=copy
                 end
             end

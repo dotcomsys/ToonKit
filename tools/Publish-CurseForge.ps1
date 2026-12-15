@@ -7,6 +7,10 @@ param(
     [switch]$VerifyOnly
 )
 $ErrorActionPreference = 'Stop'
+if (!$VerifyOnly) {
+    & node (Join-Path $PSScriptRoot 'Distribution.cjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Resolve redistribution evidence before publication.' }
+}
 if ($UpdateReleaseType -and -not $ParentFileID) { throw 'Changing a release type requires an existing file ID.' }
 
 $files = foreach ($suffix in @('', '-Source')) {

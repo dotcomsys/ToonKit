@@ -1,0 +1,267 @@
+[
+  {
+    "name": "Hyjal Summit",
+    "instance": 2981,
+    "zoneDrops": 15,
+    "bosses": [
+      {
+        "name": "Bandalar",
+        "npc": 249790,
+        "journal": 3337,
+        "event": 3337,
+        "clientName": "Bandalar, Summit Guardian",
+        "listed": 19,
+        "lockedInGuide": false,
+        "alsoInATT": 19,
+        "alternateNames": []
+      },
+      {
+        "name": "Ancient of Decay",
+        "npc": 250076,
+        "journal": 3344,
+        "event": 3344,
+        "clientName": "Ancient of Decay",
+        "listed": 20,
+        "lockedInGuide": false,
+        "alsoInATT": 20,
+        "alternateNames": []
+      },
+      {
+        "name": "Time-Lost Battalion",
+        "journal": 3339,
+        "event": 3339,
+        "clientName": "Time-Lost Battalion",
+        "listed": 19,
+        "lockedInGuide": false,
+        "alsoInATT": 16,
+        "alternateNames": []
+      },
+      {
+        "name": "Sylvestris Dusksong",
+        "npc": 257638,
+        "journal": 3340,
+        "event": 3340,
+        "clientName": "Sylvestris and Stormwraith",
+        "listed": 18,
+        "lockedInGuide": false,
+        "alsoInATT": 18,
+        "alternateNames": []
+      },
+      {
+        "name": "Old Gloomlurker",
+        "npc": 250070,
+        "journal": 3338,
+        "event": 3338,
+        "clientName": "Old Gloomlurker",
+        "listed": 18,
+        "lockedInGuide": false,
+        "alsoInATT": 18,
+        "alternateNames": []
+      },
+      {
+        "name": "Gharalis the Abyssal",
+        "npc": 250075,
+        "journal": 3345,
+        "event": 3345,
+        "clientName": "Gharalis the Abyssal",
+        "listed": 19,
+        "lockedInGuide": false,
+        "alsoInATT": 19,
+        "alternateNames": []
+      },
+      {
+        "name": "Kathris the Haunted",
+        "npc": 250077,
+        "journal": 3346,
+        "event": 3346,
+        "clientName": "Kathris the Haunted",
+        "listed": 11,
+        "lockedInGuide": false,
+        "alsoInATT": 11,
+        "alternateNames": []
+      },
+      {
+        "name": "Anara Chillwind",
+        "npc": 249787,
+        "journal": 3341,
+        "event": 3341,
+        "clientName": "Priestess of the Eclipse",
+        "listed": 18,
+        "lockedInGuide": false,
+        "alsoInATT": 18,
+        "alternateNames": []
+      },
+      {
+        "name": "Elder Minderel",
+        "npc": 253861,
+        "journal": 3342,
+        "event": 3342,
+        "clientName": "The Restoration of Ala'ro",
+        "listed": 18,
+        "lockedInGuide": false,
+        "alsoInATT": 15,
+        "alternateNames": []
+      },
+      {
+        "name": "Tracker Stillwind",
+        "npc": 250074,
+        "journal": 3343,
+        "event": 3343,
+        "clientName": "Tracker Stillwind",
+        "listed": 11,
+        "lockedInGuide": false,
+        "alsoInATT": 10,
+        "alternateNames": []
+      },
+      {
+        "name": "Council of Thorns",
+        "npc": 250082,
+        "journal": 3347,
+        "event": 3347,
+        "clientName": "Council of Thorns",
+        "listed": 14,
+        "lockedInGuide": false,
+        "alsoInATT": 6,
+        "alternateNames": []
+      },
+      {
+        "name": "Nythus the Dreambound",
+        "npc": 250078,
+        "journal": 3348,
+        "event": 3348,
+        "clientName": "Nythus the Dreambound",
+        "listed": 10,
+        "lockedInGuide": false,
+        "alsoInATT": 8,
+        "alternateNames": []
+      },
+      {
+        "name": "The Wild King",
+        "npc": 250079,
+        "journal": 3349,
+        "event": 3349,
+        "clientName": "The Wild King",
+        "listed": 12,
+        "lockedInGuide": false,
+        "alsoInATT": 10,
+        "alternateNames": []
+      }
+    ],
+    "unmatchedClientEvents": []
+  },
+  {
+    "name": "The Barrow Deeps",
+    "instance": 3052,
+    "zoneDrops": 28,
+    "bosses": [
+      {
+        "name": "Chillhowl",
+        "npc": 259867,
+        "event": 3491,
+        "clientName": "Chillhowl",
+        "listed": 11,
+        "lockedInGuide": false,
+        "alsoInATT": 11,
+        "alternateNames": []
+      },
+      {
+        "name": "Elder Tangleclaw",
+        "npc": 259904,
+        "event": 3486,
+        "clientName": "Elder Tangleclaw",
+        "listed": 11,
+        "lockedInGuide": false,
+        "alsoInATT": 11,
+        "alternateNames": []
+      },
+      {
+        "name": "Khalith the Dreadspinner",
+        "npc": 259902,
+        "event": 3489,
+        "clientName": "Khalith the Dreadspinner",
+        "listed": 11,
+        "lockedInGuide": false,
+        "alsoInATT": 11,
+        "alternateNames": []
+      },
+      {
+        "name": "Well of Sorrow",
+        "npc": 259866,
+        "event": 3483,
+        "clientName": "Well of Sorrow",
+        "listed": 11,
+        "lockedInGuide": false,
+        "alsoInATT": 11,
+        "alternateNames": []
+      },
+      {
+        "name": "Amethrax",
+        "npc": 259907,
+        "event": 3484,
+        "clientName": "Amethrax",
+        "listed": 11,
+        "lockedInGuide": false,
+        "alsoInATT": 11,
+        "alternateNames": []
+      },
+      {
+        "name": "Del'lynar Songwood",
+        "npc": 259911,
+        "event": 3487,
+        "clientName": "Del'lynar Songwood",
+        "listed": 0,
+        "missing": "No direct item listing in Spyglass, Pytte or ATT. Match ENCOUNTER_LOOT_RECEIVED by instance and event.",
+        "lockedInGuide": true,
+        "alsoInATT": 0,
+        "alternateNames": []
+      },
+      {
+        "name": "Ravus and Darlissa",
+        "npc": 259905,
+        "event": 3485,
+        "clientName": "Torment of the Sayaad",
+        "listed": 0,
+        "missing": "No direct item listing in Spyglass, Pytte or ATT. Match ENCOUNTER_LOOT_RECEIVED by instance and event.",
+        "lockedInGuide": true,
+        "alsoInATT": 0,
+        "alternateNames": []
+      },
+      {
+        "name": "Sonya Darkhallow",
+        "npc": 259912,
+        "event": 3490,
+        "clientName": "Sonya Darkhallow",
+        "listed": 0,
+        "missing": "No direct item listing in Spyglass, Pytte or ATT. Match ENCOUNTER_LOOT_RECEIVED by instance and event.",
+        "lockedInGuide": true,
+        "alsoInATT": 0,
+        "alternateNames": []
+      }
+    ],
+    "unmatchedClientEvents": [
+      {
+        "id": 3488,
+        "name": "Umbrinoth",
+        "reason": "No matched journal boss. Retain event history without assigning drops."
+      }
+    ]
+  },
+  {
+    "name": "Onyxia's Lair",
+    "instance": 249,
+    "zoneDrops": 0,
+    "bosses": [
+      {
+        "name": "Onyxia",
+        "journal": 1084,
+        "event": 1084,
+        "clientName": "Onyxia",
+        "listed": 32,
+        "lockedInGuide": false,
+        "alsoInATT": 23,
+        "alternateNames": []
+      }
+    ],
+    "unmatchedClientEvents": []
+  }
+]

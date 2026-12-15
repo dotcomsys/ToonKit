@@ -22,7 +22,14 @@ function G.Start()
     local value=money();if not value then return end
     local ledger=ns.char.goldLedger
     if type(ledger)~="table" then ledger={earned=0,spent=0,seconds=0,since=read("GetServerTime") or 0,initial=value};ns.char.goldLedger=ledger end
-    for _,key in ipairs({"earned","spent","seconds"}) do if type(ledger[key])~="number" or ledger[key]<0 or ledger[key]~=ledger[key] then ledger[key]=0 end end
+    for _,key in ipairs({"earned","spent","seconds"}) do
+        local value=ledger[key]
+        if type(value)~="number" or value<0 or value~=value or value==math.huge then
+            ledger.invalidFields=ledger.invalidFields or {}
+            ledger.invalidFields[key]=tostring(value);ledger[key]=0
+            ns.Forever.Limit("Wallet ledger contained an invalid counter")
+        end
+    end
     if ledger.observationScope~=1 then
         ledger.legacyRecorded={earned=ledger.earned,spent=ledger.spent,since=ledger.since}
         ledger.observationScope=1

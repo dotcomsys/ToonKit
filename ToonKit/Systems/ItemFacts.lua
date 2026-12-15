@@ -144,6 +144,7 @@ local function maskContains(mask,bit)
     return math.floor(mask/2^bit)%2==1
 end
 function G.ItemClassRaceAllowed(id)
+    if tonumber(ns.API.Client().build)~=ns.Data.proficiencyBuild then return true end
     local masks=ns.Data.equipmentItemMasks[id]
     if not masks then return true end
     local classID=ns.State.classID
@@ -151,13 +152,17 @@ function G.ItemClassRaceAllowed(id)
     local raceBit=ns.Data.proficiencyRaceBits[ns.State.raceID]
     return raceBit==nil or maskContains(raceBit<32 and masks[2] or masks[3],raceBit%32)
 end
-local dualWieldLevels={WARRIOR=20,HUNTER=20,ROGUE=10} -- Forever SkillRaceClassInfo, skill 118.
 function G.DualWieldTraining(info,slot)
     if info.equip~="INVTYPE_WEAPONOFFHAND" and (slot~=17 or info.equip~="INVTYPE_WEAPON") then return end
-    local minimum=dualWieldLevels[ns.State.class]
+    if tonumber(ns.API.Client().build)~=ns.Data.proficiencyBuild then return end
+    local minimum
+    for _,rule in ipairs(ns.Data.proficiencyRules[118] or {}) do
+        if ns.Rules.MaskAllows(rule[1],ns.State.classID) then minimum=math.min(minimum or rule[4],rule[4]) end
+    end
     if minimum and (ns.State.level or 0)<minimum then return minimum end
 end
 function G.EquipmentProficiency(info)
+    if tonumber(ns.API.Client().build)~=ns.Data.proficiencyBuild then return end
     local skill=info.classID==2 and G.weaponSkillLines[info.subID] or info.classID==4 and armorSkillLines[info.subID]
     local rules=skill and ns.Data.proficiencyRules[skill]
     local raceBit=ns.Data.proficiencyRaceBits[ns.State.raceID]
@@ -222,7 +227,7 @@ function G.SlotCheck(candidate,slot,preview)
     return true
 end
 function G.EquipCheck(candidate,slot)
-    local usable,reason=ns.API.ItemEligibility(candidate.id,candidate.info)
+    local usable,reason=ns.Forever.Equip(candidate.id,candidate.info)
     if usable~=true then return usable,reason end
     return G.SlotCheck(candidate,slot)
 end

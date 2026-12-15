@@ -1,0 +1,127 @@
+-----------------------------------------------------
+--  D U N G E O N S  &  R A I D S  M O D U L E    --
+-----------------------------------------------------
+instanceroot(78790, {	-- Barrow Deeps
+	--lore = "",
+	icon = 409547,
+	zoneTextAreaIDs = {
+		16871,	-- The Barrow Deeps
+		17180,	-- The Barrow Deeps
+	},
+	--coord = { , MAP.AZSHARA },
+	timeline = { TIMELINE.ADDED_1_60_1 },
+	isRaid = true,
+	lvl = 60,
+	groups = {
+		n(ACHIEVEMENTS, {
+			ach(62035),	-- Conqueror of the Deeps
+		}),
+		n(FACTIONS, {
+			faction(FACTION_FOREVER_THE_WATCHERS, {	-- The Watchers
+				icon = 1394958,	-- inv_legion_faction_warden
+			}),
+		}),
+		n(QUESTS, {
+
+		}),
+		n(259904, {	-- Elder Tangleclaw
+			i(278669),	-- Blackmaw Chopper
+			i(277175),	-- Corrupted Tangleclaw Shard
+			i(278960),	-- Crown of the Blackmaw
+			i(278961),	-- Earthshaker Sabatons
+			i(278958),	-- Greatbear Legguards
+			i(278947),	-- Hands of the Ancestors
+			i(278962),	-- Omenfur Pelt
+			i(278959),	-- Skyhowl Spaulder
+			i(278668),	-- The Tangleclaw
+			i(278963),	-- Totem of Elders
+			i(279497),	-- Warbelt of the Wildlord
+		}),
+		n(259902, {	-- Khalith the Dreadspinner
+			i(279496),	-- Broodweaver's Sabatons
+			i(277174),	-- Corrupted Dreadspinner Shard
+			i(278934),	-- Dreadspun Legwraps
+			i(278664),	-- Gallowsbough
+			i(278942),	-- Gravesilk Mantle
+			i(278936),	-- Mask of the Dreadmother
+			i(278935),	-- Scarletfang Vest
+			i(278939),	-- The Hanging Thread
+			i(278660),	-- Twin Fang Mantle
+			i(278938),	-- Venomclasp Gauntlets
+			i(278659),	-- Webwoven Sash
+		}),
+		n(259907, {	-- Amethrax
+			i(278663),	-- Cabochon-Stitched Leggings
+			i(277179),	-- Corrupted Amethrax Shard
+			i(278914),	-- Crystalheart Skullcap
+			i(278658),	-- Crystalline Rampart
+			i(278662),	-- Garb of Endless Gleam
+			i(278918),	-- Gemcutter's Grips
+			i(278919),	-- Pulsewalker Boots
+			i(278921),	-- Ring of Violet Diamonds
+			i(278614),	-- Strataspike
+			i(278920),	-- Talusguard Legplates
+			i(279494),	-- Vambraces of Echoing Stone
+		}),
+		n(259866, {	-- Well of Sorrow
+			i(278931),	-- Breastplate of the Drowned Moon
+			i(277178),	-- Corrupted Sorrowful Shard
+			i(278661),	-- Hexcalibur
+			i(279495),	-- Leggings of Overwhelming Power
+			i(278928),	-- Manaflow Bracers
+			i(278929),	-- Moonmist Mask
+			i(278927),	-- Purified Loop
+			i(278933),	-- Riptide Pendant
+			i(278667),	-- Sorrow's Reflection
+			i(278930),	-- Stillwater Striders
+			i(278932),	-- Undertow Legplates
+		}),
+		n(259867, {	-- Chillhowl
+			i(278607),	-- Auroral Epaulets
+			i(279493),	-- Chillhowl's Dominion
+			i(277172),	-- Corrupted Chillhowl Shard
+			i(278615),	-- Crown of the Hollow Queen
+			i(278666),	-- Crystalstring Hornbow
+			i(278555),	-- Deepscar Knucklebreaker
+			i(278657),	-- Deepwell Armguards
+			i(18204),	-- Eskhandar's Pelt
+			i(278611),	-- Legguards of Bitter Cold
+			i(278656),	-- Snowrunners
+			i(278616),	-- Winterhide Cinch
+		}),
+		n(ZONE_DROPS, {
+			i(279297),	-- Formula: Libram of Infusion (RECIPE!)
+			i(279317),	-- Pattern: Rime-encrusted Boots (RECIPE!)
+			i(18257, {	-- Recipe: Major Rejuvenation Potion (RECIPE!)
+				crs = {
+					260152,	-- Frost Elemental
+					260451,	-- Forlorn Sentinel
+					266592,	-- Deepscar Wendigo
+					271411,	-- Legashi Warlock
+				},
+			}),
+			i(279512),	-- Ring of Feral Hunger
+			i(279511),	-- Rootsilk Cuffs
+			i(18291, {	-- Schematic: Force Reactive Disk (RECIPE!)
+				crs = {
+					260152,	-- Frost Elemental
+					260575,	-- Deathvenom Spider
+					266749,	-- Ice Elemental
+					267528,	-- Blackmaw Avenger
+					267535,	-- Blackmaw Ursa
+				},
+			}),
+			i(275985, {	-- Unsullied Owl Statuette (QS!)
+				crs = { 260152 },	-- Frost Elemental
+			}),
+		}),
+		--[[
+		e(, {	--
+			creatureID = ,	--
+			groups = {
+				--i(),	--
+			},
+		}),
+		]]--
+	},
+});

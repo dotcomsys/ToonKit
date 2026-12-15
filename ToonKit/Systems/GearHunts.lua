@@ -9,20 +9,7 @@ function G.DataEvidence(item)
     return "Reference | Acquisition unverified"
 end
 function G.SourceConditions(r)
-    if not ns.Rules.ForeverContent(r) then return false end
-    if r.class and r.class~=ns.State.class then return false end
-    local faction=r.faction or r.side
-    if type(faction)=="string" then
-        faction=faction:lower()
-        if faction~="both" and faction~=(ns.State.faction or ""):lower() then return false end
-    end
-    for _,entry in ipairs({{r.classes,ns.State.classID,ns.State.class},{r.races,ns.State.raceID,ns.State.raceToken}}) do
-        if type(entry[1])=="table" and #entry[1]>0 then
-            local matches=false;for _,value in ipairs(entry[1]) do if value==entry[2] or tostring(value):lower():gsub("[^%w]","")==tostring(entry[3]):lower():gsub("[^%w]","") then matches=true end end
-            if not matches then return false end
-        end
-    end
-    return true
+    return ns.Forever.Restrictions(r)
 end
 function G.HuntProfile(tree,role,level)
     tree=tree or ns.char.gearTree or "auto"
@@ -71,7 +58,8 @@ function G.IsCurrentUpgrade(item,slot)
         and item.capSourceKnown==true and not item.capIncomplete and not item.capFuture
         and math.max(item.required or 1,item.info and item.info.required or 1)<=ns.State.level
         and type(delta)=="number" and delta==delta and delta<math.huge and delta>0
-        and not (comparison.loadout and comparison.loadout.partial) or false
+        and not (comparison.loadout and comparison.loadout.partial)
+        and ns.Forever.Upgrade(ns.ItemComparison.Cached(item.id,item.link,slot)) or false
 end
 function G.HuntSummary(data,profile)
     local sum,count,recommendations=0,0,{}
@@ -104,7 +92,7 @@ function G.HuntSummary(data,profile)
     return count>0 and sum/count or nil,recommendations,count
 end
 function G.PlanReference(r)
-    if not r or not r.info or r.classic or r.referenceOnly or not G.SourceConditions(r) or ns.API.ItemEligibility(r.id,r.info)~=true then return false end
+    if not r or not r.info or r.classic or r.referenceOnly or not G.SourceConditions(r) or ns.Forever.Equip(r.id,r.info)~=true then return false end
     ns.char.farming[r.id]={id=r.id,source=r.source,quest=r.quest,dungeon=r.dungeon,boss=r.boss,
         bossKey=r.bossKey or r.encounter and r.encounter.id,reference=not (r.capSourceKnown or r.sourceKnown or r.foreverLive),sourceKind=r.sourceKind,
         map=r.map,x=r.x,y=r.y,locations=ns.Copy(r.locations),requirements=r.requirements,provenance=r.provenance,

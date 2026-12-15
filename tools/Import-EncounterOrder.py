@@ -6,8 +6,8 @@ from pathlib import Path
 from collections import defaultdict
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILD = "1.60.1.71139"
-RELATIVE = f"encounter-order/{BUILD}/DungeonEncounter.csv"
+BUILD = "1.60.1.71427"
+RELATIVE = f"network/{BUILD}/DungeonEncounter.csv"
 INPUT = ROOT / ".sources/content" / RELATIVE
 ADDON = ROOT / "ToonKit"
 maps = defaultdict(dict)
@@ -25,7 +25,7 @@ lines.append("}")
 
 manifest_file = ADDON / "SOURCE-MANIFEST.json"
 manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
-manifest["sources"] = [row for row in manifest["sources"] if row.get("component") != "encounter-order"]
+manifest["sources"] = [row for row in manifest["sources"] if row.get("localFile") != RELATIVE]
 manifest["sources"].append(dict(
     component="encounter-order", localFile=RELATIVE,
     url=f"https://wago.tools/db2/DungeonEncounter/csv?build={BUILD}",

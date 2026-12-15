@@ -78,7 +78,13 @@ end
 function A.Commit(goal,reason)
     if not ns.char or not goal or not goal.id or not A.goal or A.goal.id~=goal.id then return false end
     ns.char.goalProgress=ns.char.goalProgress or {}
-    if ns.char.goalProgress[goal.id] then return false end
+    local prior=ns.char.goalProgress[goal.id]
+    if prior then
+        local observation=(ns.char.actionEvidence or {})[goal.id]
+        if prior=="manual" or prior=="skipped" or type(observation)=="table" and observation.reason==prior and observation.kind==goal.t then return false end
+        ns.char.previousActionEvidence=ns.char.previousActionEvidence or {}
+        table.insert(ns.char.previousActionEvidence,{id=goal.id,status=prior,observation=observation})
+    end
     ns.char.goalProgress[goal.id]=reason
     ns.char.actionEvidence=ns.char.actionEvidence or {}
     ns.char.actionEvidence[goal.id]={kind=goal.t,reason=reason,time=read("GetServerTime")}

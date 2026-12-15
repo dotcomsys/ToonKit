@@ -1,0 +1,3374 @@
+{
+ "0-10009:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-100387:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-101741:7": null,
+ "0-117279:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:12": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:13": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:17": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:18": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false
+  ]
+ },
+ "0-118213:2": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:22": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:27": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:28": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:29": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:30": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:31": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:32": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:34": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:36": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:37": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:38": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   false
+  ]
+ },
+ "0-118213:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:40": {
+  "crosses": false,
+  "supported": [
+   false,
+   false,
+   true,
+   false,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:41": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:44": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:6": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:7": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:8": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-118213:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-126354:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-126354:2": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-126417:7": null,
+ "0-127328:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-127585:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-129262:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-129262:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-129390:10": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-163164:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-163164:20": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-16632:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-170486:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-171978:3": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-171978:6": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-171979:3": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-171979:6": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-180253:20": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-180578:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-180578:2": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-188716:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-188716:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-194844:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-196091:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-209515:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-209515:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-209515:11": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-210351:0": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-210351:22": null,
+ "0-210351:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-213871:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-235342:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-324550:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-326121:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-326121:2": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-335909:11": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-349103:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-350747:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-35530:26": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-355584:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-362609:33": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-363311:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-373730:3": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-373730:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   true
+  ]
+ },
+ "0-374362:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:10": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:12": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:17": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:18": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:2": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:20": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:21": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:22": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:23": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:24": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:25": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:26": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:27": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:28": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:32": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:33": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:37": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:38": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:39": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:40": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:53": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:55": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:56": null,
+ "0-374362:58": null,
+ "0-374362:59": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:6": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:62": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:63": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:64": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:66": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:67": null,
+ "0-374362:70": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:77": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:8": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-374362:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-392806:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-392806:13": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-392806:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-392956:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-392956:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-392977:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-394303:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-398079:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-398083:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-398368:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-398380:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-398381:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-398381:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-404723:13": null,
+ "0-404723:14": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-404723:7": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-404723:8": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-404723:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-446121:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-464691:10": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   false,
+   false,
+   false,
+   false
+  ]
+ },
+ "0-464691:9": null,
+ "0-481867:1": {
+  "crosses": false,
+  "supported": [
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-48527:2": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-48527:8": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-50545:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-51584:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-53545:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-53677:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-53677:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-562500:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-566705:5": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-57976:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-60138:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-65678505:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-65678505:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-65808843:12": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-66781436:0": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-66782136:0": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67156925:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67224304:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67551018:0": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-67551018:22": null,
+ "0-67551018:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67551706:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67551706:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67551720:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67551720:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67556218:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67556289:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67556317:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-67556317:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-68222883:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-68441596:3": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-68441596:6": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-68441769:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-68441769:2": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-68442253:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-68443158:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-68443158:2": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-68463626:5": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-68573427:11": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-70052623:12": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-70145046:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-70145046:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-70145046:16": {
+  "crosses": false,
+  "supported": [
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-70145046:17": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   false
+  ]
+ },
+ "0-70145046:18": {
+  "crosses": false,
+  "supported": [
+   false,
+   false,
+   false,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-70920129:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-70920129:7": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-70920303:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-71446:12": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-71448:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-73024:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-73025:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-73025:2": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-73026:0": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-73026:2": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-83292:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-8515:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "0-87027:3": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "0-87027:6": {
+  "crosses": false,
+  "supported": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-138950:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-170819:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-170819:3": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-170819:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-172378:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-173805:25": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-175997:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-175999:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-176000:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-183741:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-183741:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-190827:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-190827:2": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-209084:0": {
+  "crosses": false,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ]
+ },
+ "1-209084:22": null,
+ "1-209084:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-234554:11": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-236739:26": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-24646128:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-24646307:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-24646413:2": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-24646413:3": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-24646413:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-24646472:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-24646472:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-250582:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-251988:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-277232:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-281496:26": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-282171:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-298596:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-298596:12": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-299116:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-299387:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-300408:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-300408:15": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-301421:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-309454:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-309455:25": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-309456:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-310138:6": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-310631:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-322975:2": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-322975:3": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-322975:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-334108:6": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-334110:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-334110:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-337629:2": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-337629:3": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-337629:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-337630:6": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-338567:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-349029:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-349081:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-360783:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-361332:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-363840:1": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-371662:13": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-371662:14": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-372018:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-372018:14": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-372018:18": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-398484:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-398759:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-445701:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-475416:11": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-475727:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-492637:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-494932:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-559408:25": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-562271:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-574320:15": null,
+ "1-607503:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-65876790:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-65973902:4": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-68121825:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-681641:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-681641:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-68204033:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-68223216:26": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-69281620:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-69460539:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-69460565:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-69460919:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70049859:0": null,
+ "1-70049859:10": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70062766:4": {
+  "crosses": false,
+  "supported": [
+   false,
+   false,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70379870:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70492180:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70492370:5": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70493158:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70612836:0": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70612836:3": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70612836:9": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-70940557:16": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "1-73027:12": {
+  "crosses": true,
+  "supported": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ }
+}

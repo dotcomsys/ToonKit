@@ -67,7 +67,7 @@ end
 
 function W.Status(record)
 
-    if record.quest and ns.API.QuestDone(record.quest) then return "donated" end
+    if ns.Forever.BookQuest(record) and ns.API.QuestDone(record.quest) then return "donated" end
 
     local recorded=ns.char.collections[record.id]
     if recorded=="donated" then return recorded end
@@ -92,7 +92,7 @@ function W.Sync()
 
     for _,r in ipairs(ns.Data.collections) do
 
-        if r.quest and ns.API.QuestDone(r.quest) then ns.char.collections[r.id]="donated"
+        if ns.Forever.BookQuest(r) and ns.API.QuestDone(r.quest) then ns.char.collections[r.id]="donated"
 
         elseif r.item and (ns.State.owned[r.item] or 0)>0 then
 
@@ -114,17 +114,7 @@ function W.Sync()
 
 end
 
-function W.Locations(record)
-
-    if record.referenceOnly then return {} end
-
-    if record.locations and #record.locations>0 then return record.locations end
-
-    if record.map and record.x and record.y then return {{map=record.map,x=record.x,y=record.y}} end
-
-    return {}
-
-end
+function W.Locations(record) return ns.Forever.Locations(record) end
 
 function W.BookHint(record,point)
     local hints=ns.Data.bookHints[record.item]
@@ -161,7 +151,7 @@ function W.Waypoint(record,location)
 
     local p=location or W.Locations(record)[1]
 
-    if p then ns.API.MapPoint(p.map,p.x,p.y) else ns.Message("This record has no sourced waypoint.") end
+    if p and ns.Forever.Point(p.map,p.x,p.y) then ns.API.MapPoint(p.map,p.x,p.y) else ns.Message("This record has no sourced waypoint.") end
 
 end
 
@@ -337,7 +327,7 @@ end
 function W.ShowPassage(p)
     if not p.instance then
         if p==ns.Travel.pendingOpening then return p==ns.Navigation.mapStop end
-        if p==ns.Travel.returnDoor or p.personal or p.observedExit or p==ns.Navigation.mouth then return true end
+        if p==ns.Travel.returnDoor or p.personal or p.observedExit or p.observedEntry or p==ns.Navigation.mouth then return true end
         local door=p.door and ns.Data.outdoorDoors[p.door]
         if door and (door.candidate or p.unassigned) then return false end
         if p.name=="Wizard's Sanctum" or p.name=="Deeprun Tram" then return false end

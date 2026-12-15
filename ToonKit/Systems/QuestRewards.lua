@@ -84,11 +84,11 @@ function R.Analyze(rows,complete,yieldRow)
                 end
             end
         end
-        entry.upgrade=entry.advice and entry.advice.kind=="upgrade" and row.usable~=false and info and ns.API.ItemEligibility(row.id,info)==true or false
+        entry.upgrade=ns.Forever.Upgrade(entry.advice) and row.usable~=false and info and ns.Forever.Equip(row.id,info)==true or false
         if row.type=="choice" then
             hasUpgrade=hasUpgrade or entry.upgrade
             choicePending=choicePending or not info or entry.advice and
-                (entry.advice.kind=="pending" or entry.advice.kind=="upgrade" and not entry.upgrade)
+                (entry.advice.kind=="pending" or entry.advice.kind=="estimate" or entry.advice.kind=="upgrade" and not entry.upgrade)
         end
         result.rows[#result.rows+1]=entry;result.buttons[row.type][row.index]=entry
         if yieldRow then yieldRow(entry) end

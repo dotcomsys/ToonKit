@@ -22,7 +22,7 @@ function I.Profile()
     return ns.SpecItemAdvice.Profile()
 end
 function I.Compare(id,link,wantedSlot,profile,preview)
-    local info=ns.API.Item(link or id)
+    local info=ns.Forever.Item(link or id)
     if not info then return {kind="pending",text="Loading item data"} end
     local slots=ns.Data.equipSlots[info.equip]
     if not slots then return end
@@ -30,7 +30,7 @@ function I.Compare(id,link,wantedSlot,profile,preview)
     if type(info.required)=="number" and info.required>(ns.State.level or 0) then
         return {kind="unusable",text="Requires level "..info.required}
     end
-    local eligible,eligibility=ns.API.ItemEligibility(id,info)
+    local eligible,eligibility=ns.Forever.Equip(id,info)
     if eligible~=true then return {kind=eligible==false and "unusable" or "pending",text=eligible==false and "Cannot equip now" or "Item usability unknown",reason=eligibility} end
     return ns.SpecItemAdvice.Compare(id,link,wantedSlot,profile or I.Profile())
 end
@@ -52,6 +52,7 @@ end
 function I.StatusText(advice,upgrade)
     if not advice then return end
     local prefix=advice.percent and (advice.percent.." slot score · ") or ""
+    if advice.kind=="estimate" then return prefix..advice.text end
     local estimated=advice.effectsUnresolved or advice.profileFallback
     if upgrade then
         local label=estimated and "Estimated upgrade" or "Upgrade"
@@ -99,7 +100,7 @@ function I.GearDecision(item,info,slot,profile)
         return I.ItemDecision(item.id,item.link,info,slot,profile)
     end
     local training=trainer and trainer.trainable and not trainer.learned
-        and (futureLevel or ns.API.ItemEligibility(item.id,info)~=true)
+        and (futureLevel or ns.Forever.Equip(item.id,info)~=true)
     local dualWieldLevel=ns.Gear.DualWieldTraining(info,slot)
     if not futureLevel and not training and not dualWieldLevel then return I.ItemDecision(item.id,item.link,info,slot,profile) end
     local requirements={}

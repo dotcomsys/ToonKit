@@ -2,6 +2,8 @@
 
 WoW Forever, Interface 16001.
 
+**Local observations.** Use /tk flightreport for route averages, /tk flightlog for the last 512 individual measurements and /tk observations for dungeon walks, entrances and encounter loot. Reports stay local. An untimed destination has no applicable recording yet. A resumed trip cannot drive a countdown. On dungeon maps, orange dashes indicate a break in survey coverage. Green traces show a walk recorded by this character. Gates and boss requirements can still change between runs.
+
 **License and credits.** ToonKit is distributed under GPL-3.0-only. Journey includes independently authored ToonKit routes and an optional GPL-licensed Polestar guide source. Choose it in Journey > Leveling campaign. Quest facts and other datasets retain their original notices. See [LICENSE.txt](LICENSE.txt), [SOURCES.md](SOURCES.md) and [Licenses](Licenses/).
 
 Use /tk for the journal, /tk dungeons for dungeon search, /tk gear for the equipment finder, /tk bags for categorized player bags, /tk world for the Books journal, and /tk settings for configuration. Bank interaction uses Blizzard's banker frame. See [Quick start](QUICKSTART.md) for the current navigation paths.

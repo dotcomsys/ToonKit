@@ -105,9 +105,10 @@ function A.Item(id,catalog)
         end
         return nil
     end
-    local info={ name=ns.Safe(name, "Item"), link=ns.Safe(link), quality=ns.Safe(quality), level=ns.Safe(level,0), required=ns.Safe(required,0),
+    local info={ name=ns.Safe(name, "Item"), link=ns.Safe(link), quality=ns.Safe(quality), level=ns.Safe(level,0), required=ns.Safe(required,0),requiredUnknown=type(ns.Safe(required))~="number",
         class=ns.Safe(class), sub=ns.Safe(sub), stack=ns.Safe(stack), equip=ns.Safe(equip), icon=ns.Safe(icon), classID=ns.Safe(classID), subID=ns.Safe(subID), bind=ns.Safe(bind),setID=ns.Safe(setID),reagent=ns.Safe(reagent,false),sellPrice=ns.Safe(price,0),sellPriceKnown=type(ns.Safe(price))=="number" }
-    A.itemCache[id]={version=version,info=info};return info
+    if not info.requiredUnknown then A.itemCache[id]={version=version,info=info} end
+    return info
 end
 function A.QuestDone(id) return ns.Safe(A.Call("C_QuestLog", "IsQuestFlaggedCompleted", id), false) end
 -- The global OpenWorldMap helper can open the player's zone without selecting
@@ -137,6 +138,7 @@ function A.MapPoint(map, x, y, openMap)
 end
 function A.ItemEligibility(id,info)
     if not info then return nil,"Waiting for item data" end
+    if info.requiredUnknown or type(info.required)~="number" then return nil,"Unknown level requirement" end
     if info.required>math.min(ns.State.level,ns.Rules.Cap()) then return false,"Requires level "..info.required end
     local usable=ns.Safe(A.Call("C_PlayerInfo","CanUseItem",id))
     if usable==false then return false,"Your character cannot use this item" end
