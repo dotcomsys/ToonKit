@@ -614,6 +614,48 @@ function M.About()
     M.Action("Start performance capture",function() ns.PerformanceCommand("start") end,240)
     M.Action("Stop and show performance capture",function() ns.PerformanceCommand("stop") end,270)
 end
+-- Size the journal row together after fonts and window scale are known.
+-- A long label must never make one button taller than its neighbours.
+function M.LayoutJournalTabs(frame,width)
+    local buttons=frame.nav
+    local space=width-239
+    local widths,required,height={},0,34
+    for i,b in ipairs(buttons) do
+        local label=b.text
+        label:SetWordWrap(false)
+        label:SetWidth(0)
+        local natural=label.GetUnboundedStringWidth and label:GetUnboundedStringWidth() or label:GetStringWidth()
+        widths[i]=math.ceil(natural)+42
+        required=required+widths[i]
+        height=math.max(height,math.ceil(label:GetStringHeight())+12)
+    end
+    local columns=required+6*(#buttons-1)<=space and #buttons or math.ceil(#buttons/2)
+    local function place(b,x,y,w)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT",x,y)
+        b:SetSize(w,height)
+        b.text:SetWidth(w-40)
+    end
+    local rows=math.ceil(#buttons/columns)
+    for row=1,rows do
+        local first,last=(row-1)*columns+1,math.min(row*columns,#buttons)
+        local spare=space-6*(last-first)
+        for i=first,last do spare=spare-widths[i] end
+        local x=14
+        for i=first,last do
+            local extra=math.floor(spare/(last-i+1))
+            local w=widths[i]+extra
+            place(buttons[i],x,-48-(row-1)*(height+4),w)
+            x=x+w+6
+            spare=spare-extra
+        end
+    end
+    place(frame.bags,width-146,-48,132)
+    frame.help:ClearAllPoints()
+    frame.help:SetPoint("TOPRIGHT",-158,-48)
+    frame.help:SetHeight(height)
+    return rows*(height+4)-4
+end
 function M.Render()
     if not U.main or not ns.char then return end
     if not U.main:IsShown() then return end
@@ -622,15 +664,7 @@ function M.Render()
     local height=math.floor(math.max(610,math.min(800,(UIParent:GetHeight()-24)/scale)))
     if U.main:GetWidth()~=width or U.main:GetHeight()~=height then U.main:SetSize(width,height) end
     M.width=width-36
-    local tabs=U.main.nav
-    local tabWidth=math.min(122,math.floor((width-239-(#tabs-1)*6)/#tabs))
-    for index,button in ipairs(tabs) do
-        button:ClearAllPoints();button:SetPoint("TOPLEFT",14+(index-1)*(tabWidth+6),-48)
-        button:SetWidth(tabWidth);button.text:SetWidth(tabWidth-33)
-    end
-    U.main.help:ClearAllPoints();U.main.help:SetPoint("TOPRIGHT",-158,-49)
-    local navHeight=math.max(U.main.help:GetHeight(),U.main.bags:GetHeight())
-    for _,button in ipairs(U.main.nav) do navHeight=math.max(navHeight,button:GetHeight()) end
+    local navHeight=M.LayoutJournalTabs(U.main,width)
     M.scroll:SetPoint("TOPLEFT",18,-math.max(94,60+navHeight))
     U.Fit(U.main)
     U.main.title:SetText(ns.Brand.displayName.."  -  "..(ns.State.displayName or ns.State.name).."  -  Level "..ns.State.level.." "..ns.State.className)

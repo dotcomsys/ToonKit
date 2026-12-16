@@ -285,22 +285,52 @@ function T.Recommendations()
     T.recommendationCache[cacheKey]=result
     return result
 end
--- Coordinates may explain a mismatch, but only a unique named native
--- definition with the right tree, tier and rank cap can identify a point.
-function T.NativeGuideNode(tree,entry)
-    if not T.nativeDefinitions or not tree or not entry then return end
-    local found,near,wrong
-    for ti,group in ipairs(T.Definitions()) do
-        if group.name==tree.name then
-            for i,d in ipairs(group.talents) do
-                if d.row==entry[2]+1 and d.col==entry[3]+1 then near=d.name end
-                if d.name==entry[1] then
-                    if d.max~=entry[4] or d.row~=entry[2]+1 then
-                        wrong="live tier "..d.row..", cap "..d.max
-                    elseif found then return nil,"ambiguous native nodes"
-                    else found=T.Key(ti,i) end
+-- A publisher can name a tree differently than the client. Accept a
+-- unique label, or an unambiguous set of matching name/tier/cap triples.
+-- Neither the order of the three trees nor icon position is an identity.
+local function talentLabel(value)
+    return type(value)=="string" and value:lower():gsub("%s+"," "):match("^%s*(.-)%s*$") or ""
+end
+function T.GuideGroup(tree)
+    if not T.nativeDefinitions or not tree then return end
+    local groups=T.Definitions()
+    local exact,match
+    for i,group in ipairs(groups) do
+        if talentLabel(group.name)==talentLabel(tree.name) then
+            if exact then return end
+            exact=i
+        end
+    end
+    if exact then return exact end
+    for i,group in ipairs(groups) do
+        local hits=0
+        for _,entry in ipairs(tree) do
+            for _,d in ipairs(group.talents) do
+                if d.row==entry[2]+1 and d.max==entry[4] and talentLabel(d.name)==talentLabel(entry[1]) then
+                    hits=hits+1
+                    break
                 end
             end
+        end
+        if hits>=math.max(3,math.floor(#tree/2)+1) then
+            if match then return end
+            match=i
+        end
+    end
+    return match
+end
+function T.NativeGuideNode(tree,entry,ti)
+    if not T.nativeDefinitions or not tree or not entry then return end
+    if ti==nil then ti=T.GuideGroup(tree) end
+    if not ti then return nil,"cannot identify the live "..tree.name.." tree" end
+    local found,near,wrong
+    for i,d in ipairs(T.Definitions()[ti].talents) do
+        if d.row==entry[2]+1 and d.col==entry[3]+1 then near=d.name end
+        if talentLabel(d.name)==talentLabel(entry[1]) then
+            if d.max~=entry[4] or d.row~=entry[2]+1 then
+                wrong="live tier "..d.row..", cap "..d.max
+            elseif found then return nil,"ambiguous native nodes"
+            else found=T.Key(ti,i) end
         end
     end
     if found then return found end
@@ -311,7 +341,7 @@ function T.DecodeRecommendation(guide,limit)
     if not sourceTrees or not T.nativeDefinitions or not guide or type(guide.order)~="string" or #guide.order==0 then
         return nil,nil,"Live tree unavailable"
     end
-    local ranks,order={},{}
+    local ranks,order,groups={},{},{}
     local n=limit or #guide.order/2
     if n<0 or n%1~=0 or 2*n>#guide.order or n>T.Budget(ns.Rules.Cap()) then return nil,nil,"Invalid point count" end
     for i=1,n do
@@ -319,7 +349,8 @@ function T.DecodeRecommendation(guide,limit)
         local index=tonumber(guide.order:sub(i*2,i*2),36)
         local tree=ti and sourceTrees[ti+1]
         local entry=tree and index and tree[index+1]
-        local key,why=T.NativeGuideNode(tree,entry)
+        if tree and groups[tree]==nil then groups[tree]=T.GuideGroup(tree) or false end
+        local key,why=T.NativeGuideNode(tree,entry,groups[tree])
         local expected="Point "..i.." - "..(entry and entry[1] or "invalid index").." - "
         if not key then return nil,nil,expected..(why or "missing source node"),i end
         ranks[key]=(ranks[key] or 0)+1
@@ -333,7 +364,7 @@ function T.GuideStatus(guide,count)
     local ranks,order,reason=T.DecodeRecommendation(guide,count)
     if not ranks then return reason end
     local spent=T.Total(T.actual)
-    if not T.available or (T.mismatches or 0)>0 then return "Preview only - learned ranks unavailable" end
+    if not T.available or (T.mismatches or 0)>0 then return T.readReason or "Preview only - learned ranks unavailable" end
     if spent>#order then return "Learned "..spent.." points - preview ends at "..#order end
     local learned={}
     for i=1,spent do

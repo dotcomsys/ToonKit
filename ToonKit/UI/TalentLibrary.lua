@@ -66,12 +66,13 @@ local function options(values,selected,change,columns)
 end
 
 local function showLink(panel,url,caption,x,y,width)
-    local link=U.Edit(panel,width,url,nil)
+    local link=U.Edit(panel,width,caption,nil)
     link:SetPoint("TOPLEFT",x,y)
-    link:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
+    link:SetScript("OnEditFocusGained",function(self) self:SetText(url);self:HighlightText() end)
+    link:SetScript("OnEditFocusLost",function(self) self:SetText(caption) end)
     link:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     link:SetScript("OnTextChanged",function(self,userInput) if userInput then self:SetText(url) end end)
-    U.Tooltip(link,caption,{"Select the address and press Ctrl+C."})
+    U.Tooltip(link,caption,{"Click to select the address, then press Ctrl+C."})
     return link
 end
 
@@ -81,6 +82,7 @@ local function learnedTrees(width,height)
         M.Line("Waiting for your character's current talent tree.")
         return
     end
+    if not T.available and T.readReason then M.Line(T.readReason);return end
     local choices={}
     local best=1
     for i,tree in ipairs(trees) do
@@ -128,6 +130,7 @@ local function treeBackground(panel,classToken,tree)
     panel.treeArt=panel.treeArt or {}
     local className=classToken:sub(1,1)..classToken:sub(2):lower()
     local base="Interface\\TalentFrame\\"..className..tree.name:gsub("[^%w]","").."-"
+    local alternate=tree.clientName and "Interface\\TalentFrame\\"..className..tree.clientName:gsub("[^%w]","").."-"
     local width,height=panel:GetWidth()-6,panel:GetHeight()-58
     local left,top=width*256/300,height*256/331
     for i,piece in ipairs({{"TopLeft",0,0,left,top},{"TopRight",left,0,width-left,top},
@@ -135,12 +138,13 @@ local function treeBackground(panel,classToken,tree)
         local art=panel.treeArt[i] or panel:CreateTexture(nil,"BACKGROUND",nil,1)
         panel.treeArt[i]=art
         art:ClearAllPoints();art:SetPoint("TOPLEFT",3+piece[2],-55-piece[3]);art:SetSize(piece[4],piece[5])
-        art:SetShown(U.ClientTexture(art,base..piece[1]));art:SetVertexColor(.67,.62,.53,1)
+        local loaded=U.ClientTexture(art,base..piece[1])
+        if not loaded and alternate and alternate~=base then loaded=U.ClientTexture(art,alternate..piece[1]) end
+        art:SetShown(loaded==true);art:SetVertexColor(.67,.62,.53,1)
     end
 end
 
--- Draw the publisher's coordinate system. The beta snapshot supplies
--- art only on an exact tree, name and rank-cap match.
+-- Keep the published order independent of native spell and rank evidence.
 local function guideTrees(token,guide)
     local trees,ranks,steps={},{},{}
     local source=ns.Data.referenceTalents[token] or {}
@@ -150,7 +154,17 @@ local function guideTrees(token,guide)
         local visual=art and art.trees[i]
         local row={name=tree.name,talents={},total=0,published=guide~=nil}
         trees[i]=row
-        if visual and visual.name==tree.name then row.icon=visual.icon end
+        local group=live and T.GuideGroup(tree)
+        row.clientName=group and live[group].name
+        for _,class in ipairs(classes) do
+            if class[1]==token then
+                for _,spec in ipairs(class[3]) do
+                    if spec[1]==tree.name or spec[2]=="feral" and tree.name=="Feral Combat" then row.icon=spec[4];break end
+                end
+                break
+            end
+        end
+        if visual and visual.name==tree.name then row.icon=visual.icon or row.icon end
         for j,entry in ipairs(tree) do
             local node={name=entry[1],row=entry[2]+1,col=entry[3]+1,max=entry[4]}
             row.talents[j]=node
@@ -159,14 +173,16 @@ local function guideTrees(token,guide)
                     if old.name==node.name and old.max==node.max then node.icon=old.icon;node.req=old.req;node.reference=true end
                 end
             end
-            local key=live and T.NativeGuideNode(tree,entry)
+            local key=group and T.NativeGuideNode(tree,entry,group)
             local d=key and T.Definition(key)
             if d then
                 local spell=d.spellID and ns.Forever.Spell(d.spellID)
                 node.nativeIcon=d.nativeIcon or spell and ns.Safe(spell.iconID)
-                node.learned=d.rank;node.req=d.req;node.reference=nil
+                if T.available then node.learned=d.rank or T.actual[key] end
+                node.req=d.req;node.reference=nil
                 node.dependencies=d.dependencies
             end
+            if not node.nativeIcon and not node.icon then row.useNames=true end
         end
     end
     if not guide then return trees,ranks,steps end
@@ -202,6 +218,42 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
     U.Label(panel,tree.published and tree.total.." published points" or "Reference tree",42,-29,width-54,"GameFontHighlightSmall")
     treeBackground(panel,classToken,tree)
     local top=59
+    if tree.useNames then
+        -- Without matching art the player still gets the actual talent names.
+        -- Never substitute a plausible-looking icon or initials for a missing ID.
+        local line=math.min(32,math.floor((height-top-5)/math.max(1,#tree.talents)))
+        for i,node in ipairs(tree.talents) do
+            local target=ranks[node] or 0
+            local cell=U.New("Button",panel,nil,"talentGuideName")
+            cell:SetSize(width-20,line)
+            cell:SetPoint("TOPLEFT",10,-top-(i-1)*line)
+            local texture=node.nativeIcon or node.icon and "Interface\\Icons\\"..node.icon
+            local inset=3
+            if texture then
+                cell.art=cell.art or cell:CreateTexture(nil,"ARTWORK")
+                cell.art:SetSize(line-2,line-2);cell.art:SetPoint("TOPLEFT",2,-1)
+                cell.art:SetTexture(texture);cell.art:SetDesaturated(target==0);cell.art:Show()
+                inset=line+4
+            elseif cell.art then cell.art:Hide() end
+            local name=U.Label(cell,node.name,inset,-2,width-78-inset,"GameFontHighlightSmall")
+            name:SetWordWrap(false)
+            if node.nextLegal then name:SetTextColor(.36,1,.46)
+            elseif node.focus then name:SetTextColor(.4,.85,1)
+            elseif target>0 then name:SetTextColor(1,.82,.44)
+            else name:SetTextColor(.72,.72,.72) end
+            local cap=U.Label(cell,target.."/"..node.max,width-69,-2,46,"GameFontNormalSmall")
+            cap:SetJustifyH("RIGHT")
+            local lines={"Tier "..node.row.." · "..(tree.published and "Published "..target.."/"..node.max or "Maximum rank "..node.max),
+                node.learned~=nil and ("Learned "..node.learned) or "Check this talent in the live tree."}
+            if node.reference and node.req then lines[#lines+1]="Reference prerequisite - "..node.req end
+            if node.nextLegal then lines[#lines+1]="Next legal point" end
+            for _,edge in ipairs(node.dependencies or {}) do
+                lines[#lines+1]=(edge.required and "Requires " or "Requires one of ")..edge.name
+            end
+            U.Tooltip(cell,node.name,lines)
+        end
+        return panel
+    end
     local pitch=math.min(64,math.floor((height-top-14)/rows),math.floor((width-22)/columns))
     pitch=math.max(25,pitch)
     local size=math.max(20,math.min(52,pitch-5))
@@ -227,27 +279,10 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         cell.icon:ClearAllPoints()
         cell.icon:SetPoint("TOPLEFT",2,-2);cell.icon:SetPoint("BOTTOMRIGHT",-2,2)
         local texture=talent.nativeIcon or talent.icon and "Interface\\Icons\\"..talent.icon
-        cell.initials=cell.initials or cell:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
-        cell.initials:ClearAllPoints()
-        cell.initials:SetPoint("CENTER",0,2)
-        if texture then
-            cell.icon:SetTexture(texture)
-            cell.initials:SetText("")
-        else
-            -- Other classes may have no exact live spell match. Keep the
-            -- publisher's positions and label each cell without guessing art.
-            local letters=""
-            for word in talent.name:gmatch("%a+") do
-                letters=letters..word:sub(1,1):upper()
-                if #letters==2 then break end
-            end
-            cell.icon:SetColorTexture(.15,.095,.03,1)
-            cell.initials:SetText(letters)
-            cell.initials:SetAlpha((ranks[talent] or 0)>0 and 1 or .55)
-        end
+        cell.icon:SetTexture(texture)
         cell.cap=cell.cap or cell:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall")
         cell.cap:ClearAllPoints();cell.cap:SetPoint("BOTTOMRIGHT",-2,2);local target=ranks[talent] or 0
-        cell.cap:SetText(target>0 and target or "")
+        cell.cap:SetText(target>0 and (target.."/"..talent.max) or "")
         cell.icon:SetDesaturated(target==0)
         cell.icon:SetAlpha(target>0 and 1 or .38)
         if target==0 then cell:SetBackdropBorderColor(.3,.3,.3,1) end
@@ -278,28 +313,30 @@ function M.TalentLibrary()
         learnedTrees(width,math.max(240,M.scroll:GetHeight()+M.y-20))
         return
     end
-    local classRows={}
-    local defaultClass=1
-    for i,class in ipairs(classes) do
-        classRows[i]={value=i,label=class[2]}
-        if class[1]==ns.State.class then defaultClass=i end
+    local class
+    for _,entry in ipairs(classes) do
+        if entry[1]==ns.State.class then class=entry;break end
     end
-    local classIndex=M.talentLibraryClass or defaultClass
-    local class=classes[classIndex]
-    options(classRows,classIndex,function(value)
-        M.talentLibraryClass=value;M.talentLibrarySpec=nil;M.Render()
-    end,9)
+    if not class then M.Line("Waiting for your character’s class.");return end
+    if M.talentLibraryOwner and M.talentLibraryOwner~=class[1] then
+        M.talentLibrarySpec,M.guideID,M.guidePoint,M.learnedTree=nil,nil,nil,nil
+    end
+    M.talentLibraryOwner=class[1]
     local specRows={}
     for i,spec in ipairs(class[3]) do specRows[i]={value=i,label=spec[1],icon="Interface\\Icons\\"..spec[4]} end
-    local specIndex=M.talentLibrarySpec
+    local specIndex=specRows[M.talentLibrarySpec] and M.talentLibrarySpec
     if not specIndex and class[1]==ns.State.class and T.nativeDefinitions then
         local highest=0
         for i,tree in ipairs(T.Definitions()) do
             local points=T.totals[i] or 0
             if points>highest then
+                local clientName=tree.name
+                for _,ref in ipairs(ns.Data.referenceTalents[class[1]] or {}) do
+                    if T.GuideGroup(ref)==i then clientName=ref.name;break end
+                end
                 for j,entry in ipairs(class[3]) do
                     local name=entry[2]=="feral" and "feralcombat" or entry[2]:gsub("[^%w]","")
-                    if tree.name:lower():gsub("[^%w]","")==name then
+                    if clientName:lower():gsub("[^%w]","")==name then
                         specIndex=j;highest=points
                         if entry[2]~="feral" or entry[3]~="tank" and ns.char.playstyle~="tank" then break end
                     end
@@ -328,7 +365,10 @@ function M.TalentLibrary()
         end
     end
     local trees,ranks,steps=guideTrees(class[1],guide)
-    local height=math.max(185,M.scroll:GetHeight()+M.y-18)
+    local height=math.max(380,M.scroll:GetHeight()+M.y-18)
+    for _,tree in ipairs(trees) do
+        if tree.useNames then height=math.max(height,196+#tree.talents*math.ceil(18*(ns.db and ns.db.settings.textScale or 1))) end
+    end
     local panel=U.Panel(M.body,width,height,8,M.y,"talentGuideReference")
     local half=math.floor((width-36)/2)
     local status="No published "..modeTitles[mode].." allocation for this selection. Showing reference trees."
@@ -338,17 +378,19 @@ function M.TalentLibrary()
         local selector=U.Cycle(panel,rows,guide.id,half,function(id) M.guideID=id;M.guidePoint=nil;M.Render() end)
         selector:SetPoint("TOPLEFT",12,-9);selector.choiceTitle="WoW Forever Builds"
         local point=M.guideID==guide.id and M.guidePoint or nil
-        status="Published preview - other class"
+        status="Published guide preview"
         if #steps>0 then
             local last=#steps+9
             point=math.min(point or math.max(10,ns.State.level),last)
             local selected=point==-1 and #steps or point-9
-            if class[1]==ns.State.class then
+            do
                 local full,_,later,bad=T.DecodeRecommendation(guide)
                 local check,nextKey=T.GuideStatus(guide,selected)
                 status=check
-                if bad and bad>selected then status=status.."  |  Later conflict - "..later end
-                T.guideDiagnostic=guide.id.." / "..selected.." points / "..status
+                if bad and bad>selected then
+                    status=status.."  ·  Live match stops before point "..bad
+                end
+                T.guideDiagnostic=guide.id.." / "..selected.." points / "..status..(later and " / "..later or "")
                 if T.available and (full or bad and bad>selected) then
                     saveWidth=150
                     local button=U.Button(panel,"Save preview",saveWidth-8,function() T.SavePreview(guide,selected) end)
@@ -372,10 +414,10 @@ function M.TalentLibrary()
             local choice=U.Cycle(panel,steps,point,half,function(value) M.guideID=guide.id;M.guidePoint=value;M.Render() end)
             choice:SetPoint("TOPRIGHT",-12,-9);choice.choiceTitle="Published point order"
         else status="Invalid source order - reference only" end
-        showLink(panel,"https://wowforeverbuilds.com/guide/"..guide.id,"Copy published "..guide.kind.." guide",12+saveWidth,-height+36,
+        showLink(panel,"https://wowforeverbuilds.com/guide/"..guide.id,"Point order · WoW Forever Builds",12+saveWidth,-height+36,
             ((mode=="pve" or mode=="leveling") and half or width-24)-saveWidth)
     end
-    local label=U.Label(panel,(guide and "WoW Forever Builds - " or "")..status,12,guide and -40 or -14,width-24,"GameFontHighlightSmall")
+    local label=U.Label(panel,(guide and "WoW Forever Builds · " or "")..status,12,guide and -40 or -14,width-24,"GameFontHighlightSmall")
     local independent=mode=="pve" or mode=="leveling"
     if independent then
         local key=class[1]..":"..spec[2]..":"..(spec[2]=="feral" and spec[3]..":" or "")..mode
@@ -383,12 +425,12 @@ function M.TalentLibrary()
         local fact=ns.Data.editorial.builds[key]
         local base="https://www.wowhead.com/forever/guide/classes/"..class[2]:lower().."/"..spec[2].."/"
         local url=base..(mode=="leveling" and spec[3].."-leveling-tips" or "talent-builds-pve-"..spec[3])
-        local caption="Independent Wowhead guide"
+        local caption="Wowhead Forever · Separate guide"
         if fact then
             local page=ns.Data.editorial.pages[fact.page]
             url=page.url
             local note=fact.talent and (fact.talent.." - "..fact.points.." points") or fact.variants and (fact.variants.." raid variants") or spec[1].." raid and dungeon notes"
-            caption="Wowhead - "..note
+            caption="Wowhead Forever · "..note
             detail={note,fact.context.." ("..page.revision..")"}
         end
         local link=showLink(panel,url,caption,guide and width-half-12 or 12,-height+36,guide and half or width-24)

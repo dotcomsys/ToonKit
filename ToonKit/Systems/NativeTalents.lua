@@ -25,24 +25,25 @@ function T.NativeConfig()
     end
 end
 function T.NativeRank(node)
-    local rank
-    local function include(value)
-        if type(value)=="number" and value>=0 and value<math.huge and value==math.floor(value) then
-            rank=math.max(rank or 0,value)
-        end
+    -- A zero purchase count is evidence. Effective ranks can include
+    -- bonuses, so taking the maximum across these fields inflates spend.
+    local function valid(value)
+        return type(value)=="number" and value>=0 and value<math.huge and value==math.floor(value)
     end
     for _,field in ipairs({"ranksPurchased","currentRank","activeRank"}) do
-        include(ns.Safe(node[field]))
+        local value=ns.Safe(node[field])
+        if valid(value) then return value end
     end
     local entry=ns.Safe(node.activeEntry)
-    if entry then include(ns.Safe(entry.rank)) end
-    return rank
+    local rank=entry and ns.Safe(entry.rank)
+    if valid(rank) then return rank end
 end
 function T.Read()
     if not ns.char then return end
     local config=T.NativeConfig();local info=config and ns.API.Call("C_Traits","GetConfigInfo",config)
     local groups,byGroup,edges={},{},{}
     local pending=false
+    local seenNodes={}
     for _,treeID in ipairs(info and info.treeIDs or {}) do
         for _,g in ipairs(ns.API.Call("C_Traits","GetGroupDisplayInfoByTreeID",treeID) or {}) do
             local id=ns.Safe(g.groupID)
@@ -54,7 +55,7 @@ function T.Read()
         for _,id in ipairs(ns.API.Call("C_Traits","GetTreeNodes",treeID) or {}) do
             local node=ns.API.Call("C_Traits","GetNodeInfo",config,id)
             if not node then pending=true end
-            if node and ns.Safe(node.isVisible,true) then
+            if node and not seenNodes[id] and ns.Safe(node.isVisible,true) then
                 for _,edge in ipairs(ns.Safe(node.visibleEdges) or {}) do
                     local target,kind=ns.Safe(edge.targetNode),ns.Safe(edge.type)
                     if type(target)=="number" and type(kind)=="number" then
@@ -82,7 +83,11 @@ function T.Read()
                     else
                         local buy=ns.Safe(node.canPurchaseRank)
                         if buy==nil and entryID then buy=ns.Safe(ns.API.Call("C_Traits","CanPurchaseRank",config,id,entryID)) end
-                        group.nodes[#group.nodes+1]={node=id,canPurchase=buy==true,name=name,spellID=spellID,max=maximum,x=x,y=y,icon="INV_Misc_QuestionMark",rank=rank,nativeIcon=spell and ns.Safe(spell.iconID),entryID=entryID,available=ns.Safe(node.isAvailable,false)}
+                        local icon=ns.Safe(def.overrideIcon)
+                        if type(icon)~="number" or icon<=0 then icon=spell and ns.Safe(spell.iconID) end
+                        if type(icon)~="number" or icon<=0 then icon=ns.Safe(ns.API.Call("C_Spell","GetSpellTexture",spellID)) end
+                        seenNodes[id]=true
+                        group.nodes[#group.nodes+1]={node=id,canPurchase=buy==true,name=name,spellID=spellID,max=maximum,x=x,y=y,icon="INV_Misc_QuestionMark",rank=rank,nativeIcon=icon,entryID=entryID,available=ns.Safe(node.isAvailable,false)}
                     end
                 end
             end
@@ -177,6 +182,11 @@ function T.Read()
         T.nodes[key]=node;T.live[#T.live+1]=node
     end end
     T.available=true;T.nativeDefinitions=true;T.readReason=nil;T.retryCount=0
+    if T.Total(T.actual)>T.Budget(ns.State.level) then
+        T.available=false
+        T.readReason="Reported talent ranks exceed the level budget. Check the in-game talent pane."
+        ns.Forever.Limit(T.readReason)
+    end
     T.Detect();ns.State.talents=T.actual
 end
 local valid=T.Valid

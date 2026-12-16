@@ -45,7 +45,10 @@ assert(R.FollowNext(paths,d)==1 and R.Following())
 assert(not R.Target(floor,pin.x,pin.y,0))
 assert(R.Status():find("west aisle"))
 local aisle=R.Rejoin(leg)
-assert(aisle and R.Target(floor,aisle.x,aisle.y,0))
+assert(aisle and not R.Target(floor,aisle.x,aisle.y,0))
+assert(R.Status():find("Second doors"),R.Status())
+local u,v=nextAt(1,40,15,0)
+assert(u==aisle.x and v==aisle.y,"follow aisle north on return")
 assert(not R.Target(floor,aisle.x,aisle.y,5))
 assert(nextAt(1,26,15,0))
 assert(not nextAt(1,40,0,6))
@@ -54,12 +57,12 @@ local function bearing(x,y,z)
     return R.Bearing()
 end
 assert(bearing(40,0,0))
-assert(bearing(58,15,0))
+assert(bearing(40,15,0) and not bearing(58,15,0))
 assert(not bearing(58,6.5,1.57))
 assert(not bearing(58,6.5,4.8))
 assert(not bearing(26,54,-8.3))
 assert(R.Status():find("attendant"),R.Status())
-assert(bearing(26,59,-10.6))
+assert(not bearing(26,59,-10.6))
 assert(not R.Target(291,0,0,0))
 ns.char.customWaypoint={map=1426}
 assert(not R.Following() and not R.Target(floor,aisle.x,aisle.y,0))
@@ -86,6 +89,7 @@ for i=1,#leg-3,2 do
     local ax,bx,c,ay,by,f=unpack(ns.Data.pictureProjection[floor])
     local north=((leg[i]-c)*by-(leg[i+1]-f)*bx)/(ax*by-ay*bx)
     local west=((leg[i+1]-f)*ax-(leg[i]-c)*ay)/(ax*by-ay*bx)
+    assert(not (math.abs(north-26)<2 and west>=35 and west<70),"first doors still in route")
     if math.abs(north-10)<1 then assert(west>6,"closed entry") end
 end
 local a,b
@@ -96,14 +100,21 @@ assert(R.Steps(paths,d)[4]:find("Plunder"))
 assert(R.FollowNext(paths,d)==1)
 assert(not bearing(-12,30,-6.8) and R.Status():find("West entrance"))
 assert(bearing(-12,35,-10.7))
-assert(not bearing(26,59,-10.6) and R.Status():find("West stairs"))
-assert(bearing(26,54,-8.3))
+assert(not bearing(26,59,-10.6) and R.Status():find("Second doors"))
+assert(not bearing(26,54,-8.3))
+assert(not bearing(82,59,-10.6) and R.Status():find("Second doors"))
+assert(leg.gates==reverse.gates and R.Instruction(leg,d):find("second doors"))
+local x,y,z=xy(81.74996,58.78694,-10.64762)
+assert(math.abs(leg.gates.lower.x-x)+math.abs(leg.gates.lower.y-y)+math.abs(leg.gates.lower.z-z)<.001)
+assert(bearing(58,15,0),"rejoin the surveyed west aisle")
+assert(not bearing(26,73,-10.6) and R.Status():find("Second doors"))
 kills[3493]=true;on,ready=true,true;signals.STATE_CHANGED("quests")
 assert(ns.DungeonView.followPath==leg)
 done=true;signals.STATE_CHANGED("quests")
 assert(ns.DungeonView.followPath==paths[2])
 assert(bearing(-12,73,-10.7),"return from quest room")
 assert(R.GuidingPath(floor,xy(26,59,-10.6))==leg)
+assert(R.GuidingPath(floor,xy(82,59,-10.6))==leg)
 assert(R.GuidingPath(floor,xy(26,-59,-10.6))==paths[2])
 assert(not bearing(26,-54,-8.3) and R.Status():find("Southeast"))
 assert(bearing(26,-59,-10.6))
@@ -126,21 +137,33 @@ local function observe(x,y,z)
     now=now+.25
     C.Observe()
 end
-local stair,back
-for j in pairs(leg.crossingKeys) do if leg[j+1]<.75 then stair=j end end
-for j in pairs(reverse.crossingKeys) do back=j end
+local stair,back=leg.doorGap,reverse.doorGap
 assert(stair and back and not C.Trace(leg,stair))
 assert(R.Follow(leg,floor,nil,d))
-for i=0,5 do observe(26,59-i,-10.6+i*.46) end
+-- Synthetic positions test the recorder only. They are never shipped as a route.
+local function simulate(n,reverseWalk)
+    local samples={{26,73,-10.6},{n,73,-10.6},{n,59,-10.6},{n,40,.06},{n,15,0},{58,15,0}}
+    for k=1,#samples-1 do
+        local a,b=samples[k],samples[k+1]
+        if reverseWalk then a,b=samples[#samples+1-k],samples[#samples-k] end
+        local count=math.max(1,math.ceil(math.max(math.abs(b[1]-a[1]),math.abs(b[2]-a[2]))/1.5))
+        for i=0,count do
+            observe(a[1]+(b[1]-a[1])*i/count,a[2]+(b[2]-a[2])*i/count,a[3]+(b[3]-a[3])*i/count)
+        end
+    end
+end
+simulate(26,false)
+assert(not C.Trace(leg,stair) and C.Status():find("discarded"),C.Status())
+simulate(82,false)
 assert(C.Trace(leg,stair),C.Status())
-assert(bearing(26,57,-9.68),"personal ascent")
+assert(bearing(82,50,-5.55),"personal ascent")
 assert(not C.Trace(reverse,back))
 assert(not C.Trace(paths[2],stair))
 assert(not leg.personal or leg.personal~=leg)
 done=false;ready,on=true,true
-for i=0,5 do observe(26,54+i,-8.3-i*.46) end
+simulate(82,true)
 assert(C.Trace(reverse,back),C.Status())
-assert(bearing(26,56,-9.22),"personal return")
+assert(bearing(82,50,-5.55),"personal return")
 local recorded=ns.char.floorWalks[reverse.crossingKeys[back]]
 assert(recorded.floor==floor and recorded.direction=="return" and recorded.build==71427 and recorded.encounter==3493)
 assert(not C.Points({build=71427,instance=3065,points={1,2,3}}))

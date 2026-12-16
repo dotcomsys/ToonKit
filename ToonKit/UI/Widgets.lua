@@ -223,7 +223,8 @@ function U.NavigationButton(parent,text,callback,icon,journalTab)
         local height=math.max(34,self.text:GetStringHeight()+12)
         if self:GetHeight()~=height then self:SetHeight(height) end
     end
-    if not b.navigationFit then b.navigationFit=true;b:HookScript("OnSizeChanged",fitNavigation) end;fitNavigation(b)
+    if not journalTab and not b.navigationFit then b.navigationFit=true;b:HookScript("OnSizeChanged",fitNavigation) end
+    if not journalTab then fitNavigation(b) end
     b:SetScript("OnClick",callback)
     b.SetSelected=function(self,selected)
         if journalTab then

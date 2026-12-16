@@ -507,6 +507,23 @@ local function drawPaths(parent,paths,project,overview,stacked,pins,band,dungeon
             local path=R.Directed(original)
             local section=not overview and V.trace and V.trace.path==path and V.trace
             if path.floor==1030651 and path.encounter==3493 and not overview then
+                if path.gates and (not V.leg or V.leg==1 or V.leg==0 or V.handoff==original) then
+                    local function doorway(point,label,tip)
+                        if band and (point.z<band.lo or point.z>band.hi) then return end
+                        local x,y=project(point.x,point.y,point.z)
+                        local mark=U.Button(layer,label,54,function()
+                            V.leg=1;V.stackFocus=point;V.focusPoint=point
+                            V.stackX=nil;V.stackY=nil;V.stackZoom=3;V.zoom=3;M.Render()
+                        end,"faldrimDoor")
+                        badge(mark,x,y,-30,0)
+                        U.Tooltip(mark,label,{tip,"The arrow pauses until a continuous walk is recorded."})
+                    end
+                    local doors=ns.Data.faldrimDoors
+                    local tip=path.returning and doors.back or doors.outward
+                    doorway(path.gates.skip,"Skip 1","Pass the first opening in the west gallery.")
+                    doorway(path.gates.lower,"Use 2",tip)
+                    if band or path.returning then doorway(path.gates.upper,"Top 2",tip) end
+                end
                 -- The owner confirmed the straight entry is shut. Mark the
                 -- surveyed frame of portal 0, independently of the north gate.
                 local arch=ns.Data.architecture[path.floor]
@@ -1153,7 +1170,8 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
                 focusPassage()
             elseif i>0 then
                 local path=legs[i]
-                local center=i==1 and {x=.468,y=.804} or {x=(path[1]+path[#path-1])/2,y=(path[2]+path[#path])/2}
+                local endPoint=path.gates and path.gates.lower or {x=path[#path-1],y=path[#path]}
+                local center={x=(path[1]+endPoint.x)/2,y=(path[2]+endPoint.y)/2}
                 local _,gallery=galleryHandoff(selected)
                 V.stackFocus=gallery or center;V.stackZoom=2
                 V.focusPoint=gallery or center;V.zoom=2

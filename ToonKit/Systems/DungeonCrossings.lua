@@ -55,6 +55,26 @@ end
 local function distance(x,y,u,v,scale)
     return scale*math.sqrt(((x-u)*1002)^2+((y-v)*668)^2)
 end
+-- Landings alone do not identify which of the two adjacent flights was
+-- used. Check height and order on capture and again on restored walks.
+local function throughDoors(row,points)
+    local path=row.path
+    if path.doorGap~=row.first+2 then return true end
+    local gates=path.gates
+    local first,last=gates.lower,gates.upper
+    if path.returning then first,last=last,first end
+    local entered=false
+    for i=1,#points,3 do
+        local function close(gate)
+            return distance(points[i],points[i+1],gate.x,gate.y,row.scale)<5
+                and math.abs(points[i+2]-gate.z)*row.scale<=2
+        end
+        if close(gates.skip) then return false end
+        if not entered then entered=close(first)
+        elseif close(last) then return true end
+    end
+    return false
+end
 local trusted=setmetatable({},{__mode="k"})
 function C.Trace(path,index)
     local key=path.crossingKeys and path.crossingKeys[index]
@@ -85,6 +105,7 @@ function C.Trace(path,index)
         length=length+moved
     end
     if length>row.limit or length<math.min(4,row.span*.75) then return end
+    if not throughDoors(row,points) then return end
     trusted[points]=key
     return points
 end
@@ -148,6 +169,11 @@ function C.Observe()
     points[n+1],points[n+2],points[n+3]=x,y,height
     if distance(x,y,r.path[r.last],r.path[r.last+1],r.scale)<=math.min(2.5,r.span*.32) and n>=6 then
         if math.abs(height-r.path.heights[r.last])*r.scale<=2 and walk.length>=math.min(4,r.span*.75) then
+            if not throughDoors(r,points) then
+                C.last="Walk missed the second doors. Recording discarded."
+                walk=nil
+                return
+            end
             if type(ns.char.floorWalks)~="table" then ns.char.floorWalks={} end
             C.revision=(C.revision or 0)+1
             local p=r.path

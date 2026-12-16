@@ -163,6 +163,51 @@ for floor,surveys in pairs(ns.Data.nativeSurveys) do
     end
 end
 ns.Data.nativeSurveys=nil
+-- Keep the pinned survey intact. Its original stair at north 26 is the
+-- first opening. Cut that branch at the last surveyed gallery point.
+-- Resume on the independently reviewed 26..58 west aisle (see
+-- DungeonArchitecture.review_joins). Portal positions alone cannot
+-- supply the intermediate walk, so keep a single directional break.
+local function faldrimRoute(floor,leg)
+    local a,b,c,d,e,f=unpack(ns.Data.pictureProjection[floor])
+    local arch=ns.Data.architecture[floor]
+    local function project(n,w,z)
+        return a*n+b*w+c,d*n+e*w+f,(z-arch.base)*arch.scale
+    end
+    local function anchor(n,w)
+        local x,y=project(n,w,0)
+        for i=1,#leg-1,2 do
+            if math.abs(leg[i]-x)<.000002 and math.abs(leg[i+1]-y)<.000002 then return i end
+        end
+    end
+    local start,tail=anchor(26,73),anchor(26,13)
+    if ns.Data.surveyBuild~=71427 or not start or not tail or tail<=start+4 then
+        -- A replacement survey needs its own review before enabling arrows.
+        while #leg>2 do leg[#leg]=nil end
+        leg.heights,leg.breaks,leg.doors=nil,nil,nil
+        return
+    end
+    leg.gates={}
+    for _,id in ipairs({"skip","lower","upper"}) do
+        local x,y,z=project(unpack(ns.Data.faldrimDoors[id]))
+        leg.gates[id]={x=x,y=y,z=z}
+    end
+    local j=start+2
+    leg.doorGap=j
+    leg[j],leg[j+1],leg.heights[j]=project(58,15,0)
+    leg.breaks[j]=true
+    j=j+2
+    leg[j],leg[j+1],leg.heights[j]=project(26,15,0)
+    leg.breaks[j]=nil
+    for i=tail,#leg-1,2 do
+        j=j+2
+        leg[j],leg[j+1],leg.heights[j]=leg[i],leg[i+1],leg.heights[i]
+        leg.breaks[j],leg.doors[j]=leg.breaks[i],leg.doors[i]
+    end
+    for i=#leg-1,j+2,-2 do
+        leg[i],leg[i+1],leg.heights[i],leg.breaks[i],leg.doors[i]=nil,nil,nil,nil,nil
+    end
+end
 R.alternatives={}
 for floor,legs in pairs(ns.Data.surveyLegs or {}) do
     local paths=ns.Data.dungeonFloorRoutes[floor] or {}
@@ -178,6 +223,7 @@ for floor,legs in pairs(ns.Data.surveyLegs or {}) do
                 local leg={instance=row.instance,route=row.route,leg=n,visit=row.visit,encounter=row.encounter,
                     variant=path.variant,first=path.first,last=path.last,doors=row.markers}
                 installTrace(leg,row.points)
+                if floor==1030651 and row.encounter==3493 then faldrimRoute(floor,leg) end
                 leg.entry,leg.exit=nil,nil
                 revised[#revised+1]=leg
             end
@@ -337,7 +383,7 @@ end
 -- The voluntary hand-in retraces only as far as the attendant's room.
 -- Reversing a trace also reverses which destination owns a gap.
 function R.Directed(path)
-    if not path or not path.doors then return path end
+    if not path or not path.doors or not path.heights then return path end
     local _,state=R.Instruction(path)
     if state~="return" then return path end
     if path.backtrack then return path.backtrack end
@@ -351,6 +397,7 @@ function R.Directed(path)
         reversed[j],reversed[j+1],reversed.heights[j]=path[i],path[i+1],path.heights[i]
         reversed.breaks[j]=path.breaks[i+2]
         reversed.doors[j]=path.doors[i]
+        if i+2==path.doorGap then reversed.doorGap,reversed.gates=j,path.gates end
     end
     path.backtrack=reversed
     ns.DungeonCrossings.Index(path.floor,reversed)
@@ -374,7 +421,7 @@ end
 function R.Rejoin(path)
     if path and path.encounter==3493 and path.floor==1030651 and R.Current() then
         local x,y,z=aisle(58)
-        return {x=x,y=y,z=z,label="West aisle",hint="Step down west of the tomb. Follow the lower aisle south to the west stairs."}
+        return {x=x,y=y,z=z,label="West aisle",hint="Step down west of the tomb. Head north along the aisle to return via the second doors."}
     end
 end
 local function hallPosition(x,y)
@@ -387,8 +434,8 @@ end
 local function westAisle(x,y,z,scale)
     local north,west=hallPosition(x,y)
     if north>=40.25 and north<63 and math.abs(west)<14 then return false end
-    if north>26.6 and north<=58.5 and math.abs(west-15)<=.5 and math.abs(z)<.6*scale then
-        local u,v,h=aisle(26)
+    if north>=26 and north<56 and math.abs(west-15)<=.5 and math.abs(z)<.6*scale then
+        local u,v,h=aisle(58)
         return u,v,h
     end
 end
@@ -422,6 +469,9 @@ local function landing(path,index)
 end
 function R.CrossingHint(path,index) return landing(path,index).hint end
 function R.GapName(path,index)
+    if index and index==path.doorGap then
+        return path.returning and "Second doors to the attendant" or "Second doors to Faldrim"
+    end
     if path.leg==2 then return "Southeast stairs" end
     if path.leg==1 then
         if path.returning then return "West stairs back to the attendant" end
@@ -628,6 +678,7 @@ local function withObserved(path,part)
             cache.turns[k]=path.turns and path.turns[i]
             i=i+2
         end
+        cache.doorGap=path.doorGap and cache.indices[path.doorGap]
         path.personal=cache
     end
     if part then return cache,{first=cache.indices[part.first],last=cache.indices[part.last]} end
@@ -815,7 +866,7 @@ function R.GuidingPath(floor,x,y)
     local path=view and view.followFloor==floor and view.followPath
     if floor==1030651 and path and path.encounter==3495 and x and y then
         local north,west=hallPosition(x,y)
-        if north>=-15 and north<=40 and west>2 and R.Cleared(view.followDungeon,3493)
+        if north>=-15 and north<=92 and west>2 and R.Cleared(view.followDungeon,3493)
             and R.State(96395)~="return" then return ns.Data.dungeonFloorRoutes[floor][1] end
     end
     return path
@@ -881,10 +932,23 @@ function R.Target(floor,x,y,z)
     local target=returning and "Ghostly Attendant" or rule and rule.name or "Dungeon path"
     if rejoining then target="Rejoin at Faldrim's tomb" end
     if u then
-        status(target,why=="aisle" and "Follow the lower west aisle south." or
+        status(target,why=="aisle" and "Follow the lower west aisle north." or
             returning and "Return to the attendant's room." or R.Instruction(path,d) or "Follow the marked turns.")
-    elseif why=="gap" then
+    elseif why=="gap" or why=="away" and path.doorGap then
         local directed=R.Directed(path)
+        local route=directed.personal or directed
+        local n,w
+        if path.doorGap then n,w=hallPosition(x,y) end
+        if why=="away" then
+            if n>=16 and n<=95 and w>=14 and w<=88 then index=route.doorGap
+            else status(target,"Rejoin the marked route at the same height.");return end
+        end
+        if index and index==route.doorGap then
+            local doors=ns.Data.faldrimDoors
+            status(R.GapName(route,index),returning and doors.back or
+                n>=70 and w<=49 and "From the second doors, rejoin the west aisle by Faldrim." or doors.outward)
+            return
+        end
         local name=R.GapName(directed.personal or directed,index)
         local up=path.leg==1 and not returning and name=="West stairs to the tomb"
         local hint=path.leg and (up and "Climb on foot. Resume on the landing by Faldrim's tomb." or
