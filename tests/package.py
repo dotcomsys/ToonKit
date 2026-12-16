@@ -11,6 +11,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 sys.path.append(str(root.parent / "tools" / "python"))
 from lupa.lua51 import LuaRuntime
+from regressions import check_links, discover
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -37,6 +38,12 @@ def main(archive):
                 assert name.startswith('.sources/content/') and checksum in pins, name
                 seen.add(checksum)
         assert pins == seen
+        for name in ('COPYING.txt', 'LICENSE.txt', 'NOTICE.txt'):
+            path = 'ToonKit/Licenses/ForeverDB.net/' + name
+            assert addon.read(path) == (root / path).read_bytes(), path
+        assert b'Data from ForeverDB.net (https://foreverdb.net)' in addon.read('ToonKit/SOURCES.md')
+        assert b'-- Data: ForeverDB.net (https://foreverdb.net)' in addon.read('ToonKit/Data/Distribution.lua')
+        assert 'tools/Extract-ForeverRecipes.py' in source.namelist()
         print("Verified all runtime bytes and the research exclusion list", flush=True)
         with TemporaryDirectory(dir=root.parent) as td:
             addon.extractall(td)
@@ -44,9 +51,12 @@ def main(archive):
             previous = os.getcwd()
             os.chdir(td)
             try:
-                for name in ('load','coverage','production','flights','routes','hall','blueprint','raids','gear','talents','native-items','journey','market','professions'):
-                    LuaRuntime(unpack_returned_tuples=True).execute('dofile("tests/'+name+'.lua")')
-                    print("PASS packaged", name, flush=True)
+                for case in discover():
+                    result = LuaRuntime(unpack_returned_tuples=True).execute(
+                        case.read_text(encoding='utf-8-sig'), name='@' + case.as_posix())
+                    if case.name == "preservation.lua":
+                        check_links(result)
+                    print("PASS packaged", case.stem, flush=True)
             finally:
                 os.chdir(previous)
 

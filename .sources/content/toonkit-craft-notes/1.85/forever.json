@@ -1,0 +1,27 @@
+{
+  "ruleset": "forever",
+  "credit": "Original ToonKit field notes. Individual Forever spell identities checked against the linked spell pages and guides.",
+  "sources": [
+    "https://www.wowhead.com/forever/guide/raids/taldramir-the-whispering-wood-legendary-walkthrough",
+    "https://www.wowhead.com/forever/guide/professions/cooking/overview-leveling",
+    "https://www.wowhead.com/forever/spell={spell}"
+  ],
+  "names": {
+    "252948": "Cleansed Felbloom",
+    "266138": "Peculiar Fungus",
+    "266139": "Incendius' Fury",
+    "266140": "Scholomance Ritual Candle",
+    "266141": "Radiant Power Crystal",
+    "266142": "Smoldering Hide of the Beast",
+    "266143": "Hexxed Cloth"
+  },
+  "recipes": [
+    [1277779, 171, "Blessed Moonwell Water", [13463, 13468, 266138], "Quest craft"],
+    [1277780, 164, "Dark Iron Brazier", [11371, 12360, 266139], "Quest craft"],
+    [1277781, 333, "Wisplight Lantern", [16203, 20725, 266140], "Quest craft"],
+    [1277782, 202, "Moongazer's Lens", [7191, 16000, 16006, 266141], "Quest craft"],
+    [1277783, 165, "Drums of Glory", [8170, 15407, 266142], "Quest craft"],
+    [1277784, 197, "Shroud of Stars", [14048, 14342, 266143], "Quest craft"],
+    [1255241, 185, "Cleansing Stew", [5471, 12207, 252948], "Unconfirmed"]
+  ]
+}

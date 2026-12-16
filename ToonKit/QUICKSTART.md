@@ -2,6 +2,16 @@
 
 ToonKit supports the WoW Forever client. The version beside the journal title identifies the copy loaded by the game. Editing the development workspace does not change that copy.
 
+## Crafting Materials
+
+Hover a material for professions and an example recipe. Hold Shift for more examples. In **Bags > Options**, select **Uses for** the last material you hovered or choose **Reagent uses** for the full list. In **Professions > Reagent uses**, leave the search blank to browse your bags. Type a name, ID or item link to search outside your bags.
+
+**Learned** means your character knows the recipe. **Client recipe** means the client lists the material. **Guide** and **Catalog** are examples. **Quest craft** requires quest progress. **Unconfirmed** means ToonKit could not verify how to learn it. **Unverified** flags a disagreement with live data. Use **Hide references** for learned recipes only. Open your profession to refresh them.
+
+## Prepare for a dungeon
+
+In **Dungeons**, select a dungeon and open your class prep tab, called **Totems** for Shamans. Check which spells you know before the pull. Choose **Bosses & Loot** under a boss to see the tip beside the loot. Linked map pins also show preparation advice. If a dungeon has no verified tips for your class, use the usual quests, bosses and map tabs.
+
 ## Check a route or drop
 
 - Hover a destination at the flight master. The time label distinguishes a matching trip, a report with unknown stops and a route that still needs a measurement. Fly an untimed route through landing to record it. Use `/tk flightlog` to review your trips.

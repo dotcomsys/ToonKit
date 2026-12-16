@@ -1172,6 +1172,29 @@ function B.WatchNative()
 
 end
 
+function B.OptionsMenu(self)
+    local recent=not B.offlineKey and B.lastHoveredItem
+    local material=recent and (not B.query or B.query=="") and ns.GearRequirements.HasMaterial(recent.id)
+    local target=material and ns.GearRequirements.MaterialName(recent.id,recent.info)
+    local entries={
+        {"Display sort",function() B.SortMenu(B.tools) end},
+        {"Filter categories",function() B.CategoryMenu(B.tools) end},
+        {"Assign categories",function() if not B.offlineKey then B.assignMode=not B.assignMode;B.inlineAssignment=nil;B.Render() end end},
+        {"Clear search and filters",function() B.query="";B.filter="All";B.bagFilter=nil;B.search:SetText("");B.Render() end},
+        {"Categories and rules",function() ns.InventoryOrganizer.Show("Groups") end},
+        {"Quest supplies",function() ns.InventoryOrganizer.Show("Supplies") end},
+        {"Reagent uses",function() ns.Main.OpenReagentUses(B.query) end},
+        {"Profession leveling guides",function() ns.Main.OpenProfessionGuides() end},
+        {"Show free slots",function() ns.SetSetting("showEmpty",not ns.db.settings.showEmpty) end},
+        {"More tools",function() B.MoreTools() end},
+        {"Search help",function() ns.InventoryOrganizer.Show("Search") end},
+    }
+    if target then
+        table.insert(entries,8,{"Uses for "..target,function() ns.Main.OpenReagentUses(tostring(recent.id)) end})
+    end
+    ns.QuestWorkspace.Menu(self,entries)
+end
+
 function B.Create()
 
     if B.frame then return end
@@ -1239,21 +1262,7 @@ function B.Create()
     U.Tooltip(B.search,"Search inventory",{"Names, quoted phrases, categories and item filters. Dim search keeps item positions; click a collapsed heading to open it.","Press Escape to clear search. Search help is under Options."})
     B.search:SetScript("OnEscapePressed",function(self) self:SetText("");self:ClearFocus() end)
 
-    B.tools=U.IconButton(B.frame,"Interface\\Buttons\\UI-OptionsButton","Inventory options",function(self)
-        ns.QuestWorkspace.Menu(self,{
-            {"Display sort",function() B.SortMenu(B.tools) end},
-            {"Filter categories",function() B.CategoryMenu(B.tools) end},
-            {"Assign categories",function() if not B.offlineKey then B.assignMode=not B.assignMode;B.inlineAssignment=nil;B.Render() end end},
-            {"Clear search and filters",function() B.query="";B.filter="All";B.bagFilter=nil;B.search:SetText("");B.Render() end},
-            {"Categories and rules",function() ns.InventoryOrganizer.Show("Groups") end},
-            {"Quest supplies",function() ns.InventoryOrganizer.Show("Supplies") end},
-            {"Reagent uses",function() ns.Main.OpenReagentUses(B.query) end},
-            {"Profession leveling guides",function() ns.Main.OpenProfessionGuides() end},
-            {"Show free slots",function() ns.SetSetting("showEmpty",not ns.db.settings.showEmpty) end},
-            {"More tools",function() B.MoreTools() end},
-            {"Search help",function() ns.InventoryOrganizer.Show("Search") end},
-        })
-    end,22);B.tools:SetPoint("RIGHT",tidy,"LEFT",-2,0)
+    B.tools=U.IconButton(B.frame,"Interface\\Buttons\\UI-OptionsButton","Inventory options",B.OptionsMenu,22);B.tools:SetPoint("RIGHT",tidy,"LEFT",-2,0)
 
     B.scroll=CreateFrame("ScrollFrame",nil,B.frame); B.scroll:SetPoint("TOPLEFT",14,-73); B.scroll:SetPoint("BOTTOMRIGHT",-32,34)
 
@@ -1358,10 +1367,9 @@ function B.RoomCandidates()
     for _,item in ipairs(ns.State.bags or {}) do
         local info=item.info;local q=item.quest
         local questKnown=type(q)=="table" and ns.Safe(q.isQuestItem)==false and ns.Safe(q.questID)==nil
-        local recipes=ns.Data.reagentRecipeIndex
         if item.id and info and item.quality==0 and not item.locked and generalBags[item.bag]
             and questKnown and info.equip=="" and info.reagent==false
-            and not (recipes and recipes.items[item.id])
+            and not ns.GearRequirements.HasMaterial(item.id)
             and type(info.classID)=="number" and info.classID==15
             and info.sellPriceKnown==true and type(info.sellPrice)=="number" and info.sellPrice>0
             and type(item.count)=="number" and item.count>0

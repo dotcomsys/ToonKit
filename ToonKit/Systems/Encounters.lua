@@ -9,10 +9,20 @@ local groups={
  ["scarlet-monastery-armory"]="ScarletMonasteryArmory",["scarlet-monastery-cathedral"]="ScarletMonasteryCathedral",
 }
 local function normalized(name) return (name or ""):gsub(" <.*$",""):lower():gsub("[^%w]","") end
+-- The journal combines all four wings. Select only the NPC's observed wing
+-- rather than accepting a name match from another part of the monastery.
+local scarletWing={
+    [3983]="Graveyard",[6490]="Graveyard",[6488]="Graveyard",[6489]="Graveyard",[4543]="Graveyard",
+    [3974]="Library",[6487]="Library",[3975]="Armory",
+    [4542]="Cathedral",[3977]="Cathedral",[3976]="Cathedral",
+}
 function D.Mechanics(d,encounter)
     local exact,fallback={},{}
     local name=normalized(encounter.name)
-    for _,record in ipairs((ns.Data.encounterAbilities or {})[d.journalKey or groups[d.slug]] or {}) do
+    local key=d.journalKey or groups[d.slug]
+    local wing=d.instanceID==189 and scarletWing[encounter.npc]
+    if wing then key="ScarletMonastery"..wing end
+    for _,record in ipairs((ns.Data.encounterAbilities or {})[key] or {}) do
         if record.npc and encounter.npc then
             if record.npc==encounter.npc then exact[#exact+1]=record end
         elseif name~="" and normalized(record.name)==name then fallback[#fallback+1]=record end
@@ -22,6 +32,92 @@ function D.Mechanics(d,encounter)
     if #matches>1 then
         ns.Forever.Conflict("Encounter abilities",d.slug.."/"..name,matches[1],matches)
     end
+end
+-- Planning only. No combat events, targeting, casting or SavedVariables.
+-- A missing spellbook response must never look like a learned spell.
+local function adviceStatus(spell)
+    local banks=ns.Safe(Enum and Enum.SpellBookSpellBank)
+    local bank=type(banks)=="table" and ns.Safe(banks.Player)
+    local complete=type(bank)=="number"
+    if complete then
+        for _,id in ipairs(spell.ids) do
+            local known=ns.Safe((ns.API.Call("C_SpellBook","IsSpellKnown",id,bank)))
+            if known==true then return "Learned",id end
+            if known~=false then complete=false end
+        end
+    end
+    local level=ns.Safe(ns.State.level)
+    if spell.level and type(level)=="number" and level>0 and level<spell.level then
+        return "Training level "..spell.level
+    end
+    return complete and "Not learned" or "Check spellbook"
+end
+local function supports(rule,mechanic,instance,npc)
+    -- Explicit route/trash notes have no boss cast. Never use a fuzzy name
+    -- match to infer that an enemy spell can be interrupted or dispelled.
+    if not rule.ability then return true end
+    if not mechanic or mechanic.npc~=npc or mechanic.instanceID~=instance then return false end
+    for _,ability in ipairs(mechanic.abilities or {}) do
+        if ability.spellID==rule.ability then
+            if not rule.flag then return true end
+            for _,flag in ipairs(ability.flags or {}) do
+                if flag==rule.flag then return true end
+            end
+        end
+    end
+    return false
+end
+local function classProfile(d)
+    local profile=(ns.Data.classAdvice or {})[ns.Safe(ns.State.class)]
+    if not profile or not d or ns.Safe(d.foreverLive)~=true or ns.Safe(d.kind)=="raid" then return end
+    local client=ns.API.Client()
+    if client and ns.Safe(client.supported)==true then return profile end
+end
+local function advice(d,boss,profile,book)
+    if not boss or boss.trash then return end
+    local instance=ns.Safe(d.instanceID)
+    if not instance or ns.Safe(boss.instanceID,0)~=instance then return end
+    local entries=profile.instances[instance]
+    local match=entries and entries[ns.Safe(boss.id)]
+    if not match or ns.Safe(boss.npc)~=match.npc then return end
+    local mechanic=D.Mechanics(d,boss)
+    local rows={}
+    for _,rule in ipairs(match) do
+        if supports(rule,mechanic,instance,match.npc) then
+            local spell=rule.spell
+            if not book[spell] then book[spell]={adviceStatus(spell)} end
+            local status,learnedID=unpack(book[spell])
+            local title=spell.name..(spell.element and " - "..spell.element or "").." - "..status
+            local text=rule.reason
+            if learnedID then text=text.." - "..rule.tip end
+            rows[#rows+1]={title=title,text=text,status=status,spell=spell.ids[1],learnedID=learnedID,
+                name=spell.name,reason=rule.reason,ability=rule.ability}
+        end
+    end
+    if #rows>0 then return rows,profile end
+end
+function D.ClassAdvice(d,boss)
+    local profile=classProfile(d)
+    if profile then return advice(d,boss,profile,{}) end
+end
+function D.ClassPreparation(d)
+    local profile=classProfile(d)
+    if not profile then return end
+    -- Memoize within this draw only. Learning a new rank is visible on the next one.
+    local plan,book=nil,{}
+    for index,boss in ipairs(d.encounters or {}) do
+        local rows=advice(d,boss,profile,book)
+        if rows then
+            plan=plan or {label=profile.label,title=profile.title,learned=0,tools=0,unknown=0}
+            plan[#plan+1]={index=index,name=boss.name,rows=rows}
+        end
+    end
+    for _,status in pairs(book) do
+        plan.tools=plan.tools+1
+        if status[2] then plan.learned=plan.learned+1 end
+        if status[1]=="Check spellbook" then plan.unknown=plan.unknown+1 end
+    end
+    return plan
 end
 function D.Current()
     if type(GetInstanceInfo)~="function" then return end

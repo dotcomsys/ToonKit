@@ -1,6 +1,6 @@
 # ToonKit — WoW Forever
 
-WoW Forever, Interface 16001. Source version 1.84. See QUICKSTART.md for flight recording, dungeon crossings and raid loot.
+WoW Forever, Interface 16001. Source version 1.85. See QUICKSTART.md for flight recording, dungeon crossings and raid loot.
 
 **Dungeon maps.** Use Follow next stop for guidance. View all changes the view. Stop following ends guidance. Walk between the marked landings to record an unsupported crossing locally. Open /tk diagnostics to see the renderer and capture state.
 
@@ -12,7 +12,7 @@ WoW Forever, Interface 16001. Source version 1.84. See QUICKSTART.md for flight 
 
 **Profession plans.** Select a step to see its recipe, skill window and estimated crafts. Excluded rows stay visible for reference. Hover a shopping material for your last vendor visit and comparable auction price. Click it for uses. Save known shortages to the auction shopping list.
 
-**Tooltips.** Hover a material for its professions. Hold Shift while hovering for learned recipe examples, recorded alt stock and available auction data. Find full recipe lists in Professions > Reagent uses. Shift-hover map pins for extra details.
+**Crafting Materials.** Hover a material for professions and an example recipe, even on a gatherer. Hold Shift for up to five recipes, recorded alt stock and available auction data. **Learned** means the character knows the recipe. **Client recipe** shows a readable material slot without confirmed learning. **Guide** identifies a Polestar example. **Catalog** shows an earlier Forever recipe. **Quest craft** requires quest progress. An **Unconfirmed** entry has no verified learning source. Earlier trainer ranks are historical. Open **Professions > Reagent uses** for the indexed list and a switch to hide references. Search by name, item ID or link even when your bags are empty. After hovering a material, open **Bags > Options** for a direct shortcut. Shift-hover map pins for extra details.
 
 **Map layers.** Turn on **Zone arrows** in ToonKit layers to show exits on the zone map and minimap. Hover for the destination and click to mark the approach. Gold arrows point along the local road. Red arrows warn of a one-way drop. When markers overlap on the world map, right-click to cycle through them. Hold Shift for coordinates and details.
 
@@ -32,6 +32,8 @@ ToonKit saves account-wide preferences, including Inventory layout and category 
 
 The watched-quest tracker uses native quest watches, difficulty colors, zone groups, collapse controls and right-click Untrack. Click a title for native quest details. Shift-click untracks, or links to an active chat edit box. Ctrl-drag the corner to resize. Right-click the header for layout controls. Use Prev and Next when the list exceeds the available height.
 
+**Dungeon preparation.** Select a dungeon and open your class prep tab. Shamans use **Totems**. The tab appears when the dungeon has specific guidance for your class. Select **Bosses & Loot** under a tip to open that encounter. The same advice appears above boss loot and on linked map pins. Check the status on each spell. A training level alone cannot confirm a learned spell. The tips describe specific mechanics and leave all casting to you.
+
 In Dungeons, use the mouse wheel over the quest, boss, loot or search pane. Quest step numbers count linked quests in this journal. Parallel requirements can share a step. Check the detail pane for prerequisite choices and quests outside the dungeon. Choose 3D on a surveyed floor. Blueprint is the default. The Textures and Blueprint buttons remember your last choice. Right-drag to rotate and tilt, drag to pan, and use the wheel to zoom. Select a floor or height slice to inspect overlapping passages. The lowest slice comes first. Dim paths can leave the slice. Find me uses your height where available. Floor spacing is schematic. Blue surfaces show sampled areas, teal marks slopes and amber marks door frames. Check locks in game.
 
 Choose a surveyed section or Hall leg to follow the next turn. The guide arrow needs a matching client, readable position and height and no active custom waypoint. It stops at uncertain crossings. Settings > Dungeon overlay enables a small click-through local view inside instances. In Hall of Thanes use the west corridor before the closed door. When An Ancient Grudge is ready, select the first leg to return to the west room or defer the hand-in. On leg 3 follow A west to B toward Plunder. Check the north gate after the kill.
@@ -49,6 +51,8 @@ The XP bar shows current XP, total XP for the level, and percent progress whenev
 Book collection and donation are separate states. The source-backed catalog has disputed/unavailable entries excluded, and pickup locations remain community reports where noted. Native collection evidence takes precedence.
 
 Current item facts, equipment eligibility and talent observations come from the native Forever client. Unsupported old-build effect models do not enter ordinary recommendations. Gear scores are advisory stat estimates, not universal BiS or measured DPS. Missing source facts remain unknown.
+
+Data from ForeverDB.net (https://foreverdb.net)
 
 Source provenance and notices are retained in SOURCES.md, SOURCE-MANIFEST.json and Licenses/. Any future GPL-3.0-only distribution requires cleared corresponding source and notices. Reproduce current authored dungeon/library data using tools/Import-LiveForever.py in the development workspace. Never distribute an unmatched addon/source pair.
 

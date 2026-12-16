@@ -1,6 +1,10 @@
 # Development instructions
 
-This is an original Lua 5.1 Forever addon. The user owns in-game gameplay testing and visual inspection. Do not generate test suites, perform screenshot review, install into a game client, or claim runtime proof from a parser. Complete related changes together. Keep work local unless the user authorizes release actions.
+This is an original Lua 5.1 Forever addon. The user handles in-game acceptance. Run offline regression checks and distinguish mock results from client evidence. Do not install into a game client without authorization. Complete related changes together. Keep work local unless the user authorizes release actions.
+
+## Permanent feature preservation
+
+Follow ../FEATURE-PRESERVATION.md. Crafting Materials and class-specific dungeon preparation are core features. Never silently remove, disable or reduce any QoL feature, including when resolving licensing issues, changing data or refactoring. List affected features and callers, implement compatible replacements, keep preferences and SavedVariables, verify both source and packaged behavior and document any unavoidable reduction with exact scope and evidence.
 
 ## Loading and architecture
 
@@ -15,11 +19,12 @@ This is an original Lua 5.1 Forever addon. The user owns in-game gameplay testin
 - Core/Store.lua: ADDON_LOADED persistence initialization and non-destructive legacy migration.
 - Systems/Experience.lua: capability-checked native XP/rested values, session gains and localized kill-XP / quest-reward samples. No fixed reward assumptions or combat-log access.
 - Systems/Gold.lua: event-driven wallet ledger, online session rates, tracked lifetime flows and recorded alt balances. Never invent pre-tracking earnings, count offline/loading time or label wallet transfers loot-only profit.
-- Data/Distribution.lua and Systems/GearRequirements.lua use Polestar profession plans, trainer observations and native schematics. Keep projected crafts, current skill gains and verified shopping quantities distinct.
+- Data/Distribution.lua and Systems/GearRequirements.lua use Polestar profession plans, the attributed ForeverDB catalog, quest references, trainer observations and native schematics. Keep projected crafts, current skill gains and verified shopping quantities distinct.
 - Systems/Character.lua: shared identity, equipment, ownership, quests and event refreshes. Saved quest snapshots are diagnostics only and must never drive runtime acceptance or completion.
 - Systems/Talents.lua: live allocation, uncertainty, manual role, legal independent plans and ordered guide decoding.
 - Systems/Catalog.lua: all-source catalog visibility, fact-only announced names and batched native activity discovery, distinct from loot eligibility.
 - Systems/Journal.lua: merged dungeon catalog, source corroboration, per-item/class/cap gating and shared loot candidates.
+- Data/ClassAdvice.lua and UI/DungeonSimple.lua require exact Forever class, encounter, NPC, mechanic and player spell checks. Keep tips in preparation, boss details and linked map pins.
 - Systems/Encounters.lua: sourced ability joins, bounded native-event history and separate personal notes. No combat-log reader.
 - Systems/Journey.lua: live quests, prerequisite-ordered dungeon pickup/objective/turn-in phases, leveling return and confirmed progression.
 - Systems/TripPlanning.lua: source-linked dungeon/class-part preparation, Black Tome conversion reminders and honest zone coverage gaps; never infer pickup locations or optimal travel.
@@ -85,4 +90,4 @@ Increment the development version by 0.01 for each update batch (for example, 0.
 
 Keep personal observations separate from the shipped survey and retain tools/Distribution.cjs preflight on all release paths.
 
-The owner currently requests no tests, previews or automated parsing checks. Do not run them unless that instruction changes. Source review does not establish client, taint, combat, bag-interaction or visual behavior. Document data boundaries honestly; do not call this full Baganator or RestedXP parity.
+Run tests/run.py, the distribution checks and tests/package.py on review builds. Source review does not establish client, taint, combat, bag-interaction or visual behavior. Document data boundaries honestly; do not call this full Baganator or RestedXP parity.

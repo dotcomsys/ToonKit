@@ -772,7 +772,13 @@ local function bossActions(button,d,pin)
             if pin.approach then pin.approach() end
         else showLoot(d,pin.index) end
     end)
-    U.Tooltip(button,pin.name,pinTip(pin))
+    local lines=pinTip(pin)
+    local advice=pin.index and D.ClassAdvice and D.ClassAdvice(d,d.encounters[pin.index])
+    for _,row in ipairs(advice or {}) do
+        local status=row.learnedID and "" or " ("..row.status..")"
+        lines[#lines+1]=row.reason.." - "..row.name..status
+    end
+    U.Tooltip(button,pin.name,lines)
 end
 -- The source supplies oriented room bounds, not walls or walkable polygons.
 local function roomPlan(parent,page,project,schematic,small,rise)
@@ -2673,6 +2679,29 @@ local function questView(d,left,right)
     end
     footer(right,actions)
 end
+local function showClassAdvice(rows)
+    for _,row in ipairs(rows) do
+        section(row.title)
+        M.Line(row.text,"GameFontHighlight")
+    end
+end
+local function classPreparation(d,plan,top,height)
+    local pane=C.Pane(M.body,M.width-16,height,8,top,"dungeonPreparation",true)
+    C.Read(pane,function()
+        M.Line(plan.title.." - "..d.name,"GameFontNormalLarge")
+        local summary="Learned "..plan.learned.." of "..plan.tools.." listed spells"
+        if plan.unknown==plan.tools then summary="Spellbook unavailable. Check your spells before the pull."
+        elseif plan.unknown>0 then summary=summary.."  -  "..plan.unknown.." unconfirmed" end
+        M.Line(summary,"GameFontHighlightSmall")
+        for _,entry in ipairs(plan) do
+            local index=entry.index
+            M.Heading(index..". "..entry.name)
+            showClassAdvice(entry.rows)
+            M.Action("Bosses & Loot",function() showLoot(d,index) end,166)
+        end
+    end,d.slug..":classPreparation")
+    M.y=top-height-8
+end
 local function bossView(d,left,right,state)
     local V=state or V
     local trash=D.Trash(d)
@@ -2704,6 +2733,8 @@ local function bossView(d,left,right,state)
             M.Line("Encounter - "..ns.UI.DisplayText(boss.eventName),"GameFontHighlightSmall")
         end
         if boss.wing and boss.wing~=d.name then M.Line(boss.wing,"GameFontHighlightSmall") end
+        local advice=D.ClassAdvice and D.ClassAdvice(d,boss)
+        if advice then showClassAdvice(advice) end
         local drops=D.Drops(d,"",boss)
         local categories={{"Equipment",{}},{"Recipes",{}},{"Consumables",{}},{"Quest items",{}},{"Other drops",{}},{"Loading item details",{}}}
         for _,item in ipairs(drops) do
@@ -2798,6 +2829,8 @@ local function detail(d,entries,position)
     end
     local heading=M.y
     local tab=V.tab or "quests"
+    local plan=D.ClassPreparation and D.ClassPreparation(d)
+    if tab=="preparation" and not plan then tab="loot";V.tab=tab end
     local choices={}
     for _,entry in ipairs(entries) do choices[#choices+1]={value=entry.slug,label=entry.name} end
     local back=U.Button(M.body,V.query and V.query~="" and "Search results" or "All dungeons",116,function()
@@ -2825,18 +2858,22 @@ local function detail(d,entries,position)
         travel.choiceTitle=d.name.." · Recorded approaches and portals"
         travel:SetPoint("LEFT",following,"RIGHT",12,0)
     end
-    local tabs=U.Options(M.body,{
+    local options={
         {value="quests",label="Quests",icon="Interface\\Icons\\INV_Misc_Book_09"},
         {value="loot",label="Bosses & Loot",icon="Interface\\Icons\\INV_Misc_Bag_10"},
         {value="map",label="Map",icon="Interface\\Icons\\INV_Misc_Map_01"},
-    },tab,450,function(value)
+    }
+    if plan then options[#options+1]={value="preparation",label=plan.label} end
+    local width=math.min(#options*150,M.width-150)
+    local tabs=U.Options(M.body,options,tab,width,function(value)
         if value~=V.tab then M.OpenPage("Dungeons",function() V.tab=value end) end
-    end,3)
+    end,#options)
     local tabsTop=heading-math.max(back:GetHeight(),choose:GetHeight())-8
     tabs:SetPoint("TOPLEFT",8,tabsTop)
-    local level=U.Label(M.body,D.LevelText(d),472,tabsTop-10,M.width-486,"GameFontHighlightSmall")
+    local level=U.Label(M.body,D.LevelText(d),width+22,tabsTop-10,M.width-width-36,"GameFontHighlightSmall")
     local top=tabsTop-math.max(tabs:GetHeight(),level:GetStringHeight()+8)-8
     local height=math.max(200,M.scroll:GetHeight()+top-32)
+    if tab=="preparation" then return classPreparation(d,plan,top,height) end
     if tab=="map" then
         mapView(d,top,height);return
     end

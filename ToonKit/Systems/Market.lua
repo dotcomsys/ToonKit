@@ -195,11 +195,17 @@ function M.Quote(key,link)
     if previous and previous.lowest and previous.time<=sample.time then delta=sample.lowest-previous.lowest end
     return sample.lowest,nil,delta,sample.time
 end
+local function integer(n,minimum)
+    return type(n)=="number" and n>=minimum and n<math.huge and n==math.floor(n)
+end
 function M.MaterialCost(materials)
+    if type(materials)~="table" then return nil,1 end
     local cost,missing=0,0
     for id,n in pairs(materials) do
-        local price=M.Quote({itemID=id})
-        if price then cost=cost+price*n else missing=missing+1 end
+        local price=integer(id,1) and integer(n,1) and M.Quote({itemID=id})
+        if type(price)=="number" and price>0 and cost+price*n<math.huge then
+            cost=cost+price*n
+        else missing=missing+1 end
     end
     if missing==0 then return cost end
     return nil,missing
@@ -216,19 +222,19 @@ local function observeVendor()
     local count=ns.Safe(GetMerchantNumItems())
     local merchant=ns.Safe(UnitName("npc"))
     local now=ns.Safe(GetServerTime())
-    if type(count)~="number" or type(merchant)~="string" or type(now)~="number" then return end
+    if not integer(count,1) or type(merchant)~="string" or merchant=="" or not integer(now,1) then return end
     local build=ns.API.Client().build
     for i=1,count do
         local link=ns.Safe(GetMerchantItemLink(i))
         local id=type(link)=="string" and tonumber(link:match("item:(%d+)"))
-        if id and ns.Data.reagentRecipeIndex.items[id] then
+        if id and ns.GearRequirements.HasMaterial(id) then
             local offer=ns.Safe(ns.API.Call("C_MerchantFrame","GetItemInfo",i))
-            if type(offer)=="table" and not ns.Safe(offer.currencyID) then
+            if type(offer)=="table" and not ns.Safe(offer.currencyID) and not ns.Safe(offer.spellID) then
                 local n,price=ns.Safe(offer.stackCount),ns.Safe(offer.price)
                 local stock,extra=ns.Safe(offer.numAvailable),ns.Safe(offer.hasExtendedCost)
                 local allowed=ns.Safe(offer.isPurchasable)
-                if type(n)=="number" and n>=1 and type(stock)=="number" and type(extra)=="boolean"
-                    and type(allowed)=="boolean" and type(price)=="number" and price>=0 then
+                if integer(n,1) and integer(stock,-1) and type(extra)=="boolean"
+                    and type(allowed)=="boolean" and integer(price,0) then
                     ns.char.materialVendors=ns.char.materialVendors or {}
                     ns.char.materialVendors[id]={build=build,time=now,name=merchant,bundle=n,stock=stock,
                         price=price,extra=extra,available=allowed}
@@ -242,12 +248,14 @@ local function queueMerchant()
 end
 ns.On("MERCHANT_SHOW",function() visiting=true;queueMerchant() end)
 ns.On("MERCHANT_UPDATE",queueMerchant)
+if ns.Listen then ns.Listen("PROFESSION_DATA_CHANGED",queueMerchant) end
 ns.On("MERCHANT_CLOSED",function() visiting=nil end)
 ns.On("PLAYER_LEAVING_WORLD",function() visiting=nil end)
 function M.Vendor(id,need)
     local r=ns.char and ns.char.materialVendors and ns.char.materialVendors[id]
-    if not ns.Forever.BuildMatches(r) or type(r.name)~="string" or type(r.time)~="number"
-        or type(r.bundle)~="number" or r.bundle<1 or type(r.stock)~="number" or type(r.price)~="number" then return end
+    if not ns.Forever.BuildMatches(r) or type(r.name)~="string" or not integer(r.time,1)
+        or not integer(r.bundle,1) or not integer(r.stock,-1) or not integer(r.price,0)
+        or type(r.available)~="boolean" or type(r.extra)~="boolean" then return end
     local age=ns.Safe(GetServerTime(),0)-r.time
     if age<0 then return end
     local when=age<3600 and "Last hour" or age<86400 and math.floor(age/3600).."h ago" or math.floor(age/86400).."d ago"
@@ -257,7 +265,7 @@ function M.Vendor(id,need)
     elseif r.price>0 then
         detail=ns.Gold.Format(r.price).." for "..r.bundle
         if r.stock>0 then detail=detail.." (limited)"
-        elseif need and need>0 then detail=detail.." - "..ns.Gold.Format(math.ceil(need/r.bundle)*r.price).." for shortage" end
+        elseif integer(need,1) then detail=detail.." - "..ns.Gold.Format(math.ceil(need/r.bundle)*r.price).." for shortage" end
     else detail="Check vendor price" end
     return r.name.." - "..detail.." ("..when..")"
 end

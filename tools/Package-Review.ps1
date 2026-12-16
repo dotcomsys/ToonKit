@@ -32,7 +32,7 @@ foreach ($folder in @('ToonKit','ToonKit_WalkingEngine','ToonKit_WalkingEK','Too
     Get-ChildItem -LiteralPath $addonRoot -File -Recurse | ForEach-Object { [void]$addonFiles.Add($_.FullName) }
 }
 $sourceFiles = [Collections.Generic.HashSet[string]]::new($addonFiles,[StringComparer]::OrdinalIgnoreCase)
-foreach ($name in @('Prepare-Distribution.cjs','ResearchOnly.json','ForeverProfessions.json','ProductionRecipes.cjs','Import-FlightRevisions.cjs','VerifyDungeonLinks.py','ClientTables.cjs')) {
+foreach ($name in @('Prepare-Distribution.cjs','ResearchOnly.json','ForeverProfessions.json','ProductionRecipes.cjs','Extract-ForeverRecipes.py','Check-ForeverReagents.py','Import-FlightRevisions.cjs','VerifyDungeonLinks.py','ClientTables.cjs')) {
     [void]$sourceFiles.Add((Join-Path $reviewRoot "tools/$name"))
 }
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Distribution.cjs'))

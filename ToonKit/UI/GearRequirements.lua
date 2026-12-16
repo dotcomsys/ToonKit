@@ -531,7 +531,7 @@ local function professionGuideView(guide)
     record.plan.visible=selected and selected.materials or shopping
     for id,quantity in pairs(record.plan.visible) do
         local info=ns.API.Item(id)
-        items[#items+1]={id=id,name=info and (info.name or info.link) or "Item #"..id,quantity=quantity}
+        items[#items+1]={id=id,name=R.MaterialName(id,info),quantity=quantity}
     end
     local carried,unknown={},{}
     for _,item in ipairs(ns.State.bags) do
@@ -618,6 +618,11 @@ local function professionGuideView(guide)
         if next(needs) and (not selected or selected.eligible) then
             local cost,missing=ns.Market.MaterialCost(needs)
             M.Action("Save missing mats to AH list",function()
+                if not R.ShoppingCurrent(guide,selected and {selected} or steps,start,needs) then
+                    ns.Message("Check your current recipes and bag counts. No changes saved.")
+                    if ns.State.QueueRefresh then ns.State.QueueRefresh("inventory") end
+                    M.Render();return
+                end
                 for id,n in pairs(needs) do ns.Auction.Save({itemID=id,itemLevel=0,itemSuffix=0,battlePetSpeciesID=0},nil,n) end
                 ns.Message("Saved known shortages. Open Bags > AH shopping and selling.")
             end,225)
@@ -642,9 +647,9 @@ local function trainerDetails(spell,profession,reagentRecord)
     end
     local trainers=R.TrainerLocations(rows)
     if #trainers==0 and #rows>0 then M.Line("Trainer location unverified for your faction.","GameFontHighlightSmall") end
-    local selected=M.Choose(trainers,"requirementTrainer","Recorded trainers for your faction",function(row)
-        return row.name.." · Skill "..row.rank
-    end)
+    local selected=M.Choose(trainers,"requirementTrainer","Trainer",function(row)
+        return row.name.." - Skill "..row.rank
+    end,#trainers>2)
     if selected then
         local row=trainers[selected]
         M.Line(row.name.." - Profession skill "..row.rank..(type(row.level)=="number" and row.level>0 and " - Character level "..row.level or ""))
@@ -698,89 +703,157 @@ local function trainerDetails(spell,profession,reagentRecord)
     for _,line in ipairs(R.RecipeSkillLines(spell,profession)) do M.Line(line,"GameFontHighlightSmall") end
 end
 
+local function resetSelection(key)
+    M[key],M[key.."Identity"]=nil,nil
+end
+local function selectReagent(query)
+    local id=tonumber(query:match("^%d+$") or query:match("|[hH]item:(%d+)") or query:match("^item:(%d+)"))
+    if id then
+        if id>0 and id<=2147483647 then return id end
+        M.Line("Enter a valid item ID.")
+        return
+    end
+    local items=R.FindMaterials(query)
+    if #items==0 then
+        M.Line(query=="" and "No materials in your bags." or "No matching materials.")
+        M.Line("Try a name, item ID or item link.","GameFontHighlightSmall")
+        return
+    end
+    local selected=M.Choose(items,"requirementReagent",query=="" and "In bags" or "Matches",function(row)
+        return row.name..(query~="" and row.carried and " - In bags" or "")
+    end,#items>3)
+    return selected and items[selected].id
+end
+local function chooseUse(record,id)
+    local show=record.includeReferences~=false
+    local uses,hidden,origin=R.ReagentUses(id,show)
+    if hidden>0 then
+        M.Action(show and "Hide references" or "Show references ("..hidden..")",function()
+            record.includeReferences=not show
+            resetSelection("requirementReagentProfession");resetSelection("requirementReagentRecipe")
+            M.Render()
+        end,204)
+    end
+    if not uses then
+        M.Line(hidden>0 and "Only references are available for this reagent."
+            or "No uses found yet. Open your profession to read its recipes.")
+        return
+    end
+    local professions={}
+    for name,spells in pairs(uses) do
+        local priority=math.huge
+        for _,spell in ipairs(spells) do priority=math.min(priority,R.MaterialPriority(origin[name][spell])) end
+        professions[#professions+1]={name=name,spells=spells,priority=priority}
+    end
+    local function bySource(a,b)
+        if a.priority~=b.priority then return a.priority<b.priority end
+        if a.name~=b.name then return a.name<b.name end
+        return a.id and a.id<b.id or false
+    end
+    table.sort(professions,bySource)
+    local p=M.Choose(professions,"requirementReagentProfession","Profession",function(row)
+        return row.name.." ("..#row.spells..")"
+    end,#professions>3)
+    if not p then return end
+    local profession=professions[p]
+    if record.profession~=profession.name then resetSelection("requirementReagentRecipe") end
+    record.profession=profession.name
+    local recipes={}
+    for _,spell in ipairs(profession.spells) do
+        local source=origin[profession.name][spell]
+        recipes[#recipes+1]={id=spell,name=R.RecipeName(spell),status=source,priority=R.MaterialPriority(source)}
+    end
+    table.sort(recipes,bySource)
+    local choice=M.Choose(recipes,"requirementReagentRecipe","Recipes",function(row)
+        return row.name.." - "..R.MaterialSource(row.status,false)
+    end,#recipes==1)
+    return choice and recipes[choice],profession.name
+end
 local function reagentLookup(record)
-    M.Heading("Reagent uses"):SetTextColor(unpack(haveColor))
     local index=ns.Data.reagentRecipeIndex
     if not index then M.Line("Recipe data is unavailable.");return end
-    if index.native then M.Line("Open your profession to check learned recipes and their materials.","GameFontHighlightSmall") end
-    local query=record.query
+    local query=tostring(record.query or "")
     local field=U.Edit(M.body,M.width-24,query,function(value)
         record.query=value:match("^%s*(.-)%s*$");record.itemID=nil
-        M.requirementReagentIdentity=nil;M.requirementReagentProfessionIdentity=nil;M.requirementReagentRecipeIdentity=nil
+        resetSelection("requirementReagent")
         M.Render()
     end)
     field:SetPoint("TOPLEFT",8,M.y)
-    U.Placeholder(field,"Search your bags, or enter an item ID or item link")
+    U.Placeholder(field,"Search materials by name, item ID or item link")
     M.y=M.y-40
-
-    local id=tonumber(query:match("^%d+$") or query:match("|Hitem:(%d+)") or query:match("^item:(%d+)"))
-    if id and (id<=0 or id>2147483647) then id=nil end
-    if not id then
-        local items,seen={},{}
-        for _,item in ipairs(ns.State.bags) do
-            local info=item.info
-            if item.id and not seen[item.id] and (index.items[item.id] or index.references and index.references[item.id] or info and (info.reagent or info.classID==7)) then
-                local name=info and info.name or "Item #"..item.id
-                if name:lower():find(query:lower(),1,true) then
-                    items[#items+1]={id=item.id,name=name};seen[item.id]=true
-                end
-            end
+    local C=ns.Connected
+    local top=M.y
+    local height=math.max(230,M.scroll:GetHeight()+top-20)
+    local width=math.floor((M.width-26)*.56)
+    local left=C.Pane(M.body,width,height,8,top,"professionReagentList")
+    local right=C.Pane(M.body,M.width-width-26,height,width+18,top,"professionReagentDetails")
+    local id,recipe,profession
+    record.outputID,record.teachingItemID=nil,nil
+    C.Read(left,function()
+        M.Heading(query=="" and "Materials in your bags" or "Reagent uses"):SetTextColor(unpack(haveColor))
+        id=selectReagent(query)
+        if id~=record.itemID then
+            record.itemID=id
+            resetSelection("requirementReagentProfession");resetSelection("requirementReagentRecipe")
         end
-        table.sort(items,function(a,b) if a.name==b.name then return a.id<b.id end;return a.name<b.name end)
-        M.Line("Carried reagents · "..(ns.State.name or "Active character"),"GameFontNormal")
-        local selected=M.Choose(items,"requirementReagent","Reagents in your bags",function(row) return row.name end)
-        if not selected then M.Line("No carried reagents match. Enter an item ID or link to look up other reagents.");return end
-        id=items[selected].id
-    end
-
-    record.itemID=id
-    local info=ns.API.Item(id)
-    M.Line(info and (info.link or info.name) or "Item #"..id,"GameFontNormal")
-    local uses,hidden=R.ReagentUses(id,record.includeReferences)
-    if hidden>0 then
-        M.Action(record.includeReferences and "Hide unconfirmed references" or "Show unconfirmed references ("..hidden..")",function()
-            record.includeReferences=not record.includeReferences
-            M.Render()
-        end,265)
-    end
-    if not uses and hidden>0 then M.Line("No active recipe uses confirmed for this reagent.");return end
-    if not uses then M.Line("No recipe uses are listed in the imported index.");return end
-    local professions={}
-    for name,spells in pairs(uses) do professions[#professions+1]={name=name,spells=spells} end
-    table.sort(professions,function(a,b) return a.name<b.name end)
-    local professionIndex=M.Choose(professions,"requirementReagentProfession","Professions",function(row)
-        return row.name.." ("..#row.spells..")"
-    end)
-    if not professionIndex then return end
-    local profession=professions[professionIndex]
-    local recipes={}
-    for _,spell in ipairs(profession.spells) do recipes[#recipes+1]={id=spell,name=R.RecipeName(spell)} end
-    table.sort(recipes,function(a,b) if a.name==b.name then return a.id<b.id end;return a.name<b.name end)
-    local recipeIndex=M.Choose(recipes,"requirementReagentRecipe","Recipes",function(row) return row.name end)
-    if not recipeIndex then return end
-    local recipe=recipes[recipeIndex]
-    local details=R.ReagentDetails(recipe.id,id)
-    record.outputID=details.output
-    M.Heading(recipe.name)
-    M.Line(details.learned and "Known by this character" or details.learned==false and "Not learned" or "Learning status unconfirmed")
-    if details.outputUnverified then
-        M.Line("Crafting output is unconfirmed in the pinned Forever data. Check the live recipe before gathering materials.","GameFontHighlightSmall")
-    end
-    if type(details.output)=="number" and details.output>0 then
-        local product=ns.API.Item(details.output)
-        M.Line("Creates "..(product and (product.link or product.name) or "item #"..details.output))
-    end
-    for _,use in ipairs(details.uses) do
-        local requirement=use.required==false and "Optional" or use.required==true and "Required slot" or "Slot requirement unreadable"
-        if use.alternatives then requirement=requirement.." · One of several choices" end
-        M.Line(requirement.." · "..(use.quantity and use.quantity.." per craft" or "Quantity unreadable"))
-    end
-    if #details.uses==0 then
-        local amounts=index.amounts[id] and index.amounts[id][recipe.id]
-        if amounts then M.Line("Build "..index.build.." lists x"..table.concat(amounts," / x")..". Current quantity and slot type are unconfirmed.")
-        else M.Line("The reagent relationship is listed. Current quantity and slot type are unconfirmed.") end
-    end
-    trainerDetails(recipe.id,profession.name,record)
+        if not id then return end
+        local info=ns.API.Item(id)
+        M.Line(info and info.link or R.MaterialName(id,info),"GameFontNormal")
+        recipe,profession=chooseUse(record,id)
+    end,query)
+    C.Read(right,function()
+        if not recipe then
+            M.Heading("Recipe details")
+            M.Line("Open your own profession to check learned recipes. Guide and catalog entries are references only.","GameFontHighlightSmall")
+            if id then
+                local vendor=ns.Market.Vendor(id)
+                if vendor then M.Line(vendor,"GameFontHighlightSmall") end
+            end
+            return
+        end
+        if record.spell~=recipe.id then
+            record.spell=recipe.id
+            resetSelection("requirementTrainer");resetSelection("requirementTeachingItem")
+        end
+        local details=R.ReagentDetails(recipe.id,id,profession)
+        M.Heading(recipe.name)
+        if details.absent then
+            M.Line("Unverified - your current recipe does not list this material.","GameFontNormal")
+        elseif recipe.status=="Reference" then
+            M.Line("Unverified - the reference and live recipe disagree.","GameFontNormal")
+        elseif recipe.status=="Quest craft" then
+            M.Line("Taldramir quest craft - requires "..profession.." 300 and quest progress.","GameFontHighlightSmall")
+        elseif recipe.status=="Unconfirmed" then
+            M.Line("Recipe listed in Forever. How to learn it is unknown.","GameFontHighlightSmall")
+        elseif recipe.status=="Guide" or recipe.status=="Catalog" then
+            local catalog=index.catalogBuild and ("Earlier Forever catalog - build "..index.catalogBuild) or "Forever catalog reference"
+            M.Line(recipe.status=="Guide" and "Polestar Forever guide" or catalog,"GameFontHighlightSmall")
+        elseif recipe.status=="Client recipe" then
+            M.Line("Listed in a client recipe slot.","GameFontHighlightSmall")
+        end
+        M.Line(details.learned and "Known by this character" or details.learned==false and "Not learned" or "Learning status unconfirmed")
+        if details.outputUnverified then
+            M.Line("Recipe identity or output unconfirmed. Check the live recipe.","GameFontHighlightSmall")
+        elseif details.output then
+            record.outputID=details.output
+            local product=ns.API.Item(details.output)
+            M.Line("Creates "..(product and (product.link or product.name) or "item #"..details.output))
+        end
+        for _,use in ipairs(details.uses) do
+            local slot=use.required==false and "Optional" or use.required==true and "Required slot" or "Recipe slot"
+            if use.alternatives then slot=slot.." - Choose one" end
+            M.Line(slot.." - "..(use.quantity and use.quantity.." per craft" or use.variable and "Variable quantity" or "Quantity unconfirmed"))
+        end
+        if #details.uses==0 and not details.absent and not details.outputUnverified then
+            local amounts=index.amounts and index.amounts[id] and index.amounts[id][recipe.id]
+            if amounts and index.build then M.Line("Build "..index.build.." lists x"..table.concat(amounts," / x")..". Check current quantities.")
+            else M.Line("Open your profession to check the quantity and slot.","GameFontHighlightSmall") end
+        end
+        local vendor=ns.Market.Vendor(id)
+        if vendor then M.Line(vendor,"GameFontHighlightSmall") end
+        trainerDetails(recipe.id,profession,record)
+    end,tostring(id)..":"..tostring(recipe and recipe.id))
+    M.y=top-height-8
 end
 
 local function professionCards(title,ids,color)

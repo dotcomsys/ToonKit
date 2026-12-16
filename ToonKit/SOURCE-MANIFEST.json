@@ -2,7 +2,7 @@
   "ruleset": "forever",
   "interface": 16001,
   "profile": "redistributable",
-  "catalogRevision": "2026-12-15.2",
+  "catalogRevision": "2026-12-15.3",
   "generator": "tools/Prepare-Distribution.cjs",
   "sources": [
     {
@@ -9954,6 +9954,29 @@
       "url": "https://github.com/openmap-world/openmap/blob/bd241ab0569f8c37ac732295188cbb5a3e70d43f/OpenMap/Data/Forever/Explore.lua",
       "purpose": "Licensed Forever exploration achievements link area IDs to zones. MIT notice in ToonKit/Licenses/OpenMapFlights-MIT.txt.",
       "sha256": "e3688eea0d8fa40c14a61dc3e6d4dbfd3cbbb7c836aad3efc100a0b06037b3cf"
+    },
+    {
+      "component": "foreverdb-recipes",
+      "revision": "2026-12-15.5390b00d",
+      "build": "1.60.1.71346",
+      "license": "GPL-3.0-only with section 7(b) attribution",
+      "attribution": "Data from ForeverDB.net (https://foreverdb.net)",
+      "url": "https://foreverdb.net/downloads/addon-data/Recipes.lua?v=84d6eb0263",
+      "localFile": "foreverdb-recipes/2026-12-15.5390b00d/recipes.txt",
+      "sha256": "bb1e3bfc75abab91d8d7f88ef8aa4f84431912e4395302ecd462c07206bd4f05",
+      "upstreamSHA256": "84d6eb026317a4ba3fee865555365d9e5db0ac491ba2f472b97137feaebc6eba",
+      "projection": "tools/Extract-ForeverRecipes.py",
+      "purpose": "Earlier Forever recipe links and names only. Excludes unimplemented recipes, comparisons and acquisition fields."
+    },
+    {
+      "component": "toonkit-craft-notes",
+      "revision": "1.85",
+      "license": "GPL-3.0-only",
+      "attribution": "Original ToonKit notes on individual Forever spells",
+      "url": "https://www.wowhead.com/forever/guide/raids/taldramir-the-whispering-wood-legendary-walkthrough",
+      "localFile": "toonkit-craft-notes/1.85/forever.json",
+      "sha256": "b15dc8d7e75ca85eb65e0090557b668aae02c364a9a73bc1ead4f9aa1ad5592d",
+      "purpose": "Quest-restricted material links and an unconfirmed learning source. See individual references in the notes."
     }
   ],
   "counts": {

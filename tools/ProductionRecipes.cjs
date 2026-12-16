@@ -24,8 +24,23 @@ function* defaults(rows){
     }else yield row
   }
 }
+function pinned(record){
+  const bytes=fs.readFileSync(path.join(__dirname,'../.sources/content',record.localFile))
+  if(require('node:crypto').createHash('sha256').update(bytes).digest('hex')!==record.sha256)
+    throw Error('Changed source '+record.localFile)
+  return bytes.toString('utf8')
+}
+const pins=manifest.sources.filter(r=>r.component==='foreverdb-recipes')
+if(pins.length!==1||pins[0].build!=='1.60.1.71346'||pins[0].license!=='GPL-3.0-only with section 7(b) attribution')
+  throw Error('Missing reviewed ForeverDB projection')
+const [credit,projection]=pinned(pins[0]).split('\n')
+const catalog=JSON.parse(projection)
+if(!credit.startsWith('-- Data: ForeverDB.net (https://foreverdb.net), build 1.60.1.71346.')||catalog.build!==71346)
+  throw Error('Missing ForeverDB credit or build')
 const output=[
   'local addonName, ns = ...',
+  credit,
+  '-- Adapted by ToonKit. Catalog links only. See Licenses/ForeverDB.net/NOTICE.txt.',
   '-- Polestar profession routes (GPL-3.0-only). See SOURCE-MANIFEST.json.',
   'local data=ns.Data',
   'data.distributionProfile=true',
@@ -47,7 +62,7 @@ output.push('}}','data.publishedProfessionPlans={')
 const seen=new Set()
 for(const r of manifest.sources.filter(x=>x.component==='polestar-professions')){
   const file=path.join(__dirname,'../.sources/content',r.localFile)
-  const guide=JSON.parse(fs.readFileSync(file))
+  const guide=JSON.parse(pinned(r))
   const line=id(skills[guide.profession])
   if(seen.has(line)||r.license!=='GPL-3.0-only')throw Error('Unexpected guide '+file)
   seen.add(line)
@@ -74,17 +89,99 @@ for(const r of manifest.sources.filter(x=>x.component==='polestar-professions'))
   output.push('    },')
 }
 if(seen.size!==8)throw Error('Expected eight Forever guides')
+// The same pinned Forever campaign also has alternate branches, sub-crafts,
+// gathering professions and actual spell labels. Read only typed craft goals,
+// never step prose, batch totals or the user's current skill.
+const sources=manifest.sources.filter(r=>r.component==='polestar-campaign'&&r.localFile.endsWith('/addon/Polestar_Guides/Guides.lua'))
+if(sources.length!==1||sources[0].license!=='GPL-3.0-only')throw Error('Missing pinned Polestar campaign')
+const guide=pinned(sources[0])
+const records=new Map()
+for(const row of guide.replaceAll('\\"','"').split('\\n')){
+  if(!row.includes('t = "craft"'))continue
+  const parts=row.match(/t = "craft", spell = (\d+), spellName = "([^"]+)", .*?skillLine = (\d+), .*?reagents = \{ (.+?) \} \}/)
+  if(!parts)throw Error('Unrecognized Polestar craft goal')
+  const spell=id(+parts[1]),line=id(+parts[3]),name=parts[2]
+  if(!Object.values(skills).includes(line)||/[\\|\x00-\x1f]/.test(name))throw Error('Invalid recipe identity '+spell)
+  const mats=parts[4].split(' }, ').map(slot=>{
+    const match=slot.match(/^\{ item = (\d+), itemName = "[^"]+", count = [1-9]\d*$/)
+    if(!match)throw Error('Unsupported material in craft '+spell)
+    return id(+match[1])
+  }).sort((a,b)=>a-b)
+  const entry={line,name,mats}
+  if(records.has(spell)&&q(records.get(spell))!==q(entry))throw Error('Conflicting guide recipe '+spell)
+  records.set(spell,entry)
+}
+if(!records.size)throw Error('No guide recipes')
+function validName(name){
+  if(typeof name!=='string'||!name.trim()||/[\\|\x00-\x1f\x7f]/.test(name))throw Error('Unsafe label '+name)
+  return q(name)
+}
+const allSkills=new Set(Object.values(skills))
+const seenSpells=new Set(),materials=new Set(),extra=[]
+for(const [spell,line,name,mats] of catalog.recipes){
+  if(!allSkills.has(line)||seenSpells.has(id(spell))||!mats.length)throw Error('Bad catalog entry '+spell)
+  validName(name)
+  seenSpells.add(spell)
+  for(const [i,item] of mats.entries()){
+    if(i&&item<=mats[i-1])throw Error('Duplicate or unsorted material '+spell)
+    materials.add(id(item))
+  }
+  const prior=records.get(spell)
+  if(prior){
+    if(line!==prior.line||q(mats)!==q(prior.mats))throw Error('Review guide/catalog mismatch '+spell)
+    continue // Retain the authored guide label and origin exactly once.
+  }
+  extra.push([spell,line,validName(name),...mats])
+}
+if(extra.length!==2031||materials.size!==538)throw Error('Unexpected ForeverDB coverage')
+const editorials=manifest.sources.filter(r=>r.component==='toonkit-craft-notes')
+if(editorials.length!==1||editorials[0].license!=='GPL-3.0-only')throw Error('Expected ToonKit recipe notes')
+const notes=JSON.parse(pinned(editorials[0]))
+if(notes.ruleset!=='forever')throw Error('Incorrect recipe ruleset')
+const special=[]
+for(const [spell,line,name,mats,origin] of notes.recipes){
+  if(!['Quest craft','Unconfirmed'].includes(origin)||!allSkills.has(line)||seenSpells.has(id(spell)))
+    throw Error('Review craft note '+spell)
+  if(!mats.length||new Set(mats).size!==mats.length)throw Error('Check craft ingredients '+spell)
+  seenSpells.add(spell)
+  for(const item of mats){
+    if(!notes.names[id(item)]&&!catalog.names[item])throw Error('Unknown ingredient '+item)
+    materials.add(item)
+  }
+  special.push([q(origin),spell,line,validName(name),...mats])
+}
 output.push('}',
   'local index=data.reagentRecipeIndex',
-  'for skill,steps in pairs(data.publishedProfessionPlans) do',
-  '    local name=index.skills[skill].profession',
-  '    for _,step in ipairs(steps) do',
-  '        for item in pairs(step.materials or {}) do',
-  '            local row=index.references[item] or {}',
-  '            index.references[item]=row',
-  '            row[name]=row[name] or {}',
-  '            row[name][step.spell]=true',
-  '        end',
+  '-- Informational uses only. Native confirmation and craft quantities stay separate.',
+  'index.guideSkills={}',
+  'index.catalogSkills={}',
+  'index.catalogBuild='+catalog.build,
+  'index.materialNames={')
+for(const [item,name] of Object.entries({...catalog.names,...notes.names})){
+  if(!materials.has(id(+item)))throw Error('Unreferenced material '+item)
+  output.push('    ['+item+']='+validName(name)+',')
+}
+output.push('}',
+  'local function register(source,spell,skill,name,...)',
+  '    local skills=source==true and index.guideSkills or index.catalogSkills',
+  '    skills[spell]=skill',
+  '    index.names[spell]=name',
+  '    local profession=index.skills[skill].profession',
+  '    for _,item in ipairs({...}) do',
+  '        local row=index.references[item] or {}',
+  '        index.references[item]=row',
+  '        row[profession]=row[profession] or {}',
+  '        row[profession][spell]=source',
   '    end',
-  'end','')
+  'end',
+  'local function guide(...) register(true,...) end',
+  'local function catalog(...) register("Catalog",...) end')
+for(const [spell,{line,name,mats}] of [...records].sort(([a],[b])=>a-b)){
+  output.push('guide('+[spell,line,q(name),...mats].join(',')+')')
+}
+output.push('-- Earlier Forever catalog references. Never use these as learned spells or quantities.')
+for(const row of extra)output.push('catalog('+row.join(',')+')')
+output.push('-- ToonKit field notes. Quest crafts and uncertain learning sources are references only.')
+for(const row of special)output.push('register('+row.join(',')+')')
+output.push('')
 fs.writeFileSync(path.join(__dirname,'../ToonKit/Data/Distribution.lua'),output.join('\n'))
