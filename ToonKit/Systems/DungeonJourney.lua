@@ -312,7 +312,25 @@ function P.Priority(r,map)
     end
     return score
 end
+-- Gate unsolicited, remote dungeon pickups only. Never cancel an explicit
+-- trip, accepted chain, instance objective or a locally available pickup.
+local function reachablePickup(r,g,map,choices,context)
+    if not r.planMinimum or g.t~="accept" or g.map==map or g.quest~=r.planQuest
+        or ns.char.preferredDungeonTrip==r.planSlug or choices[r.planSlug..":"..r.planQuest]==true
+        or ns.char.itinerary and ns.char.itinerary.family==r.planSlug then return true end
+    if not map or not g.map then return false end
+    if context.localWork==nil then context.localWork=#J.NearbyWork(map)>0 end
+    if context.localWork then return false end
+    if context[g.map]==nil then
+        local travel=ns.Travel
+        local option=travel.Transport(g,map)
+        local leg=not option and travel.GroundConnection(g,g)
+        context[g.map]=option~=nil or (leg and leg.stages and #leg.stages>0) or false
+    end
+    return context[g.map]
+end
 function P.Next(inside)
+    local access={}
     local candidates={}
     local best,score
     local map=ns.API.Call("C_Map","GetBestMapForUnit","player")
@@ -347,7 +365,7 @@ function P.Next(inside)
                 if r.planErrand=="hops" then eligible=eligible and (ns.State.owned[1262] or 0)==0 end
                 if r.planErrand=="thunderbrew" then eligible=eligible and (ns.State.owned[1274] or 0)>=5 end
             end
-            if ready and eligible then
+            if ready and eligible and (inside or reachablePickup(r,g,map,choices,access)) then
                 if r.planErrand and g.item then
                     local saved=ns.char.routes[r.id]
                     if saved and (saved[1]=="confirmed" or saved[1]==true) then saved[1]=nil end

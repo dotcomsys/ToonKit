@@ -29,9 +29,11 @@ function G.HuntProfile(tree,role,level)
             resolved=tostring(top)
         else resolved="unresolved" end
     end
-    local definition=ns.Talents.Definitions()[tonumber(resolved)]
+    local ok,definitions=pcall(ns.Talents.Definitions)
+    local definition=ok and type(definitions)=="table" and definitions[tonumber(resolved)]
     role=role or ns.char.gearRole or "auto"
-    local treeIdentity=ns.Talents.GearTree(tonumber(resolved))
+    local readable,treeIdentity=pcall(ns.Talents.GearTree,tonumber(resolved))
+    if not readable then treeIdentity=nil end
     local selected=role~="auto" and role or treeIdentity and treeIdentity[2] or ns.State.role
     if role=="auto" and tree=="auto" and ns.char.playstyle~="auto" and ns.Data.priorities[ns.char.playstyle] then selected=ns.char.playstyle end
     local signature={}

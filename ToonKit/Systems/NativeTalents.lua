@@ -12,6 +12,14 @@ function T.Definition(key)
         if definition.node==node then return definition,tree,index end
     end
 end
+local function record(value)
+    local clean=ns.Safe(value)
+    if type(clean)=="table" then return clean end
+end
+local function amount(value)
+    value=ns.Safe(value)
+    if type(value)=="number" and value>=0 and value<math.huge and value==math.floor(value) then return value end
+end
 function T.NativeConfig()
     local group=ns.Safe(ns.API.Call("C_SpecializationInfo","GetActiveSpecGroup"))
     local candidates={}
@@ -20,51 +28,87 @@ function T.NativeConfig()
     if type(grouped)=="number" and grouped>0 then candidates[#candidates+1]=grouped end
     if type(active)=="number" and active>0 and active~=grouped then candidates[#candidates+1]=active end
     for _,id in ipairs(candidates) do
-        local info=ns.API.Call("C_Traits","GetConfigInfo",id)
-        if info and type(info.treeIDs)=="table" and #info.treeIDs>0 then return id end
+        local info=record(ns.API.Call("C_Traits","GetConfigInfo",id))
+        local trees=info and record(info.treeIDs)
+        if trees and #trees>0 then return id,trees end
     end
 end
 function T.NativeRank(node)
-    -- A zero purchase count is evidence. Effective ranks can include
-    -- bonuses, so taking the maximum across these fields inflates spend.
-    local function valid(value)
-        return type(value)=="number" and value>=0 and value<math.huge and value==math.floor(value)
-    end
-    for _,field in ipairs({"ranksPurchased","currentRank","activeRank"}) do
-        local value=ns.Safe(node[field])
-        if valid(value) then return value end
-    end
-    local entry=ns.Safe(node.activeEntry)
-    local rank=entry and ns.Safe(entry.rank)
-    if valid(rank) then return rank end
+    node=record(node)
+    if not node then return end
+    -- activeRank and currentRank can include effects that cost no points.
+    -- A reported zero purchase count takes precedence over both.
+    local purchased,increased=amount(node.ranksPurchased),amount(node.ranksIncreased)
+    local current,active=amount(node.currentRank),amount(node.activeRank)
+    local entry=record(node.activeEntry)
+    local effective=active or current or entry and amount(entry.rank)
+    if purchased then return purchased,true,effective,increased end
+    if increased and increased>0 then return nil,false,effective,increased end
+    return current or effective,false,effective,increased
 end
-function T.Read()
+local function switchLayout(char,fingerprint)
+    -- A temporary layout change must never overwrite plans. Cache all
+    -- editing state and restore it only for the identical native tree.
+    char.legacyTalentPlans=char.legacyTalentPlans or {}
+    local archive=char.legacyTalentPlans
+    if next(char.builds or {}) or next(char.draft or {}) or next(char.draftOrder or {}) or char.activeBuild then
+        archive[#archive+1]={build=char.nativeTalentStamp or "historical",identity=char.nativeTalentIdentity,
+            builds=ns.Copy(char.builds or {}),draft=ns.Copy(char.draft or {}),order=ns.Copy(char.draftOrder or {}),
+            active=char.activeBuild,level=char.previewLevel,origin=char.draftOrderOrigin,title=char.recommendationTitle}
+    end
+    char.builds={};char.draft={};char.draftOrder={};char.activeBuild=nil
+    char.draftOrderOrigin=nil;char.recommendationTitle=nil
+    for i=#archive,1,-1 do
+        local saved=archive[i]
+        if type(saved)=="table" and saved.identity==fingerprint then
+            if not saved.restored then
+                char.builds=ns.Copy(saved.builds);char.draft=ns.Copy(saved.draft);char.draftOrder=ns.Copy(saved.order)
+                char.activeBuild=saved.active;char.previewLevel=saved.level
+                char.draftOrderOrigin=saved.origin;char.recommendationTitle=saved.title
+                saved.restored=true
+            end
+            break
+        end
+    end
+end
+local function readNative()
     if not ns.char then return end
-    local config=T.NativeConfig();local info=config and ns.API.Call("C_Traits","GetConfigInfo",config)
+    local config,treeIDs=T.NativeConfig()
+    local report={config=config,budget=T.Budget(ns.State.level),purchased=0,fallback=0,bonus=0,currencies={}}
+    T.rankReport=report
+    if config then report.staged=ns.Safe(ns.API.Call("C_Traits","ConfigHasStagedChanges",config))==true end
     local groups,byGroup,edges={},{},{}
     local pending=false
     local seenNodes={}
-    for _,treeID in ipairs(info and info.treeIDs or {}) do
-        for _,g in ipairs(ns.API.Call("C_Traits","GetGroupDisplayInfoByTreeID",treeID) or {}) do
-            local id=ns.Safe(g.groupID)
-            if type(id)=="number" and not byGroup[id] then
-                local record={id=id,name=ns.Safe(g.displayName,"Talent tree"),order=ns.Safe(g.orderIndex,0),nodes={}}
-                groups[#groups+1]=record;byGroup[id]=record
+    for _,treeID in ipairs(treeIDs or {}) do
+        local currencies=record(ns.API.Call("C_Traits","GetTreeCurrencyInfo",config,treeID,true))
+        for _,currency in ipairs(currencies or {}) do
+            local id=amount(currency.traitCurrencyID)
+            if id then
+                report.currencies[#report.currencies+1]={id=id,tree=treeID,spent=amount(currency.spent),
+                    available=amount(currency.quantity),inTree=amount(currency.spentInTree)}
             end
         end
-        for _,id in ipairs(ns.API.Call("C_Traits","GetTreeNodes",treeID) or {}) do
-            local node=ns.API.Call("C_Traits","GetNodeInfo",config,id)
+        for _,g in ipairs(record(ns.API.Call("C_Traits","GetGroupDisplayInfoByTreeID",treeID)) or {}) do
+            local id=ns.Safe(g.groupID)
+            if type(id)=="number" and not byGroup[id] then
+                local group={id=id,name=ns.Safe(g.displayName,"Talent tree"),order=amount(g.orderIndex) or 0,groupIcon=amount(g.icon),nodes={}}
+                groups[#groups+1]=group;byGroup[id]=group
+            end
+        end
+        for _,id in ipairs(record(ns.API.Call("C_Traits","GetTreeNodes",treeID)) or {}) do
+            local node=record(ns.API.Call("C_Traits","GetNodeInfo",config,id))
             if not node then pending=true end
             if node and not seenNodes[id] and ns.Safe(node.isVisible,true) then
-                for _,edge in ipairs(ns.Safe(node.visibleEdges) or {}) do
+                for _,edge in ipairs(record(node.visibleEdges) or {}) do
                     local target,kind=ns.Safe(edge.targetNode),ns.Safe(edge.type)
                     if type(target)=="number" and type(kind)=="number" then
                         edges[#edges+1]={id,target,kind}
                     end
                 end
                 local group
-                for _,groupID in ipairs(ns.Safe(node.groupIDs) or {}) do if byGroup[ns.Safe(groupID)] then group=byGroup[ns.Safe(groupID)];break end end
-                local active,entries=ns.Safe(node.activeEntry),ns.Safe(node.entryIDs)
+                for _,groupID in ipairs(record(node.groupIDs) or {}) do if byGroup[ns.Safe(groupID)] then group=byGroup[ns.Safe(groupID)];break end end
+                local active,entries=record(node.activeEntry),record(node.entryIDs)
                 local entryID=active and ns.Safe(active.entryID) or entries and ns.Safe(entries[1])
                 local entry=entryID and ns.Safe(ns.API.Call("C_Traits","GetEntryInfo",config,entryID))
                 local definitionID=entry and ns.Safe(entry.definitionID)
@@ -75,8 +119,9 @@ function T.Read()
                 if name=="" then name=spell and ns.Safe(spell.name) end
                 if spellID and not spell then ns.API.Call("C_Spell","RequestLoadSpellData",spellID) end
                 local maximum=math.max(ns.Safe(node.maxRanks,0),entry and ns.Safe(entry.maxRanks,0) or 0)
-                local rank=T.NativeRank(node)
+                local rank,confirmed,effective,increased=T.NativeRank(node)
                 local x,y=ns.Safe(node.posX),ns.Safe(node.posY)
+                if not group and rank and rank>0 then pending=true end
                 if group and maximum>0 then
                     if not name or not spellID or not rank or rank>maximum or type(x)~="number" or type(y)~="number" then
                         pending=true
@@ -86,8 +131,11 @@ function T.Read()
                         local icon=ns.Safe(def.overrideIcon)
                         if type(icon)~="number" or icon<=0 then icon=spell and ns.Safe(spell.iconID) end
                         if type(icon)~="number" or icon<=0 then icon=ns.Safe(ns.API.Call("C_Spell","GetSpellTexture",spellID)) end
+                        if type(icon)~="number" or icon<=0 then icon=nil end
+                        if confirmed then report.purchased=report.purchased+rank else report.fallback=report.fallback+1 end
+                        report.bonus=report.bonus+(increased or 0)
                         seenNodes[id]=true
-                        group.nodes[#group.nodes+1]={node=id,canPurchase=buy==true,name=name,spellID=spellID,max=maximum,x=x,y=y,icon="INV_Misc_QuestionMark",rank=rank,nativeIcon=icon,entryID=entryID,available=ns.Safe(node.isAvailable,false)}
+                        group.nodes[#group.nodes+1]={node=id,canPurchase=buy==true,name=name,spellID=spellID,max=maximum,x=x,y=y,icon="INV_Misc_QuestionMark",rank=rank,confirmed=confirmed,effective=effective,increased=increased,nativeIcon=icon,entryID=entryID,available=ns.Safe(node.isAvailable,false)}
                     end
                 end
             end
@@ -105,10 +153,10 @@ function T.Read()
             table.sort(g.nodes,function(a,b) if a.y~=b.y then return a.y<b.y end;return a.x<b.x end)
             local definitions={}
             for _,d in ipairs(g.nodes) do d.col=xindex[d.x];d.row=yindex[d.y];d.native=true;definitions[#definitions+1]=d;spells[d.name]={d.spellID} end
-            trees[ti]={name=g.name,icon="INV_Misc_Book_09",talents=definitions,native=true}
+            trees[ti]={name=g.name,icon="INV_Misc_Book_09",groupIcon=g.groupIcon,talents=definitions,native=true}
         end
     end
-    if pending then trees={} end
+    if pending or report.staged then trees={} end
     if #trees==3 then
         local all={}
         for i,tree in ipairs(trees) do for _,d in ipairs(tree.talents) do
@@ -150,11 +198,7 @@ function T.Read()
         local fingerprint=table.concat(signature,"|")
         if ns.char.nativeTalentIdentity and ns.char.nativeTalentIdentity~=fingerprint
             or not ns.char.nativeTalentIdentity and ns.char.nativeTalentStamp~=stamp then
-            ns.char.legacyTalentPlans=ns.char.legacyTalentPlans or {}
-            if next(ns.char.builds or {}) or next(ns.char.draft or {}) or next(ns.char.draftOrder or {}) then
-                ns.char.legacyTalentPlans[#ns.char.legacyTalentPlans+1]={build=ns.char.nativeTalentStamp or "historical",builds=ns.Copy(ns.char.builds or {}),draft=ns.Copy(ns.char.draft or {}),order=ns.Copy(ns.char.draftOrder or {}),active=ns.char.activeBuild,level=ns.char.previewLevel}
-            end
-            ns.char.builds={};ns.char.draft={};ns.char.draftOrder={};ns.char.activeBuild=nil;ns.char.nativeTalentStamp=stamp
+            switchLayout(ns.char,fingerprint)
         end
         ns.char.nativeTalentIdentity=fingerprint
         ns.char.nativeTalentStamp=stamp
@@ -165,11 +209,11 @@ function T.Read()
     end
     if #trees~=3 then
         T.available=false;T.nativeDefinitions=false;T.actual={};T.totals={0,0,0};T.live={};T.nodes={};T.mismatches=0
-        T.revision=(T.revision or 0)+1;T.readReason=config and "Native talent groups are not ready" or "Active native talent configuration is not ready"
+        T.revision=(T.revision or 0)+1;T.readReason=report.staged and "Apply or cancel pending talents to refresh learned ranks." or config and "Native talent groups are not ready" or "Active native talent configuration is not ready"
         T.Detect();ns.State.talents=T.actual
-        if not T.retryScheduled and (T.retryCount or 0)<3 then
+        if not report.staged and C_Timer and C_Timer.After and not T.retryScheduled and (T.retryCount or 0)<3 then
             T.retryCount=(T.retryCount or 0)+1;T.retryScheduled=true
-            C_Timer.After(T.retryCount,function() T.retryScheduled=false;if ns.State then ns.State.QueueRefresh("talents") end end)
+            C_Timer.After(T.retryCount,function() T.retryScheduled=false;if ns.State and ns.State.QueueRefresh then ns.State.QueueRefresh("talents") end end)
         end
         return
     end
@@ -178,16 +222,70 @@ function T.Read()
     for ti,tree in ipairs(trees) do for index,d in ipairs(tree.talents) do
         local key=T.Key(ti,index);local rank=math.min(d.max,d.rank or 0)
         T.actual[key]=rank;T.totals[ti]=T.totals[ti]+rank
-        local node={id=d.node,spell=d.spellID,name=d.name,rank=rank,max=d.max,icon=d.nativeIcon,available=d.available,canPurchase=d.canPurchase,match="native node identity"}
+        local node={id=d.node,spell=d.spellID,name=d.name,rank=rank,confirmed=d.confirmed,effective=d.effective,increased=d.increased,max=d.max,icon=d.nativeIcon,available=d.available,canPurchase=d.canPurchase,match="native node identity"}
         T.nodes[key]=node;T.live[#T.live+1]=node
     end end
     T.available=true;T.nativeDefinitions=true;T.readReason=nil;T.retryCount=0
-    if T.Total(T.actual)>T.Budget(ns.State.level) then
+    report.total=T.Total(T.actual)
+    local currency=#report.currencies==1 and report.currencies[1]
+    -- Only cross-check a single currency that agrees with the level budget.
+    -- Other currency systems are still observable without assuming units.
+    if currency and currency.spent and currency.available and currency.spent+currency.available==report.budget then
+        report.committed=currency.spent
+    end
+    if report.committed and report.committed~=report.total then
+        T.available=false
+        T.readReason="Committed points differ from the reported ranks. Check your talent pane."
+        ns.Forever.Limit(T.readReason)
+    elseif report.total>report.budget then
         T.available=false
         T.readReason="Reported talent ranks exceed the level budget. Check the in-game talent pane."
         ns.Forever.Limit(T.readReason)
     end
     T.Detect();ns.State.talents=T.actual
+end
+function T.Read()
+    T.rankReport=nil
+    local ok,reason=pcall(readNative)
+    if ok then return end
+    -- An incomplete trait payload must not interrupt Character.Refresh or
+    -- carry the previous specialization through a reset.
+    T.revision=(T.revision or 0)+1
+    T.available=false;T.nativeDefinitions=false;T.mismatches=0;T.specKey="unresolved"
+    T.actual,T.nodes,T.live,T.unmatched,T.totals={},{},{},{},{0,0,0}
+    T.recommendationCache=nil
+    T.readReason="Native talent data unavailable. Open the talent pane to retry."
+    ns.State.talents=T.actual
+    T.Detect()
+    if ns.Forever and ns.Forever.Limit then ns.Forever.Limit(T.readReason.." "..tostring(reason)) end
+end
+local function nativeEdges(node,ranks)
+    local function full(parent)
+        local def=T.Definition(parent)
+        return def and (ranks[parent] or 0)>=def.max
+    end
+    for _,parent in ipairs(node.parents) do
+        if not full(parent) then return false,"Missing prerequisite for "..node.name end
+    end
+    local satisfied=#node.anyParent==0
+    for _,parent in ipairs(node.anyParent) do if full(parent) then satisfied=true end end
+    if not satisfied then return false,"Select a prerequisite for "..node.name end
+    for other in pairs(node.excludes) do
+        if (ranks[other] or 0)>0 then return false,"Conflicting choice for "..node.name end
+    end
+    return true
+end
+-- Guide prefixes only grow by a single point. The caller checks the
+-- budget, and validates the complete plan again before returning it.
+function T.CheckGuidePoint(key,ranks)
+    local node,ti=T.Definition(key)
+    if not node or ranks[key]>node.max then return false,"Invalid rank" end
+    local spent=0
+    for i,other in ipairs(T.Definitions()[ti].talents) do
+        if other.row<node.row then spent=spent+(ranks[T.Key(ti,i)] or 0) end
+    end
+    if spent<(node.row-1)*5 then return false,"Spend more points in earlier tiers" end
+    return nativeEdges(node,ranks)
 end
 local valid=T.Valid
 function T.Valid(ranks,level)
@@ -200,20 +298,8 @@ function T.Valid(ranks,level)
     local ok,reason=valid(ranks,level)
     if not ok then return false,reason end
     for key,rank in pairs(ranks) do if rank>0 then
-        local node=T.Definition(key)
-        local function full(parent)
-            local def=T.Definition(parent)
-            return def and (ranks[parent] or 0)>=def.max
-        end
-        for _,parent in ipairs(node.parents) do
-            if not full(parent) then return false,"Missing prerequisite for "..node.name end
-        end
-        local satisfied=#node.anyParent==0
-        for _,parent in ipairs(node.anyParent) do if full(parent) then satisfied=true end end
-        if not satisfied then return false,"Select a prerequisite for "..node.name end
-        for other in pairs(node.excludes) do
-            if (ranks[other] or 0)>0 then return false,"Conflicting choice for "..node.name end
-        end
+        local allowed,why=nativeEdges(T.Definition(key),ranks)
+        if not allowed then return false,why end
     end end
     -- Preview is user intent, not a claim of native purchasability or allocation.
     return true

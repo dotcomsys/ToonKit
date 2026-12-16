@@ -97,8 +97,38 @@ function U.FitCaption(button)
     button.captionFitting=nil
 end
 
+-- Journal actions share the same border, typography and state treatment as
+-- the main tabs. Reserve the native red command for a primary action.
+local function journalControl(parent,role)
+    local button=U.New("Button",parent,"BackdropTemplate",role)
+    if not button.journalSkin then
+        button.journalSkin=true
+        button:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
+        button:SetNormalFontObject(GameFontNormal)
+        button:SetHighlightFontObject(GameFontHighlight)
+        button:SetDisabledFontObject(GameFontDisable)
+        button:SetPushedTextOffset(1,-1)
+        local function inset(r,g,b,a)
+            local tex=button:CreateTexture(nil,"ARTWORK")
+            tex:SetPoint("TOPLEFT",3,-3);tex:SetPoint("BOTTOMRIGHT",-3,3)
+            tex:SetColorTexture(r,g,b,a)
+            return tex
+        end
+        button:SetPushedTexture(inset(.25,.12,.035,.83))
+        button:SetDisabledTexture(inset(.025,.016,.008,.6))
+        button:SetHighlightTexture(inset(.78,.47,.1,.26),"ADD")
+    end
+    local settings=ns.db and ns.db.settings or {}
+    local theme=U.themes[settings.theme] or U.themes.forever
+    button:SetBackdropColor(theme[1]+.05,theme[2]+.025,theme[3],.98)
+    button:SetBackdropBorderColor(theme[4]*.75,theme[5]*.62,theme[6]*.43,1)
+    return button
+end
 function U.Button(parent,text,width,callback,role)
-    local b=U.New("Button",parent,"UIPanelButtonTemplate","action:"..(role or ""))
+    local b=role=="primary" or role=="followNext"
+    b=b and U.New("Button",parent,"UIPanelButtonTemplate","action:"..role)
+        or journalControl(parent,"action:"..(role or ""))
     if not b.captionHooks then
         b.captionHooks=true
         b:HookScript("OnSizeChanged",U.FitCaption);b:HookScript("OnShow",U.FitCaption)
@@ -203,7 +233,8 @@ function U.Skin(frame)
     U.ResizeSkin(frame)
 end
 function U.NavigationButton(parent,text,callback,icon,journalTab)
-    local b=U.New("Button",parent,journalTab and "BackdropTemplate" or "UIPanelButtonTemplate","navigation");b:SetSize(150,34)
+    local b=journalTab and U.New("Button",parent,"BackdropTemplate","navigation") or journalControl(parent,"navigationOption")
+    b:SetSize(150,34)
     if journalTab then
         b:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
             edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
@@ -218,7 +249,7 @@ function U.NavigationButton(parent,text,callback,icon,journalTab)
         b.icon:Hide()
     end
     local function fitNavigation(self)
-        local inset=self.icon and self.icon:IsShown() and 43 or 24
+        local inset=self.icon and self.icon:IsShown() and 42 or 24
         self.text:SetWidth(math.max(20,self:GetWidth()-inset));self.text:SetWordWrap(true)
         local height=math.max(34,self.text:GetStringHeight()+12)
         if self:GetHeight()~=height then self:SetHeight(height) end
@@ -366,43 +397,26 @@ function U.Confirm(title,message,accept)
     local f=U.confirmation;f.title:SetText(U.DisplayText(title));f.message:SetText(U.DisplayText(message));f.accept=accept
     f:SetHeight(math.max(220,f.message:GetStringHeight()+125));f:Show();U.Fit(f)
 end
-function U.AppendQuestParty(tooltip,questID)
-    questID=ns.Safe(questID)
-    if type(questID)~="number" or questID<=0 or type(IsInGroup)~="function" or not IsInGroup() then return end
-    local data=ns.Safe(ns.API.Call("C_TooltipInfo","GetQuestPartyProgress",questID,true,true))
-    local lines=type(data)=="table" and ns.Safe(data.lines)
-    if type(lines)~="table" then return end
-    local existing={}
-    local name=tooltip:GetName()
-    if name then
-        for index=1,tooltip:NumLines() do
-            local region=_G[name.."TextLeft"..index]
-            local line=region and ns.Safe(region:GetText())
-            if type(line)=="string" then existing[line]=true end
-        end
-    end
-    local added=false
-    for _,dataLine in ipairs(lines) do
-        local line=ns.Safe(dataLine)
-        local left=type(line)=="table" and ns.Safe(line.leftText)
-        if type(left)=="string" and left~="" and not existing[left] then
-            if not added then tooltip:AddLine("Party quest progress",1,.82,.42);added=true end
-            local right=ns.Safe(line.rightText)
-            if type(right)=="string" and right~="" then tooltip:AddDoubleLine(left,right)
-            else tooltip:AddLine(left,.9,.9,.85,true) end
-        end
-    end
-    return added
+local hover
+function U.AppendQuestParty(tooltip,questID,owner)
+    return ns.PartyQuests.Append(tooltip,questID,owner)
 end
+ns.Listen("PARTY_QUEST_CHANGED",function()
+    local frame=hover
+    if not frame or not GameTooltip or not GameTooltip:IsOwned(frame) or not GameTooltip:IsShown() then hover=nil;return end
+    local show=frame:GetScript("OnEnter")
+    if show then show(frame) end
+end)
 function U.Tooltip(button,title,lines,link,questID)
     button:SetScript("OnEnter",function(self)
+        hover=questID and self or nil
         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
         if link then GameTooltip:SetHyperlink(link) else GameTooltip:SetText(U.DisplayText(title or "")) end
         for _,line in ipairs(lines or {}) do GameTooltip:AddLine(U.DisplayText(line),1,.82,.5,true) end
         if questID then U.AppendQuestParty(GameTooltip,questID) end
         GameTooltip:Show()
     end)
-    button:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    button:SetScript("OnLeave",function(self) if hover==self then hover=nil end;GameTooltip:Hide() end)
 end
 function U.Item(parent,id,x,y,size,link)
     local b=U.New("Button",parent); b:SetSize(size or 30,size or 30); b:SetPoint("TOPLEFT",x,y)
@@ -434,7 +448,7 @@ function U.Options(parent,values,current,width,onChange,columns)
     end
     for _,row in ipairs(values) do
         measure:SetText(U.DisplayText(tostring(row.label)))
-        local minimum=math.min(width,math.ceil(measure:GetStringWidth())+(row.icon and 42 or 20))
+        local minimum=math.min(width,math.ceil(measure:GetStringWidth())+(row.icon and 46 or 20))
         if #rowButtons>0 and (#rowButtons>=columns or used+6+minimum>width) then
             placeRow()
             y=y+line+6;line,x=0,0

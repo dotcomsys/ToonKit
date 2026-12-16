@@ -41,7 +41,7 @@ foreach ($name in @('AGENTS.md','SOURCE-MANIFEST.json')) {
     [void]$addonFiles.Remove((Join-Path $reviewRoot "ToonKit/$name"))
 }
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ReagentUses.ps1'))
-foreach ($scriptName in @('Import-TalentGuides.cjs','Refresh-SourceIndex.cjs','Refresh-Forever.ps1','Inventory-Forever.cjs','SourceEvidence.cjs','Survey-DungeonFloors.py')) {
+foreach ($scriptName in @('Import-TalentGuides.cjs','Import-WowheadTalents.cjs','Refresh-SourceIndex.cjs','Refresh-Forever.ps1','Inventory-Forever.cjs','SourceEvidence.cjs','Survey-DungeonFloors.py')) {
     [void]$sourceFiles.Add((Join-Path $reviewRoot "tools/$scriptName"))
 }
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-ProfessionLeveling.py'))

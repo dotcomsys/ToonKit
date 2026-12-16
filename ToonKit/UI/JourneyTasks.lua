@@ -12,7 +12,7 @@ function J.FocusObjective(goal,skip)
 end
 -- One task header with interactive child counters, rather than separate tasks
 -- or an opaque concatenated label. Child rows share the parent's frame pool.
-function M.RenderTaskMembers(parent,bundle,width,offset,compact,maxHeight)
+function M.RenderTaskMembers(parent,bundle,width,offset,compact,maxHeight,parchment)
     parent.taskRows=parent.taskRows or {}
     for _,row in ipairs(parent.taskRows) do row:Hide() end
     if not bundle then return 0 end
@@ -70,6 +70,11 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact,maxHeight)
         row.label:SetHeight(0);row.label:SetText(text..(progress and not counter and not compact and "  "..progress or ""))
         if goal==bundle.goal and not done then row.label:SetTextColor(1,.84,.47,1)
         else row.label:SetTextColor(done and .52 or .92,done and .55 or .86,done and .49 or .71,1) end
+        if parchment then
+            row.label:SetTextColor(goal==bundle.goal and .46 or .19,.12,.04)
+            row.counter:SetTextColor(.33,.15,.035)
+            row.label:SetShadowColor(0,0,0,0);row.counter:SetShadowColor(0,0,0,0)
+        end
         local textHeight=math.max(row.label:GetStringHeight(),counter and row.counter:GetStringHeight() or 0)
         row.icon:ClearAllPoints();row.icon:SetPoint("TOPLEFT",3,-top)
         row.icon:SetTexture(M.JourneyIcon(goal,done,evidence))

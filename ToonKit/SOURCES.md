@@ -1,12 +1,12 @@
 # ToonKit sources
 
-## Forever 1.85 distribution
+## Forever 1.87 review
 
-Catalog 2026-12-15.3 is the active profile. The matching source archive contains the exact input hashes and importer scripts. The research exclusion list contains paths and hashes only. Earlier notes describe the development history.
+The active profile is 1.87 for Forever interface 16001. The matching source archive contains the exact input hashes and importer scripts. The research exclusion list contains paths and hashes only. Earlier notes describe the development history.
 
 Data from ForeverDB.net (https://foreverdb.net)
 
-The [ForeverDB add-on](https://foreverdb.net/addon) 0.91.0, data revision 2026-12-15.5390b00d, supplies earlier Forever recipe names, profession and material associations for build 1.60.1.71346. The selection and arrangement are credited to ForeverDB.net. See [LICENSE](Licenses/ForeverDB.net/LICENSE.txt), [NOTICE](Licenses/ForeverDB.net/NOTICE.txt) and [COPYING](Licenses/ForeverDB.net/COPYING.txt) for GPLv3 and the section 7(b) attribution term. ToonKit's projection omits comparative data, source and trainer fields, craft quantities and unimplemented recipes. The [Forever exclusion list in LibProfessionDB 1.10.2](https://www.curseforge.com/wow/addons/libprofessiondb/files/10285405) is used only to filter entries. No LibProfessionDB tables or website/API exports ship.
+The [ForeverDB add-on](https://foreverdb.net/addon) 0.91.0, data revision 2026-12-15.5390b00d, supplies earlier Forever recipe names, profession and material associations for build 1.60.1.71346. The selection and arrangement are credited to ForeverDB.net. See [LICENSE](Licenses/ForeverDB.net/LICENSE.txt), [NOTICE](Licenses/ForeverDB.net/NOTICE.txt) and [COPYING](Licenses/ForeverDB.net/COPYING.txt) for GPLv3 and the section 7(b) attribution term. The base projection preserves the 545-material browser baseline together with ToonKit quest notes. A second projection preserves reference quantities, tool names, product IDs, available recipe items, Forever trainer observations and skill thresholds for 2,218 spells. It excludes comparative trainer ranks, drop claims, absent teaching items and invalid skill ranges. The earlier quantities never enter shopping totals. The [Forever exclusion list in LibProfessionDB 1.10.2](https://www.curseforge.com/wow/addons/libprofessiondb/files/10285405) is used only to filter entries. No LibProfessionDB tables or website/API exports ship.
 
 Original ToonKit craft notes identify six [Taldramir quest crafts](https://www.wowhead.com/forever/guide/raids/taldramir-the-whispering-wood-legendary-walkthrough) from the Forever spell pages for [Alchemy](https://www.wowhead.com/forever/spell=1277779), [Blacksmithing](https://www.wowhead.com/forever/spell=1277780), [Enchanting](https://www.wowhead.com/forever/spell=1277781), [Engineering](https://www.wowhead.com/forever/spell=1277782), [Leatherworking](https://www.wowhead.com/forever/spell=1277783) and [Tailoring](https://www.wowhead.com/forever/spell=1277784). [Cleansing Stew](https://www.wowhead.com/forever/spell=1255241) appears in the [Forever cooking guide](https://www.wowhead.com/forever/guide/professions/cooking/overview-leveling) with an unknown source and is flagged unavailable by the exclusion list. Its ingredient references are labeled unconfirmed. These notes supply no shopping quantities or learned flags.
 
@@ -15,6 +15,10 @@ Class preparation uses the exact encounter, NPC and ability identities in the [F
 Eight leveling plans adapt the [Polestar profession routes](https://github.com/Polestar-Guides/polestar/tree/5c8ae36b4b91d464b1492b80314ba8ea98f2e59f/tools/lib/professions/routes) under GPL-3.0-only. See Licenses/Polestar-solo-GPL-3.0.txt. The default paths avoid optional purchased plans unless necessary to reach 300. The final tailoring branch needs the Runecloth Shoulders pattern. Training records, native difficulty and recipe quantities have separate evidence.
 
 [PintsFlight 1.1.6](https://github.com/Pints-Addons/PintsFlight/tree/e9ff49eb8ddc4ba05f5ff00f395691a0f44b8a21), numeric Flight Recorder reports, Forever DB and five anonymous ToonKit landings update the base atlas. The last five are build 71427 Alliance itineraries. No current-build Horde itinerary is confirmed. [OpenMap Forever](https://github.com/openmap-world/openmap/tree/bd241ab0569f8c37ac732295188cbb5a3e70d43f/OpenMap/Data/Forever) provides MIT exploration identities and historical flight locations on build 70245. The recorder requires matching landing evidence.
+
+The [Wowhead Forever calculator](https://www.wowhead.com/forever/talent-calc) and 56 linked Forever guide pages supplied 151 numerical build references. The matching source includes the original ToonKit fact table with a citation for each build. The derived point sequence is ToonKit's interpretation. Four partial allocations keep their unassigned points. The separate WoW Forever Builds library retains 140 published orders. No guide text, web code or art was imported.
+
+The Hall of Thanes cutaway uses local Forever 1.60.1.71427 collision measurements. Door frames 5 and 8 and the stair elevations are measured. Passing the first doors is the player's correction. Neither a portal nor a small step in the terrain establishes a passable crossing.
 
 ## Evidence retained from 1.83
 

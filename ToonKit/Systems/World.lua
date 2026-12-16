@@ -678,7 +678,7 @@ function W.DrawPins()
                     end
                     GameTooltip:AddLine("Right-click to cycle",1,.82,.4,true)
                 end
-                ns.UI.AppendQuestParty(GameTooltip,self.entries[self.entryIndex].quest)
+                ns.UI.AppendQuestParty(GameTooltip,self.entries[self.entryIndex].quest,self)
                 ns.Travel.FlightHover(GameTooltip,self.entries[self.entryIndex].node or self.flightNode,self.entries[self.entryIndex].node~=nil)
                 GameTooltip:Show()
             end)

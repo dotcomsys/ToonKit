@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = set("""
 blueprint class-prep coverage flights gear hall journey load market materials
 native-items preservation production professions qol qol-ui raids routes talents
+party-quests equipment wowhead material-browser journey-workflow auction-panel providers layout-187 xp-legacy saved-187
 """.split())
 
 

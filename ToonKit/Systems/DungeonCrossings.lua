@@ -61,19 +61,35 @@ local function throughDoors(row,points)
     local path=row.path
     if path.doorGap~=row.first+2 then return true end
     local gates=path.gates
+    -- Test intersections with the actual portal spans, not proximity to
+    -- their centers. Passing by the first opening is part of the route.
+    local a,b,c,d,e,f=unpack(ns.Data.pictureProjection[path.floor])
+    local det=a*e-b*d
+    if det==0 then return false end
+    local function world(x,y)
+        return ((x-c)*e-(y-f)*b)/det,((y-f)*a-(x-c)*d)/det
+    end
     local first,last=gates.lower,gates.upper
     if path.returning then first,last=last,first end
-    local entered=false
-    for i=1,#points,3 do
-        local function close(gate)
-            return distance(points[i],points[i+1],gate.x,gate.y,row.scale)<5
-                and math.abs(points[i+2]-gate.z)*row.scale<=2
+    local entered,exited=false,false
+    local n,w=world(points[1],points[2])
+    for i=4,#points,3 do
+        local u,v=world(points[i],points[i+1])
+        local function crossed(gate,halfWidth)
+            local x,y=world(gate.x,gate.y)
+            if w==v or (w-y)*(v-y)>0 then return false end
+            local fraction=(y-w)/(v-w)
+            local z=points[i-1]+fraction*(points[i+2]-points[i-1])
+            return math.abs(n+(u-n)*fraction-x)<=halfWidth and math.abs(z-gate.z)*row.scale<=2
         end
-        if close(gates.skip) then return false end
-        if not entered then entered=close(first)
-        elseif close(last) then return true end
+        if crossed(gates.skip,4.17) then return false end
+        if (path.returning and v>w) or (not path.returning and v<w) then
+            if not entered then entered=crossed(first,path.returning and 2.75 or 4.17)
+            elseif crossed(last,path.returning and 4.17 or 2.75) then exited=true end
+        end
+        n,w=u,v
     end
-    return false
+    return exited
 end
 local trusted=setmetatable({},{__mode="k"})
 function C.Trace(path,index)

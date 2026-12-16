@@ -95,6 +95,33 @@ function T.HomePoint(bind)
     local point=type(bind)=="string" and T.homePoints[bind:lower()]
     if point and not point.ambiguous then return point end
 end
+-- Boarding markers are directional. Resolve their named destination to a
+-- Forever port's zone, never use a departure pin as a landing coordinate.
+-- Ambiguous names and destinations without a corresponding port stay manual.
+local function boardingLeg(current,destination)
+    local rows=ns.Data.transportPOIs or {}
+    local function permitted(row)
+        return (not row.faction or row.faction==ns.State.faction)
+            and type(row.x)=="number" and type(row.y)=="number"
+    end
+    for _,from in ipairs(rows) do
+        if from.map==current and permitted(from) then
+            local target,ambiguous
+            for _,port in ipairs(rows) do
+                if permitted(port) and port.kind==from.kind and same(port.origin,from.destination) then
+                    if target and target~=port.map then ambiguous=true end
+                    target=port.map
+                end
+            end
+            if not ambiguous and target==destination then
+                return {kind=from.kind:lower(),title=from.name,point=from,nextMap=target,
+                    origin=from.origin,target=from.destination,
+                    text=from.description..". Take the "..from.kind:lower().." to "..from.destination..
+                        ". After landing, follow the next guide marker."}
+            end
+        end
+    end
+end
 function T.Transport(destination,current)
     if not ns.char or ns.char.preferWalking or not destination or not current then return end
     local bind=type(GetBindLocation)=="function" and ns.Safe(GetBindLocation())
@@ -141,7 +168,7 @@ function T.Transport(destination,current)
     if best then
         best.text="Fly from "..best.origin.." to "..best.target.." ("..T.FlightTime(best.from,best.to).."). Then continue to the quest destination."
     end
-    return best
+    return best or boardingLeg(current,destination.map)
 end
 function T.Directions(destination,current)
     local option=T.Transport(destination,current)

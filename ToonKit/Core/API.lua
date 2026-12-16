@@ -24,7 +24,7 @@ function A.CatalogVisible()
         local job=equipment and equipment.job
         return m.gearRequirementRecord~=nil
             or equipment and equipment.CatalogScope and equipment.CatalogScope()
-                and (equipment.slot or equipment.inspection) and not m.showWeights and job and (job.running or next(job.pending)~=nil)
+                and not m.showWeights and job and (job.running or next(job.pending)~=nil)
     end
     return false
 end
@@ -90,7 +90,17 @@ function A.Call(namespace, method, ...)
     if ok then A.errors[namespace.."."..method]=nil;if memo then memo[key]={value=a} end;return a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q end
     A.errors[namespace.."."..method]=tostring(a)
 end
-function A.Item(id,catalog)
+-- Also used for partial GetItemInfo responses (e.g. a name without an
+-- inventory type). Keep the same deduplication and combat limits as cold IDs.
+function A.RequestItem(key,catalog)
+    if not key or not C_Item or type(C_Item.RequestLoadItemDataByID)~="function" or A.failed[key] or A.requested[key] then return end
+    if not A.queued[key] or not catalog and A.queued[key]=="catalog" then
+        A.queued[key]=catalog and "catalog" or "urgent"
+        local queue=catalog and A.catalogQueue or A.itemQueue;queue[#queue+1]=key
+    end
+    if not catalog or A.CatalogVisible() then ns.After("requestItems",A.PumpItems) end
+end
+function A.Item(id,catalog,noRequest)
     if not id then return nil end
     local itemID=tonumber(id) or type(id)=="string" and tonumber(id:match("item:(%d+)"))
     local version=itemID and (A.itemVersions[itemID] or 0) or 0
@@ -98,19 +108,12 @@ function A.Item(id,catalog)
     local name, link, quality, level, required, class, sub, stack, equip, icon, price, classID, subID, bind,expansion,setID,reagent = A.Call("C_Item", "GetItemInfo", id)
     name=ns.Safe(name)
     if not name then
-        local key = tonumber(id) or (type(id) == "string" and tonumber(id:match("item:(%d+)")))
-        if key and C_Item and type(C_Item.RequestLoadItemDataByID)=="function" and not A.failed[key] and not A.requested[key] then
-            if not A.queued[key] or not catalog and A.queued[key]=="catalog" then
-                A.queued[key]=catalog and "catalog" or "urgent"
-                local queue=catalog and A.catalogQueue or A.itemQueue;queue[#queue+1]=key
-            end
-            if not catalog or A.CatalogVisible() then ns.After("requestItems",A.PumpItems) end
-        end
+        if not noRequest then A.RequestItem(itemID,catalog) end
         return nil
     end
     local info={ name=ns.Safe(name, "Item"), link=ns.Safe(link), quality=ns.Safe(quality), level=ns.Safe(level,0), required=ns.Safe(required,0),requiredUnknown=type(ns.Safe(required))~="number",
         class=ns.Safe(class), sub=ns.Safe(sub), stack=ns.Safe(stack), equip=ns.Safe(equip), icon=ns.Safe(icon), classID=ns.Safe(classID), subID=ns.Safe(subID), bind=ns.Safe(bind),setID=ns.Safe(setID),reagent=ns.Safe(reagent,false),sellPrice=ns.Safe(price,0),sellPriceKnown=type(ns.Safe(price))=="number" }
-    if not info.requiredUnknown then A.itemCache[id]={version=version,info=info} end
+    if not info.requiredUnknown and info.equip~=nil and info.link then A.itemCache[id]={version=version,info=info} end
     return info
 end
 function A.QuestDone(id) return ns.Safe(A.Call("C_QuestLog", "IsQuestFlaggedCompleted", id), false) end

@@ -39,25 +39,19 @@ function ns.LoadStore()
             and previousGuideHeight>=220 and previousGuideHeight<=640 and previousGuideHeight~=420 then
         db.settings.guideHeight=previousGuideHeight
     end
-    -- Earlier builds persisted every optional layer as enabled. Keep the
-    -- prior selections for rollback and never reapply this on later logins.
+    -- Record the pre-upgrade state once. Earlier migrations rewrote every
+    -- layer even when a player had explicitly set it. Defaults below fill
+    -- missing keys only. An existing false is a valid opt-out.
     if not db.previousMapLayers then
         db.previousMapLayers={}
         for _,key in ipairs({"questMapPins","questPickupPins","journeyMinimap",
-            "mapBookPins","discoveryMinimap","mapTransportPins","mapAccessPins","gearHuntPins"}) do
+            "mapBookPins","discoveryMinimap","mapTransportPins","mapAccessPins","gearHuntPins",
+            "flightMapPins","mapWalkExits"}) do
             db.previousMapLayers[key]=db.settings[key]
-            db.settings[key]=false
         end
     end
-    -- Undo the old blanket layer reset once. Later opt-outs stay off.
-    if not db.flightLayerRestored then
-        db.settings.flightMapPins=true
-        db.flightLayerRestored=true
-    end
-    if not db.zoneArrowsRestored then
-        db.settings.mapWalkExits=true
-        db.zoneArrowsRestored=true
-    end
+    db.flightLayerRestored=true
+    db.zoneArrowsRestored=true
     defaults(db.settings,ns.Defaults)
     if db.settings.foreverIntegration~=1 then
         db.integrationArchive=db.integrationArchive or {}

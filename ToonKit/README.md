@@ -1,6 +1,10 @@
 # ToonKit — WoW Forever
 
-WoW Forever, Interface 16001. Source version 1.85. See QUICKSTART.md for flight recording, dungeon crossings and raid loot.
+WoW Forever, Interface 16001. Review version 1.87. See QUICKSTART.md for flight recording, dungeon crossings and raid loot.
+
+**Party quests.** Hover the quest in your tracker, Journey, the journal or on a pin. Optional count sharing lives under Settings > Journey > Tracker. Each party member opts in separately.
+
+**Equipment.** Open Upgrades, Pre-BiS or BiS for all slots. Inspect a slot for sources and score details. Estimates and level-gated targets stay separate from ranked targets.
 
 **Dungeon maps.** Use Follow next stop for guidance. View all changes the view. Stop following ends guidance. Walk between the marked landings to record an unsupported crossing locally. Open /tk diagnostics to see the renderer and capture state.
 
@@ -8,11 +12,11 @@ WoW Forever, Interface 16001. Source version 1.85. See QUICKSTART.md for flight 
 
 **Timing.** Matching measurements support countdowns. Estimates, older builds and endpoint reports stay labeled. The shopping list uses the last complete comparable auction search for up to an hour. Partial results cannot replace it.
 
-**Talent guides.** Save preview keeps just the selected points as a separate plan. Pick a class, specialization and activity. Choosing a level displays the ranks up to that level. Choose Full build to see the final allocation. My talents shows learned ranks. Check any mismatch before spending points.
+**Talent guides.** Save preview keeps just the selected points as a separate plan. Your class is automatic. Pick your specialization and activity. Wowhead Forever shows published final ranks with a ToonKit point sequence. WoW Forever Builds shows separate published orders. Choosing a level displays the ranks up to that level. Choose Full build to see the final allocation. My talents shows learned ranks. Check any mismatch before spending points.
 
 **Profession plans.** Select a step to see its recipe, skill window and estimated crafts. Excluded rows stay visible for reference. Hover a shopping material for your last vendor visit and comparable auction price. Click it for uses. Save known shortages to the auction shopping list.
 
-**Crafting Materials.** Hover a material for professions and an example recipe, even on a gatherer. Hold Shift for up to five recipes, recorded alt stock and available auction data. **Learned** means the character knows the recipe. **Client recipe** shows a readable material slot without confirmed learning. **Guide** identifies a Polestar example. **Catalog** shows an earlier Forever recipe. **Quest craft** requires quest progress. An **Unconfirmed** entry has no verified learning source. Earlier trainer ranks are historical. Open **Professions > Reagent uses** for the indexed list and a switch to hide references. Search by name, item ID or link even when your bags are empty. After hovering a material, open **Bags > Options** for a direct shortcut. Shift-hover map pins for extra details.
+**Crafting Materials.** Hover a material for professions and an example recipe, even on a gatherer. Hold Shift for up to five recipes, recorded alt stock and available auction data. **Learned** means the character knows the recipe. **Client recipe** shows a readable material slot without confirmed learning. **Guide** identifies a Polestar example. **Catalog** shows an earlier Forever recipe. **Quest craft** requires quest progress. An **Unconfirmed** entry has no verified learning source. Earlier trainer ranks are historical. Open **Professions > Crafting Materials** for the indexed list and a switch to hide references. Search by name, item ID or link even when your bags are empty. After hovering a material, open **Bags > Options** for a direct shortcut. Shift-hover map pins for extra details.
 
 **Map layers.** Turn on **Zone arrows** in ToonKit layers to show exits on the zone map and minimap. Hover for the destination and click to mark the approach. Gold arrows point along the local road. Red arrows warn of a one-way drop. When markers overlap on the world map, right-click to cycle through them. Hold Shift for coordinates and details.
 

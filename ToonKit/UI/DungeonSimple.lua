@@ -432,7 +432,35 @@ end
 -- and its return trip. Keep the real anchor for links and navigation, and
 -- move only the clickable badge. White leaders are never route segments.
 local function markerLayout(layer,width,height,inset)
-    local placed={}
+    local placed,ink={},{}
+    -- Reserve the visible trail in eight-pixel cells. Labels prefer the
+    -- nearest clear shoulder. Links retain their real waypoint coordinates.
+    local function reserve(paths,project,band)
+        if not V.Capabilities(layer).lines then return end
+        local function segment(x,y,z,u,v,t)
+            if band and z and t and (math.max(z,t)<band.lo or math.min(z,t)>band.hi) then return end
+            x,y=project(x,y,z)
+            u,v=project(u,v,t)
+            local steps=math.max(1,math.ceil(math.max(math.abs(x-u),math.abs(y-v))/6))
+            for i=0,steps do
+                ink[math.floor((x+(u-x)*i/steps)/8)*65536+math.floor((y+(v-y)*i/steps)/8)]=true
+            end
+        end
+        for _,original in ipairs(paths or {}) do
+            local path=R.Directed(original)
+            local heights=path.heights or {}
+            for i=3,#path-1,2 do
+                if not path.breaks or not path.breaks[i] then
+                    segment(path[i-2],path[i-1],heights[i-2],path[i],path[i+1],heights[i])
+                elseif i==path.doorGap and path.gallery then
+                    for j=2,#path.gallery do
+                        local a,b=path.gallery[j-1],path.gallery[j]
+                        if not b.gap then segment(a.x,a.y,a.z,b.x,b.y,b.z) end
+                    end
+                end
+            end
+        end
+    end
     local lines=layer.badgeLines or {}
     layer.badgeLines=lines
     for _,edge in ipairs(lines) do edge:Hide() end
@@ -450,9 +478,22 @@ local function markerLayout(layer,width,height,inset)
             for _,box in ipairs(placed) do
                 if math.abs(u-box.x)<w+box.w+2 and math.abs(v-box.y)<h+box.h+2 then return end
             end
-            a,b,best=u,v,score
+            if supports and (dx or dy or w>14) then
+                for i=math.floor((u-w)/8),math.floor((u+w)/8) do
+                    for j=math.floor((v-h)/8),math.floor((v+h)/8) do
+                        if ink[i*65536+j] then score=score+900 end
+                    end
+                end
+            end
+            if not best or score<best then a,b,best=u,v,score end
         end
         try(desiredX,desiredY)
+        if supports and (not best or best>0) then
+            for _,side in ipairs({-1,1}) do
+                try(x+side*(w+10),y);try(x,y+side*(h+10))
+                try(x+side*(w+10),y+h+10);try(x+side*(w+10),y-h-10)
+            end
+        end
         if not best then
             for _,box in ipairs(placed) do
                 local left,right=box.x-box.w-w-3,box.x+box.w+w+3
@@ -474,7 +515,7 @@ local function markerLayout(layer,width,height,inset)
             edge:SetEndPoint("TOPLEFT",layer,a+(x-a)*trim,-b-(y-b)*trim)
             edge:SetThickness(1);edge:SetColorTexture(.97,.97,.88,.93);edge:Show()
         end
-    end
+    end,reserve
 end
 local function drawPaths(parent,paths,project,overview,stacked,pins,band,dungeon,badge)
     local layer=U.New("Frame",parent,nil,"floorPaths")
@@ -502,6 +543,42 @@ local function drawPaths(parent,paths,project,overview,stacked,pins,band,dungeon
         edge:SetStartPoint("TOPLEFT",layer,x,-y);edge:SetEndPoint("TOPLEFT",layer,u,-v)
         edge:Show()
     end
+    -- Draw the actual gallery and both supported parts of the stairs.
+    -- The recorder deliberately spans more ground than the terrain gap.
+    local function gallery(path,muted)
+        local points=path.gallery
+        local direction=path.returning and -1 or 1
+        local emitted=0
+        for j=2,#points do
+            local a,b=points[j-1],points[j]
+            if not band or math.max(a.z,b.z)>=band.lo and math.min(a.z,b.z)<=band.hi then
+                local x,y=project(a.x,a.y,a.z)
+                local u,v=project(b.x,b.y,b.z)
+                local length=math.sqrt((x-u)^2+(y-v)^2)
+                if b.gap then
+                    local mx,my=(x+u)/2,(y+v)/2
+                    line(mx-4,my-4,mx+4,my+4,"guide")
+                    line(mx+4,my-4,mx-4,my+4,"guide")
+                elseif length>.05 then
+                    emitted=emitted+1
+                    local tone=muted and "muted" or "active"
+                    line(x,y,u,v,tone)
+                    local dx,dy=direction*(u-x)/length,direction*(v-y)/length
+                    if not muted and length>24 then
+                        local mx,my=(x+u)/2+dx*3,(y+v)/2+dy*3
+                        line(mx,my,mx-6*dx+4*dy,my-6*dy-4*dx)
+                        line(mx,my,mx-6*dx-4*dy,my-6*dy+4*dx)
+                    end
+                    -- Ticks indicate the direction of elevation change.
+                    if not muted and not overview and length>2 and math.abs(a.z-b.z)>.45 then
+                        line(u-4*dy,v+4*dx,u+4*dy,v-4*dx,"gate")
+                    end
+                end
+            end
+        end
+        layer.gallerySegments=emitted
+    end
+    layer.gallerySegments=0
     for _,original in ipairs(paths or {}) do
         if #original>=4 then
             local path=R.Directed(original)
@@ -516,7 +593,7 @@ local function drawPaths(parent,paths,project,overview,stacked,pins,band,dungeon
                             V.stackX=nil;V.stackY=nil;V.stackZoom=3;V.zoom=3;M.Render()
                         end,"faldrimDoor")
                         badge(mark,x,y,-30,0)
-                        U.Tooltip(mark,label,{tip,"The arrow pauses until a continuous walk is recorded."})
+                        U.Tooltip(mark,label,{tip,"Gold shows surveyed ground. The orange cross marks a break. Follow the doors until your walk is recorded."})
                     end
                     local doors=ns.Data.faldrimDoors
                     local tip=path.returning and doors.back or doors.outward
@@ -579,7 +656,9 @@ local function drawPaths(parent,paths,project,overview,stacked,pins,band,dungeon
                         end
                     end
                     local length=math.sqrt(gap)
-                    if path.breaks and not dim and not overview then
+                    if not walk and path.gallery and i==path.doorGap then
+                        gallery(path,locked or done or section and (i<=section.first or i>section.last))
+                    elseif path.breaks and not dim and not overview then
                         -- Intermediate guide guesses in a single gap are
                         -- neither landings nor places to start a capture.
                         if not path.breaks[i-2] and not walk then
@@ -652,7 +731,7 @@ local function drawPaths(parent,paths,project,overview,stacked,pins,band,dungeon
                             V.stackFocus=V.focusPoint;V.zoom=3;V.stackZoom=3;V.stackX=nil;V.stackY=nil;M.Render()
                         end,"questRoom")
                         badge(quest,x,y,-14,0)
-                        U.Tooltip(quest,"An Ancient Grudge",{"Ghostly Attendant - west room, approximate",tip})
+                        U.Tooltip(quest,"An Ancient Grudge",{"Ghostly Attendant - west room, approximate",tip},nil,rule.quest)
                     end
                 end
             end
@@ -1812,7 +1891,7 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
     end
     local front=canvas:GetFrameLevel()+(last-first+1)*5+1
     links:SetAllPoints();links:SetFrameLevel(front+5)
-    local badge=markerLayout(links,width,height,last>1 and 58 or 2)
+    local badge,reserve=markerLayout(links,width,height,last>1 and 58 or 2)
     links.lines=links.lines or {}
     local used=0
     if plan then
@@ -1835,7 +1914,7 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         if active and (blueprint or mesh and rotate and not turning and V.relief~=false) then
             local surface=U.New("Frame",canvas,nil,"routeSurface")
             surface:SetAllPoints();surface:SetFrameLevel(front+1)
-            local window={flat=not rotate,priority=priorities(page,paths,pins,xy,band)}
+            local window={flat=not rotate,cutaway=rotate and blueprint and not turning,priority=priorities(page,paths,pins,xy,band)}
             local limit=blueprint and hasWalls and (turning and 150 or 650) or 0
             refreshGeometry=function()
                 window.left,window.top=V.stackX,V.stackY
@@ -1849,6 +1928,7 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
             roomPlan(layer,page,xy,not painted and not blueprint,not active or not V.room,rotate and 22*scale*lift)
         end
         if active then
+            reserve(paths,xy,band)
             drawPaths(layer,paths,xy,false,true,pins,band,d,badge)
         elseif V.routeVisit and V.routeVisit.route then
             local context={}
@@ -2365,12 +2445,13 @@ local function mapView(d,top,height)
         V.focusPoint=nil
         local paths=floorRoutes(selected)
         local links={}
-        local badge=markerLayout(art,vw*factor,vh*factor)
+        local badge,reserve=markerLayout(art,vw*factor,vh*factor)
         if area then
             roomPlan(art,selected,function(x,y) return area.x+x*area.width,area.y+y*area.height end,art.schematic)
             links=markers(art,selected,area,lookup,chooseFloor,badge,d)
         end
         if area and paths then
+            reserve(paths,function(x,y) return area.x+x*area.width,area.y+y*area.height end)
             drawPaths(art,paths,function(x,y) return area.x+x*area.width,area.y+y*area.height end,false,false,pins,nil,d,badge)
             continuations(art,function(x,y)
                 return area.x+math.max(32,math.min(area.width-32,x*area.width)),
@@ -2568,7 +2649,7 @@ local function questView(d,left,right)
                 if reasons[id] then subtitle=subtitle.." - "..reasons[id] end
                 local prefix=chain and ("Step "..depth[id].." of "..depth[group[#group]]) or ("Quest "..single)
                 labels[id]=prefix.." - "..q.title
-                rows[#rows+1]={value=id,label=labels[id],badges=badges,subtitle=subtitle,section=heading,icon=questGroups[state].icon}
+                rows[#rows+1]={value=id,questID=id,label=labels[id],badges=badges,subtitle=subtitle,section=heading,icon=questGroups[state].icon}
             end
         end
     end

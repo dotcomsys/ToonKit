@@ -7,7 +7,7 @@ from pathlib import Path
 
 def review_joins(hall,jobs,geometry,ground,exterior):
  """Read-only review. A clear sample lane alone never certifies a route."""
- for name,x,y in [('West descent',-12,34.6875),('West ascent',26,56.375),('East descent',26,-56.375)]:
+ for name,x,y in [('West descent',-12,34.6875),('West ascent',82,56.375),('East descent',26,-56.375)]:
   lanes=[]
   for dx in range(-4,5):
    profile=[hall.ramps.get((x+dx,y+j/16)) for j in range(-8,9)]
@@ -200,8 +200,8 @@ def hall_route(h,fr,structures,terrain,out):
  a,b,c,d,e,f=fr;scale=math.hypot(a*1002,d*668)
  out.append('ns.Data.surveyLegs={ [%d]={'%spec['floor'])
  audit={'portals':ports,'legs':[]}
- audit['stairs']=[[x,y,sorted(h.get((x,y),())),[r for r in sorted(h.get((x,y),())) if clear(x,y,r)]] for x,begin,end in [(-12,19,36),(26,40,60),(26,-59,-39)] for y in range(begin,end)]
- audit['seams']={str((x,y)):[[j/16,sorted(h.ramps.get((x,j/16),()))] for j in range(y*16,(y+3)*16+1)] for x,y in [(-12,32),(26,55),(26,-57)]}
+ audit['stairs']=[[x,y,sorted(h.get((x,y),())),[r for r in sorted(h.get((x,y),())) if clear(x,y,r)]] for x,begin,end in [(-12,19,36),(26,40,60),(82,40,60),(26,-59,-39)] for y in range(begin,end)]
+ audit['seams']={str((x,y)):[[j/16,sorted(h.ramps.get((x,j/16),()))] for j in range(y*16,(y+3)*16+1)] for x,y in [(-12,32),(26,55),(82,55),(26,-57)]}
  for leg in spec['legs']:
   data=[];records=[];gaps=[];last=None;markers=[]
   for n,anchor in enumerate(leg['anchors']):

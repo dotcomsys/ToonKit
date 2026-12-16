@@ -91,12 +91,28 @@ function T.Bind(key,nodeID)
     ns.char.talentBindings[ns.State.class][key]={node=nodeID,spell=chosen.spell,definition=chosen.definition,build=T.BuildStamp()}
     T.Read();ns.Emit("STATE_CHANGED");return true
 end
+local function treeLabel(name)
+    local label=type(name)=="string" and name:lower():gsub("[^%w]","") or ""
+    if label=="elementalcombat" then return "elemental" end
+    if label=="feral" then return "feralcombat" end
+    return label
+end
 function T.GearTree(index)
     local tree=T.Definitions()[index]
-    local choices=ns.Data.gearTrees[ns.State.class]
+    local choices=(ns.Data.gearTrees or {})[ns.State.class]
     if not tree or not choices then return end
+    local liveName=treeLabel(tree.name)
     for _,choice in ipairs(choices) do
-        if tree.name==choice[1] or choice[1]=="Feral Combat" and tree.name=="Feral" then return choice end
+        if liveName==treeLabel(choice[1]) then return choice end
+    end
+    -- Never treat a display index as a specialization. A renamed group
+    -- can still match the same unique set of talent names, tiers and caps.
+    for _,reference in ipairs((ns.Data.referenceTalents or {})[ns.State.class] or {}) do
+        if T.GuideGroup(reference)==index then
+            for _,choice in ipairs(choices) do
+                if treeLabel(reference.name)==treeLabel(choice[1]) then return choice end
+            end
+        end
     end
     local matched
     for _,choice in ipairs(choices) do
@@ -122,9 +138,10 @@ function T.Detect()
     local tied=total>0 and T.totals[top]==T.totals[second]
     local mixedTie=tied and (not secondary or secondary[2]~=role)
     T.uncertain=ns.char.playstyle=="auto" and (not T.available or total==0 or mixedTie or T.mismatches>0 or not role)
-    local manual=ns.char.playstyle~="auto" and ns.Data.priorities[ns.char.playstyle] and ns.char.playstyle or nil
+    local priorities=ns.Data.priorities or {}
+    local manual=ns.char.playstyle~="auto" and priorities[ns.char.playstyle] and ns.char.playstyle or nil
     T.role=manual or ns.char.playstyle=="auto" and not T.uncertain and role or "unknown"
-    if not ns.Data.priorities[T.role] then T.role="unknown" end
+    if not priorities[T.role] then T.role="unknown" end
     T.specKey=T.available and total>0 and primary and not mixedTie and T.mismatches==0 and tostring(top) or "unresolved"
     ns.State.spec=T.specKey~="unresolved" and tree and (tree.name..(T.hybrid and " (hybrid allocation)" or "")) or "Unresolved specialization"
     ns.State.role=T.role
@@ -279,8 +296,15 @@ function T.Recommendations()
     T.recommendationCache=T.recommendationCache or {}
     if T.recommendationCache[cacheKey] then return T.recommendationCache[cacheKey] end
     local result={}; local seen={}
-    for _,guide in ipairs((ns.Data.referenceBuilds or {})[ns.State.class] or {}) do
-        if not seen[guide.id] and (guide.from or 1)<=ns.Rules.Cap() and T.DecodeRecommendation(guide) then result[#result+1]=guide; seen[guide.id]=true end
+    for _,library in ipairs({ns.Data.wowheadBuilds or {},ns.Data.referenceBuilds or {}}) do
+        for _,guide in ipairs(library[ns.State.class] or {}) do
+            if not seen[guide.id] and (guide.from or 1)<=ns.Rules.Cap() and T.DecodeRecommendation(guide) then
+                local entry=ns.Copy(guide)
+                entry.title=(guide.source or "WoW Forever Builds").." - "..guide.title
+                result[#result+1]=entry
+                seen[guide.id]=true
+            end
+        end
     end
     T.recommendationCache[cacheKey]=result
     return result
@@ -336,12 +360,21 @@ function T.NativeGuideNode(tree,entry,ti)
     if found then return found end
     return nil,wrong or (near and "client shows "..near or "missing in "..tree.name)
 end
+function T.GuideTrees(guide,token)
+    token=token or ns.State.class
+    if guide and guide.token and guide.token~=token then return end
+    local trees=(ns.Data.referenceTalents or {})[token]
+    if trees and token=="DRUID" and guide and guide.layout and guide.layout==ns.Data.wowheadLayout then
+        return {ns.Data.wowheadBalance,trees[2],trees[3]}
+    end
+    return trees
+end
 function T.DecodeRecommendation(guide,limit)
-    local sourceTrees=(ns.Data.referenceTalents or {})[ns.State.class]
+    local sourceTrees=T.GuideTrees(guide)
     if not sourceTrees or not T.nativeDefinitions or not guide or type(guide.order)~="string" or #guide.order==0 then
         return nil,nil,"Live tree unavailable"
     end
-    local ranks,order,groups={},{},{}
+    local ranks,order,groups,prerequisites,keys={},{},{},{},{}
     local n=limit or #guide.order/2
     if n<0 or n%1~=0 or 2*n>#guide.order or n>T.Budget(ns.Rules.Cap()) then return nil,nil,"Invalid point count" end
     for i=1,n do
@@ -350,22 +383,71 @@ function T.DecodeRecommendation(guide,limit)
         local tree=ti and sourceTrees[ti+1]
         local entry=tree and index and tree[index+1]
         if tree and groups[tree]==nil then groups[tree]=T.GuideGroup(tree) or false end
-        local key,why=T.NativeGuideNode(tree,entry,groups[tree])
+        local key,why=keys[entry],nil
+        if not key then key,why=T.NativeGuideNode(tree,entry,groups[tree]) end
         local expected="Point "..i.." - "..(entry and entry[1] or "invalid index").." - "
         if not key then return nil,nil,expected..(why or "missing source node"),i end
+        keys[entry]=key
+        local parents=guide.inferred and (ns.Data.wowheadPrerequisites or {})[ns.State.class]
+        local parent=parents and parents[ti+1][index+1]
+        if parent then
+            local required=tree[parent]
+            local dependency=T.NativeGuideNode(tree,required,groups[tree])
+            if not dependency or (ranks[dependency] or 0)<required[4] then
+                return nil,nil,expected.."Requires "..required[1],i
+            end
+            prerequisites[key]=dependency
+        end
         ranks[key]=(ranks[key] or 0)+1
         order[i]=key
-        local valid,reason=T.Valid(ranks,9+i)
+        local valid,reason
+        if T.CheckGuidePoint then valid,reason=T.CheckGuidePoint(key,ranks)
+        else valid,reason=T.Valid(ranks,9+i) end
         if not valid then return nil,nil,expected..reason,i end
     end
-    return ranks,order
+    local valid,reason=T.Valid(ranks,9+n)
+    if not valid then return nil,nil,reason end
+    return ranks,order,nil,nil,prerequisites
 end
 function T.GuideStatus(guide,count)
-    local ranks,order,reason=T.DecodeRecommendation(guide,count)
+    local ranks,order,reason,_,prerequisites=T.DecodeRecommendation(guide,count)
     if not ranks then return reason end
     local spent=T.Total(T.actual)
     if not T.available or (T.mismatches or 0)>0 then return T.readReason or "Preview only - learned ranks unavailable" end
     if spent>#order then return "Learned "..spent.." points - preview ends at "..#order end
+    -- The publisher gives the end ranks, so taking those ranks in another
+    -- sequence is allowed. Select the first missing rank that the live
+    -- client and this character's current allocation both allow.
+    if guide.inferred then
+        for key,rank in pairs(T.actual) do
+            if rank>(ranks[key] or 0) then
+                return "Learned ranks differ at "..T.Definition(key).name.." - learned "..rank..", target "..(ranks[key] or 0)
+            end
+        end
+        local learned,first={}
+        for i,key in ipairs(order) do
+            learned[key]=(learned[key] or 0)+1
+            if learned[key]==(T.actual[key] or 0)+1 then
+                local name=T.Definition(key).name.." "..learned[key]
+                first=first or name
+                if spent>=T.Budget(ns.State.level) then
+                    return "Learned "..spent.." - level "..(spent+10).." preview - "..name
+                end
+                local node=T.nodes[key]
+                local parent=prerequisites[key]
+                local ready=not parent or (T.actual[parent] or 0)>=T.Definition(parent).max
+                if ready and node and node.available==true and node.canPurchase==true then
+                    local preview=ns.Copy(T.actual)
+                    preview[key]=learned[key]
+                    if T.Valid(preview,ns.State.level) then
+                        return "Learned "..spent.." - Next point - "..name,key,i
+                    end
+                end
+            end
+        end
+        if first then return "Learned "..spent.." - "..first.." awaits client approval" end
+        return "Learned all "..spent.." preview points"
+    end
     local learned={}
     for i=1,spent do
         local k=order[i]
@@ -396,8 +478,9 @@ function T.SavePreview(guide,count)
     local base=guide.title.." - Level "..level
     local name,n=base,1
     while ns.char.builds[name] do n=n+1;name=base.." ("..n..")" end
-    ns.char.builds[name]={ranks=ranks,order=order,source="WoW Forever Builds",class=ns.State.class,
-        level=level,orderOrigin="Published point order - "..guide.id}
+    ns.char.builds[name]={ranks=ranks,order=order,source=guide.source or "WoW Forever Builds",class=ns.State.class,
+        guideID=guide.id,guideURL=guide.url,level=level,
+        orderOrigin=(guide.inferred and "ToonKit inferred order - " or "Published point order - ")..guide.id}
     ns.Message("Saved preview - "..name)
     ns.Emit("STATE_CHANGED")
     return name
@@ -406,11 +489,11 @@ function T.LoadRecommendation(guide)
     local ranks,order,reason=T.DecodeRecommendation(guide)
     if not ranks then ns.Message(reason or "Build is unavailable."); return end
     ns.char.draft=ranks; ns.char.draftOrder=order; ns.char.previewLevel=ns.Rules.Cap()
-    ns.char.draftOrderOrigin="Source build's planned purchase order; not purchase history"
+    ns.char.draftOrderOrigin=guide.inferred and ("ToonKit inferred order - "..guide.id) or "Source build planned purchase order"
     ns.char.recommendationTitle=guide.title; ns.Emit("STATE_CHANGED")
 end
 function T.Next()
-    local b=ns.char.builds[ns.char.activeBuild or ""]
+    local b=(ns.char.builds or {})[ns.char.activeBuild or ""]
     if not b then return nil,"Select a saved build to receive point suggestions." end
     if not T.available or T.mismatches>0 then return nil,"Live allocation could not be fully matched; compare your plan manually." end
     if b.class~=ns.State.class then return nil,"Choose a saved build for this character's class." end

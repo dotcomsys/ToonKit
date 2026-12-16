@@ -47,11 +47,15 @@ function M.DungeonPreparationLink(route,goal)
     local slug=ns.TripPlanning.DungeonRouteSlug(route)
     local nextRow=ns.TripPlanning.DungeonNext(slug,route.planQuest or goal and goal.quest)
     if nextRow then
-        M.Row("Dungeon prep - "..nextRow.action,"View quest chains",function()
+        local row=M.Row("Dungeon prep - "..nextRow.action,"View quest chains",function()
             M.tripPriorityDungeon=slug
             M.tripPrepSelection=nil;M.tripPrepSelectionIdentity=nil
             M.OpenJourneyPage("Planning",nil,"Dungeon trips")
         end)
+        if row and nextRow.goal and nextRow.goal.quest then
+            row:EnableMouse(true)
+            U.Tooltip(row,nextRow.action,{nextRow.blocked or nextRow.note or "View the full quest chain."},nil,nextRow.goal.quest)
+        end
     end
 end
 
@@ -179,7 +183,7 @@ function M.JourneyRowDetail(row,goal,done,evidence,width,iconX,iconY)
 
         row.itemButton.art:SetTexture(detail.icon or "Interface\\Icons\\INV_Misc_Bag_08")
 
-        U.Tooltip(row.itemButton,detail.name,{detail.source or "Required by this route action."},detail.link)
+        U.Tooltip(row.itemButton,detail.name,{detail.source or "Required by this route action."},detail.link,goal and goal.quest)
 
     end
 
@@ -344,7 +348,7 @@ function M.Journey()
 
         else U.Tooltip(skip,"Skip, not complete",{"Move on without marking this quest completed. Unaccepted dependent quests in this route are skipped too. Undo restores this action."}) end
 
-        U.Tooltip(row,objective.text,{objective.done and (objective.evidence=="skipped" and "Skipped manually; this is not a completed objective." or objective.evidence=="manual" and "Marked manually." or objective.evidence=="native-accepted" and "Quest accepted; its objectives and turn-in are separate route actions." or "Completion recorded by the existing quest/route evidence.") or objective.current and view.hint or "Upcoming objective. Click to show its destination."})
+        U.Tooltip(row,objective.text,{objective.done and (objective.evidence=="skipped" and "Skipped manually; this is not a completed objective." or objective.evidence=="manual" and "Marked manually." or objective.evidence=="native-accepted" and "Quest accepted; its objectives and turn-in are separate route actions." or "Completion recorded by the existing quest/route evidence.") or objective.current and view.hint or "Upcoming objective. Click to show its destination."},nil,objective.goal and objective.goal.quest)
 
     end
 
@@ -901,7 +905,7 @@ local function layoutGuide()
             end)
         else f.noteHit:SetScript("OnClick",openJourney) end
         f.noteHit:SetShown(noteVisible==true and #extra>0)
-        if #extra>0 then U.Tooltip(f.noteHit,long and "Full instructions" or "More about this step",extra) end
+        if #extra>0 then U.Tooltip(f.noteHit,long and "Full instructions" or "More about this step",extra,nil,view.goal and view.goal.quest) end
 
     else f.note:Hide();f.noteHit:Hide() end
 
@@ -930,14 +934,14 @@ local function layoutGuide()
             local title="|cffffd58aOpen map|r  "..dungeon.name
             f.scheduledHit:SetShown(place(f.scheduled,title,"GameFontHighlightSmall"))
             f.scheduledHit:SetScript("OnClick",function() M.OpenInstanceMap(dungeon) end)
-            U.Tooltip(f.scheduledHit,dungeon.name,{"Open floors, routes and encounters.",nextRow and nextRow.action or ""})
+            U.Tooltip(f.scheduledHit,dungeon.name,{"Open floors, routes and encounters.",nextRow and nextRow.action or ""},nil,nextRow and nextRow.goal and nextRow.goal.quest)
         elseif nextRow then
             f.scheduledHit:SetScript("OnClick",function()
                 M.tripPriorityDungeon=slug
                 M.OpenJourneyPage("Planning",nil,"Dungeon trips")
             end)
             f.scheduledHit:SetShown(place(f.scheduled,"Dungeon prep - "..nextRow.action,"GameFontHighlightSmall"))
-            U.Tooltip(f.scheduledHit,"Dungeon preparation",{nextRow.blocked or nextRow.note or nextRow.action,"Open Journey for the full quest chain."})
+            U.Tooltip(f.scheduledHit,"Dungeon preparation",{nextRow.blocked or nextRow.note or nextRow.action,"Open Journey for the full quest chain."},nil,nextRow.goal and nextRow.goal.quest)
         end
     end
 
@@ -952,7 +956,7 @@ local function layoutGuide()
     f.previewRows=f.previewRows or {}
     for _,row in ipairs(f.previewRows) do row:Hide() end
     local previews=0
-    local function preview(title,point,detail)
+    local function preview(title,point,detail,quest)
         previews=previews+1
         local row=f.previewRows[previews]
         if not row then
@@ -971,7 +975,7 @@ local function layoutGuide()
         row.point=point;row.caption=title
         row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-y)
         row:SetSize(cw,measure(row.label,title,cw-14)+10)
-        U.Tooltip(row,title,{detail or "",point and "Preview on the map without changing your task." or "Open Journey details."})
+        U.Tooltip(row,title,{detail or "",point and "Preview on the map without changing your task." or "Open Journey details."},nil,quest)
         if y+row:GetHeight()>viewHeight then row:Hide();hasMore=true;return end
         row:SetShown(not collapsed);y=y+row:GetHeight()
     end
@@ -1001,7 +1005,7 @@ local function layoutGuide()
                     local title="|cffffd58a"..tag.."|r  "..entry.title
                     if entry.progress then title=title.."  "..entry.progress end
                     if entry.reason or entry.place then title=title.."\n"..(entry.reason or entry.place) end
-                    preview(title,entry.point,entry.detail)
+                    preview(title,entry.point,entry.detail,entry.goal and entry.goal.quest)
                 end
             end
             if not (view.upcoming and view.upcoming[1]) and view.nextTitle and view.nextTitle~="" and count<2 then

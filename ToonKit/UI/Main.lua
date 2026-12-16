@@ -54,7 +54,7 @@ function M.Summary(values)
     M.y=M.y-height-8
 end
 function M.Action(text,callback,width)
-    local b=at(U.Button(M.body,text,width or 150,callback),10,M.y); M.y=M.y-29; return b
+    local b=at(U.Button(M.body,text,width or 150,callback),10,M.y); M.y=M.y-math.max(29,b:GetHeight()+4); return b
 end
 function M.Row(text,action,callback,tooltip)
     local row=U.New("Frame",M.body); row:SetPoint("TOPLEFT",8,M.y); row:SetSize(M.width-16,40)
@@ -656,12 +656,15 @@ function M.LayoutJournalTabs(frame,width)
     frame.help:SetHeight(height)
     return rows*(height+4)-4
 end
+function M.JournalSize(frame)
+    local scale=U.PreferredScale(frame)
+    return math.floor(math.max(1040,math.min(1240,(UIParent:GetWidth()-24)/scale))),
+        math.floor(math.max(610,math.min(800,(UIParent:GetHeight()-24)/scale)))
+end
 function M.Render()
     if not U.main or not ns.char then return end
     if not U.main:IsShown() then return end
-    local scale=U.PreferredScale(U.main)
-    local width=math.floor(math.max(1040,math.min(1240,(UIParent:GetWidth()-24)/scale)))
-    local height=math.floor(math.max(610,math.min(800,(UIParent:GetHeight()-24)/scale)))
+    local width,height=M.JournalSize(U.main)
     if U.main:GetWidth()~=width or U.main:GetHeight()~=height then U.main:SetSize(width,height) end
     M.width=width-36
     local navHeight=M.LayoutJournalTabs(U.main,width)

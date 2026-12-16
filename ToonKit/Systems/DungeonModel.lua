@@ -163,11 +163,9 @@ for floor,surveys in pairs(ns.Data.nativeSurveys) do
     end
 end
 ns.Data.nativeSurveys=nil
--- Keep the pinned survey intact. Its original stair at north 26 is the
--- first opening. Cut that branch at the last surveyed gallery point.
--- Resume on the independently reviewed 26..58 west aisle (see
--- DungeonArchitecture.review_joins). Portal positions alone cannot
--- supply the intermediate walk, so keep a single directional break.
+-- Preserve the 1.86 recorder endpoints and directional SavedVariable keys.
+-- Keep the measured approach and stairs for map display inside the longer
+-- capture span. The stair seam itself still has no continuous support.
 local function faldrimRoute(floor,leg)
     local a,b,c,d,e,f=unpack(ns.Data.pictureProjection[floor])
     local arch=ns.Data.architecture[floor]
@@ -191,6 +189,13 @@ local function faldrimRoute(floor,leg)
     for _,id in ipairs({"skip","lower","upper"}) do
         local x,y,z=project(unpack(ns.Data.faldrimDoors[id]))
         leg.gates[id]={x=x,y=y,z=z}
+    end
+    local finish=anchor(58,15)
+    if finish and finish>start and finish<tail and anchor(82,73) and anchor(82,40) then
+        leg.gallery={}
+        for i=start,finish,2 do
+            leg.gallery[#leg.gallery+1]={x=leg[i],y=leg[i+1],z=leg.heights[i],gap=i>start and leg.breaks[i]}
+        end
     end
     local j=start+2
     leg.doorGap=j
@@ -397,7 +402,7 @@ function R.Directed(path)
         reversed[j],reversed[j+1],reversed.heights[j]=path[i],path[i+1],path.heights[i]
         reversed.breaks[j]=path.breaks[i+2]
         reversed.doors[j]=path.doors[i]
-        if i+2==path.doorGap then reversed.doorGap,reversed.gates=j,path.gates end
+        if i+2==path.doorGap then reversed.doorGap,reversed.gates,reversed.gallery=j,path.gates,path.gallery end
     end
     path.backtrack=reversed
     ns.DungeonCrossings.Index(path.floor,reversed)
@@ -581,7 +586,9 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         -- remaining budget on silhouettes before secondary upright seams.
         item.rank=(portal and 5000 or 0)+(extra and -900 or 0)
             +priority+math.min(100,length)*2-math.min(500,dist*.38)
+        item.wall=nil
         items[count]=item
+        return item
     end
     local function visit(i)
         local x,y,u,v,z,high,id=unpack(edges,i,i+6)
@@ -590,11 +597,17 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         local a,b=project(x,y,z)
         local c,d=project(u,v,z)
         local portal=id>=0
-        offer(a,b,c,d,portal,false)
+        local base=offer(a,b,c,d,portal,false)
         if not flat and high>z then
             local h=math.min(high,z+6*data.scale)
             local e,f=project(x,y,h)
             local g,j=project(u,v,h)
+            -- Keep the portal opening clear. Only the actual surveyed wall
+            -- between the sill and cut plane can receive a shaded face.
+            if base and not portal and window and window.cutaway and math.abs(a-c)>1.5
+                and math.abs(b-f)>1 and (a-c)^2+(b-d)^2>=25 then
+                base.wall=i
+            end
             offer(e,f,g,j,portal,true)
             if portal or (a-c)^2+(b-d)^2>=30^2 then
                 offer(a,b,e,f,portal,true);offer(c,d,g,j,portal,true)
@@ -621,8 +634,36 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         table.sort(items,importantFirst)
     end
     local used=math.min(count,limit)
+    local faces,painted=layer.wallFaces or {},0
+    layer.wallFaces=faces
+    local vertex=Enum and Enum.VertexIndex
+    local function paint(i)
+        local x,y,u,v,z,high=unpack(edges,i,i+5)
+        if band then z,high=math.max(z,band.lo),math.min(high,band.hi) end
+        local h=math.min(high,z+6*data.scale)
+        local a,b=project(x,y,z)
+        local c,d=project(u,v,z)
+        if a>c then x,y,u,v=u,v,x,y;a,b,c,d=c,d,a,b end
+        local e,f=project(x,y,h)
+        local g,j=project(u,v,h)
+        local t,r=math.min(f,j),math.max(b,d)
+        if r-t<=1 or c-a<=1 or b<=f or d<=j then return end
+        painted=painted+1
+        local face=faces[painted] or layer:CreateTexture(nil,"ARTWORK")
+        faces[painted]=face
+        face:ClearAllPoints();face:SetPoint("TOPLEFT",a,-t);face:SetSize(c-a,r-t)
+        -- Opposite wall orientations catch different amounts of light.
+        local light=.74+.24*(d-b)/math.sqrt((c-a)^2+(b-d)^2)
+        face:SetColorTexture(.28*light,.58*light,.82*light,.87)
+        face:SetVertexOffset(vertex.UpperLeft,e-a,t-f)
+        face:SetVertexOffset(vertex.UpperRight,g-c,t-j)
+        face:SetVertexOffset(vertex.LowerLeft,0,r-b)
+        face:SetVertexOffset(vertex.LowerRight,0,r-d)
+        face:Show()
+    end
     for i=1,used do
         local row=items[i]
+        if row.wall and painted<300 and vertex and layer.CreateTexture then paint(row.wall) end
         local l=lines[i] or layer:CreateLine(nil,"OVERLAY")
         lines[i]=l
         l:SetStartPoint("TOPLEFT",layer,row.x,-row.y);l:SetEndPoint("TOPLEFT",layer,row.u,-row.v)
@@ -633,6 +674,8 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         l:Show()
     end
     for i=used+1,#lines do lines[i]:Hide() end
+    for i=painted+1,#faces do faces[i]:Hide() end
+    layer.wallCount=painted
     return used,count
 end
 function R.Player()
@@ -945,8 +988,20 @@ function R.Target(floor,x,y,z)
         end
         if index and index==route.doorGap then
             local doors=ns.Data.faldrimDoors
-            status(R.GapName(route,index),returning and doors.back or
-                n>=70 and w<=49 and "From the second doors, rejoin the west aisle by Faldrim." or doors.outward)
+            local hint=returning and doors.back or doors.outward
+            if n and w and n>=70 and n<=94 then
+                if returning then
+                    hint=w<40 and "Head west to the upper doors. Descend to the gallery."
+                        or w<66 and "Descend west through the second doors, then turn left."
+                        or "Go south along the gallery to the Ghostly Attendant."
+                else
+                    hint=w>=62 and "Turn right at the second opening. Enter the eastbound stairs."
+                        or w>=40 and "Climb east through the second doors. Watch the stair lip."
+                        or w>=20 and "Continue east to the aisle, then turn right toward Faldrim."
+                        or "Turn south along the aisle to Faldrim's tomb."
+                end
+            end
+            status(R.GapName(route,index),hint)
             return
         end
         local name=R.GapName(directed.personal or directed,index)

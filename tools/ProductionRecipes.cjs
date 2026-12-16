@@ -183,5 +183,21 @@ output.push('-- Earlier Forever catalog references. Never use these as learned s
 for(const row of extra)output.push('catalog('+row.join(',')+')')
 output.push('-- ToonKit field notes. Quest crafts and uncertain learning sources are references only.')
 for(const row of special)output.push('register('+row.join(',')+')')
-output.push('')
+const notesPin=manifest.sources.filter(r=>r.component==='foreverdb-craft-details')
+if(notesPin.length!==1||notesPin[0].license!==pins[0].license||notesPin[0].revision!==pins[0].revision)throw Error('Missing detail source')
+const [label,raw]=pinned(notesPin[0]).split('\n')
+const reference=JSON.parse(raw)
+if(label!==credit||reference.build!==catalog.build||reference.entries.length!==catalog.recipes.length)throw Error('Check provenance')
+output.push('-- Read-only earlier build references. Never feed live shopping.','index.craftNotes={')
+for(const [i,[spell,product,skill,yellow,green,gray,teaching,amounts,tools,trainer]] of reference.entries.entries()){
+  const base=catalog.recipes[i]
+  if(spell!==base[0]||q(amounts.map(pair=>pair[0]).sort((a,b)=>a-b))!==q(base[3]))throw Error('Ingredient mismatch '+spell)
+  const fields={product,skill,yellow,green,gray,teaching}
+  const extra=Object.entries(fields).filter(([,value])=>value>0).map(([k,v])=>k+'='+id(v)+',').join('')
+  if(tools)validName(tools)
+  if(typeof trainer!=='boolean'||typeof tools!=='string')throw Error('Invalid tool or trainer evidence')
+  const evidence=(tools?'tools='+q(tools)+',':'')+(trainer?'trainer=true,':'')
+  output.push('    ['+id(spell)+']={'+extra+evidence+'ingredients={'+amounts.map(([item,n])=>'['+id(item)+']='+id(n)).join(',')+'}},')
+}
+output.push('}','')
 fs.writeFileSync(path.join(__dirname,'../ToonKit/Data/Distribution.lua'),output.join('\n'))

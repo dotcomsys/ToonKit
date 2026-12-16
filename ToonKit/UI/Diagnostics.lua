@@ -1,9 +1,44 @@
 local addonName, ns = ...
 local U=ns.UI
 local function count(tableValue) local n=0;for _ in pairs(tableValue or {}) do n=n+1 end;return n end
+-- Capture the last view before opening the copy window changes visibility.
+-- No names, addon messages, text contents or account records are stored.
+function U.ReviewSummary()
+    local result={}
+    local frame=U.main
+    if frame and frame.GetWidth and frame.GetHeight and frame.GetEffectiveScale then
+        local clipped,visible=0,0
+        for _,label in ipairs(U.labels) do
+            if label.IsTruncated and label:IsVisible() then
+                visible=visible+1
+                if ns.Safe(label:IsTruncated())==true then clipped=clipped+1 end
+            end
+        end
+        result[#result+1]=("Journal %s / %s - %d x %d, scale %.2f, visible labels %d, truncated %d"):format(
+            tostring(ns.Main.tab),tostring(ns.Main.sub),frame:GetWidth(),frame:GetHeight(),frame:GetEffectiveScale(),visible,clipped)
+    end
+    local party=ns.PartyQuests and ns.PartyQuests.status
+    if party then
+        result[#result+1]=("Party hover %d - members %d, native lines %s, sharing %s"):format(
+            party.id,party.units,tostring(party.native or "unavailable"),tostring(party.peer))
+    end
+    local job=ns.EquipmentView and ns.EquipmentView.job
+    if job then
+        result[#result+1]=("Gear %s / %s - checked %d, results %d, waiting %d, missing slots %d, unavailable %d, fallback %s"):format(
+            tostring(job.scope),tostring(job.slot or "all"),job.checked or 0,#(job.rows or {}),count(job.pending),count(job.unknownSlots),
+            count(job.unavailable),tostring(job.profile and job.profile.fallback==true))
+    end
+    local material=ns.Main.reagentRecord
+    if material then
+        result[#result+1]=("Materials - item %s, spell %s, filter %s, recipe status %s"):format(
+            tostring(material.itemID),tostring(material.spell),material.scope or "all",material.knowledge or "all")
+    end
+    return result
+end
 function ns.DiagnosticText()
     local version,build,_,interface=GetBuildInfo()
     local lines={ns.Brand.displayName.." "..ns.Brand.version}
+    for _,line in ipairs(U.ReviewSummary()) do lines[#lines+1]=line end
     for _,line in ipairs(ns.PerformanceReport()) do lines[#lines+1]=line end
     local metrics=Enum and Enum.AddOnProfilerMetric
     if metrics and ns.Safe(ns.API.Call("C_AddOnProfiler","IsEnabled"))==true then

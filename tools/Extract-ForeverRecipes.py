@@ -18,7 +18,7 @@ def require(test, message):
         raise ValueError(message)
 
 
-def project(source, exclusions):
+def project(source, exclusions, details=False):
     require(sha256(source).hexdigest() == SOURCE, 'Unreviewed ForeverDB release')
     require(sha256(exclusions).hexdigest() == EXCLUSIONS, 'Unreviewed Forever exclusion list')
     lines = source.decode('utf-8').splitlines()
@@ -28,8 +28,19 @@ def project(source, exclusions):
     # This negative check never supplies a recipe, name or reagent.
     hidden = set(map(int, re.findall(rb'\[(\d+)\]=true', exclusions)))
     require(len(hidden) == 275, 'Unexpected exclusion list')
-    # Restrict to profession, spell, recipe name, and the Forever reagent column.
-    # Never read recipeInfo (comparison fields), trainer data or thresholds.
+    # Never import comparative ranks, drop sources or reagent overrides.
+    # In the optional projection t names a tool, tf marks an observed
+    # Forever trainer, mi suppresses an absent teaching item.
+    observations, auxiliary = {}, {}
+    if details:
+        require(lines[6].startswith('ns.recipeInfo = {'), 'Unknown metadata layout')
+        fields = re.findall(r'\[(\d+)\]=\{(.*?)(?=\},\[\d+\]=\{|\}\}\s*$)', lines[6])
+        require(len(fields) == len({x for x, _ in fields}) == 2390, 'Check recipe metadata')
+        for spell, body in fields:
+            tool = re.search(r'(?:^|,)t="([a-zA-Z ,\x27-]+)"(?:,|$)', body)
+            flags = set(re.findall(r'(?:^|,)(tf|mi)=1(?=,|$)', body))
+            auxiliary[int(spell)] = [tool[1] if tool else '', 'tf' in flags, 'mi' in flags]
+        require(sum(bool(v[0]) for v in auxiliary.values()) == 942, 'Tool names changed')
     table, labels = lines[3:5]
     require(table.startswith('ns.recipes = {') and labels.startswith('ns.names = {'), 'Unknown schema')
     sections = list(re.finditer(r'([A-Za-z]+|\["First Aid"\])=\{(?=\{)', table))
@@ -56,6 +67,14 @@ def project(source, exclusions):
             ids = sorted({int(slot.split(':')[0]) for slot in materials.split(',')})
             require(spell not in recipes, f'Ambiguous spell {spell}')
             recipes[spell] = [spell, skill, name, ids]
+            if details:
+                ingredients = [list(map(int, slot.split(':'))) for slot in materials.split(',')]
+                require(len(ingredients) == len(ids), 'Ambiguous material amount')
+                teaching = int(row[9][1:]) if re.fullmatch(r'i[1-9]\d*', row[9]) else 0
+                thresholds = row[3:6] if 0 < row[3] <= row[4] <= row[5] <= 300 and (row[12] != 0 or row[2] <= row[3]) else [0, 0, 0]
+                tools, trainer, absent = auxiliary.get(spell, ('', False, False))
+                observations[spell] = [spell, row[6], row[2] if row[12] == 0 else 0, *thresholds,
+                                       0 if absent else teaching, ingredients, tools, trainer]
     require(len(sections) == 12 and total == 2494 and rejected == hidden, 'Review input coverage')
     used = {item for _, _, _, ids in recipes.values() for item in ids}
     names = {int(item): json.loads(label)
@@ -64,6 +83,8 @@ def project(source, exclusions):
     names.update(product_names)
     require(len(names) == 533 and len(used) == 538, 'Review unnamed material IDs')
     data = dict(build=71346, recipes=sorted(recipes.values()), names=names)
+    if details:
+        data = dict(build=71346, entries=sorted(observations.values()))
     content = credit + '\n' + json.dumps(data, sort_keys=True, separators=(',', ':')) + '\n'
     return content.encode('utf-8')
 
@@ -73,9 +94,12 @@ if __name__ == '__main__':
     parser.add_argument('recipes', type=Path, help='ForeverDB 0.91.0 Data/Recipes.lua')
     parser.add_argument('professions', type=Path, help='LibProfessionDB 1.10.2 zip, Forever exclusion list only')
     parser.add_argument('--write', action='store_true', help='Write the projection instead of verifying it')
+    parser.add_argument('--details', action='store_true', help='Reference quantities and craft results')
     args = parser.parse_args()
+    if args.details:
+        DEST = DEST.with_name('details.txt')
     with ZipFile(args.professions) as archive:
-        result = project(args.recipes.read_bytes(), archive.read('ProfessionDB/Data/Forever/_core/HiddenRecipes.lua'))
+        result = project(args.recipes.read_bytes(), archive.read('ProfessionDB/Data/Forever/_core/HiddenRecipes.lua'), args.details)
     if args.write:
         DEST.parent.mkdir(parents=True, exist_ok=True)
         DEST.write_bytes(result)

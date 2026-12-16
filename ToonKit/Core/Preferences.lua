@@ -12,24 +12,28 @@ extra.worldPinSize=22;extra.miniPinSize=18
 extra.dungeonOverlay=false;extra.dungeonBlueprint=true
 extra.mapBoatPins=true
 extra.mapAccessPins=false;extra.mapWalkExits=true;extra.mapPassagePins=true;extra.mapGuidePins=true;extra.mapTransportPins=false
+extra.partyQuestSync=false;extra.questTrackerScroll=false
 extra.questTrackerEnabled=true;extra.questTrackerCollapsed=false;extra.questTrackerZone=false;extra.trackerTransparent=true
 extra.barPosition="top";extra.barScale=1;extra.barWidth=1100;extra.barFontSize=13;extra.barOpacity=.9
 extra.barAlignment="split"
 extra.xpBarText=true;extra.xpProgressValues=true;extra.xpProgressPercent=true
 extra.xpProgressTextSize=13
+extra.xpProgress=false;extra.xpProgressWidth=230;extra.xpProgressOffset=110
 extra.barIcons=true;extra.barHideCombat=false;extra.barHideAtCap=false;extra.barCoordinates=true;extra.barServerClock=false;extra.barClock24=true
 extra.xpRateWindow="900";extra.barOrder="xp,rate,eta,rested,quests,mobs,session,money,bags,durability,location,|,performance,clock"
 for _,id in ipairs({"xp","rate","eta","rested","quests","mobs","session","money","bags","durability","location","performance","clock"}) do extra["bar_"..id]=id~="quests" and id~="mobs" and id~="session" end
 for k,v in pairs(extra) do ns.Defaults[k]=v end
 P.integers={worldPinSize=true,miniPinSize=true,guideHeight=true,guideWidth=true,guideObjectives=true,bagCategoryColumns=true,bagIconSize=true,bagColumns=true,bagSpacing=true,guideNoteHeight=true}
 P.bounds={worldPinSize={12,40},miniPinSize={10,32},guideHeight={220,640},bagWidth={320,1000},bagHeight={180,900},guideWidth={280,440},guideObjectives={1,5},bagCategoryColumns={1,4},scale={.65,1.5},textScale={.85,1.3},bagIconSize={28,56},bagColumns={4,20},bagSpacing={0,12},guideNoteHeight={40,160}}
-P.choices={theme={forever=true,bronze=true,slate=true,umber=true},accent={gold=true,copper=true,ivory=true},rowDensity={compact=true,comfortable=true},bagSearchMode={filter=true,dim=true},startPage={Journey=true,Talents=true,Equipment=true,Farming=true,Dungeons=true,Books=true,Professions=true,Settings=true}}
+P.choices={theme={forever=true,bronze=true,slate=true,umber=true},accent={gold=true,copper=true,ivory=true},rowDensity={compact=true,comfortable=true},bagSearchMode={filter=true,dim=true},startPage={Journey=true,Talents=true,Equipment=true,Farming=true,Dungeons=true,Raids=true,Books=true,Professions=true,Settings=true}}
 P.bounds.barScale={.65,1.5};P.bounds.barWidth={400,2200};P.bounds.barFontSize={12,20};P.bounds.barOpacity={0,1}
 P.integers.barFontSize=true;P.integers.barWidth=true
 P.choices.barPosition={top=true,bottom=true,floating=true};P.choices.xpRateWindow={["0"]=true,["300"]=true,["900"]=true}
 P.choices.barAlignment={split=true,center=true}
 P.bounds.xpProgressTextSize={10,18}
 P.integers.xpProgressTextSize=true
+P.bounds.xpProgressWidth={150,600};P.bounds.xpProgressOffset={0,400}
+P.integers.xpProgressWidth=true;P.integers.xpProgressOffset=true
 function P.Set(key,value)
     if P.bounds[key] then
         value=tonumber(value);local b=P.bounds[key]
@@ -39,15 +43,11 @@ function P.Set(key,value)
     ns.SetSetting(key,value);return true
 end
 function P.Normalize()
-    if (ns.db.statusBarRevision or 0)<2 then ns.db.settings.xpDisplay=true;ns.db.statusBarRevision=2 end
-    if not ns.db.compactFieldGuide then
-        if ns.db.settings.guideObjectives==3 then ns.db.settings.guideObjectives=1 end
-        ns.db.compactFieldGuide=true
-    end
-    if not ns.db.foreverPresentation then
-        if ns.db.settings.theme=="bronze" then ns.db.settings.theme="forever" end
-        ns.db.foreverPresentation=true
-    end
+    -- Preserve explicit choices from older accounts, including a hidden
+    -- status bar, the bronze theme and a three-objective guide.
+    if (tonumber(ns.db.statusBarRevision) or 0)<2 then ns.db.statusBarRevision=2 end
+    ns.db.compactFieldGuide=true
+    ns.db.foreverPresentation=true
     -- LoadStore supplies defaults for new preferences. Inventory choices are
     -- already user data, so startup must never rewrite them as a layout migration.
     for key,b in pairs(P.bounds) do local v=ns.db.settings[key]

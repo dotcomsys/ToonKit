@@ -50,10 +50,33 @@ local function westfallCircuit(route)
     end
     return revised
 end
+function J.GuideSource()
+    if J.Speedrunning() then return "solo" end
+    return ns.char and ns.char.journeyGuideSource=="toonkit" and "toonkit" or "polestar"
+end
+function J.SetGuideSource(source)
+    if (source~="toonkit" and source~="polestar") or J.Speedrunning() then return end
+    -- A browser preference must not clear a manual quest, a detour, or
+    -- an automatic return. Following a guide remains a separate action.
+    ns.char.journeyGuideSource=source
+end
+local function includeOriginal()
+    if J.Speedrunning() or not ns.char then return false end
+    if J.GuideSource()=="toonkit" then return true end
+    local function original(id) return type(id)=="string" and id:match("^toonkit:forever:") end
+    return original(ns.char.route) or original(ns.char.routeReturn and ns.char.routeReturn.id)
+end
+local function preferred(route)
+    return (route.original==true)==(J.GuideSource()=="toonkit")
+end
 function J.RouteSource()
     local source=J.Speedrunning() and ns.SoloRoutes and ns.SoloRoutes.Routes() or ns.Data.polestarRoutes
     local faction=ns.State.faction
-    if J.factionSource==source and J.sourceFaction==faction then return J.factionRoutes end
+    local key
+    if includeOriginal() and ns.State.classID and ns.Data.BuildOriginalCatalog then
+        key=table.concat({tostring(ns.State.classID),tostring(ns.State.raceID),tostring(ns.State.raceToken or ns.State.race),tostring(faction),ns.Rules.Cap()},":")
+    end
+    if J.factionSource==source and J.sourceFaction==faction and J.originalSourceKey==key then return J.factionRoutes end
     local routes={}
     for _,original in ipairs(source or {}) do
         local segment=westfallCircuit(original)
@@ -67,6 +90,17 @@ function J.RouteSource()
             routes[#routes+1]=segment
         end
     end
+    if key then
+        -- Keep Polestar records accessible to existing quest, material and
+        -- reward lookups. Only the campaign browser and recommendations
+        -- prefer the active source. No retired external guide is imported.
+        for _,list in ipairs({ns.Data.originalRoutes or {},ns.Data.BuildOriginalCatalog()}) do
+            for _,route in ipairs(list) do
+                if route.original and ns.Rules.RouteAvailable(route) then routes[#routes+1]=route end
+            end
+        end
+    end
+    J.originalSourceKey=key
     J.factionSource,J.sourceFaction,J.factionRoutes=source,faction,routes
     return routes
 end
@@ -77,7 +111,9 @@ local function migratePolestarProgress()
     local function imported(id)
         return type(id)=="string" and (id:match("^polestar:") or id:match("^solo:"))
     end
-    local archive={steps={},entries={},undo={},route=character.route,revision=character.polestarCampaignRevision}
+    local archive={steps={},entries={},undo={},route=character.route,revision=character.polestarCampaignRevision,
+        mode=character.routeMode,returnRoute=ns.Copy(character.routeReturn),guideSource=character.journeyGuideSource,
+        byGoal=ns.Copy(character.journeyGoalRoutes),itinerary=ns.Copy(character.itinerary),zoneVisit=ns.Copy(character.zoneVisit)}
     for id,steps in pairs(character.routes or {}) do
         if imported(id) then archive.steps[id]=steps;character.routes[id]=nil end
     end
@@ -92,8 +128,10 @@ local function migratePolestarProgress()
     archive.previous=character.polestarCampaignArchive
     character.polestarCampaignArchive=archive
     character.polestarCampaignRevision=revision
-    character.journeyGuideSource="polestar"
-    character.journeyGoalRoutes=nil
+    if not character.journeyGuideSource then character.journeyGuideSource="polestar" end
+    for goal,saved in pairs(character.journeyGoalRoutes or {}) do
+        if type(saved)=="table" and imported(saved.id) then character.journeyGoalRoutes[goal]=nil end
+    end
     if imported(character.route) then
         character.route=nil
         character.routeMode="auto"
@@ -169,7 +207,7 @@ function J.Routes()
     if not ns.State.class or ns.State.class=="UNKNOWN" or not ns.State.classID then return {{id="live",name="Current quest log",live=true}} end
     migratePolestarProgress()
     local dungeonsEnabled=not J.Speedrunning() and (ns.char.dungeonJourney or {}).enabled==true
-    local key=ns.State.class..":"..(ns.State.raceToken or ns.State.race)..":"..ns.State.faction..":"..ns.Rules.Cap()..":"..(ns.char.journeyGoal or "casual")..":"..tostring(dungeonsEnabled)
+    local key=ns.State.class..":"..(ns.State.raceToken or ns.State.race)..":"..ns.State.faction..":"..ns.Rules.Cap()..":"..(ns.char.journeyGoal or "casual")..":"..tostring(dungeonsEnabled)..":"..J.GuideSource()..":"..tostring(includeOriginal() or false)
     if J.cacheKey==key then return J.routes end
     local routes={{id="live",name="Current quest log",live=true}}
     for _,route in ipairs(J.RouteSource()) do
@@ -303,7 +341,7 @@ function J.Campaign()
     if J.campaignSource==routes then return J.campaign,J.campaignIndex end
     local path,index={},{}
     for _,route in ipairs(routes) do
-        if route.category=="Leveling" then
+        if route.category=="Leveling" and preferred(route) then
             path[#path+1]=route
         end
     end
@@ -354,7 +392,7 @@ function J.Recommended(excluded)
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
     local readiness={}
     local completed={}
-    for _,r in ipairs(J.Routes()) do if r~=excluded and r.category=="Leveling" and r.min<=level and level<=r.max and not J.Finished(r) then
+    for _,r in ipairs(J.Routes()) do if r~=excluded and r.category=="Leveling" and preferred(r) and r.min<=level and level<=r.max and not J.Finished(r) then
         local active,localWork=activeRouteWork(r,map,readiness)
         local s=-(level-r.min)*100
             +(map and r.zone==map and 2200 or 0)+math.min(active,8)*300+math.min(localWork,8)*900
@@ -695,12 +733,15 @@ function J.Automatic(routeID)
     ns.char.autoClassRoute=nil
     return J.Select(route.id,"auto",true)
 end
-function J.Return()
+function J.Return(pin)
     if ns.char.autoClassRoute and ns.char.autoClassRoute==ns.char.route then
         ns.char.declinedClassRoutes=ns.char.declinedClassRoutes or {};ns.char.declinedClassRoutes[ns.char.autoClassRoute]=true;ns.char.autoClassRoute=nil
     end
     local saved=ns.char.routeReturn; ns.char.routeReturn=saved and saved.parent or nil
     local route=saved and J.Get(saved.id)
+    -- Clicking a named return guide is a manual choice. Automatic detours
+    -- must not send the player straight back to the pickup they just left.
+    if pin==true and route and ns.State.level>=(route.min or 1) then return J.Select(route.id,"manual") end
     if route and ns.State.level>=(route.min or 1)
         and (route.category~="Leveling" or saved.mode=="manual" or ns.State.level<=(route.max or ns.Rules.CampaignCap())) then
         return J.Select(route.id,saved.mode)

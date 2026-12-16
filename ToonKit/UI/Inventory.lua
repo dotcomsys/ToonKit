@@ -1464,10 +1464,89 @@ local function shoppingItem(r)
     local info=ns.API.Item(r.link or id)
     return (info and info.name or "Item #"..id).." x"..r.quantity
 end
+-- Optional observed-price panel. Query only on Enter or a deliberate click.
+-- Native posting, purchases, bag scans and shopping lists stay independent.
+local function priceWindow()
+    if B.priceWindow then return B.priceWindow end
+    local f=U.Panel(UIParent,364,252,0,0,"observedPrices")
+    B.priceWindow=f;f:Hide();f:ClearAllPoints()
+    f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true)
+    f:SetMovable(true);f:EnableMouse(true);f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart",function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
+    f:SetPoint("CENTER",UIParent,"CENTER",math.max(0,math.min(495,UIParent:GetWidth()*.5-198)),40)
+    U.Label(f,"Auction prices",16,-16,238,"GameFontNormalLarge")
+    local close=U.Button(f,"Close",72,function() f:Hide() end)
+    close:SetPoint("TOPRIGHT",-14,-10)
+    local hint=U.Label(f,"Drop an item, paste a link or enter an item ID.",16,-48,332,"GameFontHighlightSmall")
+    local top=54+hint:GetStringHeight()
+    local function show(status,offers,busy)
+        f.status:SetText(status)
+        local rows={}
+        for i=1,math.min(4,#offers) do
+            local offer=offers[i]
+            rows[#rows+1]=ns.Gold.Format(math.ceil(offer.unitPrice)).." each"..
+                (offer.quantity and "   x "..offer.quantity or "")
+        end
+        if #rows>0 then rows[#rows+1]="Lowest observed buyouts. Availability can change."
+        elseif status:find("(partial)",1,true) then rows[1]="No matching buyout in this sample."
+        elseif status=="Commodity" or status=="Exact link" or status:find("^Base item") or status=="Auction key" then
+            rows[1]="No matching buyouts."
+        end
+        f.offers:SetText(table.concat(rows,"\n"))
+        f.offers:ClearAllPoints();f.offers:SetPoint("TOPLEFT",16,-top-54-f.status:GetStringHeight())
+        f:SetHeight(math.max(198,top+76+f.status:GetStringHeight()+f.offers:GetStringHeight()))
+        f.search:SetEnabled(not busy);f.cancel:SetEnabled(busy)
+    end
+    local function search(text)
+        ns.Auction.LookupPrice(text,show)
+    end
+    f.item=U.Edit(f,162,"",search);f.item:SetPoint("TOPLEFT",20,-top-3)
+    f.item:SetScript("OnReceiveDrag",function(self)
+        local kind,id,link=GetCursorInfo()
+        if ns.Safe(kind)=="item" and type(ns.Safe(id))=="number" then
+            self:SetText(type(ns.Safe(link))=="string" and link or tostring(id))
+            ClearCursor()
+        end
+    end)
+    f.item:SetScript("OnTextChanged",function()
+        ns.Auction.CancelPriceLookup()
+        show("Search for current asking prices.",{},false)
+    end)
+    f.search=U.Button(f,"Search",72,function() f.item:ClearFocus();search(f.item:GetText()) end)
+    f.search:SetPoint("TOPLEFT",194,-top)
+    f.cancel=U.Button(f,"Cancel",76,function() ns.Auction.CancelPriceLookup() end)
+    U.Tooltip(f.cancel,"Stop this lookup",{"Stop waiting for results in ToonKit."})
+    f.cancel:SetPoint("TOPLEFT",272,-top)
+    f.status=U.Label(f,"",16,-top-44,332,"GameFontNormal")
+    f.offers=U.Label(f,"",16,-top-70,332,"GameFontHighlightSmall")
+    f:SetScript("OnHide",function()
+        f.item:ClearFocus();ns.Auction.CancelPriceLookup()
+        show("Search for current asking prices.",{},false)
+    end)
+    show("Search for current asking prices.",{},false)
+    return f
+end
+function B.ShowPrices()
+    if not ns.Auction.open or InCombatLockdown() then ns.Message("Open the auction house outside combat.");return end
+    local f=priceWindow();f:Show();f.item:SetFocus()
+end
+local function installPriceButton()
+    if not ns.Auction.open or not AuctionHouseFrame or B.priceButton or InCombatLockdown() then return end
+    local b=U.Button(AuctionHouseFrame,"ToonKit prices",134,function()
+        if B.priceWindow and B.priceWindow:IsShown() then B.priceWindow:Hide() else B.ShowPrices() end
+    end)
+    b:SetPoint("BOTTOMRIGHT",AuctionHouseFrame,"TOPRIGHT",-12,1)
+    b:SetClampedToScreen(true)
+    B.priceButton=b
+end
+ns.On("AUCTION_HOUSE_SHOW",function() ns.After("auctionPricePanel",installPriceButton) end)
+ns.On("AUCTION_HOUSE_CLOSED",function() if B.priceWindow then B.priceWindow:Hide() end end)
+ns.On("PLAYER_REGEN_ENABLED",installPriceButton)
 function B.Shopping(page)
     local A=ns.Auction
     local rows=A.Saved()
-    local entries={}
+    local entries={{"Look up auction prices",B.ShowPrices}}
     local last=math.max(1,math.ceil(#rows/8))
     page=math.min(last,page or 1)
     if not B.offlineKey and B.lastHoveredItem then

@@ -5,13 +5,19 @@ local schoolSpecs={MAGE={Arcane={64},Fire={4},Frost={16}},WARLOCK={Affliction={3
 local levelingTrees={WARRIOR=1,PALADIN=3,HUNTER=1,ROGUE=1,PRIEST=3,SHAMAN=2,MAGE=3,WARLOCK=1,DRUID=2}
 local function has(mask,bit) return type(mask)=="number" and math.floor(mask/bit)%2==1 end
 local function clean(text) return type(text)=="string" and text:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","") or "" end
+local function nativeTree(index)
+    local ok,tree=pcall(ns.Talents.GearTree,index)
+    if ok and type(tree)=="table" then return tree end
+end
 local function profile(stormstrikeKnown)
     local T=ns.Talents;local top,total,second=1,0,0
     for index,value in ipairs(T.totals or {}) do total=total+value;if value>(T.totals[top] or 0) then top=index end end
     for index,value in ipairs(T.totals or {}) do if index~=top then second=math.max(second,value) end end
-    local tree=T.Definitions()[top];local identity=T.GearTree(top)
+    local ok,definitions=pcall(T.Definitions)
+    local tree=ok and type(definitions)=="table" and definitions[top]
+    local identity=nativeTree(top)
     local role=identity and identity[2]
-    local valid=T.available and T.nativeDefinitions and T.mismatches==0 and total>0 and identity~=nil
+    local valid=T.available and T.nativeDefinitions and T.mismatches==0 and total>0 and identity~=nil and not not tree
     local manual=ns.char and ns.char.playstyle
     manual=ns.Data.priorities[manual] and manual or nil
     local schools={}
@@ -27,7 +33,7 @@ local function profile(stormstrikeKnown)
     if hybrid then
         local union={};for _,bit in ipairs(schools) do union[bit]=true end
         for index,value in ipairs(T.totals) do if value==T.totals[top] and value>0 then
-            local other=T.GearTree(index)
+            local other=nativeTree(index)
             if not other or other[2]~=role then valid=false end
             local found=(schoolSpecs[ns.State.class] or {})[other and other[1] or ""]
             for _,bit in ipairs(found or {}) do union[bit]=true end
@@ -50,7 +56,7 @@ local function profile(stormstrikeKnown)
     local fallback
     if not valid then
         local trees=ns.Data.gearTrees[ns.State.class]
-        fallback=total>0 and identity or trees and trees[levelingTrees[ns.State.class] or 1]
+        fallback=total>0 and T.available and T.mismatches==0 and identity or trees and trees[levelingTrees[ns.State.class] or 1]
         if fallback then
             name,role=fallback[1],fallback[2]
             schools=(schoolSpecs[ns.State.class] or {})[name] or {}
@@ -85,7 +91,7 @@ function A.ProfileForSpec(name)
         if tree[1]==spec then
             local treeKey=tostring(index)
             for nativeIndex=1,3 do
-                if ns.Talents.GearTree(nativeIndex)==tree then treeKey=tostring(nativeIndex);break end
+                if nativeTree(nativeIndex)==tree then treeKey=tostring(nativeIndex);break end
             end
             return {role=isBear and "tank" or tree[2],gearSpec=name,tree=treeKey,name=name,manual=true,
                 schools=(schoolSpecs[ns.State.class] or {})[spec] or {},valid=true,
@@ -101,7 +107,8 @@ function A.Profile()
         local bank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
         if bank then stormstrikeKnown=ns.Safe(ns.API.Call("C_SpellBook","IsSpellKnown",17364,bank)) end
     end
-    local key=table.concat({ns.Talents.revision or 0,ns.State.level or 0,ns.State.class or "",ns.char and ns.char.playstyle or "",tostring(stormstrikeKnown)},":")
+    local T=ns.Talents
+    local key=table.concat({T.revision or 0,tostring(T.available),tostring(T.nativeDefinitions),T.mismatches or -1,table.concat(T.totals or {},","),ns.State.level or 0,ns.State.class or "",ns.char and ns.char.playstyle or "",tostring(stormstrikeKnown)},":")
     if A.profileKey~=key then A.profileKey=key;A.profile=profile(stormstrikeKnown) end
     return A.profile
 end
@@ -816,12 +823,12 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                     baseline=baseline+schoolPower*(ns.Gear.Weights(profile).ITEM_MOD_SPELL_POWER_SHORT or 0)
                 end
                 if currentLink and baseline>0 and not base.loadout and not result.effectsPending
-                    and not result.effectsUnresolved and not result.retry and not profile.fallback
+                    and not result.effectsUnresolved and not result.retry
                     and not preferredArmor and not healingGear and not conditional and not replacedBuffActive then
-                    local change=kind=="upgrade" and conservativeScore or optimisticScore
+                    local change=(kind=="upgrade" or conservativeScore>0) and conservativeScore or optimisticScore
                     local pct=100*change/baseline
-                    if math.abs(change)>.00001 and math.abs(pct)<math.huge then
-                        result.percent=math.abs(pct)<.05 and (pct>0 and "+<0.1%" or "-<0.1%") or string.format("%+.1f%%",pct)
+                    if math.abs(pct)<math.huge then
+                        result.percent=math.abs(change)<=.00001 and "0.0%" or math.abs(pct)<.05 and (pct>0 and "+<0.1%" or "-<0.1%") or string.format("%+.1f%%",pct)
                         result.reason=result.reason..string.format(" Estimated slot change %s (%+.2f / %.2f weighted points, conservative bound).",result.percent,change,baseline)
                     end
                 end

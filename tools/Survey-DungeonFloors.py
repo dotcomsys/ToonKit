@@ -679,7 +679,7 @@ def geometry(fd,id,fl,place=None):
       p=((i/16-x)*g-(j-y)*e)/det;q=(a*(j-y)-b*(i/16-x))/det
       if min(p,q,1-p-q)>=-1e-6:heights.ramps[i/16,j].append(z+p*c+q*k)
    if id==7732775:
-    for xx,yy in ((-12,32),(26,56),(26,-56)):
+    for xx,yy in ((-12,32),(26,56),(82,56),(26,-56)):
      if min(x,u,r)>xx+4 or max(x,u,r)<xx-4 or min(y,v,s)>yy+4 or max(y,v,s)<yy-4:continue
      for i in range(xx-4,xx+5):
       for j in range((yy-4)*16,(yy+4)*16+1):

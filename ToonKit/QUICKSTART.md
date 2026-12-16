@@ -2,15 +2,27 @@
 
 ToonKit supports the WoW Forever client. The version beside the journal title identifies the copy loaded by the game. Editing the development workspace does not change that copy.
 
+## Find the next action
+
+**Journey** shows your steps, the active objective and its destination. Browse guides changes the path. A manual dungeon pickup stays selected until you switch or use the return link. When the guide has no verified connection, choose a local log objective or inspect the destination. A bearing alone gives no path around obstacles.
+
+**Equipment** opens on worn gear. Open **Upgrades**, **Pre-BiS** or **BiS** to search across slots. Open a slot for its candidates and requirements. A missing percentage can mean an empty baseline or incomplete item data. Try a manual build if native talents are unavailable. Refresh retries unresolved items.
+
+**Party quests** use native data first. If your group wants to share more, each player can enable **Settings > Journey > Tracker > Share quest progress**. This sends quest IDs, status and objective counts to the party on hover. No history is saved. An unavailable response does not imply a missing quest.
+
+**Auction lookup** accepts an item dropped or pasted into the search panel at an open auction house. A partial search is insufficient for a confirmed shopping price.
+
 ## Crafting Materials
 
-Hover a material for professions and an example recipe. Hold Shift for more examples. In **Bags > Options**, select **Uses for** the last material you hovered or choose **Reagent uses** for the full list. In **Professions > Reagent uses**, leave the search blank to browse your bags. Type a name, ID or item link to search outside your bags.
+Hover a material for professions and an example recipe. Hold Shift for more examples. In **Bags > Options**, select **Uses for** the last material you hovered or choose **Reagent uses** for the full list. Open **Professions > Crafting Materials** for the full list. Carried reagents come first. Choose In my bags to limit it. Filter by profession, confirmed recipe knowledge or earlier skill range. Press Enter to apply a name, item ID or link. Tool references stay separate. Earlier quantities are for inspection only.
 
 **Learned** means your character knows the recipe. **Client recipe** means the client lists the material. **Guide** and **Catalog** are examples. **Quest craft** requires quest progress. **Unconfirmed** means ToonKit could not verify how to learn it. **Unverified** flags a disagreement with live data. Use **Hide references** for learned recipes only. Open your profession to refresh them.
 
 ## Prepare for a dungeon
 
 In **Dungeons**, select a dungeon and open your class prep tab, called **Totems** for Shamans. Check which spells you know before the pull. Choose **Bosses & Loot** under a boss to see the tip beside the loot. Linked map pins also show preparation advice. If a dungeon has no verified tips for your class, use the usual quests, bosses and map tabs.
+
+In the Hall of Thanes, turn left before the closed central entrance and descend toward the Ghostly Attendant. Head north along the gallery, pass the first doors on your right and take the second. Climb east, then turn south in the west aisle toward Faldrim. For a personal recording, start before passing the first opening and walk the entire way to the west aisle. Record the return separately. The orange cross at the stair lip is a gap in the measured ground.
 
 ## Check a route or drop
 
@@ -21,7 +33,7 @@ In **Dungeons**, select a dungeon and open your class prep tab, called **Totems*
 
 ## Follow a plan
 
-- In **Talents > Build guides**, choose a spec for your character, then your level or Full build. WoW Forever Builds supplies the point order. Click a source label to copy its address. Wowhead Forever links open a separate reference when pasted into your browser. A list with full talent names appears when icons are missing. Green marks the next point the client allows. Hover a node to compare learned and preview ranks. Save preview creates a separate plan without changing your active plan. A conflict later in the order does not invalidate a shorter preview.
+- In **Talents > Build guides**, choose a spec for your character, then your level or Full build. Wowhead Forever supplies final allocations. ToonKit infers an order for level previews. Published core leaves points open. WoW Forever Builds supplies separate published orders. Click a source label to copy its address. A list with full talent names appears when icons are missing. Green marks the next point the client allows. Hover a node to compare learned and preview ranks. Save preview creates a separate plan without changing your active plan. A conflict later in the order does not invalidate a shorter preview.
 - In **Professions**, choose a gathering area and press Start. Follow the numbers once, in order. Click a marker to change the destination. Pause or Stop returns to Journey. Clear a manual waypoint before resuming. Fishing targets just the selected spot.
 - For crafting, open the profession window to refresh learned recipes. Select a step to inspect the skill range and shortages. Grey or unchecked steps do not contribute to confirmed totals.
 - In **Equipment**, a percentage compares weighted slot scores. A two-handed replacement includes the off-hand. An unmet source or level requirement can leave an item available for preview. Search the auction house again if a shopping price is over an hour old. An empty complete search clears the usable price.

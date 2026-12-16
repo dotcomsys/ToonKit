@@ -86,8 +86,10 @@ function G.ProfileKey(profile)
 end
 function G.WeaponTalentNotes()
     local out={};local T=ns.Talents
-    if not T or not T.available or T.mismatches>0 then return out end
-    for ti,tree in ipairs(T.Definitions()) do for i,d in ipairs(tree.talents) do
+    if not T or not T.available or T.mismatches~=0 or not T.actual then return out end
+    local ok,definitions=pcall(T.Definitions)
+    if not ok or type(definitions)~="table" then return out end
+    for ti,tree in ipairs(definitions) do for i,d in ipairs(tree.talents or {}) do
         local rank=T.actual[T.Key(ti,i)] or 0
         local text=d.desc and d.desc[rank]
         if rank>0 and type(text)=="string" then

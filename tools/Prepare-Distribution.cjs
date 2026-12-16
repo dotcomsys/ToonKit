@@ -98,6 +98,8 @@ function build(root,stage,refresh=false){
   run('Import-Travel','--licensed')
   run('Refresh-SourceIndex')
   run('Import-FlightRevisions','--check')
+  run('Import-WowheadTalents','--check')
+  run('Import-TalentGuides','--check')
   run('Distribution',stage)
   for(const rel of loaded){
     if(!fs.existsSync(dest(rel)))throw Error('Missing module '+rel)

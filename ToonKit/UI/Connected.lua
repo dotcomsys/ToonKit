@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local C={};ns.Connected=C
 local U,M=ns.UI,ns.Main
--- Only dungeon journal lists and their reading panes opt into the wheel.
+-- Wheel handling is local to the journal lists and material browser.
 local function journalWheel(view,delta)
     view:SetVerticalScroll(math.max(0,math.min(view.limit,view:GetVerticalScroll()-delta*52)))
 end
@@ -153,6 +153,7 @@ function C.Pane(parent,width,height,x,y,role,parchment)
     end
     if role and M.visiblePanes and parent==M.body then M.visiblePanes[role]=f end
     f.scroll.journalWheel=role=="dungeonSelection" or role=="dungeonDetails" or role=="dungeonSearch"
+        or role=="professionReagentList" or role=="professionReagentDetails"
     f.scroll:ClearAllPoints();f.scroll.pageInset=nil;f.scroll.entries=nil
     f.scroll:SetPoint("TOPLEFT",12,-12);f.scroll:SetPoint("BOTTOMRIGHT",-12,12)
     f.drawVisibleRows=nil
@@ -202,10 +203,17 @@ local function journalRow(pane,row,selected,callback,y,width)
         b:SetBackdropColor(active and .29 or .12,active and .18 or .088,active and .069 or .052,1)
         b:SetBackdropBorderColor(active and .83 or .27,active and .64 or .21,active and .32 or .14,1)
         b.symbol=b.symbol or b:CreateTexture(nil,"ARTWORK");b.symbol:SetSize(row.iconSize or 19,row.iconSize or 19);b.symbol:SetPoint("TOPLEFT",8,-10)
-        b.symbol:SetTexture(row.icon or "Interface\\GossipFrame\\AvailableQuestIcon")
+        if row.material and pane.materialLoads then pane.materialLoads[row.material]=true end
+        local material=row.material and ns.API.Item(row.material)
+        b.symbol:SetTexture(material and material.icon or row.icon or row.material and 134400 or "Interface\\GossipFrame\\AvailableQuestIcon")
         local inset=(row.iconSize or 19)+15
         local title=U.Label(b,row.label,inset,-9,width-inset-10,"GameFontNormal")
         title:SetTextColor(1,active and .85 or .91,active and .48 or .74)
+        local quality=material and material.quality or row.quality
+        if row.material and quality and GetItemQualityColor then
+            local r,g,blue=GetItemQualityColor(quality)
+            if r then title:SetTextColor(r,g,blue) end
+        end
         local h=title:GetStringHeight()+18
         h=h+C.Badges(b,row.badges,inset,-h+3,width-inset-10)
         if row.subtitle then
@@ -224,7 +232,11 @@ local function journalRow(pane,row,selected,callback,y,width)
             if row.link and HandleModifiedItemClick and HandleModifiedItemClick(row.link) then return end
             callback(row.value)
         end)
-        if row.link then
+        if row.material then
+            U.Tooltip(b,row.name,nil,"item:"..row.material)
+        elseif row.questID then
+            U.Tooltip(b,row.label,{row.subtitle},nil,row.questID)
+        elseif row.link then
             b:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetHyperlink(row.link);GameTooltip:Show() end)
             b:SetScript("OnLeave",function() GameTooltip:Hide() end)
         end

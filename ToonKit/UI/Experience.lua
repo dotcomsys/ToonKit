@@ -313,9 +313,46 @@ local function findNativeText(bar,owner)
         if visibleNativeText(region) then return region end
     end
 end
+-- Keep this legacy display independent of the label on Blizzard's tracking
+-- bars. It uses the player's XP snapshot only and never moves a native frame.
+local function standaloneXP(s,x)
+    local bar=E.standalone
+    if not s or not s.xpProgress or not x or type(x.xp)~="number" or type(x.maximum)~="number"
+        or x.maximum<=0 or x.xp<0 or x.xp>x.maximum or atCap() or (x.level or 0)>=ns.Rules.Cap()
+        or s.barHideCombat and InCombatLockdown() then
+        if bar then bar:Hide() end
+        return
+    end
+    if not bar then
+        bar=CreateFrame("StatusBar",nil,UIParent);E.standalone=bar
+        bar:EnableMouse(false);bar:SetClampedToScreen(true)
+        bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+        bar:SetStatusBarColor(.48,.28,.79)
+        local bg=bar:CreateTexture(nil,"BACKGROUND")
+        bg:SetPoint("TOPLEFT",-1,1);bg:SetPoint("BOTTOMRIGHT",1,-1);bg:SetColorTexture(.1,.07,.05,.95)
+        bar.label=bar:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        bar.label:SetPoint("CENTER");bar.label:SetShadowOffset(1,-1);bar.label:SetWordWrap(true)
+    end
+    local width=math.min(s.xpProgressWidth,math.max(1,UIParent:GetWidth()-8))
+    if width~=bar.width or s.xpProgressOffset~=bar.offset then
+        bar.width,bar.offset=width,s.xpProgressOffset
+        bar:SetWidth(width);bar.label:SetWidth(math.max(1,width-8))
+        bar:ClearAllPoints();bar:SetPoint("BOTTOM",UIParent,"BOTTOM",0,bar.offset)
+    end
+    if s.xpProgressTextSize~=bar.fontSize then
+        local path,_,flags=GameFontHighlightSmall:GetFont()
+        bar.label:SetFont(path,s.xpProgressTextSize,flags);bar.fontSize=s.xpProgressTextSize
+    end
+    bar:SetMinMaxValues(0,x.maximum);bar:SetValue(x.xp)
+    local label="XP"
+    if s.xpProgressValues then label=label..("  %d / %d"):format(x.xp,x.maximum) end
+    if s.xpProgressPercent then label=label..("  %.1f%%"):format(x.xp/x.maximum*100) end
+    bar.label:SetText(label);bar:SetHeight(math.max(16,math.ceil(bar.label:GetStringHeight())+4));bar:Show()
+end
 function E.UpdateProgress()
     local s=ns.db and ns.db.settings
     local x=ns.Experience
+    standaloneXP(s,x)
     local text=E.progress
     local bar,owner
     local reputation=atCap()
@@ -405,6 +442,6 @@ for _,event in ipairs({"UPDATE_FACTION","FACTION_STANDING_CHANGED"}) do
 end
 for _,event in ipairs({"ENABLE_XP_GAIN","DISABLE_XP_GAIN","CVAR_UPDATE"}) do
     ns.On(event,function()
-        if ns.db and ns.db.settings.xpBarText then ns.After("xpBarVisibility",E.UpdateProgress) end
+        if ns.db and (ns.db.settings.xpBarText or ns.db.settings.xpProgress) then ns.After("xpBarVisibility",E.UpdateProgress) end
     end)
 end

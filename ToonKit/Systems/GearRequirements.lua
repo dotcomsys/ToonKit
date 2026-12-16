@@ -913,6 +913,7 @@ function R.ReagentDetails(spell,itemID,profession)
     local line=record.skill and ns.Data.reagentRecipeIndex.skills[record.skill]
     if line and profession and line.profession~=profession then details.outputUnverified=true;return details end
     if details.learned==nil then details.learned=record.learned end
+    details.ingredients=record.items
     details.output=record.output
     details.uses=record.items[itemID] or {}
     details.absent=#details.uses==0
@@ -1149,6 +1150,120 @@ for _,event in ipairs({"PLAYER_LOGIN","SPELLS_CHANGED","SKILL_LINES_CHANGED","TR
         ns.Emit("PROFESSION_DATA_CHANGED")
     end)
 end
+-- Build browser rows from the same lookup used for tooltips. Never enqueue
+-- the whole item catalog or ask for a live schematic per search result.
+-- Tools can be required without being consumed. Resolve an exact name only
+-- against the earlier Forever tool field. Never count one as a reagent.
+local toolIndex
+local function toolCatalog(index)
+    if toolIndex then return toolIndex end
+    toolIndex={}
+    for spell,notes in pairs(index.craftNotes or {}) do
+        if notes.tools then
+            for name in notes.tools:gmatch("[^,]+") do
+                name=name:match("^%s*(.-)%s*$"):lower()
+                toolIndex[name]=toolIndex[name] or {}
+                table.insert(toolIndex[name],spell)
+            end
+        end
+    end
+    for _,spells in pairs(toolIndex) do table.sort(spells) end
+    return toolIndex
+end
+function R.MaterialBrowser(record)
+    local index=ns.Data.reagentRecipeIndex
+    local text=(record.query or ""):lower()
+    local target=tonumber(text:match("^%d+$") or text:match("|hitem:(%d+)") or text:match("^item:(%d+)"))
+    local scope=record.scope or "all"
+    local bag,rows,ids,my={},{},{},{}
+    local tools=toolCatalog(index)
+    for _,item in ipairs(ns.State.bags or {}) do
+        if positive(item.id) then
+            local slot=bag[item.id] or {count=0}
+            if positive(item.count) then slot.count=slot.count+item.count else slot.partial=true end
+            slot.info=item.info or slot.info
+            slot.quest=item.quest and ns.Safe(item.quest.isQuestItem)==true or slot.quest
+            slot.quality=item.quality or slot.quality
+            bag[item.id]=slot
+            if R.HasMaterial(item.id) or slot.quest or tools[R.MaterialName(item.id,slot.info):lower()] or slot.info and (slot.info.reagent or slot.info.classID==7) then ids[item.id]=true end
+        end
+    end
+    if target and target>0 and target<=2147483647 then ids[target]=true end
+    if scope~="bags" and scope~="other" then
+        for id in pairs(index.references) do ids[id]=true end
+        for id in pairs(index.items) do ids[id]=true end
+        for id in pairs(index.schematics or {}) do ids[id]=true end
+    end
+    if scope=="mine" then
+        for line,meta in pairs(index.skills) do
+            local _,rank=R.ProfessionSkill(line)
+            if rank then my[meta.profession]=true end
+        end
+    end
+    local function match(spell,profession,source)
+        if record.filterProfession and record.filterProfession~="any" and profession~=record.filterProfession then return false end
+        if scope=="mine" and not my[profession] then return false end
+        if record.knowledge=="known" and source~="Learned" then return false end
+        if record.knowledge=="unknown" and not (source=="Client recipe" and session[spell] and session[spell].learned==false) then return false end
+        if record.minSkill or record.maxSkill then
+            local observed=index.craftNotes and index.craftNotes[spell]
+            local skill=observed and observed.skill
+            if not skill or skill<(record.minSkill or 1) or skill>(record.maxSkill or 300) then return false end
+        end
+        return true
+    end
+    for id in pairs(ids) do
+        local held=bag[id]
+        local cache=ns.API.itemCache and ns.API.itemCache[id]
+        local info=held and held.info or cache and cache.info
+        local name=R.MaterialName(id,info)
+        local alias=index.materialNames and index.materialNames[id] or ""
+        if (scope~="bags" or held) and (id==target or not target and
+            (name:lower():find(text,1,true) or alias:lower():find(text,1,true))) then
+            local uses,_,origins=R.ReagentUses(id,true)
+            local groups,professions,known,total={},{},0,0
+            for profession,spells in pairs(uses or {}) do
+                for _,spell in ipairs(spells) do
+                    local source=origins[profession][spell]
+                    if match(spell,profession,source) then
+                        if not groups[profession] then
+                            groups[profession]={};professions[#professions+1]=profession
+                        end
+                        table.insert(groups[profession],spell)
+                        total=total+1
+                        if source=="Learned" then known=known+1 end
+                    end
+                end
+            end
+            local other=not uses and not record.minSkill and not record.maxSkill and scope~="mine"
+                and (not record.filterProfession or record.filterProfession=="any")
+                and (not record.knowledge or record.knowledge=="all")
+            if total>0 and scope~="other" or other and (held or target) then
+                table.sort(professions)
+                local equipment=tools[name:lower()]
+                local kind=held and held.quest and "Quest item" or total>0 and "Material" or equipment and "Crafting tool" or "Other item"
+                local count=held and (held.partial and "?" or held.count) or 0
+                local sub=total>0 and (table.concat(professions,", ").."  -  "..total.." uses"..(known>0 and " / "..known.." known" or ""))
+                    or equipment and ("Crafting tool - "..#equipment.." recipe references") or kind.." - no indexed recipe"
+                rows[#rows+1]={id=id,value=id,name=name,carried=held~=nil,count=count,kind=kind,
+                    exact=target==id or text~="" and (name:lower()==text or alias:lower()==text),
+                    label=name.."  x"..count,subtitle=sub,iconSize=27,material=id,
+                    quality=held and held.quality or info and info.quality,icon=info and info.icon,
+                    uses=groups,origins=origins,known=known,total=total,toolRecipes=equipment}
+            end
+        end
+    end
+    table.sort(rows,function(a,b)
+        if a.exact~=b.exact then return a.exact end
+        if (a.total>0)~=(b.total>0) then return a.total>0 end
+        if a.carried~=b.carried then return a.carried end
+        if (a.known>0)~=(b.known>0) then return a.known>0 end
+        if a.name~=b.name then return a.name<b.name end
+        return a.id<b.id
+    end)
+    return rows
+end
+
 local priority={Learned=1,["Client recipe"]=2,Guide=3,Catalog=4,["Quest craft"]=5,Unconfirmed=6,Reference=7}
 function R.MaterialPriority(source) return priority[source] or 8 end
 function R.MaterialSource(source,expanded)
@@ -1196,7 +1311,7 @@ function R.AppendReagentUses(tooltip,item)
     if expanded then
         local vendor=ns.Market.Vendor(id)
         if vendor then tooltip:AddLine(vendor,.85,.81,.65,true) end
-        if #examples>limit then tooltip:AddLine("More in Professions > Reagent uses",.69,.74,.79,true) end
+        if #examples>limit then tooltip:AddLine("More in Professions > Crafting Materials",.69,.74,.79,true) end
     end
 end
 

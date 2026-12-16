@@ -96,6 +96,7 @@ C_TradeSkillUI={
     end,
 }
 refresh()
+assert(R.MaterialBrowser({query=tostring(probe),filterProfession="First Aid",knowledge="known"})[1].known==2)
 local first=assert(R.ReagentUses(probe))["First Aid"]
 local _,_,contradiction=R.ReagentUses(765,true)
 assert(R.MaterialSource(contradiction.Alchemy[step.spell])=="Unverified")
@@ -115,6 +116,7 @@ base=129
 refresh()
 assert(not R.ReagentUses(probe)["First Aid"])
 assert(select(3,R.ReagentUses(probe,true))["First Aid"][visible]=="Client recipe")
+assert(R.MaterialBrowser({query=tostring(probe),filterProfession="First Aid",knowledge="unknown"})[1].known==0)
 shown,unreadable,foreign=true,false,true
 refresh()
 assert(not R.ReagentUses(probe)["First Aid"])

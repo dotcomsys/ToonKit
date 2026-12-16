@@ -2,6 +2,8 @@
 
 Preserve all existing player functionality, defaults, opt-outs, saved settings, supported contexts and accessibility when replacing a source, addressing permissions, migrating data or refactoring. Crafting Materials and class-specific dungeon preparation are core ToonKit features. Never silently remove, disable, narrow or hide them or other QoL behavior.
 
+Keep the [feature inventory and regression checklist](FEATURE-INVENTORY.md) current. Compare the history and provider ledgers with each changed workflow. Record restored actions, moved controls and any actual loss of coverage before delivery.
+
 ## Before changing a feature
 
 1. Trace each input through import, runtime API, UI, storage and packaging. List every affected player action, tooltip, filter, navigation link, fallback and relevant character or build state.

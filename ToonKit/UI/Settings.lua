@@ -77,6 +77,9 @@ function M.SettingsContent()
             check("xpProgressValues","Show progress values","Display current XP and its level threshold, or watched reputation and its standing threshold.")
             check("xpProgressPercent","Show percent","Display progress toward the next level or watched reputation standing.")
             number("xpProgressTextSize","XP text size","10 to 18 pixels.")
+            check("xpProgress","Standalone XP bar","Show an extra XP bar while leveling, independent of the status strip and native label.")
+            number("xpProgressWidth","Standalone bar width","150 to 600 pixels.")
+            number("xpProgressOffset","Height above bottom","0 to 400 pixels above the bottom of the screen.")
         elseif page=="Metrics" then
             for _,id in ipairs(ns.ExperienceDisplay.ids) do check("bar_"..id,ns.ExperienceDisplay.names[id],"Show this metric on the status bar.") end
             control("Metric order","Comma-separated metric IDs. Use | between left and right sections. Missing IDs are appended; visibility is controlled above.",function(row)
@@ -102,7 +105,9 @@ function M.SettingsContent()
         local page=subtabs(section,{"Tracker","Guide","Automation"})
         if page=="Tracker" then
             check("questTrackerEnabled","ToonKit quest tracker","Show ToonKit's watched quests and mask Blizzard's objective list. Right-click a quest for tracking controls.")
+            check("partyQuestSync","Share quest progress","Share objective counts and quest status on hover with opted-in ToonKit party members. No quest text or saved history is sent.")
             check("questTrackerZone","Current-zone quests only","Use the native quest map association. Unmapped quests appear when this filter is off.")
+            check("questTrackerScroll","Wheel through watched quest pages","Optional page changes in the standalone quest tracker. The floating Journey guide always stays fixed.")
             check("trackerTransparent","Transparent quest tracker","Show quest text without an opaque window background.")
         elseif page=="Guide" then
             number("guideWidth","Guide width","Width of the floating current-action guide.")
@@ -174,7 +179,7 @@ function M.SettingsContent()
             control(entry[2],"Enable this feature in ToonKit.",function(row) return U.Check(row,"",ns.db.settings.modules[key],function(v) ns.db.settings.modules[key]=v;ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED") end) end)
         end
         check("rememberPage","Remember my page","Reopen the journal where you left it.")
-        local starts={};for _,page in ipairs({"Journey","Talents","Equipment","Farming","Dungeons","Books","Professions","Settings"}) do starts[#starts+1]={value=page,label=page} end
+        local starts={};for _,page in ipairs({"Journey","Talents","Equipment","Farming","Dungeons","Raids","Books","Professions","Settings"}) do starts[#starts+1]={value=page,label=page} end
         choice("startPage","Starting page","Used on login and when page memory is disabled.",starts)
     elseif section=="Maps" then
         local page=subtabs("Maps",{"Markers","Quests and books"})

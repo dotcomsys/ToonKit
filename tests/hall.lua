@@ -103,6 +103,12 @@ assert(bearing(-12,35,-10.7))
 assert(not bearing(26,59,-10.6) and R.Status():find("Second doors"))
 assert(not bearing(26,54,-8.3))
 assert(not bearing(82,59,-10.6) and R.Status():find("Second doors"))
+local doors,splits={},0
+local edges=ns.Data.architecture[floor].edges
+for i=7,#edges,7 do doors[edges[i]]=true end
+assert(doors[5] and doors[8] and leg.gallery==reverse.gallery and #leg.gallery>15)
+for _,point in ipairs(leg.gallery) do if point.gap then splits=splits+1 end end
+assert(splits==1,"stair seam must remain open")
 assert(leg.gates==reverse.gates and R.Instruction(leg,d):find("second doors"))
 local x,y,z=xy(81.74996,58.78694,-10.64762)
 assert(math.abs(leg.gates.lower.x-x)+math.abs(leg.gates.lower.y-y)+math.abs(leg.gates.lower.z-z)<.001)
@@ -141,8 +147,12 @@ local stair,back=leg.doorGap,reverse.doorGap
 assert(stair and back and not C.Trace(leg,stair))
 assert(R.Follow(leg,floor,nil,d))
 -- Synthetic positions test the recorder only. They are never shipped as a route.
-local function simulate(n,reverseWalk)
+local function simulate(n,reverseWalk,passNear)
     local samples={{26,73,-10.6},{n,73,-10.6},{n,59,-10.6},{n,40,.06},{n,15,0},{58,15,0}}
+    if passNear then
+        table.insert(samples,2,{26,62,-10.6})
+        table.insert(samples,3,{30,62,-10.6})
+    end
     for k=1,#samples-1 do
         local a,b=samples[k],samples[k+1]
         if reverseWalk then a,b=samples[#samples+1-k],samples[#samples-k] end
@@ -154,14 +164,14 @@ local function simulate(n,reverseWalk)
 end
 simulate(26,false)
 assert(not C.Trace(leg,stair) and C.Status():find("discarded"),C.Status())
-simulate(82,false)
+simulate(82,false,true)
 assert(C.Trace(leg,stair),C.Status())
 assert(bearing(82,50,-5.55),"personal ascent")
 assert(not C.Trace(reverse,back))
 assert(not C.Trace(paths[2],stair))
 assert(not leg.personal or leg.personal~=leg)
 done=false;ready,on=true,true
-simulate(82,true)
+simulate(82,true,true)
 assert(C.Trace(reverse,back),C.Status())
 assert(bearing(82,50,-5.55),"personal return")
 local recorded=ns.char.floorWalks[reverse.crossingKeys[back]]

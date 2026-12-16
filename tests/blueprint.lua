@@ -146,7 +146,7 @@ function M.Render()
     -- The modeled window dimensions mirror Main.lua; these bounds checks
     -- flag controls that would fall outside either journal pane.
     local badges={}
-    local badgeRoles={stackBoss=true,stackNote=true,closedDoor=true,rejoinAisle=true,questRoom=true,
+    local badgeRoles={stackBoss=true,stackNote=true,faldrimDoor=true,closedDoor=true,rejoinAisle=true,questRoom=true,
         passageDoor=true,planeJump=true,floorContinuation=true,bossNumber=true,routeInfo=true}
     for _,f in ipairs(frames) do
         if badgeRoles[f.role] then
@@ -182,6 +182,9 @@ print(V.RendererStatus())
 assert(V.render.mode=="3D blueprint" and V.render.used>0 and V.render.used<=650)
 assert(find("stackBoss") and find("closedDoor") and find("planeControl","Tilt +"))
 assert(find("faldrimDoor","Skip 1") and find("faldrimDoor","Use 2"))
+local surface=find("routeSurface")
+assert(surface.wallCount>0 and surface.wallCount<=300 and surface.wallFaces[1].indices[4])
+assert(find("floorPaths").gallerySegments>=20,"second gallery and stair segments not drawn")
 find("followNext").click()
 assert(V.followPath and V.followPath.encounter==3493 and V.leg==1)
 find("routeLeg","View all").click()

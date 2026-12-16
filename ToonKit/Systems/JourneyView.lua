@@ -274,6 +274,64 @@ local function nearbyQuestWork(steps,index,current,bundle)
     end
     return rows
 end
+-- The alternatives list is advisory. It must never change the active goal,
+-- write completion flags or redirect a manually selected route.
+function J.NearbyWork(map,skip)
+    local list={}
+    if type(map)~="number" then return list end
+    local _,x,y=ns.API.Position()
+    local lookup,seen={map=map},{}
+    for _,quest in ipairs(ns.State.quests or {}) do
+        local id=quest.id
+        if type(id)=="number" and id~=skip and not seen[id] and J.OnQuest(id) and not J.QuestDone(id) then
+            local point=ns.Navigation.QuestLocation(id,lookup)
+            if point and point.map==map then
+                seen[id]=true
+                local ready=J.ReadyToTurnIn(id)==true
+                local d=x and y and ((point.x-x)*1.5)^2+(point.y-y)^2 or 0
+                list[#list+1]={id=id,title=quest.title or ns.QuestSupplies.Name(id),ready=ready,point=point,distance=d}
+            end
+        end
+    end
+    table.sort(list,function(a,b)
+        if a.ready~=b.ready then return a.ready end
+        if a.distance~=b.distance then return a.distance<b.distance end
+        return a.id<b.id
+    end)
+    return list
+end
+
+local function itinerary(view,steps)
+    local previous={}
+    for index=(view.index or (#steps+1))-1,1,-1 do
+        local step=steps[index]
+        local status=J.Status(view.route,index)
+        if status and step and not step.superseded and J.Applies(step.only) and ns.Rules.ForeverContent(step) then
+            for _,goal in ipairs(step.goals or {}) do
+                if J.Applies(goal.only) and ns.Rules.ForeverContent(goal) and not J.OptionalDeferred(goal) then
+                    local done,evidence=J.GoalDone(goal)
+                    if status=="skipped" or evidence=="skipped" or done or status==true or status=="confirmed" then
+                        table.insert(previous,1,{step=index,goal=goal,title=J.GoalText(goal),
+                            skipped=status=="skipped" or evidence=="skipped",detail=goal.note or step.detail})
+                        break
+                    end
+                end
+            end
+        end
+        if #previous==2 then break end
+    end
+    view.previous=previous
+    local map=ns.API.Position()
+    local saved=ns.char.routeReturn
+    if saved and saved.id~=view.route.id then
+        local back=J.Get(saved.id)
+        if back and (back.min or 1)<=ns.State.level and J.Applies(back.only) then view.resumeRoute=back end
+    end
+    if view.approach or view.blocked or not view.goal or #(view.upcoming or {})==0 then
+        view.nearby=J.NearbyWork(map,view.goal and view.goal.quest)
+    end
+end
+
 function J.View(compact)
     local route=J.Selected()
     local steps=J.Steps(route)
@@ -460,7 +518,8 @@ function J.View(compact)
             local directions=localTransport or ns.Travel and ns.Travel.Directions(destination,map)
             local info=ns.API.Call("C_Map","GetMapInfo",destination.map)
             local name=type(info)=="table" and ns.Safe(info.name) or "Map #"..destination.map
-            view.approach=true;view.travel=directions and ({hearth="Hearthstone",fly="Flight",boat="Boat",zeppelin="Zeppelin",tram="Tram"})[directions.kind] or "Travel";view.manual=false
+            view.destination=destination;view.transport=directions
+            view.approach=true;view.travel=directions and ({hearth="Hearthstone",fly="Flight",boat="Boat",zeppelin="Zeppelin",tram="Tram",airship="Airship",ferry="Ferry"})[directions.kind] or "Travel";view.manual=false
             local purpose=goal.t=="accept" and "Pickup" or goal.t=="turnin" and "Turn-in" or "Destination"
             view.approachCaption=directions and directions.title or view.point and view.point.label or purpose.." · "..name
             if directions and directions.kind=="fly" then view.approachCaption=directions.text end
@@ -471,8 +530,15 @@ function J.View(compact)
             view.travelInstructions=directions and directions.text or view.connectionHint or ("Quest destination: "..name..".")
             if directions and directions.itinerary~=directions.text then view.travelItinerary=directions.itinerary end
             if step and step.detail then view.travelInstructions=view.travelInstructions.."\nAt the destination: "..step.detail end
-            view.status=view.point and view.point.approach and "Signed approach - crossing unverified" or "On the way"
-            view.hint="Use the map for the destination and open directions if you need them."
+            view.connectionMissing=not directions and not (view.point and view.point.stages and #view.point.stages>0)
+            if view.connectionMissing then
+                view.status=view.point and view.point.approach and "Signed approach - crossing unverified" or "Destination only"
+                view.hint="No verified connection to "..name..". Open Journey for nearby work or choose another guide."
+                if not view.connectionHint then view.travelInstructions=view.hint end
+            else
+                view.status=directions and directions.title or "On the way"
+                view.hint="Use the map for the destination and open directions if you need them."
+            end
             local row={goal=goal,current=true,text=view.title,amount=view.amount}
             view.stepObjectives={row};view.objectives={row}
         end
@@ -558,6 +624,7 @@ function J.View(compact)
         view.actionNote=view.hint
         view.recovery=detour
     end
+    if not compact then itinerary(view,steps) end
     return view
 end
 -- One click declines an unavailable pickup and its explicit route dependents.

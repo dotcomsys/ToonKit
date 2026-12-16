@@ -706,27 +706,77 @@ end
 local function resetSelection(key)
     M[key],M[key.."Identity"]=nil,nil
 end
-local function selectReagent(query)
-    local id=tonumber(query:match("^%d+$") or query:match("|[hH]item:(%d+)") or query:match("^item:(%d+)"))
-    if id then
-        if id>0 and id<=2147483647 then return id end
-        M.Line("Enter a valid item ID.")
-        return
+local function materialFilters(record,index)
+    local function reset()
+        record.itemID,record.spell,record.reveal=nil,nil,true
+        resetSelection("requirementReagent")
+        resetSelection("requirementReagentProfession")
+        resetSelection("requirementReagentRecipe")
+        M.Render()
     end
-    local items=R.FindMaterials(query)
-    if #items==0 then
-        M.Line(query=="" and "No materials in your bags." or "No matching materials.")
-        M.Line("Try a name, item ID or item link.","GameFontHighlightSmall")
-        return
+    local field=U.Edit(M.body,M.width-150,record.query or "",function(text)
+        record.query=text:match("^%s*(.-)%s*$")
+        reset()
+    end)
+    field:SetPoint("TOPLEFT",8,M.y)
+    U.Placeholder(field,"Find a material by name, item ID or link")
+    local clear=U.Button(M.body,"Clear filters",112,function()
+        record.query,record.scope,record.knowledge,record.filterProfession="",nil,nil,nil
+        record.minSkill,record.maxSkill,record.range=nil,nil,nil
+        reset()
+    end)
+    clear:SetPoint("TOPRIGHT",-8,M.y)
+    M.y=M.y-math.max(32,clear:GetHeight()+6)
+    local width=math.floor((M.width-40)/4)
+    local height=0
+    local function filter(column,key,options)
+        local button,menu,caption=nil,{},options[1][2]
+        for _,entry in ipairs(options) do
+            local choice,label,low,high=unpack(entry)
+            if record[key]==choice then caption=label end
+            menu[#menu+1]={label,function()
+                record[key]=choice
+                if key=="range" then record.minSkill,record.maxSkill=low,high end
+                reset()
+            end}
+        end
+        button=U.Button(M.body,caption.."  v",width,function() ns.QuestWorkspace.Menu(button,menu) end,"materialFilter")
+        button:SetPoint("TOPLEFT",8+(width+8)*(column-1),M.y)
+        height=math.max(height,button:GetHeight())
+        if key=="range" and button.SetScript then
+            U.Tooltip(button,"Profession skill",{"Uses documented minimums from Forever build "..(index.catalogBuild or "unknown")..". All skills includes recipes with no recorded minimum."})
+        end
     end
-    local selected=M.Choose(items,"requirementReagent",query=="" and "In bags" or "Matches",function(row)
-        return row.name..(query~="" and row.carried and " - In bags" or "")
-    end,#items>3)
-    return selected and items[selected].id
+    filter(1,"scope",{{"all","All materials"},{"bags","In my bags"},{"mine","My professions"},{"other","Other items in bags"}})
+    local options,added={},{}
+    for _,line in pairs(index.skills) do
+        local name=line.profession
+        if name and not added[name] then added[name]=true;options[#options+1]={name,name} end
+    end
+    table.sort(options,function(a,b) return a[1]<b[1] end)
+    table.insert(options,1,{"any","All professions"})
+    filter(2,"filterProfession",options)
+    filter(3,"knowledge",{{"all","All recipes"},{"known","Known recipes"},{"unknown","Unlearned recipes"}})
+    filter(4,"range",{{"all","All skills"},{"a","Skill 1-75",1,75},{"b","Skill 76-150",76,150},
+        {"c","Skill 151-225",151,225},{"d","Skill 226-300",226,300}})
+    M.y=M.y-height-8
 end
-local function chooseUse(record,id)
+local function chooseUse(record,row)
     local show=record.includeReferences~=false
-    local uses,hidden,origin=R.ReagentUses(id,show)
+    local uses,hidden,origin={},0,row.origins
+    local confirmed=R.ReagentUses(row.id,false)
+    for name,spells in pairs(row.uses) do
+        for _,spell in ipairs(spells) do
+            local reference=true
+            for _,known in ipairs(confirmed and confirmed[name] or {}) do if known==spell then reference=false;break end end
+            if reference then hidden=hidden+1 end
+            if show or not reference then
+                uses[name]=uses[name] or {}
+                table.insert(uses[name],spell)
+            end
+        end
+    end
+    if not next(uses) then uses=nil end
     if hidden>0 then
         M.Action(show and "Hide references" or "Show references ("..hidden..")",function()
             record.includeReferences=not show
@@ -772,43 +822,78 @@ end
 local function reagentLookup(record)
     local index=ns.Data.reagentRecipeIndex
     if not index then M.Line("Recipe data is unavailable.");return end
-    local query=tostring(record.query or "")
-    local field=U.Edit(M.body,M.width-24,query,function(value)
-        record.query=value:match("^%s*(.-)%s*$");record.itemID=nil
-        resetSelection("requirementReagent")
-        M.Render()
-    end)
-    field:SetPoint("TOPLEFT",8,M.y)
-    U.Placeholder(field,"Search materials by name, item ID or item link")
-    M.y=M.y-40
+    materialFilters(record,index)
     local C=ns.Connected
+    local rows=R.MaterialBrowser(record)
+    local selected=rows[1]
+    for _,row in ipairs(rows) do if row.id==record.itemID then selected=row;break end end
+    local id=selected and selected.id
+    if id~=record.itemID then
+        record.itemID,record.spell,record.reveal=id,nil,true
+        resetSelection("requirementReagentProfession")
+        resetSelection("requirementReagentRecipe")
+    end
+    record.outputID,record.teachingItemID=nil,nil
+    if not id then
+        M.Heading("No matching materials")
+        M.Line((record.knowledge=="known" or record.knowledge=="unknown")
+            and "Open your own profession to check learned recipes, or choose All recipes to browse the catalog."
+            or "Clear filters to see all materials, including items outside your bags.")
+        return
+    end
     local top=M.y
-    local height=math.max(230,M.scroll:GetHeight()+top-20)
-    local width=math.floor((M.width-26)*.56)
+    local height=math.max(180,M.scroll:GetHeight()+top-15)
+    local width=math.floor((M.width-26)*.4)
     local left=C.Pane(M.body,width,height,8,top,"professionReagentList")
     local right=C.Pane(M.body,M.width-width-26,height,width+18,top,"professionReagentDetails")
-    local id,recipe,profession
-    record.outputID,record.teachingItemID=nil,nil
-    C.Read(left,function()
-        M.Heading(query=="" and "Materials in your bags" or "Reagent uses"):SetTextColor(unpack(haveColor))
-        id=selectReagent(query)
-        if id~=record.itemID then
-            record.itemID=id
-            resetSelection("requirementReagentProfession");resetSelection("requirementReagentRecipe")
-        end
-        if not id then return end
-        local info=ns.API.Item(id)
-        M.Line(info and info.link or R.MaterialName(id,info),"GameFontNormal")
-        recipe,profession=chooseUse(record,id)
-    end,query)
+    local function selectMaterial(value)
+        record.itemID,record.spell=value,nil
+        resetSelection("requirementReagentProfession")
+        resetSelection("requirementReagentRecipe")
+        M.Render()
+    end
+    record.visible={}
+    if left.content and left.scroll then
+        left.materialLoads=record.visible
+        C.ScrollJournalList(left,rows,id,selectMaterial,record.reveal)
+        record.reveal=false
+    else
+        M.Choose(rows,"requirementReagent","Materials",function(row) return row.label end,true)
+    end
     C.Read(right,function()
-        if not recipe then
-            M.Heading("Recipe details")
-            M.Line("Open your own profession to check learned recipes. Guide and catalog entries are references only.","GameFontHighlightSmall")
-            if id then
-                local vendor=ns.Market.Vendor(id)
-                if vendor then M.Line(vendor,"GameFontHighlightSmall") end
+        local info=ns.API.Item(id)
+        M.Heading(info and info.link or R.MaterialName(id,info)):SetTextColor(unpack(haveColor))
+        M.Line(selected.kind.."  -  "..selected.count.." in bags"..(selected.total>0 and "  -  "..selected.total.." reagent uses" or ""),"GameFontHighlightSmall")
+        local vendor=ns.Market.Vendor(id)
+        if vendor then M.Line(vendor,"GameFontHighlightSmall") end
+        local price=ns.Market.Quote({itemID=id},info and info.link)
+        if price then M.Line("Auction unit price  "..ns.Gold.Format(math.ceil(price)),"GameFontHighlightSmall") end
+        if selected.toolRecipes then
+            M.Line("Tool listed on Forever build "..index.catalogBuild.." - separate from consumed ingredients.","GameFontHighlightSmall")
+            local toolChoices={}
+            for _,spell in ipairs(selected.toolRecipes) do toolChoices[#toolChoices+1]={id=spell} end
+            local choice=M.Choose(toolChoices,"requirementToolRecipe","Tool recipes",function(row)
+                return R.RecipeName(row.id)
+            end,true)
+            if selected.total==0 then
+                record.spell=nil
+                local tool=choice and index.craftNotes[selected.toolRecipes[choice]]
+                if tool then
+                    M.Line("Tools  "..tool.tools)
+                    local list={}
+                    for item,n in pairs(tool.ingredients) do
+                        record.visible[item]=true
+                        list[#list+1]=R.MaterialName(item,ns.API.Item(item)).." x"..n
+                    end
+                    table.sort(list);M.Line("Ingredients  "..table.concat(list,", "))
+                end
+                return
             end
+        end
+        local recipe,profession=chooseUse(record,selected)
+        if not recipe then
+            record.spell=nil
+            M.Line("Open your profession to check learned recipes. References are available without opening it.","GameFontHighlightSmall")
             return
         end
         if record.spell~=recipe.id then
@@ -849,10 +934,49 @@ local function reagentLookup(record)
             if amounts and index.build then M.Line("Build "..index.build.." lists x"..table.concat(amounts," / x")..". Check current quantities.")
             else M.Line("Open your profession to check the quantity and slot.","GameFontHighlightSmall") end
         end
-        local vendor=ns.Market.Vendor(id)
-        if vendor then M.Line(vendor,"GameFontHighlightSmall") end
+        local notes=index.craftNotes and index.craftNotes[recipe.id]
+        local function itemName(itemID)
+            record.visible[itemID]=true
+            local item=ns.API.Item(itemID)
+            return item and item.link or R.MaterialName(itemID,item)
+        end
+        local ingredients={}
+        if details.ingredients and not details.absent and not details.outputUnverified then
+            for ingredient,slots in pairs(details.ingredients) do
+                if ingredient~=id then
+                    for _,slot in ipairs(slots) do
+                        local tag=slot.required==false and " (optional)" or ""
+                        if slot.alternatives then tag=tag.." (choice)" end
+                        ingredients[#ingredients+1]=itemName(ingredient).." x"..(slot.quantity or "?")..tag
+                    end
+                end
+            end
+        elseif notes and not details.absent and not details.outputUnverified and recipe.status~="Reference"
+            and not details.output and notes.ingredients[id] then
+            M.Line("Earlier Forever recipe - build "..index.catalogBuild..". Check quantities in game.","GameFontHighlightSmall")
+            if notes.product then
+                record.outputID=notes.product
+                M.Line("Creates "..itemName(notes.product))
+            end
+            if notes.tools then M.Line("Tools  "..notes.tools) end
+            if notes.trainer then M.Line("Seen at a Forever trainer on build "..index.catalogBuild,"GameFontHighlightSmall") end
+            if notes.skill then
+                M.Line(profession.." "..notes.skill..(notes.gray and ("  -  Yellow "..notes.yellow..", green "..notes.green..", gray "..notes.gray) or ""))
+            end
+            if not notes.skill and notes.gray then
+                M.Line(profession.."  -  Yellow "..notes.yellow..", green "..notes.green..", gray "..notes.gray)
+            end
+            if notes.teaching then M.Line("Recipe item  "..itemName(notes.teaching)) end
+            for ingredient,amount in pairs(notes.ingredients) do
+                ingredients[#ingredients+1]=itemName(ingredient).." x"..amount
+            end
+        end
+        if #ingredients>0 then
+            table.sort(ingredients)
+            M.Line((details.ingredients and "Other ingredients  " or "Ingredients  ")..table.concat(ingredients,", "),"GameFontHighlightSmall")
+        end
         trainerDetails(recipe.id,profession,record)
-    end,tostring(id)..":"..tostring(recipe and recipe.id))
+    end,tostring(id)..":"..tostring(M.requirementReagentProfession)..":"..tostring(M.requirementReagentRecipe))
     M.y=top-height-8
 end
 
@@ -903,9 +1027,9 @@ function M.Professions()
     G.preview=nil
     local page=M.professionPage or "leveling"
     local height=0
-    for index,entry in ipairs({{"leveling","Leveling guides"},{"reagents","Reagent uses"}}) do
+    for index,entry in ipairs({{"leveling","Leveling guides"},{"reagents","Crafting Materials"}}) do
         local value=entry[1]
-        local tab=U.Button(M.body,entry[2],156,function() M.professionPage=value;M.Render() end,"professionSubtab")
+        local tab=U.Button(M.body,entry[2],index==2 and 185 or 156,function() M.professionPage=value;M.Render() end,"professionSubtab")
         tab:SetPoint("TOPLEFT",8+(index-1)*164,M.y)
         if page==value then tab:LockHighlight() end
         height=math.max(height,tab:GetHeight())
@@ -915,7 +1039,7 @@ function M.Professions()
     local route=G.current
     if route then
         local progress=route.name.." "..route.index.."/"..#route.points..(route.paused and " - Paused" or "")
-        local label=U.Label(M.body,progress,350,M.y-6,M.width-810,"GameFontNormal")
+        local label=U.Label(M.body,progress,370,M.y-6,M.width-820,"GameFontNormal")
         local toggle=U.Button(M.body,route.paused and "Resume" or "Pause",100,route.paused and G.Resume or G.Pause)
         toggle:SetPoint("TOPRIGHT",-255,M.y)
         local stop=U.Button(M.body,"Stop",78,G.Stop)
@@ -951,6 +1075,9 @@ local function refreshReagents(ready)
     if not U.main or not U.main:IsShown() or M.tab~="Professions" then return end
     if M.professionPage=="reagents" then
         local record=M.reagentRecord
+        if record and ready then
+            for id in pairs(record.visible or {}) do if ready[id] then M.QueueJournalRefresh();return end end
+        end
         if record and (not ready or ready[record.itemID] or ready[record.outputID] or ready[record.teachingItemID]) then
             M.QueueJournalRefresh()
         end

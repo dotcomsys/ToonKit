@@ -2,7 +2,7 @@
   "ruleset": "forever",
   "interface": 16001,
   "profile": "redistributable",
-  "catalogRevision": "2026-12-15.3",
+  "catalogRevision": "1.87",
   "generator": "tools/Prepare-Distribution.cjs",
   "sources": [
     {
@@ -9977,6 +9977,29 @@
       "localFile": "toonkit-craft-notes/1.85/forever.json",
       "sha256": "b15dc8d7e75ca85eb65e0090557b668aae02c364a9a73bc1ead4f9aa1ad5592d",
       "purpose": "Quest-restricted material links and an unconfirmed learning source. See individual references in the notes."
+    },
+    {
+      "component": "foreverdb-craft-details",
+      "revision": "2026-12-15.5390b00d",
+      "build": "1.60.1.71346",
+      "license": "GPL-3.0-only with section 7(b) attribution",
+      "attribution": "Data from ForeverDB.net (https://foreverdb.net)",
+      "url": "https://foreverdb.net/downloads/addon-data/Recipes.lua?v=84d6eb0263",
+      "localFile": "foreverdb-recipes/2026-12-15.5390b00d/details.txt",
+      "sha256": "f6c9322b2549db5befa58a17f1d0b77c25763150866a2e1552040cb67dd3c408",
+      "upstreamSHA256": "84d6eb026317a4ba3fee865555365d9e5db0ac491ba2f472b97137feaebc6eba",
+      "projection": "tools/Extract-ForeverRecipes.py",
+      "purpose": "Earlier Forever ingredients, products, tools, recipe items, trainer observations and skill references. No comparative ranks, drops or shopping quantities."
+    },
+    {
+      "component": "toonkit-talent-notes",
+      "revision": "1.87",
+      "license": "GPL-3.0-only",
+      "url": "https://www.wowhead.com/forever/talent-calc",
+      "localFile": "toonkit-talent-notes/1.87/forever.json",
+      "sha256": "adf65f5dbcac6e5a0daeca15209cfd4b72666a0d860a8abd7cb9cc69b24b6353",
+      "attribution": "ToonKit normalized numerical references. Wowhead Forever calculator and individual guide URLs in notes.",
+      "purpose": "Final talent ranks and dependency checks. No guide text, images, web code, or publisher leveling order."
     }
   ],
   "counts": {

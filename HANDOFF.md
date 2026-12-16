@@ -2,7 +2,7 @@
 
 ## Current checkout
 
-Use [the 1.84 verification notes](FOREVER-1.84.md) for the current source profile and checks. The older notes below are historical. Keep the paired archives together.
+The 1.87 build is based on dbffbde. See [the review notes](FOREVER-1.87.md), [feature inventory](FEATURE-INVENTORY.md), [provider coverage](PROVIDERS-1.87.md) and [talent evidence](TALENTS-1.87.md). Keep the paired archives together. The approved 1.87 upload uses the matching package run on main and the repository's CurseForge workflow. The notes below are historical.
 
 ## Earlier development notes
 

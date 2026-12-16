@@ -2,17 +2,32 @@ local addonName, ns = ...
 
 local partyTooltipHooks={}
 local function addNativePartyProgress(owner,quest)
-    if type(quest)~="number" then return end
+    quest=ns.Safe(quest)
+    if not owner or type(quest)~="number" then return end
     for _,tooltip in pairs({GameTooltip,WorldMapTooltip}) do
-        if tooltip:IsOwned(owner) and ns.UI.AppendQuestParty(tooltip,quest) then tooltip:Show();return end
+        if tooltip.IsOwned and tooltip:IsOwned(owner) and ns.UI.AppendQuestParty(tooltip,quest,owner) then tooltip:Show();return end
     end
 end
 local function observeNativeQuestTooltips()
+    -- The Forever tracker and map pins dispatch these after setting their tooltip owner.
+    if not partyTooltipHooks.registry and EventRegistry and EventRegistry.RegisterCallback then
+        for _,event in ipairs({"OnQuestBlockHeader.OnEnter","MapCanvas.QuestPin.OnEnter","QuestMapLogTitleButton.OnEnter"}) do
+            EventRegistry:RegisterCallback(event,function(_,button,id) addNativePartyProgress(button,id) end,partyTooltipHooks)
+        end
+        partyTooltipHooks.registry=true
+    end
     if type(hooksecurefunc)~="function" then return end
-    if not partyTooltipHooks.log and type(QuestMapLogTitleButton_OnEnter)=="function" then
+    if not partyTooltipHooks.registry and QuestObjectiveTracker and type(QuestObjectiveTracker.OnBlockHeaderEnter)=="function" and not partyTooltipHooks.tracker then
+        hooksecurefunc(QuestObjectiveTracker,"OnBlockHeaderEnter",function(_,block)
+            if block then addNativePartyProgress(block,block.id) end
+        end)
+        partyTooltipHooks.tracker=true
+    end
+    if not partyTooltipHooks.registry and not partyTooltipHooks.log and type(QuestMapLogTitleButton_OnEnter)=="function" then
         hooksecurefunc("QuestMapLogTitleButton_OnEnter",function(button)
             if not button then return end
-            local quest=ns.Safe(button.questID)
+            local info=ns.Safe(button.info)
+            local quest=ns.Safe(button.questID) or type(info)=="table" and ns.Safe(info.questID)
             local index=ns.Safe(button.questLogIndex)
             if type(quest)~="number" and type(index)=="number" then
                 quest=ns.Safe(ns.API.Call("C_QuestLog","GetQuestIDForLogIndex",index))
@@ -30,7 +45,7 @@ local function observeNativeQuestTooltips()
 end
 ns.On("PLAYER_LOGIN",observeNativeQuestTooltips)
 ns.On("ADDON_LOADED",function(name)
-    if name=="Blizzard_WorldMap" or name=="Blizzard_QuestLog" then observeNativeQuestTooltips() end
+    if name=="Blizzard_WorldMap" or name=="Blizzard_QuestLog" or name=="Blizzard_ObjectiveTracker" or name=="Blizzard_UIPanels_Game" then observeNativeQuestTooltips() end
 end)
 local V={};ns.QuestWorkspace=V
 local U=ns.UI
@@ -145,6 +160,7 @@ local function trackerPage(f,delta)
     local pages=1+math.ceil(range/step)
     f.page=math.min(pages,math.max(1,(f.page or 1)+delta))
     f.viewport:SetVerticalScroll(math.min(range,(f.page-1)*step))
+    f.viewport:EnableMouseWheel(pages>1 and ns.db.settings.questTrackerScroll==true)
     f.notice:SetShown(pages>1)
     f.notice.text:SetText(f.page.." / "..pages)
     f.prev:SetEnabled(f.page>1);f.next:SetEnabled(f.page<pages)
@@ -172,6 +188,9 @@ function V.CreateTracker()
     f.body=CreateFrame("Frame",nil,f.viewport);f.body._managed=true;f.viewport:SetScrollChild(f.body)
     f.notice=CreateFrame("Button",nil,f);f.notice:SetPoint("BOTTOMLEFT");f.notice:SetPoint("BOTTOMRIGHT");f.notice:SetHeight(24)
     f.viewport:EnableMouseWheel(false)
+    f.viewport:SetScript("OnMouseWheel",function(_,delta)
+        if ns.db.settings.questTrackerScroll==true and delta~=0 then trackerPage(f,delta>0 and -1 or 1) end
+    end)
     f.notice.text=U.Label(f.notice,"",0,0,78,"GameFontHighlightSmall")
     f.notice.text:ClearAllPoints();f.notice.text:SetPoint("CENTER",-10,0);f.notice.text:SetJustifyH("CENTER")
     f.prev=U.Button(f.notice,"Prev",59,function() trackerPage(f,-1) end)
@@ -285,7 +304,7 @@ function V.UpdateTracker()
     ns.char.questTrackerCollapsed=ns.char.questTrackerCollapsed or {};ns.char.questTrackerZones=ns.char.questTrackerZones or {}
     local settings=ns.db.settings
     local signature={width,height,settings.textScale or 1,f:GetScale(),ns.State.level or 0,ns.char.questFocus or 0,
-        tostring(settings.questTrackerZone),tostring(known)}
+        tostring(settings.questTrackerZone),tostring(settings.questTrackerScroll),tostring(known)}
     f.questDeadlines={}
     local now=GetTime()
     for _,entry in ipairs(rows) do
@@ -344,7 +363,7 @@ function V.UpdateTracker()
             local focused=ns.char.questFocus==q.id
             focus:GetNormalTexture():SetTexCoord(focused and .5 or 0,focused and .75 or .25,0,1)
             focus:SetScript("OnClick",function() V.Focus(q) end)
-            U.Tooltip(focus,focused and "Unfocus quest" or "Focus quest destination")
+            U.Tooltip(focus,focused and "Unfocus quest" or "Focus quest destination",nil,nil,q.id)
             chevron:SetScript("OnClick",function() ns.char.questTrackerCollapsed[q.id]=not ns.char.questTrackerCollapsed[q.id];V.UpdateTracker() end)
             if expanded then
                 local lines={};for _,o in ipairs(entry.objectives or {}) do
