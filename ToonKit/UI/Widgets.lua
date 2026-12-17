@@ -91,10 +91,25 @@ function U.FitCaption(button)
         text:SetFont(path,12*(ns.db and ns.db.settings.textScale or 1),flags)
         text:SetWidth(math.max(20,button:GetWidth()-(button.menuArrow and 34 or 16)));text:SetWordWrap(true)
         if text.SetNonSpaceWrap then text:SetNonSpaceWrap(false) end
-        local height=math.max(28,text:GetStringHeight()+10)
+        local minimum=type(button.captionMinimum)=="number" and button.captionMinimum or 28
+        local height=math.max(minimum,math.ceil(text:GetStringHeight())+10)
         if button:GetHeight()~=height then button:SetHeight(height) end
     end
     button.captionFitting=nil
+end
+-- The small brass rule stays visible when a different option is hovered.
+-- It belongs to the pooled control and is reset on each render.
+local function selectionRule(button,selected)
+    if selected and not button.rule then
+        button.rule=button:CreateTexture(nil,"OVERLAY")
+        button.rule:SetPoint("BOTTOMLEFT",6,3);button.rule:SetPoint("BOTTOMRIGHT",-6,3)
+        button.rule:SetHeight(2)
+    end
+    if button.rule then
+        local accent=U.accents[ns.db.settings.accent] or U.accents.gold
+        button.rule:SetColorTexture(accent[1],accent[2],accent[3],.96)
+        button.rule:SetShown(selected)
+    end
 end
 
 -- Journal actions share the same border, typography and state treatment as
@@ -139,7 +154,7 @@ function U.Button(parent,text,width,callback,role)
     U.FitCaption(b);b:SetScript("OnClick",callback); return b
 end
 function U.IconButton(parent,icon,title,callback,size)
-    local b=U.New("Button",parent,"UIPanelButtonTemplate","iconAction");b:SetSize(size or 24,size or 24);b:SetText("");b:SetScript("OnClick",callback)
+    local b=journalControl(parent,"iconAction");b:SetSize(size or 24,size or 24);b:SetText("");b:SetScript("OnClick",callback)
     b.icon=b.icon or b:CreateTexture(nil,"ARTWORK");b.icon:SetSize((size or 24)-6,(size or 24)-6);b.icon:SetPoint("CENTER")
     if not U.ClientTexture(b.icon,icon) then b.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark") end
     U.Tooltip(b,title);return b
@@ -241,10 +256,10 @@ function U.NavigationButton(parent,text,callback,icon,journalTab)
         b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
     else b:SetText("") end
     b.text=U.Label(b,text,12,-9,132,"GameFontNormal")
+    b.text:ClearAllPoints();b.text:SetPoint("LEFT",icon and 33 or 12,0)
     if icon then
         b.icon=b.icon or b:CreateTexture(nil,"OVERLAY");b.icon:SetSize(20,20);b.icon:SetPoint("LEFT",8,0);b.icon:SetTexture(icon)
-        b.icon:Show()
-        b.text:ClearAllPoints();b.text:SetPoint("LEFT",33,0)
+        b.icon:SetTexCoord(.07,.93,.07,.93);b.icon:Show()
     elseif b.icon then
         b.icon:Hide()
     end
@@ -258,14 +273,21 @@ function U.NavigationButton(parent,text,callback,icon,journalTab)
     if not journalTab then fitNavigation(b) end
     b:SetScript("OnClick",callback)
     b.SetSelected=function(self,selected)
+        local settings=ns.db.settings
+        local theme=U.themes[settings.theme] or U.themes.forever
+        local accent=U.accents[settings.accent] or U.accents.gold
+        selectionRule(self,selected)
         if journalTab then
-            self:SetBackdropColor(selected and .25 or .085,selected and .15 or .063,selected and .048 or .036,1)
-            self:SetBackdropBorderColor(selected and .79 or .36,selected and .58 or .27,selected and .25 or .13,1)
-            self.text:SetTextColor(1,selected and .83 or .91,selected and .45 or .73)
+            local brightness=selected and 1.9 or .75
+            self:SetBackdropColor(theme[1]*brightness,theme[2]*brightness,theme[3]*brightness,1)
+            local edge=selected and .88 or .38
+            self:SetBackdropBorderColor(accent[1]*edge,accent[2]*edge,accent[3]*edge,1)
+            if self.icon then self.icon:SetVertexColor(1,1,1,selected and 1 or .86) end
         else
             if selected then self:LockHighlight() else self:UnlockHighlight() end
-            self.text:SetTextColor(GameFontNormal:GetTextColor())
         end
+        if selected then self.text:SetTextColor(accent[1],accent[2],accent[3])
+        else self.text:SetTextColor(.95,.89,.76) end
     end
     b:SetSelected(false);return b
 end
@@ -284,7 +306,18 @@ function U.PreferredScale(frame)
     return scale
 end
 function U.Fit(frame)
-    if frame.embedded then frame:SetScale(1);return end
+    if frame.embedded then
+        -- Keep child pages at the journal's own text scale. Long reviews
+        -- scroll inside its borders instead of obscuring the second tab row.
+        local viewport=frame.viewport
+        local top=U.main.bodyTop or 94
+        viewport:ClearAllPoints()
+        viewport:SetPoint("TOP",U.main,"TOP",0,-top)
+        viewport:SetSize(frame:GetWidth(),math.max(1,math.min(frame:GetHeight(),U.main:GetHeight()-top-17)))
+        viewport:UpdateScrollChildRect()
+        viewport:SetVerticalScroll(math.min(viewport:GetVerticalScroll(),math.max(0,frame:GetHeight()-viewport:GetHeight())))
+        return
+    end
     local scale=U.PreferredScale(frame)
     local width,height=UIParent:GetWidth(),UIParent:GetHeight()
     if width>24 and height>24 and frame:GetWidth()>0 and frame:GetHeight()>0 then
@@ -331,9 +364,13 @@ function U.Window(width,height,title,key)
     f.close=close
     local embeddedKeys={inventoryActions=true,makeRoom=true,choiceWorkspace=true,organizer=true,bagDestinations=true,assignGroup=true,itemCompare=true,diagnostics=true,confirmation=true,buildCode=true,encounterNotes=true}
     if U.main and embeddedKeys[key] then
-        f.embedded=true;f:SetParent(U.main);f:SetFrameStrata(U.main:GetFrameStrata());f:SetFrameLevel(U.main:GetFrameLevel()+30)
+        local viewport=CreateFrame("ScrollFrame",nil,U.main,"UIPanelScrollFrameTemplate")
+        viewport:SetFrameLevel(U.main:GetFrameLevel()+28);viewport:Hide()
+        f.embedded=true;f.viewport=viewport;f:SetParent(viewport);f:SetFrameStrata(U.main:GetFrameStrata());f:SetFrameLevel(U.main:GetFrameLevel()+30)
         f:SetMovable(false);f:SetScript("OnDragStart",nil);f:SetScript("OnDragStop",nil)
-        f:ClearAllPoints();f:SetPoint("TOPLEFT",U.main,"TOPLEFT",24,-88);f:SetScale(1)
+        f:SetClampedToScreen(false);f:ClearAllPoints();f:SetScale(1)
+        viewport:SetScrollChild(f);f:HookScript("OnSizeChanged",U.Fit)
+        U.Fit(f)
         local show=f.Show
         f.Show=function(self)
             if U.subpage~=self then
@@ -355,9 +392,11 @@ function U.Window(width,height,title,key)
             if U.main:IsShown() then U.RaisePlayWindow(U.main) else U.main:Show() end
             if ns.Main.scroll then ns.Main.scroll:Hide() end
             if ns.Main.pageTitle then ns.Main.pageTitle:Hide() end
-            show(self)
+            U.Fit(self);viewport:Show();show(self)
         end
         f:HookScript("OnHide",function(self)
+            if self:IsShown() then return end -- Parent hidden. Preserve the page on reopen.
+            viewport:Hide();viewport:SetVerticalScroll(0)
             if U.subpage~=self then return end
             if not U.main:IsShown() then return end
             U.subpage=nil
@@ -365,7 +404,7 @@ function U.Window(width,height,title,key)
             if previous then previous:Show() elseif ns.Main.scroll then ns.Main.scroll:Show();if ns.Main.pageTitle then ns.Main.pageTitle:Show() end;ns.Main.Render() end
         end)
         close:SetScript("OnClick",function() f:Hide() end)
-        local back=U.Button(f,"Back",75,function() f:Hide() end);back:SetPoint("TOPRIGHT",-37,-14)
+        local back=U.Button(f,"Back",75,function() f:Hide() end);back:SetPoint("RIGHT",f.header,"RIGHT",-25,0)
         f.titleRightInset=130;f.title:SetWidth(width-150)
     end
     f:Hide(); return f
@@ -434,7 +473,6 @@ function U.Options(parent,values,current,width,onChange,columns)
     local measure=frame.optionMeasure or frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
     frame.optionMeasure=measure;measure:Hide()
     local path,_,flags=GameFontNormal:GetFont()
-    measure:SetFont(path,12*(ns.db.settings.textScale or 1),flags)
     local y,line,x=0,0,0
     local rowButtons,rowWidths,used={},{},0
     local function placeRow()
@@ -447,6 +485,7 @@ function U.Options(parent,values,current,width,onChange,columns)
         end
     end
     for _,row in ipairs(values) do
+        measure:SetFont(path,(row.icon and 13 or 12)*(ns.db.settings.textScale or 1),flags)
         measure:SetText(U.DisplayText(tostring(row.label)))
         local minimum=math.min(width,math.ceil(measure:GetStringWidth())+(row.icon and 46 or 20))
         if #rowButtons>0 and (#rowButtons>=columns or used+6+minimum>width) then
@@ -460,8 +499,9 @@ function U.Options(parent,values,current,width,onChange,columns)
             button=U.NavigationButton(frame,row.label,function() onChange(value) end,row.icon)
             button:SetSelected(value==current)
         else
-            button=U.Button(frame,tostring(row.label),minimum,function() onChange(value) end)
+            button=U.Button(frame,tostring(row.label),minimum,function() onChange(value) end,"option")
             if value==current then button:LockHighlight() end
+            selectionRule(button,value==current)
         end
         if row.tooltip then U.Tooltip(button,row.label,row.tooltip) end
         used=used+(#rowButtons>0 and 6 or 0)+minimum
@@ -497,8 +537,8 @@ function U.Roster(parent,values,current,width,height,onChange,key,externalSearch
             end
         end
         y=math.min(height-48,y+rowHeight+6)
-        if capacity<#filtered then U.Label(frame,(#filtered-capacity)..(externalSearch and " more; refine search above." or " more; search by name."),4,-y,width-8,"GameFontHighlightSmall")
-        elseif #filtered==0 then U.Label(frame,"No matching names.",4,-y,width-8,"GameFontHighlightSmall") end
+        if capacity<#filtered then U.Label(frame,(#filtered-capacity)..(externalSearch and " more. Refine the search above." or " more. Search by name."),4,-y,width-8,"GameFontHighlightSmall")
+        elseif #filtered==0 then U.Label(frame,#values==0 and "No entries available." or "No matches. Clear the search to see all names.",4,-y,width-8,"GameFontHighlightSmall") end
     end
     draw();return frame
 end
@@ -543,7 +583,7 @@ function U.FlatRoster(parent,values,current,width,height,onChange,key,context)
             U.Tooltip(button,entry.label)
             line=math.max(line,h);shown=shown+1
         end
-        local hint=#matches==0 and "No matching names." or shown<#matches and (#matches-shown).." more; narrow the search." or ""
+        local hint=#values==0 and "No entries available." or #matches==0 and "No matches. Clear your search." or shown<#matches and (#matches-shown).." more. Narrow the search." or ""
         U.Label(frame.results,hint,4,-math.min(height-inset-24,y+line+4),width-8,"GameFontHighlightSmall")
     end
     frame.draw();return frame
@@ -579,10 +619,14 @@ function U.Cycle(parent,values,current,width,onChange,label)
         end
         local page=U.choiceWindow;U.choiceOwner=b
         page.searchRevision=(page.searchRevision or 0)+1
-        page.title:SetText(U.DisplayText(b.choiceTitle or label or caption()));page.search:SetText("")
+        page.title:SetText(U.DisplayText(b.choiceTitle or label or "Choose an option"));page.search:SetText("")
         page.draw=function()
             U.Release(page.content)
-            local w=864;local height=490;local query=(page.search:GetText() or ""):lower()
+            local w=#rows<=6 and 548 or 864
+            local available=U.main:GetHeight()-(U.main.bodyTop or 94)-17
+            local height=math.max(180,math.min(490,available-112))
+            local query=(page.search:GetText() or ""):lower()
+            page.search:SetWidth(w-14)
             local filtered={};for _,row in ipairs(rows) do if tostring(row.label):lower():find(query,1,true) then filtered[#filtered+1]=row end end
             local columns=#filtered>8 and 3 or #filtered>4 and 2 or 1
             local cw=math.floor(w/columns);local y,line,shown=0,0,0
@@ -590,17 +634,22 @@ function U.Cycle(parent,values,current,width,onChange,label)
                 local col=(i-1)%columns
                 if col==0 and i>1 then y=y+line+10;line=0 end
                 local value=row.value
-                local choice=U.Button(page.content,(value==current and "|cffffd16a" or "")..tostring(row.label),cw-12,function()
+                local choice=U.Button(page.content,tostring(row.label),cw-12,function()
                     current=value;b:SetText(U.DisplayText(caption()));page:Hide();onChange(value)
-                end)
+                end,"choice")
+                selectionRule(choice,value==current)
+                if row.tooltip then U.Tooltip(choice,row.label,row.tooltip) end
                 local h=choice:GetHeight()
                 if y+h>height-44 then choice:Hide();break end
                 choice:SetPoint("TOPLEFT",col*cw,-y);line=math.max(line,h);shown=shown+1
                 if value==current then choice:LockHighlight() end
             end
-            local message=#filtered==0 and "No matching names." or shown<#filtered and (#filtered-shown).." more matches. Keep typing to narrow the list." or #filtered.." choices"
-            U.Label(page.content,message,0,-math.min(height-26,y+line+12),w,"GameFontHighlightSmall")
-            page.content:SetSize(w,height)
+            local message=#filtered==0 and "No matches. Clear the search or try part of a name." or shown<#filtered and (#filtered-shown).." more matches. Keep typing to narrow the list." or #filtered..(#filtered==1 and " choice" or " choices")
+            local hintTop=math.min(height-26,y+line+12)
+            local hint=U.Label(page.content,message,0,-hintTop,w,"GameFontHighlightSmall")
+            local used=hintTop+math.ceil(hint:GetStringHeight())+8
+            page.content:SetSize(w,used)
+            page:SetSize(w+36,used+108)
         end
         page:Show();page.draw();U.Fit(page)
         if #rows>6 then page.search:SetFocus() end

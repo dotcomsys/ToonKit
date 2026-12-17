@@ -1,6 +1,8 @@
 # ToonKit — WoW Forever
 
-WoW Forever, Interface 16001. Review version 1.87. See QUICKSTART.md for flight recording, dungeon crossings and raid loot.
+WoW Forever, Interface 16001. Review version 1.88. See QUICKSTART.md for flight recording, dungeon crossings and raid loot.
+
+**Auctions.** Type /tk ah or choose Auctions. Check saved items anywhere. Scan bags or look up current listings at an auctioneer. Hover items for prices and hold Shift for details. Open Shopping to review shortages, including how many units the listed lots supply.
 
 **Party quests.** Hover the quest in your tracker, Journey, the journal or on a pin. Optional count sharing lives under Settings > Journey > Tracker. Each party member opts in separately.
 

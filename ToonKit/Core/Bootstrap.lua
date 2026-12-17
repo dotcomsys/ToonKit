@@ -16,6 +16,7 @@ end
 local function commands(message)
     local cmd,arg=(message or ""):match("^%s*(%S*)%s*(.-)%s*$"); cmd=cmd:lower()
     if cmd=="bags" then ns.Inventory.Toggle()
+    elseif cmd=="ah" or cmd=="auctions" then ns.Main.OpenPage("Auctions")
     elseif cmd=="talents" or cmd=="builds" then ns.Main.OpenPage("Talents",function() ns.Main.talentPage=cmd=="builds" and "Builds" or "Guide" end)
     elseif cmd=="gear" or cmd=="equipment" then ns.Main.OpenGearCandidate()
     elseif cmd=="professions" then ns.Main.OpenPage("Professions")

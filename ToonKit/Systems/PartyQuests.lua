@@ -157,6 +157,37 @@ end
 -- Update only our own right-hand fields while the original owner, text,
 -- left label and roster identity are intact. Never replay a native handler.
 local pending
+-- Never match a shared short name to an arbitrary realm. Preserve separate
+-- native objective rows for one member, ignoring identical repeats.
+local function progress(id,rows,append)
+    local lookup,results,seen={},{},{}
+    local function alias(name,unit)
+        if lookup[name]==nil then lookup[name]=unit
+        elseif lookup[name]~=unit then lookup[name]=false end
+    end
+    for _,unit in ipairs(rows) do alias(unit.full,unit);alias(unit.name,unit) end
+    local data=ns.Safe((ns.API.Call("C_TooltipInfo","GetQuestPartyProgress",id,true,true)))
+    local lines=type(data)=="table" and ns.Safe(data.lines)
+    if type(lines)~="table" then return results end
+    for _,line in ipairs(lines) do
+        if type(ns.Safe(line))=="table" then
+            local left,right=readable(line.leftText),readable(line.rightText)
+            local unit=left and lookup[plain(left)]
+            local slot
+            if unit and unit.guid and right and plain(right)~="" then
+                local key=unit.guid.."\031"..plain(right)
+                if not seen[key] then
+                    seen[key]=true
+                    local values=results[unit.guid] or {}
+                    results[unit.guid]=values
+                    slot=#values+1;values[slot]=right
+                end
+            end
+            if append then append(left,right,slot and unit,slot) end
+        end
+    end
+    return results,#lines
+end
 local function refresh()
     local state=pending
     if not state then return end
@@ -165,10 +196,16 @@ local function refresh()
     local rows,units=roster(),{}
     for _,unit in ipairs(rows) do if unit.guid then units[unit.guid]=unit end end
     local reports=ask(state.id,rows)
+    local native=#rows>0 and progress(state.id,rows) or {}
     local edited=false
     for _,row in ipairs(state.fields) do
-        if readable(row.left:GetText())==row.name and readable(row.right:GetText())==row.last then
-            local status=membership(state.id,units[row.guid],reports)
+        if readable(row.left:GetText())==row.name and readable(row.right:GetText())==row.last
+            and _G[row.region]==row.right and tip:NumLines()>=row.index then
+            local unit=units[row.guid]
+            local values=unit and unit.connected~=false and native[row.guid]
+            local status=values and values[row.slot or 1]
+            if row.peer or not row.slot and reports and reports[row.guid] then status=nil end
+            status=status or membership(state.id,unit,reports)
             if status~=row.last then
                 row.right:SetText(status);row.last=status;edited=true
             end
@@ -183,6 +220,7 @@ function P.Append(tooltip,id,owner)
     id=ns.Safe(id)
     if not valid(id) or not tooltip or not IsInGroup or ns.Safe(IsInGroup())~=true then return end
     local seen,covered,added={},{},false
+    if pending and pending.tip==tooltip and (pending.owner~=owner or pending.id~=id) then pending=nil end
     local title="Party quest progress"
     local name=tooltip.GetName and readable(tooltip:GetName())
     local function read(side,i)
@@ -207,38 +245,42 @@ function P.Append(tooltip,id,owner)
     if name and tooltip.NumLines then
         for i=1,ns.Safe(tooltip:NumLines(),0) do pair(read("Left",i),read("Right",i),true) end
     end
-    local data=ns.Safe((ns.API.Call("C_TooltipInfo","GetQuestPartyProgress",id,true,true)))
-    local lines=type(data)=="table" and ns.Safe(data.lines)
-    if type(lines)=="table" then
-        for _,line in ipairs(lines) do
-            if type(ns.Safe(line))=="table" then pair(readable(line.leftText),readable(line.rightText)) end
+    local fields={}
+    local function owned(left,right,unit,slot,peer)
+        local before=owner and name and unit and unit.guid and tooltip.NumLines and ns.Safe(tooltip:NumLines())
+        pair(left,right)
+        if before and tooltip.IsShown and tooltip.IsOwned then
+            local i=ns.Safe(tooltip:NumLines(),0)
+            local region=name.."TextRight"..i
+            local l,r=_G[name.."TextLeft"..i],_G[region]
+            if i>before and l and r and r.SetText then
+                fields[#fields+1]={guid=unit.guid,name=left,left=l,right=r,last=right,slot=slot,peer=peer,region=region,index=i}
+            end
         end
     end
+    local _,lineCount=progress(id,rows,owned)
     local reports=ask(id,rows)
-    P.status={id=id,units=#rows,native=type(lines)=="table" and #lines or nil,peer=reports~=nil}
-    local fields={}
+    P.status={id=id,units=#rows,native=lineCount,peer=reports~=nil}
     local short={}
     for _,unit in ipairs(rows) do short[unit.name]=(short[unit.name] or 0)+1 end
     for _,unit in ipairs(rows) do
         local report=unit.guid and reports and reports[unit.guid]
         if report or not covered[unit.full] and not (short[unit.name]==1 and covered[unit.name]) then
             local state=membership(id,unit,reports)
-            local before=owner and name and tooltip.NumLines and ns.Safe(tooltip:NumLines())
-            pair(unit.full,state)
-            if before and unit.guid and tooltip.IsShown and tooltip.IsOwned then
-                local i=ns.Safe(tooltip:NumLines(),0)
-                local l,r=_G[name.."TextLeft"..i],_G[name.."TextRight"..i]
-                if i>before and l and r and r.SetText then
-                    fields[#fields+1]={guid=unit.guid,name=unit.full,left=l,right=r,last=state}
-                end
-            end
+            owned(unit.full,state,unit,nil,report~=nil)
         end
     end
     if #fields>0 then
+        if tooltip.HookScript and not tooltip.tkPartyHook then
+            tooltip.tkPartyHook=true
+            tooltip:HookScript("OnTooltipCleared",function(self)
+                if pending and pending.tip==self then pending=nil end
+            end)
+        end
         pending={id=id,owner=owner,tip=tooltip,fields=fields}
         if enabled() and C_Timer then ns.After("nativeQuestExpiry",refresh,5.1) end
     end
-    if #rows==0 and type(lines)~="table" and grouped() and not seen[title.."\031"] then
+    if #rows==0 and not lineCount and grouped() and not seen[title.."\031"] then
         pair("Party","Progress unavailable")
     end
     return added

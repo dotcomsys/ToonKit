@@ -2,7 +2,20 @@ local addonName, ns = ...
 local U=ns.UI
 local M={width=1180,tab="Journey",sub="Talents",query="",slot=16,tree=1}; ns.Main=M
 local journalPages={Raids={"Raids"},Journey={"Journey"},Talents={"Character","Talents"},Equipment={"Character","Equipment"},Professions={"Professions"},
-    Farming={"Character","Farming"},Dungeons={"Adventure","Dungeons"},Books={"Books"},Settings={"Settings"}}
+    Farming={"Character","Farming"},Dungeons={"Adventure","Dungeons"},Books={"Books"},Auctions={"Auctions"},Settings={"Settings"}}
+-- One ordering and set of destinations for the journal and its help page.
+M.journalTabs={
+    {"Journey","INV_Misc_Map_01","Follow your current objective, review upcoming steps or choose a different route."},
+    {"Dungeons","INV_Misc_Key_14","Check quests, class preparation, bosses and loot. Select a map or Blueprint to explore a floor."},
+    {"Raids","INV_Misc_Head_Dragon_01","Review raid encounters, loot and your personal notes."},
+    {"Books","INV_Misc_Book_09","Look up books by zone, review discoveries and open their locations on the map."},
+    {"Equipment","INV_Chest_Plate16","Find upgrades across slots or pick one slot to compare items and their sources."},
+    {"Talents","Ability_Marksmanship","Choose a specialization, activity and guide source. Compare your level with the complete build."},
+    {"Farming","INV_Misc_Spyglass_03","Review the items you track, their sources and what you already own."},
+    {"Professions","Trade_Alchemy","Open leveling guides or browse Crafting Materials before you learn a profession."},
+    {"Auctions","INV_Misc_Coin_01","Inspect asking prices and your shopping list. Visit an auctioneer to refresh prices."},
+    {"Settings","Trade_Engineering","Adjust the journal, bags, maps and guide. Advanced settings include profiles and window scales."},
+}
 local function at(widget,x,y) widget:SetPoint("TOPLEFT",x,y); return widget end
 function M.Choose(rows,key,caption,name,compact)
     if #rows==0 then M[key]=nil;M[key.."Identity"]=nil;return nil end
@@ -46,9 +59,10 @@ function M.Summary(values)
     for i,value in ipairs(values) do
         local card=U.New("Frame",M.body);card:SetPoint("TOPLEFT",8+(i-1)*width,M.y);card:SetSize(width-8,53)
         card.fill=card.fill or card:CreateTexture(nil,"BACKGROUND");card.fill:SetAllPoints();card.fill:SetColorTexture(.13,.10,.06,1)
-        U.Label(card,value[1],12,-8,width-32,"GameFontHighlightSmall")
-        local text=U.Label(card,tostring(value[2] or ""),12,-25,width-32,"GameFontNormal");text:SetWordWrap(true)
-        height=math.max(height,text:GetStringHeight()+33);cards[#cards+1]=card
+        local caption=U.Label(card,value[1],12,-8,width-32,"GameFontHighlightSmall")
+        local top=12+math.ceil(caption:GetStringHeight())
+        local text=U.Label(card,tostring(value[2] or ""),12,-top,width-32,"GameFontNormal");text:SetWordWrap(true)
+        height=math.max(height,top+text:GetStringHeight()+8);cards[#cards+1]=card
     end
     for _,card in ipairs(cards) do card:SetHeight(height) end
     M.y=M.y-height-8
@@ -76,8 +90,12 @@ function M.ItemCard(record,subtitle,action,callback,slot)
     local detailTop=18+heading:GetStringHeight()
     local detail=U.Label(row,subtitle,60,-detailTop,M.width-265,"GameFontHighlightSmall");detail:SetWordWrap(true)
     local button=at(U.Button(row,action,160,callback),M.width-188,-10);button:SetEnabled(record.actionable~=false)
-    if slot then at(U.Button(row,"Compare details",160,function() ns.ItemCompare.Show(record,slot) end),M.width-188,-43) end
-    row:SetHeight(math.max(86,detail:GetStringHeight()+detailTop+13));M.y=M.y-row:GetHeight()-8;return row
+    local controls=10+button:GetHeight()
+    if slot then
+        local compare=at(U.Button(row,"Compare details",160,function() ns.ItemCompare.Show(record,slot) end),M.width-188,-controls-5)
+        controls=controls+5+compare:GetHeight()
+    end
+    row:SetHeight(math.max(86,controls+10,detail:GetStringHeight()+detailTop+13));M.y=M.y-row:GetHeight()-8;return row
 end
 function M.Subtabs(values)
     local x=8
@@ -618,18 +636,40 @@ end
 -- A long label must never make one button taller than its neighbours.
 function M.LayoutJournalTabs(frame,width)
     local buttons=frame.nav
-    local space=width-239
     local widths,required,height={},0,34
-    for i,b in ipairs(buttons) do
-        local label=b.text
+    local function measure(label,inset)
         label:SetWordWrap(false)
         label:SetWidth(0)
         local natural=label.GetUnboundedStringWidth and label:GetUnboundedStringWidth() or label:GetStringWidth()
-        widths[i]=math.ceil(natural)+42
-        required=required+widths[i]
         height=math.max(height,math.ceil(label:GetStringHeight())+12)
+        return math.ceil(natural)+inset
     end
-    local columns=required+6*(#buttons-1)<=space and #buttons or math.ceil(#buttons/2)
+    local bags=math.max(132,measure(frame.bags.text,42))
+    local help=frame.help
+    local caption=help.GetFontString and help:GetFontString() or help.text
+    local helpWidth=math.max(65,measure(caption,18))
+    local space=width-math.max(239,bags+helpWidth+42)
+    for i,b in ipairs(buttons) do
+        widths[i]=measure(b.text,42)
+        required=required+widths[i]
+    end
+    local columns=#buttons
+    if required+6*(#buttons-1)>space then
+        -- Stack the two utilities beside the wrapped tabs. Preserve room for
+        -- both the icon and the full caption, even at the largest text size.
+        bags=math.max(211,bags,helpWidth);helpWidth=bags
+        space=width-bags-34
+        columns=math.ceil(#buttons/2)
+        while columns>1 do
+            local used=0
+            for i,w in ipairs(widths) do
+                used=(i-1)%columns==0 and w or used+6+w
+                if used>space then break end
+            end
+            if used<=space then break end
+            columns=columns-1
+        end
+    end
     local function place(b,x,y,w)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT",x,y)
@@ -650,16 +690,18 @@ function M.LayoutJournalTabs(frame,width)
             spare=spare-extra
         end
     end
-    place(frame.bags,width-146,-48,132)
-    frame.help:ClearAllPoints()
-    frame.help:SetPoint("TOPRIGHT",-158,-48)
-    frame.help:SetHeight(height)
+    place(frame.bags,width-bags-14,-48,bags)
+    help:ClearAllPoints()
+    help:SetPoint("TOPLEFT",width-14-helpWidth-(rows>1 and 0 or bags+6),rows>1 and -52-height or -48)
+    help.captionMinimum=height
+    help:SetSize(helpWidth,height)
+    caption:SetWidth(helpWidth-16)
     return rows*(height+4)-4
 end
 function M.JournalSize(frame)
     local scale=U.PreferredScale(frame)
-    return math.floor(math.max(1040,math.min(1240,(UIParent:GetWidth()-24)/scale))),
-        math.floor(math.max(610,math.min(800,(UIParent:GetHeight()-24)/scale)))
+    return math.floor(math.max(1040,math.min(1400,(UIParent:GetWidth()-24)/scale))),
+        math.floor(math.max(610,math.min(920,(UIParent:GetHeight()-24)/scale)))
 end
 function M.Render()
     if not U.main or not ns.char then return end
@@ -668,12 +710,20 @@ function M.Render()
     if U.main:GetWidth()~=width or U.main:GetHeight()~=height then U.main:SetSize(width,height) end
     M.width=width-36
     local navHeight=M.LayoutJournalTabs(U.main,width)
-    M.scroll:SetPoint("TOPLEFT",18,-math.max(94,60+navHeight))
+    U.main.bodyTop=math.max(94,60+navHeight)
+    M.scroll:SetPoint("TOPLEFT",18,-U.main.bodyTop)
     U.Fit(U.main)
-    U.main.title:SetText(ns.Brand.displayName.."  -  "..(ns.State.displayName or ns.State.name).."  -  Level "..ns.State.level.." "..ns.State.className)
+    local title=U.main.title
+    local level="Level "..ns.State.level.." "..ns.State.className
+    title:SetText(ns.Brand.displayName.."  -  "..(ns.State.displayName or ns.State.name).."  -  "..level)
+    if title.GetUnboundedStringWidth and title:GetUnboundedStringWidth()>title:GetWidth() then
+        -- A realm-qualified name can run into the page controls.
+        title:SetText(ns.Brand.shortName.."  -  "..ns.State.name.."  -  "..level)
+        if title:GetUnboundedStringWidth()>title:GetWidth() then title:SetText(ns.State.name.."  -  "..level) end
+    end
     if not U.main:IsShown() then return end
     if U.subpage and U.subpage:IsShown() then
-        if U.subpage.pageTab==M.tab and U.subpage.pageSub==M.sub then return end
+        if U.subpage.pageTab==M.tab and U.subpage.pageSub==M.sub then U.Fit(U.subpage);return end
         U.CloseSubpage()
     end
     local context
@@ -689,6 +739,9 @@ function M.Render()
         context=table.concat({M.bookQuery or "",M.bookZone or "",tostring(M.bookRewards)},":")
     elseif M.tab=="Professions" then
         context=M.professionPage or "leveling"
+    elseif M.tab=="Auctions" then
+        local auction=ns.AuctionView
+        context=table.concat({auction.tab or "Bags",auction.details or "",auction.first or 1},":")
     elseif M.tab=="Settings" then
         local section=M.settingsPage or "Appearance"
         context=table.concat({tostring(M.helpOpen),tostring(M.advancedSettings),section,
@@ -705,10 +758,6 @@ function M.Render()
     end
     ns.char.lastPage=M.tab=="Character" and M.sub or M.tab=="Adventure" and "Dungeons" or M.tab
     M.Clear()
-    local talentLibrary=M.tab=="Character" and M.sub=="Talents" and context=="Library"
-    if M.tab=="Character" and M.sub~="Equipment" and not talentLibrary then
-        M.Subtabs({"Talents","Equipment","Farming"})
-    end
     if M.tab=="Journey" then M.Journey()
     elseif M.tab=="Character" then
         if M.sub~="Talents" and M.sub~="Equipment" and M.sub~="Farming" then M.sub="Talents" end
@@ -716,6 +765,7 @@ function M.Render()
     elseif M.tab=="Raids" then M.Raids()
     elseif M.tab=="Adventure" then M.Dungeons()
     elseif M.tab=="Books" then M.Books()
+    elseif M.tab=="Auctions" then M.Auctions()
     elseif M.tab=="Professions" then M.Professions()
     else M.Settings() end
     local viewport=math.max(1,M.scroll:GetHeight())
@@ -727,24 +777,32 @@ end
 function M.Create()
     M.StartPage();U.main=U.Window(1240,800,ns.Brand.displayName,"main")
     local brand=U.main:CreateTexture(nil,"ARTWORK");brand:SetTexture(ns.Brand.icon);brand:SetSize(28,28);brand:SetPoint("TOPLEFT",16,-12)
-    U.main.title:ClearAllPoints();U.main.title:SetPoint("TOPLEFT",U.main,"TOPLEFT",52,-18)
-    local navIcons={Raids="INV_Misc_Head_Dragon_01",Journey="INV_Misc_Map_01",Talents="Ability_Marksmanship",Equipment="INV_Chest_Plate16",Farming="INV_Misc_Coin_01",Dungeons="INV_Misc_Key_14",Books="INV_Misc_Book_09",Professions="Trade_Alchemy",Settings="Trade_Engineering"}
-    local pages={{"Journey","Journey"},{"Dungeons","Adventure","Dungeons"},{"Raids","Raids"},{"Books","Books"},{"Equipment","Character","Equipment"},{"Talents","Character","Talents"},{"Professions","Professions"},{"Settings","Settings"}}
+    U.main.titleRightInset=550
+    U.main.title:SetWidth(U.main:GetWidth()-U.main.titleRightInset)
+    U.main.title:ClearAllPoints();U.main.title:SetPoint("LEFT",U.main.header,"LEFT",40,0)
+    U.main.title:SetWordWrap(false)
     U.main.nav={}
-    for i,page in ipairs(pages) do local choice=page
-        local b=U.NavigationButton(U.main,page[1],function()
+    for _,entry in ipairs(M.journalTabs) do
+        local name=entry[1]
+        local page=journalPages[name]
+        local b=U.NavigationButton(U.main,name,function()
             U.CloseSubpage()
-            if choice[1]=="Talents" then
+            if name=="Talents" then
                 M.OpenPage("Talents",function() M.talentPage="Library" end)
-            elseif choice[1]=="Equipment" then M.OpenEquipmentHome()
-            else M.OpenPage(choice[3] or choice[2]) end
-        end,"Interface\\Icons\\"..navIcons[page[1]],true);b:SetSize(122,32);b.text:SetWidth(87);b:SetPoint("TOPLEFT",14+(i-1)*130,-48);b.page=page;b.group=false;U.main.nav[#U.main.nav+1]=b
+            elseif name=="Equipment" then M.OpenEquipmentHome()
+            else M.OpenPage(name) end
+        end,"Interface\\Icons\\"..entry[2],true)
+        b.page={name,page[1],page[2]}
+        U.Tooltip(b,name,{entry[3]})
+        U.main.nav[#U.main.nav+1]=b
     end
-    local bags=U.NavigationButton(U.main,"Open bags",function() ns.Inventory.Toggle() end,"Interface\\Icons\\INV_Misc_Bag_08",true);bags:SetSize(132,30);bags.text:SetWidth(90);bags:SetPoint("TOPRIGHT",-14,-48)
-    local help=U.Button(U.main,"Help",65,function() M.OpenPage("Settings",function() M.helpOpen=true end) end);help:SetPoint("TOPLEFT",814,-49)
+    local bags=U.NavigationButton(U.main,"Open bags",function() ns.Inventory.Toggle() end,"Interface\\Icons\\INV_Misc_Bag_08",true)
+    U.Tooltip(bags,"Open bags",{"Search, sort and inspect your carried items without leaving this page."})
+    local help=U.Button(U.main,"Help",65,function() M.OpenPage("Settings",function() M.helpOpen=true end) end)
+    U.Tooltip(help,"Journal help",{"Find a feature, check shortcuts or adjust settings."})
     U.main.help=help;U.main.bags=bags
     local version=U.Label(U.main,ns.Brand.version,0,0,130,"GameFontHighlightSmall")
-    version:ClearAllPoints();version:SetPoint("TOPRIGHT",-60,-20);version:SetJustifyH("RIGHT")
+    version:ClearAllPoints();version:SetPoint("RIGHT",U.main.header,"RIGHT",-48,0);version:SetJustifyH("RIGHT")
     M.scroll=CreateFrame("ScrollFrame",nil,U.main);M.scroll:EnableMouseWheel(false);M.scroll:SetPoint("TOPLEFT",18,-94);M.scroll:SetPoint("BOTTOMRIGHT",-18,17)
     U.main:SetScript("OnShow",function() M.Render();if M.UpdateGuide then M.UpdateGuide() end end)
     U.main:HookScript("OnHide",function() if M.UpdateGuide then M.UpdateGuide() end end)
@@ -811,6 +869,7 @@ ns.Listen("STATE_CHANGED",function(kind)
         if M.dungeonPage=="History" then relevant=relevant or ns.Changed(kind,"encounters") end
     elseif M.tab=="Books" then relevant=ns.Changed(kind,"inventory","quests","identity","books") end
     if M.tab=="Professions" then relevant=ns.Changed(kind,"inventory","identity") end
+    if M.tab=="Auctions" then relevant=ns.Changed(kind,"inventory","identity") end
     if visible and relevant then M.QueueJournalRefresh() end
     if M.UpdateGuide and ns.Changed(kind,"quests","identity","talents","journey","reputation","location") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
 end)

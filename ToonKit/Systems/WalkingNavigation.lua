@@ -157,6 +157,46 @@ function W.DetourCosts(here,back,choices)
     return group.out,group.home
 end
 
+-- Gathering uses its own cancellable batch. Never cancel the active walk or
+-- Journey's return-trip search to score a profession preview.
+function W.GatherCosts(here,points,callback)
+    if GetTime()<terrainLoadAfter or InCombatLockdown() or #points==0 then return end
+    local from=worldPoint(here)
+    if not from then return end
+    from.z=playerHeight() or from.z
+    local engine=engineFor(from.map)
+    if not engine or not engine.FindMany then return end
+    local targets={}
+    for i,p in ipairs(points) do
+        local t=worldPoint(p)
+        if not t or t.map~=from.map then return end
+        targets[i]=t
+    end
+    local cancelled=false
+    local ok,job=pcall(engine.FindMany,from.map,from,targets,function(costs,reason)
+        if not cancelled then callback(not reason and costs or nil) end
+    end,{profile=ns.State.faction,style="roads",walkLevel=ns.State.level},false)
+    if not ok or not job then return end
+    return function()
+        cancelled=true
+        if engine.Cancel then engine.Cancel(job) end
+    end
+end
+
+-- A successful walking cost does not imply a straight segment. Use only
+-- decoded terrain for preview strokes. Missing heights or pages leave gaps.
+function W.GatherLine(a,b)
+    if not terrain or not terrain.provenGround or not terrain.Path.Sight or InCombatLockdown() then return end
+    local from,to=worldPoint(a),worldPoint(b)
+    if not from or not to or from.map~=to.map or not terrain.data[from.map] then return end
+    local ok,z=pcall(terrain.provenGround,from.map,from.x,from.y,true)
+    if not ok or not number(z) then return end
+    local valid,endZ=pcall(terrain.provenGround,to.map,to.x,to.y,true)
+    if not valid or not number(endZ) then return end
+    local checked,clear=pcall(terrain.Path.Sight,from.map,from.x,from.y,z,to.x,to.y,endZ,ns.State.faction,false)
+    if checked then return clear end
+end
+
 local function uiMaps(first,second)
     local maps,seen={},{}
     for _,start in ipairs({first,second}) do

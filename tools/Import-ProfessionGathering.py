@@ -1,4 +1,5 @@
 """Adapt pinned Polestar Forever gathering guides to the ToonKit journal."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -72,15 +73,27 @@ def lua(value):
     return "{" + ",".join(f"{key}={lua(item)}" for key, item in value.items()) + "}"
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--check", action="store_true", help="Verify pinned guides and generated data without writing.")
+args = parser.parse_args()
 manifest_path = ROOT / "ToonKit/SOURCE-MANIFEST.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 component = "profession-gathering"
+prior = [row for row in manifest["sources"] if row.get("component") == component]
 manifest["sources"] = [row for row in manifest["sources"] if row.get("component") != component]
 output = ["local addonName, ns = ...", "-- Polestar Forever 0.4.4.2 (GPL-3.0-only), adapted for ToonKit.", "ns.Data.professionGathering={"]
 for profession, skill_id in GUIDES.items():
     name = f"guides/forever/professions/{profession}.guide"
     relative = f"polestar-solo/{REVISION}/{name}"
     path = INPUTS / relative
+    if args.check and profession == "mining":
+        notes = path.read_text(encoding="utf-8-sig")
+        expected = dict(re.findall(r"^\s*tip (.+?)s need Mining skill (\d+)\.", notes, re.MULTILINE))
+        runtime = (ROOT / "ToonKit/Systems/Gathering.lua").read_text(encoding="utf-8")
+        ore_table = runtime.partition("local oreSkills={")[2].partition("}")[0]
+        actual = dict(re.findall(r'\["([^"]+)"\]\s*=\s*(\d+)', ore_table))
+        if not expected or expected != actual:
+            raise SystemExit(f"Mining thresholds differ from pinned Forever tips: {expected} vs {actual}")
     manifest["sources"].append(dict(
         url=f"https://github.com/fitzforge/polestar/blob/{REVISION}/{name}",
         revision=REVISION, localFile=relative, sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -91,5 +104,15 @@ for profession, skill_id in GUIDES.items():
         output.append(f"        {lua(band)},")
     output.append("    },")
 output.append("}")
-(ROOT / "ToonKit/Data/ProfessionGathering.lua").write_text("\n".join(output) + "\n", encoding="utf-8")
-manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+destination = ROOT / "ToonKit/Data/ProfessionGathering.lua"
+content = "\n".join(output) + "\n"
+if args.check:
+    generated = manifest["sources"][-len(GUIDES):]
+    if sorted(prior, key=lambda r: r["url"]) != sorted(generated, key=lambda r: r["url"]):
+        raise SystemExit("Gathering guide inputs or source metadata differ from the pinned manifest")
+    if destination.read_text(encoding="utf-8") != content:
+        raise SystemExit("The installed gathering data differs from the pinned Forever inputs")
+    print("Verified four Forever gathering guides, mining requirements and generated routes")
+else:
+    destination.write_text(content, encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

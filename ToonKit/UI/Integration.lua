@@ -16,7 +16,11 @@ local journalFields={"trailID","trailIndex","travelZone","travelZoneIdentity","t
     "requirementReagentRecipe","requirementReagentRecipeIdentity","requirementTrainer","requirementTrainerIdentity",
     "requirementTeachingItem","requirementTeachingItemIdentity"}
 local dungeonFields={"highlight","mapContext","thanesStep","routeVisit","backVisit","backFloor","stack","stackFirst","room","pinStart","lastFloor","dungeon","boss","quest","tab","mapID","mapChosen","artChecked","zoom","panX","panY","item","requestedItem","query","searchResult","reveal"}
-local equipmentFields={"slot","selected","wanted","scope","query","sourceChoice","sourceFocus","waitingSlot","inspection","gearFilter","sourceFilter"}
+for _,key in ipairs({"leg","landing","targetBoss","trace","focusPoint","stackFocus","stackZoom","stackFloor","stackX","stackY"}) do
+    dungeonFields[#dungeonFields+1]=key
+end
+local equipmentFields={"slot","selected","selectedSlot","wanted","scope","query","sourceChoice","sourceFocus","waitingSlot","inspection","gearFilter","sourceFilter"}
+local auctionFields={"scope","tab","first","filter","query","choice","qty","details","offset","market","text"}
 local organizerFields={"page","index","character","query","group","ruleGroup","preview","previewGroup","previewPage"}
 local function fields(object,keys)
     local result={}
@@ -32,6 +36,7 @@ local function pushHistory()
     for role,pane in pairs(M.visiblePanes or {}) do scrolls[role]=pane.scroll:GetVerticalScroll() end
     M.history[#M.history+1]={journal=fields(M,journalFields),dungeon=fields(ns.DungeonView,dungeonFields),
         equipment=fields(ns.EquipmentView,equipmentFields),organizer=fields(ns.InventoryOrganizer,organizerFields),
+        auctions=M.tab=="Auctions" and fields(ns.AuctionView,auctionFields),
         sections=ns.Copy(M.settingsSections),scroll=M.scroll:GetVerticalScroll(),panes=scrolls}
     if #M.history>20 then table.remove(M.history,1) end
     return true
@@ -72,6 +77,11 @@ function M.GoBack()
     restore(ns.DungeonView,dungeonFields,context.dungeon)
     ns.DungeonView.context=context.dungeon.dungeon
     restore(ns.EquipmentView,equipmentFields,context.equipment)
+    if context.auctions then
+        restore(ns.AuctionView,auctionFields,context.auctions)
+        ns.AuctionView.snapshot=nil
+        if not ns.AuctionView.busy then ns.AuctionView.status=nil end
+    end
     restore(ns.InventoryOrganizer,organizerFields,context.organizer)
     M.settingsSections=context.sections;M.lastPageKey=nil
     if U.main:IsShown() then M.Render() else U.main:Show() end
@@ -90,7 +100,9 @@ end
 local create=M.Create
 function M.Create()
     create()
-    M.backButton=U.Button(U.main,"Back",80,M.GoBack);M.backButton:SetPoint("TOPRIGHT",-200,-12);M.backButton:SetEnabled(false)
+    M.backButton=U.Button(U.main,"Back",80,M.GoBack)
+    M.backButton:SetPoint("RIGHT",U.main.header,"RIGHT",-188,0);M.backButton:SetEnabled(false)
+    U.Tooltip(M.backButton,"Back",{"Return to the previous page with its selection and reading position."})
     U.main:HookScript("OnHide",function() if ns.QuestWorkspace.menu then ns.QuestWorkspace.menu:Hide() end end)
 end
 local settings=M.Settings

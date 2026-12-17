@@ -77,23 +77,27 @@ function N.FinalLocation(goal,lookup)
             return point
         end
     end
-    local map,x,y=ns.API.Position();local points={};local signatures={tostring(goal.id),tostring(map),tostring(ns.State.class),tostring(ns.State.raceToken),tostring(ns.State.faction)}
-    if validPoint(goal) then points[#points+1]=goal end
-    if not goal.fixedNavigation then for _,p in ipairs(goal.locations or {}) do
-        if ns.Journey.Applies(p.only) and validPoint(p) then points[#points+1]=p end
-    end end
-    for _,p in ipairs(points) do signatures[#signatures+1]=p.map..":"..p.x..":"..p.y end
-    local key=table.concat(signatures,"|")
-    if #points>0 then
-        if N.targetCache and N.targetCache.key==key then return N.targetCache.point end
-        local best,distance
-        for _,p in ipairs(points) do
-            local d=map==p.map and type(x)=="number" and type(y)=="number" and ((p.x-x)^2+(p.y-y)^2) or math.huge
-            if not best or d<distance then best,distance=p,d end
+    -- A map/quest key cannot identify the nearest spawn after a player moves,
+    -- or distinguish two contacts at the same x/y on different floors.
+    local best=validPoint(goal) and goal or nil
+    if not goal.fixedNavigation and goal.locations and #goal.locations>0 then
+        local map,x,y=ns.API.Position()
+        local w,h
+        if map then w,h=Walking.Scale(map) end
+        local function distance(p)
+            if not p or p.map~=map then return math.huge end
+            if type(x)~="number" or type(y)~="number" then return 0 end
+            return ((p.x-x)*(w or 1))^2+((p.y-y)*(h or 1))^2
         end
-        N.targetCache={key=key,point=best};return best
+        local nearest=distance(best)
+        for _,p in ipairs(goal.locations) do
+            if validPoint(p) and ns.Rules.ForeverContent(p) and ns.Journey.Applies(p.only) then
+                local d=distance(p)
+                if not best or d<nearest then best,nearest=p,d end
+            end
+        end
     end
-    N.targetCache=nil
+    if best then return best end
     if ns.Travel and (goal.t=="fly" or goal.t=="getfp") then local p=ns.Travel.Point(goal);if p then return p end end
     -- Quest-wide POIs can refer to another objective.
     if goal.nativeQuestNavigation and goal.t~="turnin" and goal.quest and ns.Journey.OnQuest(goal.quest) then
@@ -117,8 +121,9 @@ function N.Location(goal)
     local current=ns.API.Position()
     local kind=goal.t
     if not ns.Travel or not current or current==destination.map or kind=="fly" or kind=="boat"
-        or kind=="zeppelin" or kind=="portal" then return destination end
-    return ns.Travel.Connection(destination,goal)
+        or kind=="zeppelin" or kind=="portal" then return destination,nil,destination end
+    local point,hint=ns.Travel.Connection(destination,goal)
+    return point,hint,destination
 end
 local function activePoint()
     if ns.char and validPoint(ns.char.customWaypoint) then return ns.char.customWaypoint end
@@ -360,7 +365,7 @@ function N.Pulse(arrowOnly)
         if not leg or leg.destination~=destination or leg.current~=current or leg.goal~=goal then
             local next=destination
             if current and current~=destination.map and ns.Travel and not (destination.connection and destination.from==current) then
-                local connection=goal and ns.Travel.Connection or ns.Travel.GroundConnection
+                local connection=(goal or destination.gatherIndex) and ns.Travel.Connection or ns.Travel.GroundConnection
                 next=connection(destination,goal)
             end
             leg={destination=destination,current=current,goal=goal,point=next or destination}

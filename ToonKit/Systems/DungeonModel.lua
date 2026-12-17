@@ -163,9 +163,9 @@ for floor,surveys in pairs(ns.Data.nativeSurveys) do
     end
 end
 ns.Data.nativeSurveys=nil
--- Preserve the 1.86 recorder endpoints and directional SavedVariable keys.
--- Keep the measured approach and stairs for map display inside the longer
--- capture span. The stair seam itself still has no continuous support.
+-- The 71427 survey follows the west aisle, past the first portal and
+-- through the second. Only the step at west 57 -> 56 lacks support.
+-- Keep capture endpoints separate from that narrow navigation break.
 local function faldrimRoute(floor,leg)
     local a,b,c,d,e,f=unpack(ns.Data.pictureProjection[floor])
     local arch=ns.Data.architecture[floor]
@@ -190,13 +190,22 @@ local function faldrimRoute(floor,leg)
         local x,y,z=project(unpack(ns.Data.faldrimDoors[id]))
         leg.gates[id]={x=x,y=y,z=z}
     end
-    local finish=anchor(58,15)
-    if finish and finish>start and finish<tail and anchor(82,73) and anchor(82,40) then
+    local finish,turn,base,lip,top=anchor(58,15),anchor(82,73),anchor(82,57),anchor(82,56),anchor(82,40)
+    if finish and turn and base and lip and top and start<turn and turn<base and base+2==lip
+        and leg.breaks[lip] and lip<top and top<finish and finish<tail then
+        leg.galleryStart,leg.galleryEnd=start,finish
+        leg.doorGap=lip
+        -- 1.86/1.87 used full precision for this recorder endpoint.
+        leg.captureA={leg[start],leg[start+1],leg.heights[start]}
+        leg.captureB={project(58,15,0)}
         leg.gallery={}
         for i=start,finish,2 do
             leg.gallery[#leg.gallery+1]={x=leg[i],y=leg[i+1],z=leg.heights[i],gap=i>start and leg.breaks[i]}
         end
+        return
     end
+    -- Earlier surveys with no measured second-door run retain the
+    -- conservative handoff between recorder endpoints.
     local j=start+2
     leg.doorGap=j
     leg[j],leg[j+1],leg.heights[j]=project(58,15,0)
@@ -403,7 +412,10 @@ function R.Directed(path)
         reversed.breaks[j]=path.breaks[i+2]
         reversed.doors[j]=path.doors[i]
         if i+2==path.doorGap then reversed.doorGap,reversed.gates,reversed.gallery=j,path.gates,path.gallery end
+        if i==path.galleryEnd then reversed.galleryStart=j end
+        if i==path.galleryStart then reversed.galleryEnd=j end
     end
+    reversed.captureA,reversed.captureB=path.captureB,path.captureA
     path.backtrack=reversed
     ns.DungeonCrossings.Index(path.floor,reversed)
     return reversed
@@ -486,6 +498,58 @@ function R.GapName(path,index)
 end
 function R.Capture() return ns.DungeonCrossings.Status() end
 
+-- Coalesce coplanar samples for drawing only. Rectangles never straddle
+-- holes, different heights or a sloped cell. Hit testing, height lookup
+-- and navigation continue to use the original survey.
+function R.Facets(mesh)
+    if mesh.drawCells then return mesh.drawCells end
+    local a,b,c,d=unpack(mesh.axes)
+    local det=a*d-b*c
+    local cells,out,rows,flat=mesh.cells,{},{},{}
+    local function append(x,y,z,h,k,m,w,t)
+        local n=#out
+        out[n+1],out[n+2],out[n+3],out[n+4]=x,y,z,h
+        out[n+5],out[n+6],out[n+7],out[n+8]=k,m,w,t
+    end
+    for i=1,#cells,6 do
+        local x,y,z,h,k,m=unpack(cells,i,i+5)
+        local found=false
+        if det~=0 and z==h and h==k and k==m then
+            local dx,dy=x-cells[1],y-cells[2]
+            local u=math.floor((dx*d-dy*c)/det+.5)
+            local v=math.floor((dy*a-dx*b)/det+.5)
+            -- Coordinates in the exported atlas have five decimal places.
+            if math.abs(dx-u*a-v*c)<.000012 and math.abs(dy-u*b-v*d)<.000012 then
+                local grid=rows[z] or {};rows[z]=grid
+                local line=grid[v] or {};grid[v]=line
+                if not line[u] then
+                    flat[#flat+1]={grid=grid,u=u,v=v,i=i}
+                    line[u]=true;found=true
+                end
+            end
+        end
+        if not found then append(x,y,z,h,k,m,1,1) end
+    end
+    for _,p in ipairs(flat) do
+        local grid,x,y=p.grid,p.u,p.v
+        if grid[y][x] then
+            local w,t=1,1
+            while w<32 and grid[y][x+w] do w=w+1 end
+            while t<32 and grid[y+t] do
+                local complete=true
+                for u=x,x+w-1 do if not grid[y+t][u] then complete=false;break end end
+                if not complete then break end
+                t=t+1
+            end
+            for v=y,y+t-1 do for u=x,x+w-1 do grid[v][u]=nil end end
+            local z=cells[p.i+2]
+            append(cells[p.i],cells[p.i+1],z,z,z,z,w,t)
+        end
+    end
+    mesh.drawCells=out
+    return out
+end
+
 -- Local eight-yard sections, not claims about named floors. Use the same
 -- vertical scale as the measured floor, rising from the lowest sample.
 function R.Bands(floor,mesh)
@@ -561,12 +625,63 @@ local function importantFirst(a,b)
     if a.rank==b.rank then return a.order<b.order end
     return a.rank>b.rank
 end
+-- Merge only contiguous, co-planar wall strips. The exported vertices
+-- are rounded to five decimal places, so require exact shared coordinates,
+-- equal sill and cut heights, and a straight continuation to within one
+-- rounding step. A branch or portal endpoint always ends a contour.
+-- Keep the collision and nearby overlay indices on the original survey.
+local function contours(data)
+    local src=data.edges
+    if data.outline then return data.outline end
+    local links,visited,out={},{},{}
+    local function key(x,y) return math.floor(x*100000+.5)*100001+math.floor(y*100000+.5) end
+    local function register(x,y,i)
+        local k=key(x,y)
+        local slot=links[k] or {}
+        slot[#slot+1]=i;links[k]=slot
+    end
+    for i=1,#src,7 do
+        register(src[i],src[i+1],i);register(src[i+2],src[i+3],i)
+    end
+    local function extend(x,y,u,v,low,high)
+        while true do
+            local slot=links[key(u,v)]
+            if #slot~=2 then break end
+            local i=visited[slot[1]] and slot[2] or slot[1]
+            if visited[i] or src[i+6]>=0 or src[i+4]~=low or math.min(src[i+5],low+6*data.scale)~=high then break end
+            local a,b=src[i],src[i+1]
+            if a==u and b==v then a,b=src[i+2],src[i+3]
+            elseif src[i+2]~=u or src[i+3]~=v then break end
+            local dx,dy=u-x,v-y
+            if dx*(a-u)+dy*(b-v)<=0 or math.abs(dx*(b-v)-dy*(a-u))>.00001*math.sqrt(dx*dx+dy*dy) then break end
+            visited[i]=true
+            u,v=a,b
+        end
+        return u,v
+    end
+    for i=1,#src,7 do
+        if not visited[i] then
+            visited[i]=true
+            local x,y,u,v,z,h,id=unpack(src,i,i+6)
+            if id<0 then
+                local cut=math.min(h,z+6*data.scale)
+                u,v=extend(x,y,u,v,z,cut)
+                x,y=extend(u,v,x,y,z,cut)
+            end
+            local n=#out
+            out[n+1],out[n+2],out[n+3],out[n+4],out[n+5],out[n+6],out[n+7]=x,y,u,v,z,h,id
+        end
+    end
+    data.outline=#out<#src and out or src
+    return data.outline
+end
 function R.Edges(layer,floor,project,limit,near,band,window)
     local data=ns.Data.architecture and ns.Data.architecture[floor]
     local edges=data and data.edges or {}
+    if #edges>0 and limit>0 and window and window.contours and not band and not window.nearby then edges=contours(data) end
     local lines,items=layer.archLines or {},layer.edgeCandidates or {}
     layer.archLines,layer.edgeCandidates=lines,items
-    local count=0
+    local count,required=0,0
     local flat=window and window.flat or near~=nil
     local cx=window and (window.left+window.right)/2 or 0
     local cy=window and (window.top+window.bottom)/2 or 0
@@ -574,7 +689,7 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         x,y,u,v=clipLine(x,y,u,v,window)
         if not x then return end
         local length=math.sqrt((u-x)^2+(v-y)^2)
-        if length<.7 then return end
+        if length<.01 or not portal and length<.7 then return end
         local mx,my=(x+u)/2,(y+v)/2
         local priority=window and window.priority and window.priority(mx,my) or 0
         local dist=math.sqrt((mx-cx)^2+(my-cy)^2)
@@ -584,7 +699,8 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         item.portal,item.extra,item.order=portal,extra,count
         -- Favor doors, stair landings and occupied corridors. Spend the
         -- remaining budget on silhouettes before secondary upright seams.
-        item.rank=(portal and 5000 or 0)+(extra and -900 or 0)
+        if portal or not extra then required=required+1 end
+        item.rank=(portal and 6000 or 0)+(extra and -1500 or 0)
             +priority+math.min(100,length)*2-math.min(500,dist*.38)
         item.wall=nil
         items[count]=item
@@ -619,7 +735,13 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         else for i=1,#edges,7 do visit(i) end end
     end
     for i=count+1,#items do items[i]=nil end
-    if count>limit then
+    -- All clipped portal frames and base contours get first claim, even
+    -- in a small viewport. Use projected detail only for secondary rims.
+    -- Fixed-budget callers (the live overlay) retain their original limit.
+    if window and window.detail and limit>0 then
+        limit=math.min(3000,math.max(limit,required))
+    end
+    if count>limit or window and window.cutaway and count>300 then
         -- Give distant visible rooms a silhouette before spending the
         -- remaining line budget on dense details in the same doorway.
         local best={}
@@ -676,7 +798,7 @@ function R.Edges(layer,floor,project,limit,near,band,window)
     for i=used+1,#lines do lines[i]:Hide() end
     for i=painted+1,#faces do faces[i]:Hide() end
     layer.wallCount=painted
-    return used,count
+    return used,count,required,(data and data.edges and #data.edges or 0)/7-#edges/7
 end
 function R.Player()
     local _,x,y,floor,z=R.Picture()
@@ -700,9 +822,15 @@ local function withObserved(path,part)
             floor=path.floor,leg=path.leg,encounter=path.encounter,original=path}
         local i=1
         while i<#path do
-            local walk=ns.DungeonCrossings.Trace(path,i)
+            -- A directional recording proves its own walk, not a
+            -- connection to the old presumed endpoints. Substitute it
+            -- once over its full span, never splice it into the stair lip.
+            local gallery=path.galleryStart and i==path.galleryStart+2
+            local walk
+            if gallery then walk=ns.DungeonCrossings.Trace(path,path.doorGap)
+            elseif not path.galleryStart or i~=path.doorGap then walk=ns.DungeonCrossings.Trace(path,i) end
             if walk then
-                local last=i
+                local last=gallery and path.galleryEnd or i
                 while path.breaks[last+2] do last=last+2 end
                 for j=1,#walk,3 do
                     local k=#cache+1
@@ -717,7 +845,7 @@ local function withObserved(path,part)
             local k=#cache+1
             cache.indices[i]=k
             cache[k],cache[k+1],cache.heights[k]=path[i],path[i+1],path.heights[i]
-            cache.breaks[k]=path.breaks[i]
+            cache.breaks[k]=walk and true or path.breaks[i]
             cache.turns[k]=path.turns and path.turns[i]
             i=i+2
         end
@@ -813,7 +941,8 @@ function R.Next(floor,x,y,z,path,part,d)
             local a,b,c=(path[i-2]-path[i])*1002,(path[i-1]-path[i+1])*668,path.heights[i-2]-path.heights[i]
             local span=a*a+b*b+c*c
             local k=span>0 and (dx*a+dy*b+dz*c)/span or 0
-            if k>0 and k<=1 and (dx*dx+dy*dy+dz*dz)>unit*unit
+            local tolerance=i==path.doorGap and .2 or 1
+            if k>0 and k<=1 and (dx*dx+dy*dy+dz*dz)>(tolerance*unit)^2
                 and (dx-a*k)^2+(dy-b*k)^2+(dz-c*k)^2<4*unit*unit then return nil,nil,nil,path.returning,"gap",i end
         end
     end
@@ -974,6 +1103,24 @@ function R.Target(floor,x,y,z)
     local rule=ns.Data.routeInstructions[path.encounter]
     local target=returning and "Ghostly Attendant" or rule and rule.name or "Dungeon path"
     if rejoining then target="Rejoin at Faldrim's tomb" end
+    if u and path.gallery and why~="aisle" then
+        local n,w=hallPosition(x,y)
+        if n>=23 and n<=86 and w>=14 and w<=76 then
+            local hint
+            if returning then
+                hint=w>=70 and "Head south past the first doors to the Ghostly Attendant."
+                    or n<79 and "Follow the aisle north. Turn left at the second doors."
+                    or "Descend west and turn left in the gallery."
+            else
+                hint=w>=70 and n<79 and "Go north past the first doors. Turn right at the second opening."
+                    or w>=38 and "Climb east through the second doors. Check the stair lip on foot."
+                    or w>17 and "Continue east. Turn right into the aisle."
+                    or "Follow the aisle south toward Faldrim's tomb."
+            end
+            status(target,hint)
+            return u,v,h,returning
+        end
+    end
     if u then
         status(target,why=="aisle" and "Follow the lower west aisle north." or
             returning and "Return to the attendant's room." or R.Instruction(path,d) or "Follow the marked turns.")

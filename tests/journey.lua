@@ -43,3 +43,41 @@ assert(index==4 and saved.index==1 and saved.goal==blocked)
 ns.char.customWaypoint={map=map,x=.2,y=.1}
 assert(J.Action(route,steps)==blocked)
 ns.char.customWaypoint=nil;ns.char.routeMode="manual";assert(J.Action(route,steps)==blocked)
+-- A remote automatic step has no verified crossing. Only already held,
+-- eligible work with a genuinely local destination may be substituted.
+ns.char.routeMode="auto"
+blocked.map=1434
+local observed=ns.char.zoneCrossings
+ns.char.zoneCrossings=nil;T.connectionRevision=2
+J.Blocked=function() end
+ns.Navigation={Destination=function(g)
+    if g.quest==4 then return {map=1434,x=.5,y=.2} end
+    return g
+end}
+ns.WalkingNavigation.DetourCosts=function()return {false,40,false},{20,220,10} end
+local original=ns.char.route
+goal,step,index,saved=J.Action(route,steps)
+assert(index==3 and saved.index==1 and saved.reason:find("No verified connection"))
+assert(ns.char.route==original and steps[1].goals[1]==blocked)
+ns.char.journeyGoal="speedrun"
+assert(J.Action(route,steps)==blocked)
+ns.char.journeyGoal="casual"
+ns.char.questFocus=1
+assert(J.Action(route,steps)==blocked)
+ns.char.questFocus=nil
+ns.char.routeReturn={id="preserve"}
+assert(J.Action(route,steps)==blocked)
+ns.char.routeReturn=nil
+ns.char.zoneCrossings=observed;T.connectionRevision=3
+local resumed=T.Connection(blocked)
+assert(resumed.observed and #resumed.stages>1)
+assert(J.Action(route,steps)==blocked,"the full observed and recorded connection resumes the original task")
+blocked.map=1431
+assert(J.Action(route,steps)==blocked,"verified crossing resumes the original task")
+blocked.map=1434
+ns.char.zoneCrossings=nil;T.connectionRevision=4
+ns.char.preferWalking=false
+local transport=T.Transport
+T.Transport=function()return {point={map=map,x=.3,y=.5},kind="boat",text="Take the boat"} end
+assert(J.Action(route,steps)==blocked,"do not interrupt an available transport")
+T.Transport=transport

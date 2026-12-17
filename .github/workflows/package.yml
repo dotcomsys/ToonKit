@@ -24,6 +24,11 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           python -m pip install --only-binary=:all: lupa==2.8
           node tools/Distribution.cjs
+          node tools/Audit-Providers.cjs --check
+          python -B tools/Import-LiveForever.py --check
+          python -B tools/Import-ProfessionGathering.py --check
+          node tools/Import-WowheadTalents.cjs --check
+          node tools/Import-TalentGuides.cjs --check
           node tests/distribution.cjs
           python tests/run.py
       - name: Build and verify both ZIPs
@@ -37,6 +42,8 @@ jobs:
           & ./tools/Publish-CurseForge.ps1 -PackageDirectory release -Version $version -VerifyOnly
           python tests/package.py "release/ToonKit-$version.zip"
           if ($LASTEXITCODE -ne 0) { throw 'Packaged feature checks failed' }
+          python -B tests/rebuild.py "release/ToonKit-$version.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent source rebuild failed' }
           "version=$version" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:

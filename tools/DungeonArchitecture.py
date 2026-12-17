@@ -141,11 +141,14 @@ class Structures:
   out.append('ns.Data.architecture={')
   for fl,(base,scale,segments) in sorted(self.floors.items()):
    out.append(' [%d]={base=%.3f,scale=%.8f,edges={'%(fl,base,scale))
-   out.extend('  '+line+',' for _,_,line in sorted(segments.values(),reverse=True)[:1200])
+   # Hall side rooms are missing if only the longest walls survive.
+   # Keep the full measured set there. Runtime culling happens after projection.
+   ordered=sorted(segments.values(),reverse=True)
+   out.extend('  '+line+',' for _,_,line in (ordered if fl==1030651 else ordered[:1200]))
    out.append(' }},')
   out.append('}')
 
-def hall_route(h,fr,structures,terrain,out):
+def hall_route(h,fr,structures,terrain,out,verify=False):
  # Architectural checkpoints in world coordinates. The 71346 survey and
  # owner's closed-door report constrain the order, never the links or Z.
  spec=json.loads(Path('../tools/hall-3065.json').read_text())
@@ -218,4 +221,28 @@ def hall_route(h,fr,structures,terrain,out):
   structures.floor(spec['floor'],h,records,fr,0,scale)
   terrain(spec['floor'],h,records,fr,0,scale)
  out.append('}}')
- Path('../audit/hall-71427.json').write_text(json.dumps(audit,indent=1)+'\n')
+ report=Path('../audit/hall-71427.json')
+ if verify:
+  if json.loads(report.read_text())!=json.loads(json.dumps(audit)):
+   raise ValueError('Hall samples differ from the reviewed collision report')
+  # A matching report cannot by itself establish correct choice of doors.
+  # Test the line intersection with every portal along the measured path.
+  crossed=[]
+  samples=audit['legs'][0]['samples']
+  for (p,_),(q,gap) in zip(samples,samples[1:]):
+   if gap:continue
+   dx,dy=q[0]-p[0],q[1]-p[1]
+   for u,v,lo,hi,idx in ports:
+    ex,ey=v[0]-u[0],v[1]-u[1]
+    det=dx*ey-dy*ex
+    if abs(det)<1e-9:continue
+    a,b=u[0]-p[0],u[1]-p[1]
+    t=(a*ey-b*ex)/det
+    s=(a*dy-b*dx)/det
+    if 0<t<=1 and 0<=s<=1 and lo<=p[2]+t*(q[2]-p[2])+1<=hi:crossed.append(idx)
+  print('Hall collision portals, in traversal order:',crossed)
+  # 17/18 enter the west passage, 23 leads north, 5/8 are the
+  # far stair. Never cross the central gate 0 or the near stair 4/7.
+  if set(crossed).intersection(spec['closed']) or crossed!=[17,18,23,5,8]:
+   raise ValueError('Unexpected Hall doorway traversal')
+ else:report.write_text(json.dumps(audit,indent=1)+'\n')

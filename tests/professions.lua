@@ -33,6 +33,7 @@ local walking=ns.WalkingNavigation
 function walking.Position() return at end
 function walking.Scale() return 6000,4000 end
 function walking.Next(p) return p end
+function walking.GatherLine() return true end
 walking.BeginSample=noop
 for _,file in ipairs({"Editorial","Distribution","TrainerRanks","ProfessionTraining","ProfessionGathering"}) do
     module("Data/"..file)
@@ -115,6 +116,13 @@ for _,screen in ipairs({{1920,1080},{1280,720},{1024,600}}) do
         end
     end
 end
+walking.GatherLine=function() return false end
+render(393)
+assert(lines==0 and arrows==0 and #spots==10,"preview drew a walk through blocked terrain")
+walking.GatherLine=function() return nil end
+render(393)
+assert(lines==0 and arrows==0 and #spots==10,"missing terrain must retain points without inventing walks")
+walking.GatherLine=function() return true end
 buttons["Training and setup"]();render(393)
 assert(labels["Skinning training and setup"] and buttons["Show route"])
 buttons["Show route"]();render(393)
@@ -444,6 +452,34 @@ C_Timer={}
 CreateFrame,UIParent,WorldMapFrame,Minimap=frame,frame(),frame(),frame()
 WorldMapFrame:SetSize(800,530)
 Minimap:SetSize(150,150)
+at={x=.369,y=.189}
+local measured={}
+function walking.GatherCosts(_,targets,callback)
+    measured[#measured+1]={targets=targets,callback=callback}
+    return noop
+end
+render(393)
+assert(buttons.Nearest and buttons["Show me"] and buttons["Repeat off"])
+buttons["Show me"]()
+render(393)
+assert(buttons["Fit route"])
+buttons["Fit route"]()
+buttons["Repeat off"]()
+render(393)
+assert(buttons["Repeat on"])
+buttons.Nearest()
+render(393)
+assert(buttons.Cancel)
+local request=measured[#measured]
+local results={}
+for i=1,#request.targets do results[i]=i==3 and 40 or false end
+request.callback(results)
+assert(G.current.loop and G.Target().gatherIndex==3)
+render(393)
+buttons["Repeat on"]()
+assert(not G.current.loop)
+buttons.Stop()
+walking.GatherCosts=nil
 render(393)
 buttons.Start()
 at={x=.40,y=.19}

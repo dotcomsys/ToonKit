@@ -279,16 +279,17 @@ end
 function J.NearbyWork(map,skip)
     local list={}
     if type(map)~="number" then return list end
-    local _,x,y=ns.API.Position()
+    local current,x,y=ns.API.Position()
+    local width,height=ns.WalkingNavigation.Scale(map)
     local lookup,seen={map=map},{}
     for _,quest in ipairs(ns.State.quests or {}) do
         local id=quest.id
-        if type(id)=="number" and id~=skip and not seen[id] and J.OnQuest(id) and not J.QuestDone(id) then
+        if type(id)=="number" and id~=skip and not seen[id] and ns.Rules.ForeverContent(quest) and J.OnQuest(id) and not J.QuestDone(id) then
             local point=ns.Navigation.QuestLocation(id,lookup)
             if point and point.map==map then
                 seen[id]=true
                 local ready=J.ReadyToTurnIn(id)==true
-                local d=x and y and ((point.x-x)*1.5)^2+(point.y-y)^2 or 0
+                local d=current==map and x and y and (((point.x-x)*(width or 1.5))^2+((point.y-y)*(height or 1))^2) or 0
                 list[#list+1]={id=id,title=quest.title or ns.QuestSupplies.Name(id),ready=ready,point=point,distance=d}
             end
         end
@@ -406,7 +407,7 @@ function J.View(compact)
             view.service=true
         end
         if not view.blocked then
-            view.point,view.connectionHint=ns.Navigation.Location(goal)
+            view.point,view.connectionHint,view.finalPoint=ns.Navigation.Location(goal)
         end
         if goal.t=="vendor" and not view.contact and view.point and view.point.npcName then view.contact="Speak with "..view.point.npcName end
         if view.blocked then view.status="Needs attention";view.hint=view.blocked
@@ -459,7 +460,8 @@ function J.View(compact)
     -- Preview only a bounded part of the current route. Never imply future completion.
     local passed=not goal
     for n=index or (#steps+1),math.min(#steps,(index or #steps)+5) do
-        if (n==index or not J.Status(route,n)) and J.Applies(steps[n].only) then for _,g in ipairs(steps[n].goals or {}) do
+        if (n==index or not J.Status(route,n)) and not steps[n].superseded and ns.Rules.ForeverContent(steps[n])
+            and J.Applies(steps[n].only) then for _,g in ipairs(steps[n].goals or {}) do
             if n==index and goal and g.id==goal.id then passed=true
             elseif passed and ns.Rules.ForeverContent(g) and J.Applies(g.only) and not J.GoalDone(g) and not J.OptionalDeferred(g) then
                 view.nextTitle=J.GoalText(g)
@@ -511,11 +513,22 @@ function J.View(compact)
     -- Travel is a presentation phase of the real action, never a confirmation
     -- of its quest. Zone changes reveal the next leg without writing progress.
     if goal and not view.blocked and (not view.travel or goal.t=="getfp" or goal.t=="sethome") then
-        local destination=ns.Navigation.FinalLocation(goal) or type(goal.map)=="number" and {map=goal.map}
+        -- Use the very same contact and native quest fallback as the pin.
+        local destination=view.finalPoint or type(goal.map)=="number" and {map=goal.map}
         local map=ns.API.Position()
         local localTransport=destination and map==destination.map and ns.Travel and ns.Travel.Transport(destination,map)
         if destination and map and (map~=destination.map or localTransport) then
             local directions=localTransport or ns.Travel and ns.Travel.Directions(destination,map)
+            -- Some guide contacts name only a zone. Show a known boarding
+            -- point or crossing, but never draw a made-up destination pin.
+            if not view.point and not view.finalPoint and ns.Travel then
+                if directions and directions.kind~="hearth" then
+                    view.point=directions.point
+                elseif not directions then
+                    local leg,hint=ns.Travel.GroundConnection(destination,goal)
+                    if leg and leg~=destination and leg.x and leg.y then view.point=leg;view.connectionHint=hint end
+                end
+            end
             local info=ns.API.Call("C_Map","GetMapInfo",destination.map)
             local name=type(info)=="table" and ns.Safe(info.name) or "Map #"..destination.map
             view.destination=destination;view.transport=directions
@@ -566,7 +579,7 @@ function J.View(compact)
         local started=not goal
         for _,g in ipairs(step.goals or {}) do
             if goal and g.id==goal.id then started=true end
-            if started and #view.objectives<5 and J.Applies(g.only) and not J.OptionalDeferred(g) and not J.GoalDone(g) then
+            if started and #view.objectives<5 and ns.Rules.ForeverContent(g) and J.Applies(g.only) and not J.OptionalDeferred(g) and not J.GoalDone(g) then
                 view.objectives[#view.objectives+1]={goal=g,current=goal and g.id==goal.id,text=J.GoalText(g),amount=J.Progress(g)}
             end
         end
@@ -624,7 +637,10 @@ function J.View(compact)
         view.actionNote=view.hint
         view.recovery=detour
     end
-    if not compact then itinerary(view,steps) end
+    if not compact then itinerary(view,steps)
+    elseif not view.paused and (view.connectionMissing or view.blocked) then
+        view.nearby=J.NearbyWork(ns.API.Position(),goal and goal.quest)
+    end
     return view
 end
 -- One click declines an unavailable pickup and its explicit route dependents.

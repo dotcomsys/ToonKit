@@ -508,6 +508,7 @@ def trace(fl,h,pts,fr,supplement=None):
  return ',\n        '.join(','.join(data[i:i+5]) for i in range(0,len(data),5))
 
 relief=defaultdict(dict)
+offset_panels={}
 def terrain(fl,h,records,fr,base,scale):
  # Spread out from actual supported approach cells, retaining distinct
  # stacked surfaces. Do not extrapolate across missing route segments.
@@ -525,7 +526,10 @@ def terrain(fl,h,records,fr,base,scale):
     if abs(level-z)<.55:starts.add((x,y,level))
  if not starts:return
  seen=set(starts)
- for _ in range(max(9,step*2)):
+ # The Hall's chambers extend well beyond its centerline. Sample out to
+ # the sides of the measured rooms. This never creates a navigation leg.
+ reach=32 if fl==1030651 else max(9,step*2)
+ for _ in range(reach):
   nxt=set()
   for x,y,z in starts:
    for cell in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
@@ -533,7 +537,7 @@ def terrain(fl,h,records,fr,base,scale):
      if abs(z-w)<=.85 and (*cell,w) not in seen:nxt.add((*cell,w))
   seen.update(nxt);starts=nxt
  for x,y,z in sorted(seen):
-  if x%step or y%step:continue
+  if x%step or y%step and (fl!=1030651 or y%step!=step//2):continue
   levels={(0,0):z}
   for i in range(step+1):
    for j in range(step+1):
@@ -547,7 +551,8 @@ def terrain(fl,h,records,fr,base,scale):
   else:
    corners=[levels[ij] for ij in ((0,0),(step,0),(0,step),(step,step))]
    if abs(levels[step//2,step//2]-sum(corners)/4)>1:continue
-   relief[fl][x,y,z]='%.5f,%.5f,'%(a*x+b*y+c,d*x+e*y+f)+','.join('%.2f'%((w-base)*scale) for w in corners)
+   target=offset_panels if y%step else relief[fl]
+   target[x,y,z]='%.5f,%.5f,'%(a*x+b*y+c,d*x+e*y+f)+','.join('%.2f'%((w-base)*scale) for w in corners)
    axes[fl]=(a*step,d*step,b*step,e*step)
 axes={}
 output=['local addonName, ns = ...','-- Forever build 71427. Rebuild with tools/Survey-DungeonFloors.py.',
@@ -557,7 +562,8 @@ output=['local addonName, ns = ...','-- Forever build 71427. Rebuild with tools/
  'ns.Data.floorSurveys={']
 verify_links='--verify-links' in sys.argv
 review_only='--review-joins' in sys.argv or verify_links
-only='--hall-only' in sys.argv or review_only
+check_hall='--check-hall' in sys.argv
+only='--hall-only' in sys.argv or review_only or check_hall
 for job in ([] if only else jobs):
  for fl,h,pts,fr in survey(*job):
   if fl not in bands:continue
@@ -794,7 +800,15 @@ if review_only:
  review_joins(hall,jobs+native_jobs,geometry,ground,exterior)
  sys.exit(0)
 frame=tuple(map(float,pics.split('DR.Floors[1030651]')[1].split('frame = {')[1].split('}')[0].split(',')))
-hall_route(hall,frame,structures,terrain,output)
+hall_route(hall,frame,structures,terrain,output,verify=check_hall)
+# A narrow bridge can straddle two columns, neither completely supported.
+# Use a second lattice displaced by two yards. Require the same 25 measured
+# heights per panel and never overlap a primary panel at this elevation.
+primary=defaultdict(list)
+for x,y,z in relief[1030651]:primary[x,y].append(z)
+for (x,y,z),face in offset_panels.items():
+ if any(abs(z-k)<4 for j in (y-2,y+2) for k in primary[x,j]):continue
+ relief[1030651][x,y,z]=face
 structures.emit(output)
 output.append('ns.Data.floorRelief={')
 for fl,faces in relief.items():
@@ -809,6 +823,13 @@ if only:
  target=Path('Data/DungeonSurveys.lua')
  old=target.read_text(encoding='utf8')
  rows='\n'.join(output)
+ if check_hall:
+  for name in ('surveyLegs','architecture','floorRelief'):
+   block=rows.split('ns.Data.'+name+'={',1)[1].split('\n}',1)[0].strip()
+   if not block or block not in old.split('ns.Data.'+name+'={',1)[1]:
+    raise ValueError('Shipped Hall '+name+' differs from client 71427')
+  print('Hall 71427 survey, portals, walls and floor samples match the shipped data')
+  sys.exit(0)
  section='ns.Data.surveyLegs='+rows.split('ns.Data.surveyLegs=')[1].split('ns.Data.floorRelief=')[0]
  if 'ns.Data.architecture=' in old:
   other=old.split('ns.Data.architecture={')[1].split('\n}')[0]

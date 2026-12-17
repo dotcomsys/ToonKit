@@ -33,6 +33,15 @@ assert(door and door.x==0 and door.u==100 and door.y==40 and door.v==40,
 assert(#frame.archLines==1,"Line budget exceeded")
 R.Edges(frame,999999,identity,1,nil,{lo=7,hi=9},clip)
 assert(not door.visible,"Pooled line retained outside the elevation band")
+-- Two measured collinear walls can merge. Do not close a doorway or
+-- join nearly adjacent segments across an unsurveyed opening.
+D.architecture[999999]={scale=1,edges={
+    0,.5,.1,.5,1,4,-1, .1,.5,.2,.5,1,4,-1, .2,.5,.3,.5,1,4,5,
+    .3,.5,.4,.5,1,4,-1, .401,.5,.5,.5,1,4,-1}}
+clip.contours=true;clip.detail=true
+local _,total,essential,merged=R.Edges(frame,999999,function(x,y)return x*100,y*100 end,1,nil,nil,clip)
+assert(total==4 and essential==4 and merged==1 and #frame.archLines==4)
+assert(frame.archLines[1].u==20 and frame.archLines[2].color[1]==1)
 D.architecture[999999]=nil
 local frames,features={},{}
 local scale=1
@@ -164,9 +173,13 @@ function M.Render()
         end
     end
 end
-local function open(kind,dungeon,w,h)
+local function open(kind,dungeon,w,h,keep)
     features=kind
-    ns.db.settings.dungeonBlueprint=true
+    if not keep then
+        ns.db.settings.dungeonBlueprint=true
+        ns.db.settings.dungeonMapMode="auto"
+        ns.db.settings.dungeonCamera={}
+    end
     Enum.VertexIndex=kind.indices
     load("UI/DungeonSimple")
     V=ns.DungeonView
@@ -179,10 +192,23 @@ end
 local full={offset=true,indices=vertex,lines=true}
 open(full,hall,1920,1080)
 print(V.RendererStatus())
-assert(V.render.mode=="3D blueprint" and V.render.used>0 and V.render.used<=650)
+assert(V.render.mode=="3D blueprint" and V.render.used>650 and V.render.used<=3000)
+assert(V.render.used>=V.render.essential and V.render.essential>650,"visible wall bases and portals must survive")
+print("Essential edges",V.render.essential,"merged",V.render.merged)
+local bounded={CreateLine=line}
+local used,total=R.Edges(bounded,1030651,function(x,y,z)return 1002*x,668*y-z end,650)
+assert(used==650 and total>used and #bounded.archLines==650,"legacy fixed line budget")
 assert(find("stackBoss") and find("closedDoor") and find("planeControl","Tilt +"))
 assert(find("faldrimDoor","Skip 1") and find("faldrimDoor","Use 2"))
 local surface=find("routeSurface")
+local mesh=D.floorRelief[1030651]
+local facets=R.Facets(mesh)
+local samples=0
+for i=1,#facets,8 do samples=samples+facets[i+6]*facets[i+7] end
+assert(samples==#mesh.cells/6 and samples>=1723 and #facets/8<samples,"missing or unmerged chamber samples")
+local hole=R.Facets({axes={1,0,0,1},cells={0,0,1,1,1,1, 1,0,1,1,1,1, 0,1,1,1,1,1, 1,1,1,2,1,2}})
+assert(#hole==24,"a sloping cell filled the flat surface")
+print("Hall surface cells",samples,"drawn with",#facets/8,"facets")
 assert(surface.wallCount>0 and surface.wallCount<=300 and surface.wallFaces[1].indices[4])
 assert(find("floorPaths").gallerySegments>=20,"second gallery and stair segments not drawn")
 find("followNext").click()
@@ -218,9 +244,9 @@ east()
 -- clear every image and rim before showing the architectural plan.
 recycle={}
 open(full,hall,1920,1080)
-find("reliefToggle","Textures").click()
+find("mapMode","3D Textured").click()
 assert(V.render.mode=="3D textures" and not recycle.stackArt.images[1].hidden)
-find("reliefToggle","Blueprint").click()
+find("mapMode","3D Blueprint").click()
 for _,t in pairs(recycle.stackArt.images) do assert(t.hidden) end
 for _,t in pairs(recycle.stackArt.rims) do assert(t.hidden) end
 assert(V.render.mode=="3D blueprint" and not recycle.floorStackCanvas.paper.hidden)
@@ -269,6 +295,59 @@ open({offset=true,indices=vertex,partialLine=true},hall,1280,720)
 assert(V.render.mode=="3D blueprint" and V.RendererStatus():find("No line support",1,true))
 open({lines=false},hall,1280,720)
 assert(V.render.mode=="2D" and V.RendererStatus():find("No line support",1,true))
+assert(find("mapMode","3D Blueprint").disabled and find("mapMode","3D Textured").disabled)
+assert(find("mapMode","Blueprint").body[1]:find("cannot draw"))
+local function allModes(expected)
+    for _,label in ipairs({"2D Map","Blueprint","3D Blueprint","3D Textured"}) do
+        local button=find("mapMode",label)
+        assert(button and not button.disabled and button.tip==label,"missing persistent control "..label)
+    end
+    assert(V.render.mode==expected,V.render.mode.." != "..expected)
+end
+for _,case in ipairs({{"2D Map","2D"},{"Blueprint","Overhead blueprint"},
+    {"3D Blueprint","3D blueprint"},{"3D Textured","3D textures"}}) do
+    open(full,hall,1600,900)
+    find("mapMode",case[1]).click()
+    allModes(case[2])
+    local turn=find("planeControl","Turn right")
+    if turn then turn.click();find("planeControl","Tilt +").click() end
+    open(full,hall,1920,1080,true)
+    if turn then assert(V.yaw==33 and V.pitch==50,"camera lost on reopen") end
+    allModes(case[2])
+    V.targetBoss=2
+    M.Render()
+    allModes(case[2])
+    assert(V.highlight==2 and V.leg==2 and V.stackZoom==2)
+    local boss=find(V.stack and "stackBoss" or "bossNumber")
+    assert(boss and boss.scripts.OnClick)
+    M.OpenPage=function(tab,enter) assert(tab=="Dungeons");enter() end
+    boss.scripts.OnClick(boss,"LeftButton")
+    assert(V.tab=="loot" and V.boss==1)
+    V.tab="map";V.targetBoss=V.boss;M.Render()
+    allModes(case[2])
+    assert(V.highlight==1)
+    boss=find(V.stack and "stackBoss" or "bossNumber")
+    boss.scripts.OnClick(boss,"RightButton")
+    assert(V.followPath and V.followPath.encounter==3493)
+    allModes(case[2])
+    local menu=selector("Highlight a room")
+    menu.click(menu.choices[2].value)
+    assert(V.room==menu.choices[2].value and V.zoom==2 and V.stackZoom==2)
+    allModes(case[2])
+    local stop=find("mapStop")
+    if stop then stop.scripts.OnClick(stop,"RightButton");allModes(case[2]) end
+    R.Stop()
+end
+-- On a client without offsets the plan must remain available. A temporary
+-- fallback never changes the explicit choice stored for another client.
+open({lines=true},hall,1600,900,true)
+assert(V.render.mode=="Overhead blueprint" and ns.db.settings.dungeonMapMode=="textured")
+open(full,hall,1600,900,true)
+allModes("3D textures")
+ns.db.settings.dungeonMapMode="auto"
+ns.db.settings.dungeonBlueprint=false
+open(full,hall,1280,720,true)
+assert(V.render.mode=="2D","legacy preference lost")
 local function multilevel(kind)
     open(kind,spire,1280,720)
     local floor=find("choice")
@@ -289,6 +368,9 @@ local function multilevel(kind)
     if kind.offset then
         find("planeControl","All floors").click()
         assert(V.layers and find("planeIndex"))
+        assert(find("contextContours"),"stacked blueprint did not include the other surveyed floors")
+        find("planeControl","Separate").click()
+        assert(V.spread and ns.db.settings.dungeonCamera.spread and ns.db.settings.dungeonCamera.layers)
         find("planeControl","One floor").click()
         assert(V.layers==false)
     else assert(not find("planeControl","One floor")) end
@@ -306,6 +388,10 @@ GetPlayerFacing=function()return .3 end
 local function live(kind)
     open(kind,hall,1280,720)
     assert(find("stackPlayer") and not V.player.icon.hidden)
+    find("mapMode","2D Map").click()
+    find("mapFind","Find me").click()
+    assert(V.zoom==2.5 and V.render.mode=="2D")
+    find("mapMode",kind.offset and "3D Blueprint" or "Blueprint").click()
     find("planeControl","Find me").click()
     assert(V.stackZoom==2.5)
     assert(find("rejoinAisle") and find("questRoom","?"))
@@ -379,14 +465,16 @@ local function atlas(kind)
         open(kind,dungeon,1280,720)
         for _,id in ipairs(ids) do
             V.mapID=id>=1000000 and "client:"..id or id
-            V.mapChosen=true;V.stack=dungeon.slug;V.routeVisit=nil
+            V.mapChosen=true;V.routeVisit=nil
+            ns.db.settings.dungeonMapMode="blueprint"
             M.Render()
             assert(V.render.floor==id)
             if D.architecture[id] and #D.architecture[id].edges>0 then
                 assert(V.render.used>0,"No visible detail for floor "..id)
+                assert(V.render.used>=V.render.essential and V.render.used<=3000,"lost essential contours on "..id)
                 surveys=surveys+1
             end
-            if not kind.offset then find("button","2D").click();assert(V.render.mode=="2D") end
+            if not kind.offset then find("mapMode","2D Map").click();assert(V.render.mode=="2D") end
             total=total+1
         end
     end

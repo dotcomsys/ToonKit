@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import urllib.request
+from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor
 from luaparser import ast
 from luaparser import astnodes as N
@@ -24,14 +25,36 @@ SPYGLASS = "c786e9960c9ad7464e57f8f7754e319b1b9f1649"
 AEGIS = "ec156b0a051611dc627e568c4f0adbe42960d256"
 manifest = {"retrieved": "2026-10-18", "sources": [], "counts": {}}
 
+@lru_cache(maxsize=1)
+def revision_pins():
+    rows = json.loads((DEST / "SOURCE-MANIFEST.json").read_text(encoding='utf-8-sig'))["sources"]
+    return {(r["repository"], r["revision"], r["file"]):r for r in rows
+            if r.get("repository") and r.get("file") and r.get("revision")}
+
 def source(repo, revision, path):
     target = CACHE / repo.split("/")[-1] / path
+    pin = revision_pins().get((repo, revision, path))
+    if pin:
+        rel = pin.get("localFile") or target.relative_to(CACHE)
+        for candidate in (CACHE / rel, CACHE / ".by-sha256" / pin["sha256"] / rel):
+            if candidate.is_file():
+                raw = candidate.read_bytes()
+                if hashlib.sha256(raw).hexdigest() == pin["sha256"]:
+                    manifest["sources"].append(pin.copy())
+                    return raw.decode("utf-8-sig")
+        raise ValueError(f"Missing exact {repo}@{revision} bytes for {path}")
+    # An unversioned path can belong to a different revision. Never
+    # reattribute existing bytes to a new commit on a cache hit.
+    if target.exists():
+        raise ValueError(f"Review unpinned cached source {target} before importing {revision}")
     url = "https://raw.githubusercontent.com/" + repo + "/" + revision + "/" + urllib.parse.quote(path, safe="/")
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ToonKit-content-import"})).read())
     raw = target.read_bytes()
-    manifest["sources"].append({"repository": repo, "revision": revision, "file": path, "sha256": hashlib.sha256(raw).hexdigest()})
+    pin = {"repository": repo, "revision": revision, "file": path, "sha256": hashlib.sha256(raw).hexdigest()}
+    revision_pins()[repo,revision,path]=pin
+    manifest["sources"].append(pin)
     return raw.decode("utf-8-sig")
 
 def lua(value):

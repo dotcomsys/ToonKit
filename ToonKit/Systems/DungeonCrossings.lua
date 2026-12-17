@@ -14,15 +14,21 @@ function C.Index(floor,path)
         if path.breaks[i] then
             local start=i-2
             while path.breaks[i+2] do i=i+2 end
+            -- The Hall recorder must include both portal intersections
+            -- even though the unsurveyed tread itself is only one yard.
+            -- Preserve the original keys and both directional walks.
+            local extended=path.doorGap==start+2 and path.captureA and path.captureB
+            local a=extended and path.captureA or {path[start],path[start+1],path.heights[start]}
+            local b=extended and path.captureB or {path[i],path[i+1],path.heights[i]}
             local key=table.concat({floor,path.variant or "",path.first or "",path.last or "",
-                path[start],path[start+1],path[i],path[i+1],path.heights[start],path.heights[i]},":")
+                a[1],a[2],b[1],b[2],a[3],b[3]},":")
             local legacy=key
             key=table.concat({ns.Data.surveyBuild,path.instance or "",path.route or "",path.visit or "",path.leg or "",path.encounter or "",key},":")
             if path.returning then key=key..":return" end
             local scale=frame[3]
-            local distance=math.sqrt(((path[i]-path[start])*1002)^2+((path[i+1]-path[start+1])*668)^2)*scale
+            local distance=math.sqrt(((b[1]-a[1])*1002)^2+((b[2]-a[2])*668)^2)*scale
             if distance>=1.5 then
-                entries[key]={first=start,last=i,path=path,scale=scale,legacy=legacy,key=key,span=distance,limit=distance*4+30}
+                entries[key]={first=start,last=i,from=a,to=b,path=path,scale=scale,legacy=legacy,key=key,span=distance,limit=distance*4+30}
                 if not path.leg then
                     if C.legacy[legacy]~=nil then C.legacy[legacy]=false else C.legacy[legacy]=key end
                 end
@@ -109,11 +115,11 @@ function C.Trace(path,index)
     local points=C.Points(r)
     if not points then return end
     if trusted[points]==key then return points end
-    local function at(j,i)
-        return distance(points[j],points[j+1],path[i],path[i+1],row.scale)<=math.min(2.5,row.span*.32)
-            and math.abs(points[j+2]-path.heights[i])*row.scale<=2
+    local function at(j,p)
+        return distance(points[j],points[j+1],p[1],p[2],row.scale)<=math.min(2.5,row.span*.32)
+            and math.abs(points[j+2]-p[3])*row.scale<=2
     end
-    if not at(1,row.first) or not at(#points-2,row.last) then return end
+    if not at(1,row.from) or not at(#points-2,row.to) then return end
     local length=0
     for i=4,#points,3 do
         local moved=distance(points[i],points[i+1],points[i-3],points[i-2],row.scale)
@@ -160,8 +166,8 @@ function C.Observe()
     if not walk then
         local best,nearest,second=nil,math.huge,math.huge
         for _,r in pairs(rows) do
-            local gap=distance(x,y,r.path[r.first],r.path[r.first+1],r.scale)
-            if math.abs(localZ-r.path.heights[r.first])*r.scale>2 then gap=math.huge end
+            local gap=distance(x,y,r.from[1],r.from[2],r.scale)
+            if math.abs(localZ-r.from[3])*r.scale>2 then gap=math.huge end
             if r.path.instance~=instance or selected and selected~=r.path
                 or not selected and r.path.returning then gap=math.huge end
             if gap<nearest then best,nearest,second=r,gap,nearest
@@ -183,8 +189,8 @@ function C.Observe()
     walk.length=walk.length+moved
     if walk.length>r.limit then walk=nil;return end
     points[n+1],points[n+2],points[n+3]=x,y,height
-    if distance(x,y,r.path[r.last],r.path[r.last+1],r.scale)<=math.min(2.5,r.span*.32) and n>=6 then
-        if math.abs(height-r.path.heights[r.last])*r.scale<=2 and walk.length>=math.min(4,r.span*.75) then
+    if distance(x,y,r.to[1],r.to[2],r.scale)<=math.min(2.5,r.span*.32) and n>=6 then
+        if math.abs(height-r.to[3])*r.scale<=2 and walk.length>=math.min(4,r.span*.75) then
             if not throughDoors(r,points) then
                 C.last="Walk missed the second doors. Recording discarded."
                 walk=nil

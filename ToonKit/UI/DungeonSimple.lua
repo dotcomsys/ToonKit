@@ -452,11 +452,6 @@ local function markerLayout(layer,width,height,inset)
             for i=3,#path-1,2 do
                 if not path.breaks or not path.breaks[i] then
                     segment(path[i-2],path[i-1],heights[i-2],path[i],path[i+1],heights[i])
-                elseif i==path.doorGap and path.gallery then
-                    for j=2,#path.gallery do
-                        local a,b=path.gallery[j-1],path.gallery[j]
-                        if not b.gap then segment(a.x,a.y,a.z,b.x,b.y,b.z) end
-                    end
                 end
             end
         end
@@ -645,7 +640,11 @@ local function drawPaths(parent,paths,project,overview,stacked,pins,band,dungeon
                 local dim=outside or locked or section and (i<=section.first or i>section.last)
                 local done=cleared and i<=cleared
                 if section and i==section.first+2 then distance=12 end
-                if not path.heights or path.breaks and path.breaks[i] then
+                if path.galleryStart and i>path.galleryStart and i<=path.galleryEnd and i~=path.doorGap then
+                    -- Render this measured span once, with elevation ticks
+                    -- or the validated directional recording at doorGap.
+                    x,y=u,v;distance=24
+                elseif not path.heights or path.breaks and path.breaks[i] then
                     local walk=ns.DungeonCrossings.Trace(path,i)
                     if walk and not dim then
                         local ax,ay=project(walk[1],walk[2],walk[3])
@@ -1219,13 +1218,12 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
         local b=U.Cycle(left,rooms,V.room or false,width,function(value)
             V.trace=nil;V.focusPoint=nil;V.stackFocus=nil
             V.room=value or nil;V.zoom=1;V.panX=0;V.panY=0;V.slice=nil;V.sliceFloor=nil
-            if V.stack==d.slug then
-                V.stackX=nil;V.stackY=nil;V.stackFocus=nil
-                for _,p in ipairs(details) do
-                    if p.room and p.room==value and (not V.stackFocus or p.w*p.h>V.stackFocus.w*V.stackFocus.h) then V.stackFocus=p end
-                end
-                V.stackZoom=V.stackFocus and 2 or 1
+            V.stackX=nil;V.stackY=nil
+            for _,p in ipairs(details) do
+                if p.room and p.room==value and (not V.stackFocus or p.w*p.h>V.stackFocus.w*V.stackFocus.h) then V.stackFocus=p end
             end
+            V.focusPoint=V.stackFocus
+            V.stackZoom=V.stackFocus and 2 or 1;V.zoom=V.stackZoom
             M.Render()
         end)
         b.choiceTitle="Highlight a room";b:SetPoint("TOPLEFT",12,-y);y=y+34
@@ -1397,15 +1395,13 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
         if pin and pin.index and pin.index==V.highlight then label:SetTextColor(1,.8,.32) end
         b:RegisterForClicks("LeftButtonUp","RightButtonUp")
         b:SetScript("OnClick",function(_,button)
-            if button=="RightButton" and V.stack==d.slug then
-                V.stackFocus=pin or note;V.stackZoom=2;V.highlight=pin and pin.index
-                M.Render();return
-            end
-            if pin and pin.index then showLoot(d,pin.index);return end
-            V.focusPoint=pin or note;V.stack=nil;V.zoom=2;M.Render()
+            if button~="RightButton" and pin and pin.index then showLoot(d,pin.index);return end
+            V.highlight=pin and pin.index;V.slice=nil;V.room=nil
+            V.focusPoint=pin or note;V.stackFocus=V.focusPoint
+            V.zoom=2;V.stackZoom=2;M.Render()
         end)
         local hints=pin and pinTip(pin) or {note.text,"Click to center the map."}
-        if V.stack==d.slug then hints[#hints+1]="Right-click to zoom to this point." end
+        hints[#hints+1]="Right-click to zoom to this point."
         U.Tooltip(b,pin and pin.name or "Route note",hints)
         y=y+step
     end
@@ -1511,9 +1507,13 @@ local function reliefLayer(layer,mesh,project,enabled,band,window)
     local n=0
     local v=Enum and Enum.VertexIndex
     if enabled and mesh and (v or window.flat) then
-        local ax,ay,bx,by=unpack(mesh.axes)
-        local cells=mesh.cells
-        for i=1,#cells,6 do
+        local a0,a1,b0,b1=unpack(mesh.axes)
+        -- On clients without vertex offsets, preserve the original inscribed
+        -- sample in every cell instead of collapsing a long run to one square.
+        local cells=window.deform and R.Facets(mesh) or mesh.cells
+        for i=1,#cells,window.deform and 8 or 6 do
+            local sx,sy=window.deform and cells[i+6] or 1,window.deform and cells[i+7] or 1
+            local ax,ay,bx,by=a0*sx,a1*sx,b0*sy,b1*sy
             local x,y,z,h,k,m=cells[i],cells[i+1],cells[i+2],cells[i+3],cells[i+4],cells[i+5]
             local a,b=project(x,y,z)
             local c,d=project(x+ax,y+ay,h)
@@ -1535,7 +1535,7 @@ local function reliefLayer(layer,mesh,project,enabled,band,window)
                 local light=math.max(.45,math.min(1.25,.87+(z-m)*.09))
                 if math.max(z,h,k,m)-math.min(z,h,k,m)>1 then face:SetColorTexture(.12,.73*light,.72*light,.84)
                 else face:SetColorTexture(.35*light,.57*light,.77*light,.77) end
-                if window.flat then
+                if window.flat and not window.deform then
                     -- Inscribe a sample in this projected cell. Even for
                     -- rotated picture maps it cannot cover an adjacent gap.
                     local side=math.abs(cross)/math.max(math.abs(c-a)+math.abs(d-b),math.abs(e-a)+math.abs(f-b))
@@ -1586,14 +1586,30 @@ local function priorities(page,paths,pins,xy,band)
     end
 end
 local movePlayer
+local function saveCamera()
+    -- Store camera preferences, never the transient boss, floor or quest.
+    ns.db.settings.dungeonCamera={yaw=V.yaw,pitch=V.pitch,layers=V.layers,spread=V.spread}
+    V.camera=ns.db.settings.dungeonCamera
+end
+local function restoreCamera()
+    local camera=ns.db.settings.dungeonCamera
+    if camera==V.camera then return end
+    V.camera=camera
+    if type(camera)~="table" then camera={} end
+    V.yaw=type(camera.yaw)=="number" and camera.yaw>=0 and camera.yaw<360 and camera.yaw or nil
+    V.pitch=type(camera.pitch)=="number" and camera.pitch>=15 and camera.pitch<=82 and camera.pitch or nil
+    V.layers=nil
+    if type(camera.layers)=="boolean" then V.layers=camera.layers end
+    V.spread=camera.spread==true or nil
+end
 local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turning)
     local floor=selected.floor or selected.id
     local _,mesh=ns.Forever.Floor(floor)
     local arch=ns.Data.architecture and ns.Data.architecture[floor]
     local caps=V.Capabilities(panel)
-    local rotate=caps.vertex
+    local rotate=caps.vertex and V.view~="plan"
     local hasWalls=arch and arch.edges and #arch.edges>0 and caps.lines
-    local canPlan=hasWalls or mesh and rotate
+    local canPlan=hasWalls or mesh and caps.vertex
     local plan=V.blueprint and canPlan
     local mode=plan and (rotate and "3D blueprint" or "Overhead blueprint")
         or (rotate and "3D textures" or "Overhead textures")
@@ -1756,7 +1772,10 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         local u,v=rotated(page,x,y,z)
         return width/2+scale*(u-(x0+x1)/2),height/2+scale*(v-(y0+y1)/2)
     end
-    local refreshGeometry
+    local redraw={}
+    local function refreshGeometry()
+        for _,update in ipairs(redraw) do update() end
+    end
     local function pan(x,y)
         V.stackX=math.max(0,math.min(width-vw,x))
         V.stackY=math.max(0,math.min(height-vh,y))
@@ -1822,6 +1841,7 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
                 local angle=math.max(15,math.min(82,degrees+(v-y)*.28/unit))
                 if not released and V.yaw==turn and V.pitch==angle then return end
                 V.yaw=turn;V.pitch=angle
+                if released then saveCamera() end
                 V.stackFocus=pivot
                 -- Recycle only the scene, keeping the journal and rail in place.
                 U.Release(host)
@@ -1870,25 +1890,14 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
             local selector=U.Cycle(panel,heights,index,110,function(value)
                 V.sliceFloor=floor;V.slice=value;M.Render()
             end)
-            selector:SetPoint("TOPRIGHT",-270,-10)
+            selector:SetPoint("TOPRIGHT",-82,-10)
             selector.choiceTitle="Height slices within this floor"
             U.Tooltip(selector,"Blueprint cutaway",{"These eight-yard slices belong to the selected floor.",
                 "Bosses and links stay visible for context.",caps.lines and "Dim paths leave the slice." or nil})
         end
     end
     local links=U.New("Frame",canvas,nil,"floorLinks")
-    if canPlan then
-        local toggle=U.Button(panel,V.blueprint and "Textures" or "Blueprint",88,function()
-            if multiple then V.layers=showAll end
-            V.stackFocus=zoom>1 and viewCenter() or nil
-            V.stackX=nil;V.stackY=nil
-            ns.Preferences.Set("dungeonBlueprint",not V.blueprint);M.Render()
-        end,"reliefToggle")
-        toggle:SetPoint("TOPRIGHT",-176,-10)
-        U.Tooltip(toggle,mode,{hasWalls and "Pale edges show walls. Amber frames are portals. Access may be blocked."
-            or "No wall outlines available.",mesh and "Blue cells sample the floor. Teal cells indicate a slope."
-            or "No sampled floor surface.", "Blank areas are unsurveyed.",reason})
-    end
+    V.viewCenter=viewCenter
     local front=canvas:GetFrameLevel()+(last-first+1)*5+1
     links:SetAllPoints();links:SetFrameLevel(front+5)
     local badge,reserve=markerLayout(links,width,height,last>1 and 58 or 2)
@@ -1905,7 +1914,10 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         layer:SetAllPoints();layer:SetFrameLevel(active and front or canvas:GetFrameLevel()+(i-first)*5+1)
         layer:SetAlpha(active and 1 or .57)
         local function xy(x,y,z) return project(page,x,y,z) end
-        local blueprint=active and plan
+        local pageKey=page.floor or page.id
+        local contextArch=not active and plan and caps.lines and ns.Data.architecture[pageKey]
+        local outline=contextArch and #contextArch.edges>0
+        local blueprint=plan and (active or outline)
         -- A previous render may have left visible textures in this pooled
         -- layer. Clear those images even when the plan needs no tiles.
         local painted=paintPlane(layer,not blueprint and tilesByPage[page],xy,active and rotate and 7*lift,rotate)
@@ -1914,18 +1926,34 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         if active and (blueprint or mesh and rotate and not turning and V.relief~=false) then
             local surface=U.New("Frame",canvas,nil,"routeSurface")
             surface:SetAllPoints();surface:SetFrameLevel(front+1)
-            local window={flat=not rotate,cutaway=rotate and blueprint and not turning,priority=priorities(page,paths,pins,xy,band)}
-            local limit=blueprint and hasWalls and (turning and 150 or 650) or 0
-            refreshGeometry=function()
+            local window={flat=not rotate,deform=caps.vertex,cutaway=rotate and blueprint and not turning,
+                priority=priorities(page,paths,pins,xy,band),contours=true,detail=not turning}
+            local limit=blueprint and hasWalls and (turning and 300 or math.max(650,math.floor(vw*vh/145))) or 0
+            local function refresh()
                 window.left,window.top=V.stackX,V.stackY
                 window.right,window.bottom=window.left+vw,window.top+vh
                 reliefLayer(surface,mesh,xy,(rotate or blueprint) and not turning,band,window)
-                V.render.used,V.render.visible=R.Edges(surface,floor,xy,limit,nil,band,window)
+                V.render.used,V.render.visible,V.render.essential,V.render.merged=R.Edges(surface,floor,xy,limit,nil,band,window)
             end
-            refreshGeometry()
+            redraw[#redraw+1]=refresh
+            refresh()
+        elseif outline then
+            -- Recess adjacent surveyed levels into the same navy scene.
+            -- No invented room plates or routes on unmeasured levels.
+            local surface=U.New("Frame",layer,nil,"contextContours")
+            surface:SetAllPoints()
+            local window={flat=true,contours=true}
+            local limit=math.floor((turning and 300 or 1100)/(last-first))
+            local function refresh()
+                window.left,window.top=V.stackX,V.stackY
+                window.right,window.bottom=window.left+vw,window.top+vh
+                R.Edges(surface,pageKey,xy,limit,nil,nil,window)
+            end
+            redraw[#redraw+1]=refresh
+            refresh()
         end
         if not blueprint or V.room or V.liveRoom then
-            roomPlan(layer,page,xy,not painted and not blueprint,not active or not V.room,rotate and 22*scale*lift)
+            roomPlan(layer,page,xy,not painted and not blueprint,not active or not V.room,not blueprint and rotate and 22*scale*lift)
         end
         if active then
             reserve(paths,xy,band)
@@ -1971,7 +1999,10 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
                 if p.text and not target and p.x and p.y then
                     local x,y=xy(p.x,p.y,routeHeight(paths,p))
                     local caption=moveLabel(page,p)
-                    local note=U.Button(links,caption,caption=="!" and 23 or 54,function() end,"stackNote")
+                    local note=U.Button(links,caption,caption=="!" and 23 or 54,function()
+                        V.stackFocus=p;V.stackZoom=math.max(2,V.stackZoom or 1)
+                        V.slice=nil;V.trace=nil;V.room=nil;M.Render()
+                    end,"stackNote")
                     badge(note,x,y)
                     U.Tooltip(note,routeNote(page,p,d))
                 end
@@ -1986,12 +2017,20 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
                     local other=uniqueDoor(target,page)
                     if other and uniqueDoor(page,target) and caps.lines and level[target] then
                         local u,v=project(target,other.x,other.y,routeHeight(floorRoutes(target),other))
-                        if math.abs(u-x)+math.abs(v-y)>1 then
-                            used=used+1
-                            local line=links.lines[used] or links:CreateLine(nil,"OVERLAY")
-                            links.lines[used]=line
-                            line:SetStartPoint("TOPLEFT",links,x,-y);line:SetEndPoint("TOPLEFT",links,u,-v)
-                            line:SetColorTexture(.42,1,.68,.95);line:SetThickness(2);line:Show()
+                        -- A dashed connector means a paired transition,
+                        -- never a walkable segment in world space.
+                        local length=math.sqrt((u-x)^2+(v-y)^2)
+                        if length>1 then
+                            local n=math.min(40,math.max(1,math.ceil(length/10)))
+                            for dash=0,n-1 do
+                                local a,b=dash/n,(dash+.6)/n
+                                used=used+1
+                                local line=links.lines[used] or links:CreateLine(nil,"OVERLAY")
+                                links.lines[used]=line
+                                line:SetStartPoint("TOPLEFT",links,x+(u-x)*a,-y-(v-y)*a)
+                                line:SetEndPoint("TOPLEFT",links,x+(u-x)*b,-y-(v-y)*b)
+                                line:SetColorTexture(.42,1,.68,.95);line:SetThickness(2);line:Show()
+                            end
                         end
                     end
                 end
@@ -2021,11 +2060,13 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
     local offset=12
     local function control(label,w,update)
         local button=U.Button(panel,label,w,function()
+            local pivot=viewCenter()
             update();V.stackX=nil;V.stackY=nil
+            if label~="Find me" then saveCamera() end
             if V.trace then
                 V.stackFocus=V.trace.center
-            elseif selected.floor==1030651 and V.leg==3 and (V.stackZoom or 1)>1 then
-                V.stackFocus={x=.611,y=.51}
+            elseif not V.stackFocus and (V.stackZoom or 1)>1 then
+                V.stackFocus=pivot
             end
             M.Render()
         end,"planeControl")
@@ -2104,9 +2145,9 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         V.stackZoom=nextZoom;M.Render()
     end
     local minus=U.Button(panel,"-",28,function() magnify(-.5) end,"stackZoom")
-    minus:SetPoint("TOPRIGHT",-140,-10);minus:SetEnabled(zoom>1)
+    minus:SetPoint("TOPRIGHT",-48,-10);minus:SetEnabled(zoom>1)
     local plus=U.Button(panel,"+",28,function() magnify(.5) end,"stackZoom")
-    plus:SetPoint("TOPRIGHT",-106,-10);plus:SetEnabled(zoom<6)
+    plus:SetPoint("TOPRIGHT",-14,-10);plus:SetEnabled(zoom<6)
     viewport:SetScript("OnMouseWheel",function(_,delta) magnify(delta*.5) end)
     U.Tooltip(plus,"Zoom in",{"Wheel to zoom. Drag to pan. Middle-click to fit."})
 end
@@ -2210,14 +2251,15 @@ local function itinerary(panel,width,steps,active,choose)
     end
 end
 local function mapView(d,top,height)
-    V.blueprint=ns.db.settings.dungeonBlueprint~=false
+    restoreCamera()
+    V.viewCenter=nil
     V.mapPinCache={}
     V.player=nil
     local firstView=V.mapContext~=d.slug
     if firstView then
         V.highlight=nil;V.focusPoint=nil;V.trace=nil
-        V.leg=nil;V.routeVisit=nil;V.backVisit=nil;V.backFloor=nil;V.mapContext=d.slug;V.stack=nil;V.room=nil;V.pinStart=nil
-        V.run=nil;V.layers=nil;V.landing=nil
+        V.leg=nil;V.routeVisit=nil;V.backVisit=nil;V.backFloor=nil;V.mapContext=d.slug;V.room=nil;V.pinStart=nil
+        V.run=nil;V.landing=nil;V.slice=nil
         V.zoom=1;V.panX=0;V.panY=0;V.artChecked=false
         V.mapID=nil;V.mapChosen=false;V.stackZoom=nil;V.stackFloor=nil;V.stackFocus=nil
     end
@@ -2233,10 +2275,11 @@ local function mapView(d,top,height)
     local focus,focusPin=V.targetBoss
     if focus then V.routeVisit=nil end
     if V.targetBoss then
-        V.stack=nil;V.room=nil;V.pinStart=nil;V.mapChosen=false;V.zoom=1;V.panX=0;V.panY=0
+        V.room=nil;V.pinStart=nil;V.mapChosen=false;V.zoom=1;V.panX=0;V.panY=0;V.slice=nil
+        V.stackX=nil;V.stackY=nil;V.stackFocus=nil;V.stackZoom=1
         for _,page in ipairs(pages) do
             for _,pin in ipairs(bossMapPins(d,page)) do
-                if pin.index==V.targetBoss then selected=page;focusPin=pin;V.mapChosen=true;V.stack=nil;break end
+                if pin.index==V.targetBoss then selected=page;focusPin=pin;V.mapChosen=true;break end
             end
             if V.mapChosen then break end
         end
@@ -2316,6 +2359,9 @@ local function mapView(d,top,height)
     if V.lastFloor~=V.mapID then V.room=nil;V.pinStart=nil;V.highlight=nil;V.lastFloor=V.mapID end
     if focus then
         V.trace=nil;V.highlight=focus
+        if focusPin then
+            V.focusPoint=focusPin;V.stackFocus=focusPin;V.zoom=2;V.stackZoom=2
+        end
         if selected and selected.paths and selected.paths[1] and selected.paths[1].leg then
             V.leg=nil
             for i,path in ipairs(selected.paths) do
@@ -2332,7 +2378,17 @@ local function mapView(d,top,height)
     local key=selected and (selected.floor or selected.id)
     local arch=key and ns.Data.architecture and ns.Data.architecture[key]
     local canPlan=(caps.lines and arch and arch.edges and #arch.edges>0) or (caps.vertex and ns.Data.floorRelief[key])
-    if firstView and canPlan and V.blueprint and not focus then V.stack=d.slug end
+    -- Resolve the requested view for this floor only. Visiting an unsurveyed
+    -- wing must not overwrite the preferred view for the next mapped room.
+    local preferred=ns.db.settings.dungeonMapMode
+    if not preferred or preferred=="auto" then preferred=ns.db.settings.dungeonBlueprint~=false and "blueprint" or "map" end
+    local textured=selected and caps.vertex and #(floorTiles(selected) or {})>0
+    local available={map=true,plan=canPlan,blueprint=caps.vertex and canPlan,textured=textured}
+    local actual=available[preferred] and preferred or canPlan and (caps.vertex and "blueprint" or "plan")
+        or textured and "textured" or "map"
+    V.view=actual
+    V.blueprint=actual=="plan" or actual=="blueprint"
+    V.stack=actual~="map" and d.slug or nil
     V.handoff=galleryHandoff(selected)
     local pins=selected and bossMapPins(d,selected) or {}
     if selected then mapRail(d,left,pages,rows,selected,chooseFloor,pins,focus,(V.backFloor~=V.mapID or V.backVisit~=V.routeVisit) and lookup[V.backFloor] or nil,visits,visit)
@@ -2353,46 +2409,63 @@ local function mapView(d,top,height)
     if selected and selected.id==V.mapFloor and V.liveRoom and V.liveRoom~=selected.name then
         title=title.."  -  "..V.liveRoom
     end
-    if stacked then
-        local style=V.blueprint and canPlan and "blueprint" or "textures"
-        title=(caps.vertex and "3D " or "Overhead ")..style.." - "..title
-    else
-        local reason
-        if not canPlan then reason="No blueprint available"..(caps.reason and " / "..caps.reason or "")
-        elseif not V.blueprint then reason="Blueprint disabled" end
+    if not stacked then
+        local reason=not canPlan and ("No blueprint available"..(caps.reason and " / "..caps.reason or "")) or caps.reason
         V.render={mode="2D",floor=key,reason=reason}
     end
-    if selected and not R.Current() and ns.Data.architecture[selected.floor or selected.id] then title="Reference "..ns.Data.surveyBuild.." - "..title end
-    local heading=U.Label(panel,title,16,-14,panel:GetWidth()-(stacked and (V.blueprint and 410 or 290) or 275),"GameFontNormal")
-    heading:SetMaxLines(1)
+    if selected and not R.Current() and ns.Data.architecture[key] then title="Reference "..ns.Data.surveyBuild.." - "..title end
     local vw,vh=panel:GetWidth()-24,height-97
     if step and #steps>1 then
         itinerary(panel,vw,steps,step,chooseFloor)
         vh=vh-45
     end
-    if selected then
-        local button=U.Button(panel,stacked and "2D" or caps.vertex and "3D" or "Plan",68,function()
-            V.stack=not stacked and d.slug or nil
-            if V.trace then V.stackFocus=V.trace.center;V.focusPoint=V.trace.center end
-            if selected.floor==1030651 and V.leg==3 then focusPassage() end
+    local x=12
+    local choices={
+        {"map","2D Map",76,"Overhead map with floor and route markers."},
+        {"plan","Blueprint",90,"Overhead floor survey. Teal marks changes in elevation."},
+        {"blueprint","3D Blueprint",112,"Right-drag to turn and tilt. Floor spacing is schematic."},
+        {"textured","3D Textured",110,"Tilt the client's map tiles and view linked floors."}
+    }
+    for _,row in ipairs(choices) do
+        local id,label,w=row[1],row[2],row[3]
+        local enabled=selected and available[id] and true or false
+        local button=U.Button(panel,label,w,function()
+            if not enabled then return end
+            local pivot=V.trace and V.trace.center or V.viewCenter and V.viewCenter()
+            if pivot then V.stackFocus=pivot;V.focusPoint=pivot end
+            V.stackX=nil;V.stackY=nil
+            if stacked then V.zoom=math.min(3,V.stackZoom or 1) else V.stackZoom=V.zoom end
+            ns.db.settings.dungeonBlueprint=id=="plan" or id=="blueprint"
+            ns.Preferences.Set("dungeonMapMode",id)
             M.Render()
-        end)
-        button:SetPoint("TOPRIGHT",stacked and -14 or -145,-10)
-        local help={"Use the floor menu to switch levels. Use a numbered step to inspect a route."}
-        if stacked then
-            help[#help+1]="Wheel to zoom. Drag to pan. Middle-click to fit."
-            if caps.vertex then help[#help+1]="Right-drag to rotate and tilt. Floor spacing is schematic." end
-            if canPlan and V.blueprint then
-                help[#help+1]="Blank areas are unsurveyed. Height slices stay on this floor."
+        end,"mapMode")
+        button:SetPoint("TOPLEFT",x,-10);x=x+w+4
+        button:SetEnabled(enabled)
+        if not enabled and button.SetMotionScriptsWhileDisabled then button:SetMotionScriptsWhileDisabled(true) end
+        if enabled and id==actual then button:LockHighlight() end
+        local help={row[4]}
+        if not enabled then
+            help[1]=not selected and "No interior map for this instance."
+                or (id=="textured" or id=="blueprint") and not caps.vertex and "This client cannot tilt the map."
+                or id=="textured" and "No map tiles for this floor."
+                or not caps.lines and "This client cannot draw the surveyed outlines."
+                or "No surveyed geometry for this floor."
+        else
+            help[2]="Wheel to zoom. Drag to pan. Middle-click to fit."
+            if id=="plan" or id=="blueprint" then
+                help[3]="Amber frames mark openings, not access. Blank areas are unsurveyed."
             end
-            if caps.lines then help[#help+1]="White lines point from labels to their map positions." end
         end
-        if caps.reason then help[#help+1]=caps.reason end
-        if selected.floor==1030651 then
-            help[#help+1]="Step 1 takes the west corridor. Step 3 shows the climb to Plunder."
-        end
-        U.Tooltip(button,"Floor view",help)
+        U.Tooltip(button,label,help)
     end
+    local right=stacked and (V.blueprint and 200 or 82) or 145
+    local headingWidth=math.max(15,panel:GetWidth()-x-right-4)
+    local titlePanel=U.New("Frame",panel,nil,"mapCaption")
+    titlePanel:SetPoint("TOPLEFT",x+4,-10);titlePanel:SetSize(headingWidth,26);titlePanel:EnableMouse(true)
+    local heading=U.Label(titlePanel,title,0,-5,headingWidth,"GameFontNormalSmall")
+    heading:SetMaxLines(1)
+    U.Tooltip(titlePanel,title,{"Choose a floor or inspect a marked approach from the boss pin.",
+        preferred~=actual and "Preferred view unavailable here. It returns on supported floors." or nil})
     if stacked then
         floorStack(panel,d,pages,chooseFloor,vw,vh,selected,lookup)
         M.y=top-height-8
@@ -2415,8 +2488,9 @@ local function mapView(d,top,height)
     end)
     fit:SetPoint("TOPRIGHT",-16,-10)
     local viewport=U.New("ScrollFrame",panel,nil,"dungeonMapViewport")
-    viewport:SetPoint("TOPLEFT",12,-47);viewport:SetPoint("BOTTOMRIGHT",-12,50)
-    viewport:EnableMouse(true);viewport:EnableMouseWheel(false)
+    viewport:SetPoint("TOPLEFT",12,-47);viewport:SetPoint("BOTTOMRIGHT",-12,50+(step and #steps>1 and 45 or 0))
+    viewport:EnableMouse(true);viewport:EnableMouseWheel(true)
+    viewport:SetScript("OnMouseWheel",function(_,delta) zoom(delta*.25) end)
     local factor=V.zoom or 1
     if selected then
         if type(selected.id)=="number" and not V.preloaded[selected.id] then
@@ -2471,6 +2545,15 @@ local function mapView(d,top,height)
             marker:EnableMouse(false);marker.map=selected.id;marker.area=area
             marker:SetPoint("CENTER");marker.icon:Hide();V.player=marker
             ns.After("instanceMapPlayer",movePlayer,0)
+            local find=U.Button(panel,"Find me",76,function()
+                local id,x,y=mapPosition(selected.id)
+                if id~=selected.id or not x or not y then
+                    ns.Message("No player position reported for this floor.");return
+                end
+                V.trace=nil;V.room=nil;V.zoom=2.5;V.focusPoint={x=x,y=y};M.Render()
+            end,"mapFind")
+            find:SetPoint("TOPLEFT",16,-51);find:SetFrameLevel(art:GetFrameLevel()+14)
+            U.Tooltip(find,"Find me",{"Center on the player arrow."})
         end
         if area then
             for ordinal,boss in ipairs(pins) do
@@ -2494,6 +2577,9 @@ local function mapView(d,top,height)
         viewport:SetHorizontalScroll(math.max(0,math.min(V.panX or 0,vw*(factor-1))))
         viewport:SetVerticalScroll(math.max(0,math.min(V.panY or 0,vh*(factor-1))))
         viewport:SetScript("OnMouseDown",function(self,button)
+            if button=="MiddleButton" then
+                V.trace=nil;V.focusPoint=nil;V.zoom=1;V.panX=0;V.panY=0;M.Render();return
+            end
             if button~="LeftButton" or (V.zoom or 1)<=1 then return end
             local x,y=GetCursorPosition();local sx,sy=self:GetHorizontalScroll(),self:GetVerticalScroll();local scale=self:GetEffectiveScale()
             self:SetScript("OnUpdate",function(frame)

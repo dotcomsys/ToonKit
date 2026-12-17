@@ -1,5 +1,8 @@
 local addonName, ns = ...
 local M={};ns.Market=M
+local function integer(n,minimum)
+    return type(n)=="number" and n>=minimum and n<math.huge and n==math.floor(n)
+end
 function M.Scope()
     return ns.Safe(GetRealmName(),"unknown")..":"..(ns.State.faction or "unknown")
 end
@@ -11,12 +14,13 @@ function M.Key(key)
         local value=ns.Safe(key[field])
         if field=="itemID" and (type(value)~="number" or value<=0) then return end
         if value==nil then value=0 end
-        if type(value)~="number" or value<0 or value>=math.huge or value~=math.floor(value) then return end
+        if not integer(value,field=="itemSuffix" and -2147483648 or 0) then return end
         parts[#parts+1]=tostring(value)
     end
     return table.concat(parts,":")
 end
 local function linkIdentity(link)
+    link=ns.Safe(link)
     local payload=type(link)=="string" and link:match("|H(item:[^|]+)|h")
     return payload and "link:"..payload or nil
 end
@@ -27,23 +31,48 @@ end
 function M.Record(key,rows,complete,commodity,link,browse,exact)
     local identity=M.Key(key);if not identity or not ns.db then return end
     local realm=ns.Safe(GetRealmName())
-    if type(realm)~="string" or realm=="" or not ns.State.faction or not ns.API.Client().build then return end
+    local client=ns.API.Client()
+    if type(realm)~="string" or realm=="" or not ns.State.faction or not client.supported or not client.build then return end
     if exact and tonumber((linkIdentity(link) or ""):match("^link:item:(%d+)"))~=key.itemID then return end
     ns.db.market=ns.db.market or {};local scope=M.Scope();ns.db.market[scope]=ns.db.market[scope] or {}
     local entries=ns.db.market[scope];local sample={time=ns.Safe(GetServerTime(),0),complete=complete==true,commodity=commodity==true,browse=browse==true,offers=#rows,key=ns.Copy(key)}
+    -- Retain quantities for the current search only. Keep older low prices
+    -- for history, never combine supply from different search snapshots.
+    local depth={}
+    sample.available=0
     for _,r in ipairs(rows) do
         local value=ns.Safe(r.unitPrice)
-        if type(value)=="number" and value>0 and value<math.huge and (not sample.lowest or value<sample.lowest) then sample.lowest=value end
+        local n=ns.Safe(r.quantity)
+        if type(value)=="number" and value>0 and value<=1000000000000 then
+            if not sample.lowest or value<sample.lowest then sample.lowest=value end
+            local total=ns.Safe(r.buyout)
+            if integer(n,1) and n<=2147483647 and #depth<200 and
+                ((commodity and integer(value,1)) or (not commodity and integer(total,1))) then
+                depth[#depth+1]={unit=value,count=n,total=total}
+                sample.available=sample.available+n
+            else sample.missingDepth=true end
+        else sample.complete=false end
     end
-    sample.exact=exact==true;sample.build=ns.API.Client().build
+    table.sort(depth,function(a,b) return a.unit<b.unit end)
+    sample.depth=depth
+    sample.exact=exact==true;sample.build=client.build
     if exact then identity=linkIdentity(link);if not identity then return end end
     local history=entries[identity] or {};entries[identity]=history
     -- Browse pages and partial refreshes share a bounded preview slot.
     -- They never age a completed search forward or overwrite its result.
     local tail=history[#history]
-    if tail and (not tail.complete or tail.browse) then table.remove(history) end
+    if tail and (not tail.complete or tail.browse) and ns.Forever.BuildMatches(tail) then table.remove(history) end
+    if sample.complete and not sample.browse then
+        for i=#history,1,-1 do
+            local prior=history[i]
+            if ns.Forever.BuildMatches(prior) and prior.commodity==sample.commodity and prior.exact==sample.exact then
+                prior.depth=nil;break
+            end
+        end
+    end
     history[#history+1]=sample
     while #history>20 do table.remove(history,1) end
+    if ns.Emit then ns.After("marketRepaint",function() ns.Emit("MARKET_UPDATED") end,.3) end
     ns.After("marketHistoryPrune",function()
         local keys={};for k,v in pairs(entries) do keys[#keys+1]={key=k,time=v[#v] and v[#v].time or 0} end
         if #keys>500 then
@@ -81,17 +110,53 @@ local function comparable(key,link,bag)
     end
     if base==keyID then return find(entries[base],false) end
 end
+-- Buyers and sellers see the same build-filtered history. A partial result
+-- can surface new stock after an empty/stale search, but cannot certify cost.
+function M.History(key,link)
+    local entries=ns.db and ns.db.market and ns.db.market[M.Scope()]
+    local keyID=M.Key(key)
+    local history={}
+    if not entries or not keyID then return history end
+    local identity=linkIdentity(link)
+    if identity and tonumber(identity:match("^link:item:(%d+)"))~=key.itemID then return history end
+    local exact=identity and entries[identity]
+    local function add(source,specific)
+        for i=source and #source or 0,1,-1 do
+            local s=source[i]
+            if ns.Forever.BuildMatches(s) and integer(s.time,0) and
+                (specific and s.exact and M.Key(s.key)==keyID or not specific and s.commodity) then
+                history[#history+1]=s
+            end
+        end
+    end
+    add(exact,true)
+    if #history==0 and keyID==M.Key({itemID=key.itemID}) then add(entries[keyID],false) end
+    return history
+end
 function M.BagPrice(item)
-    if not ns.db.market then return end
+    if not ns.db or not ns.db.market then return end
     local key
     if item.bag and item.slot and ItemLocation and type(ItemLocation.CreateFromBagAndSlot)=="function" then
-        key=ns.Safe(ns.API.Call("C_AuctionHouse","GetItemKeyFromItem",ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)))
-        if type(key)~="table" or ns.Safe(key.itemID)~=item.id then key=nil end
+        local loc=ItemLocation:CreateFromBagAndSlot(item.bag,item.slot)
+        key=ns.Safe(ns.API.Call("C_AuctionHouse","GetItemKeyFromItem",loc))
+        if type(key)~="table" or ns.Safe(key.itemID)~=item.id or not M.Key(key) then key=nil end
     end
-    local full=comparable(key or {itemID=item.id},item.link,not key)
-    if full then return full end
-    local recent=M.Latest(key or {itemID=item.id})
-    if ns.Forever.BuildMatches(recent) and (recent.commodity or recent.browse) then return recent end
+    local lookup=key or {itemID=item.id}
+    local full,previous=comparable(lookup,item.link,not key)
+    local age=full and ns.Safe(GetServerTime(),0)-full.time
+    if full and full.lowest and age>=0 and age<=3600 then return full,previous end
+    local entries=ns.db.market[M.Scope()]
+    local identity=linkIdentity(item.link)
+    local specific=entries and identity and entries[identity]
+    local recent=specific and specific[#specific]
+    if not recent or not recent.exact or not ns.Forever.BuildMatches(recent) or
+        not recent.key or recent.key.itemID~=item.id or key and M.Key(key)~=M.Key(recent.key) then
+        recent=M.Latest(lookup)
+        if recent and not recent.commodity and not (key and recent.browse) then recent=nil end
+    end
+    if ns.Forever.BuildMatches(recent) and recent.lowest and
+        (not full or recent.time>=full.time and recent~=full) then return recent,full end
+    return full,previous
 end
 local function providerRead(fn,...)
     if type(fn)~="function" then return end
@@ -111,7 +176,7 @@ local function auctionatorPrice(item)
     end
     -- Item IDs can collapse distinct gear variants. Use ID fallback for materials.
     local info=item.info
-    if info and (info.reagent or info.classID==7) and not ns.Data.equipSlots[info.equip] then
+    if info and (info.reagent or info.classID==7) and not (ns.Data.equipSlots or {})[info.equip] then
         local price=copper(providerRead(api.GetAuctionPriceByItemID,caller,item.id))
         if price then return price,providerRead(api.GetAuctionAgeByItemID,caller,item.id),"Auctionator" end
     end
@@ -125,54 +190,141 @@ local function tsmPrice(item)
     price=copper(providerRead(TSM_API.GetCustomPriceValue,"DBMinBuyout",identity))
     if price then return price,"TradeSkillMaster minimum buyout" end
 end
-function M.AppendBagPrice(tooltip,item)
-    if not ns.TooltipDetails() then return end
-    local marker=item.link or item.id
-    if tooltip.tkMarketPrice==marker then return end
-    tooltip.tkMarketPrice=marker
-    if item.boundKnown and item.bound then return end
-    local sample=M.BagPrice(item)
-    local provider,comparison
-    local age=sample and ns.Safe(GetServerTime(),0)-sample.time
-    local fresh=age and age>=0 and age<=3600 and ns.Forever.BuildMatches(sample)
-    local full=fresh and sample.complete and not sample.browse and (sample.exact or sample.commodity)
-    if full and not sample.lowest then
-        tooltip:AddLine("AH - no buyouts in last search",.82,.82,.75);return
-    end
-    if not full or not sample.lowest then
-        local price,days,source=auctionatorPrice(item)
-        if price then
-            source=source.." last scan"
-            if type(days)=="number" and days>=0 and days<math.huge then
-                source=source..(days<1 and " - today" or " - "..math.floor(days).."d ago")
-            end
-        else price,source=tsmPrice(item) end
-        if price then
-            if sample and sample.lowest then comparison=source.." - "..ns.Gold.Format(math.ceil(price))
-            else sample={lowest=price};provider=source end
-        end
-    end
-    if not sample or not sample.lowest then return end
-    local context=provider
-    if not context then
-        local minutes=math.floor(math.max(0,age)/60)
-        local label=minutes<1 and "just now" or minutes<60 and minutes.."m ago"
-            or minutes<1440 and math.floor(minutes/60).."h ago" or math.floor(minutes/1440).."d ago"
-        context=(fresh and "" or "stale - ")..label..(sample.complete and "" or " - partial results")
-    end
-    local text=provider and "AH price · " or sample.browse and "AH browse minimum · " or sample.exact and "AH exact link - " or sample.commodity and "AH - " or "AH key - "
-    if sample.lowest then
-        text=text..ns.Gold.Format(math.ceil(sample.lowest))
-        if not sample.browse then
-            text=text.." each"
-            if (item.count or 1)>1 then text=text.." · "..ns.Gold.Format(math.ceil(sample.lowest*item.count)).." per stack" end
-        end
-    else text="AH · no buyouts observed" end
-    tooltip:AddLine(text.." · "..context,.9,.8,.55,true)
-    if comparison then tooltip:AddLine(comparison,.86,.8,.66,true) end
+function M.Age(stamp)
+    local age=integer(stamp,0) and ns.Safe(GetServerTime(),0)-stamp
+    if not age or age<0 then return "time unknown",false end
+    local mins=math.floor(age/60)
+    local label=mins<1 and "now" or mins<60 and mins.."m" or mins<1440 and math.floor(mins/60).."h" or math.floor(mins/1440).."d"
+    return (age>3600 and "stale, " or "")..label,age<=3600
 end
-if GameTooltip and GameTooltip.HookScript then
-    GameTooltip:HookScript("OnTooltipCleared",function(self) self.tkMarketPrice=nil end)
+
+-- These provider APIs may supply a price but do not attest to its
+-- originating build and faction. Never promote one to a local buyout.
+function M.Reference(item)
+    if not ns.API.Client().supported or not ns.Safe(GetRealmName()) or not ns.State.faction then return end
+    local value,days,name=auctionatorPrice(item)
+    if value then
+        local age=type(days)=="number" and days>=0 and days<math.huge and math.floor(days).."d"
+        return value,name..(age and " "..age or "")
+    end
+    return tsmPrice(item)
+end
+function M.AppendBagPrice(tooltip,item)
+    if not tooltip or not ns.db or not item or not integer(item.id,1) or not ns.API.Client().supported then return end
+    if item.bound or item.auctionable==false then return end
+    if tooltip.tkMarketBlocked==item.id then return end
+    if not item.native and item.bag and item.slot and C_Container and C_Container.GetContainerItemInfo then
+        local live=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",item.bag,item.slot))
+        if type(live)~="table" or ns.Safe(live.isBound)~=false or ns.Safe(live.itemID)~=item.id then return end
+        if item.link and not M.SameLink(ns.Safe(live.hyperlink),item.link) then return end
+    end
+    if ns.db.settings and ns.db.settings.auctionHover==false and not ns.TooltipDetails() then return end
+    local info=item.info or (ns.API.Item and ns.API.Item(item.link or item.id,nil,true))
+    local bind=Enum and Enum.ItemBind
+    if info and ((bind and info.bind~=nil and (info.bind==bind.OnAcquire or info.bind==bind.Quest)) or info.classID==12) then return end
+    local marker=linkIdentity(item.link) or item.id
+    if tooltip.tkMarketPrice==marker then return end
+    local sample,prior=M.BagPrice(item)
+    local expanded=ns.TooltipDetails()
+    local age,fresh=M.Age(sample and sample.time)
+    local partial=sample and (not sample.complete or sample.browse)
+    local value=sample and sample.lowest
+    local money=ns.Gold.Format
+    local external,provider
+    if expanded or not value or not fresh or partial then external,provider=M.Reference(item) end
+    if not value and not external and not sample and not info and not item.link then return end
+    tooltip.tkMarketPrice=marker
+    local text
+    if value then
+        local kind=sample.browse and "AH browse" or sample.exact and "AH exact" or "AH"
+        text=kind.."  "..money(math.ceil(value))..(sample.browse and " low" or " each")
+        if not sample.browse and integer(item.count,2) then
+            local total,why,units=M.PurchaseCost(sample.key,item.link,item.count)
+            if total and not partial and fresh then
+                text=text.." / "..(why and "~" or "")..money(total).." for "..(units or item.count)
+            else
+                text=text.." / ~"..money(math.ceil(value*item.count)).." at low"
+            end
+        end
+        text=text.."  ("..age..(partial and ", partial" or "")..")"
+    elseif sample then
+        text=(partial and "AH  Incomplete search" or "AH  No buyouts").." ("..age..")"
+    elseif not external then text="AH  No price - search in Auctions" end
+    if text then tooltip:AddLine(text,.96,.81,.48,true) end
+    if external and (expanded or not value or not fresh) then
+        tooltip:AddLine(provider.."  "..money(math.ceil(external)).." (market unverified)",.80,.78,.68,true)
+    end
+    if info and info.sellPriceKnown and integer(info.sellPrice,1) and (expanded or not item.native) then
+        tooltip:AddLine("Vendor  "..money(info.sellPrice).." each",.79,.76,.68,true)
+    end
+    if not expanded then return end
+    if sample and value then
+        local supply=sample.missingDepth or not sample.available
+        tooltip:AddLine((partial and "Partial" or "Full").." local search - "..(supply and "quantity unknown" or sample.available.." listed"),.65,.8,1,true)
+        if prior and prior.lowest and prior.time<=sample.time then
+            local change=value-prior.lowest
+            tooltip:AddLine("Previous low  "..money(math.ceil(prior.lowest)).."  ("..
+                (change==0 and "unchanged" or (change<0 and "down " or "up ")..money(math.ceil(math.abs(change))))..")",.8,.8,.72,true)
+        end
+    end
+    if M.CraftPreview then
+        local cost,margin=M.CraftPreview(item.id)
+        if cost then tooltip:AddLine("Est. materials  "..money(cost)..(margin and "  /  before fees "..money(margin) or ""),.72,.88,.72,true) end
+    end
+end
+-- The native item post-call covers inventory, bank, loot and quest
+-- previews. Never spawn a search, fetch an uncached item or change a slot.
+function M.NativeHover(tooltip,data)
+    if not ns.char or not ns.db or not tooltip or not data then return end
+    if tooltip~=GameTooltip and tooltip~=ItemRefTooltip and tooltip~=ShoppingTooltip1 and tooltip~=ShoppingTooltip2 then return end
+    local id=ns.Safe(data.id)
+    if not integer(id,1) then return end
+    local owner=tooltip.GetOwner and tooltip:GetOwner()
+    local item={id=id,link=ns.Safe(data.hyperlink),native=true}
+    if not item.link and tooltip.GetItem then
+        local ok,_,link=pcall(tooltip.GetItem,tooltip)
+        if ok then item.link=ns.Safe(link) end
+    end
+    local function block() tooltip.tkMarketBlocked=id end
+    if item.link and (type(item.link)~="string" or tonumber(item.link:match("item:(%d+)"))~=id) then return block() end
+    if owner and (owner.tkLockSlot or type(owner.GetBagID)=="function" and type(owner.GetID)=="function") then
+        local bag=owner.tkLockSlot and owner.bag or providerRead(owner.GetBagID,owner)
+        local slot=owner.tkLockSlot and owner.slot or providerRead(owner.GetID,owner)
+        if type(bag)=="number" and integer(slot,1) then
+            local live=ns.Safe(ns.API.Call("C_Container","GetContainerItemInfo",bag,slot))
+            if type(live)=="table" then
+                if ns.Safe(live.itemID)~=id or ns.Safe(live.isBound)~=false then return block() end
+                if item.link and live.hyperlink and not M.SameLink(item.link,ns.Safe(live.hyperlink)) then return block() end
+                item.bag,item.slot,item.count=bag,slot,ns.Safe(live.stackCount)
+                item.link=ns.Safe(live.hyperlink) or item.link
+                item.boundKnown=ns.Safe(live.isBound)==false
+            else
+                local saved=ns.State.bagLookup and ns.State.bagLookup[bag..":"..slot]
+                if not saved or saved.id~=id or saved.bound~=false or not saved.boundKnown
+                    or not M.SameLink(item.link,saved.link) then return block() end
+                item.count=saved.count
+            end
+        end
+    end
+    local guid=ns.Safe(data.guid)
+    if type(guid)=="string" then
+        local loc=ns.Safe(ns.API.Call("C_Item","GetItemLocation",guid))
+        if loc then
+            if ns.Safe(ns.API.Call("C_Item","GetItemID",loc))~=id or ns.Safe(ns.API.Call("C_Item","IsBound",loc))~=false then return block() end
+            local current=ns.Safe(ns.API.Call("C_Item","GetItemLink",loc))
+            if item.link and current and not M.SameLink(item.link,current) then return block() end
+            item.link=current or item.link
+            item.count=ns.Safe(ns.API.Call("C_Item","GetStackCount",loc)) or item.count
+        end
+    end
+    tooltip.tkMarketBlocked=nil
+    M.AppendBagPrice(tooltip,item)
+end
+if TooltipDataProcessor and Enum and Enum.TooltipDataType and TooltipDataProcessor.AddTooltipPostCall then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item,M.NativeHover)
+end
+for _,tooltip in pairs({GameTooltip,ItemRefTooltip,ShoppingTooltip1,ShoppingTooltip2}) do
+    if tooltip.HookScript then tooltip:HookScript("OnTooltipCleared",function(self) self.tkMarketPrice=nil;self.tkMarketBlocked=nil end) end
 end
 function M.Latest(key)
     local identity=M.Key(key);local history=identity and ns.db and ns.db.market and ns.db.market[M.Scope()] and ns.db.market[M.Scope()][identity]
@@ -189,26 +341,91 @@ function M.Quote(key,link)
         return nil,(latest.browse or not latest.complete) and "Partial results" or "Variant unconfirmed"
     end
     local age=ns.Safe(GetServerTime(),0)-sample.time
+    if not sample.lowest or age<0 or age>3600 then
+        local history=M.History(key,link)
+        local recent=history[1]
+        if recent and recent~=sample and recent.time>sample.time and recent.lowest and not recent.complete then
+            return nil,"Partial results",nil,recent.time
+        end
+    end
     if age<0 or age>3600 then return nil,"Stale price",nil,sample.time end
     if not sample.lowest then return nil,"No buyouts",nil,sample.time end
     local delta
     if previous and previous.lowest and previous.time<=sample.time then delta=sample.lowest-previous.lowest end
     return sample.lowest,nil,delta,sample.time
 end
-local function integer(n,minimum)
-    return type(n)=="number" and n>=minimum and n<math.huge and n==math.floor(n)
+-- Commodity quantities are divisible. Ordinary buyouts are whole lots.
+-- Return copper, uncertainty (nil for verified depth), units purchased.
+function M.PurchaseCost(key,link,need)
+    if not integer(need,1) or need>2147483647 then return nil,"Invalid quantity" end
+    local low,problem=M.Quote(key,link)
+    if not low then return nil,problem end
+    local sample=comparable(key,link)
+    if not sample.depth or sample.missingDepth then
+        return math.ceil(low*need),"Estimate - quantity unknown"
+    end
+    if (sample.available or 0)<need then return nil,"Only "..(sample.available or 0).." available" end
+    if sample.commodity then
+        local remaining,total=need,0
+        for _,lot in ipairs(sample.depth) do
+            local take=math.min(remaining,lot.count)
+            total=total+lot.unit*take
+            remaining=remaining-take
+            if remaining==0 then return total,nil,need end
+        end
+        return nil,"Incomplete search"
+    end
+    -- Capped 0/1 knapsack. Oversupply counts at the full buyout price.
+    -- Never do work proportional to an arbitrary user-entered large quantity.
+    if need>512 then
+        local count,cost=0,0
+        for _,lot in ipairs(sample.depth) do
+            count=count+lot.count;cost=cost+lot.total
+            if count>=need then return cost,"Estimate - whole lots",count end
+        end
+    end
+    local costs,units={[0]=0},{[0]=0}
+    for _,lot in ipairs(sample.depth) do
+        for i=need-1,0,-1 do
+            if costs[i] then
+                local size,newCost=math.min(need,i+lot.count),costs[i]+lot.total
+                if not costs[size] or costs[size]>newCost or
+                    (costs[size]==newCost and units[size]>units[i]+lot.count) then
+                    costs[size],units[size]=newCost,units[i]+lot.count
+                end
+            end
+        end
+    end
+    return costs[need],nil,units[need]
 end
 function M.MaterialCost(materials)
     if type(materials)~="table" then return nil,1 end
-    local cost,missing=0,0
+    local cost,missing,estimate=0,0,false
     for id,n in pairs(materials) do
-        local price=integer(id,1) and integer(n,1) and M.Quote({itemID=id})
-        if type(price)=="number" and price>0 and cost+price*n<math.huge then
-            cost=cost+price*n
+        local price,why
+        if integer(id,1) and integer(n,1) then price,why=M.PurchaseCost({itemID=id},nil,n) end
+        if type(price)=="number" and price>0 and cost+price<math.huge then
+            cost=cost+price;estimate=estimate or why~=nil
         else missing=missing+1 end
     end
-    if missing==0 then return cost end
+    if missing==0 then return cost,nil,estimate end
     return nil,missing
+end
+
+-- Only recipes from this character's live, fixed-output schematics enter
+-- the reverse index. Compare input costs per output, before fees or procs.
+function M.CraftPreview(id)
+    local R=ns.GearRequirements
+    local rows=R and R.CraftOutputs and R.CraftOutputs(id)
+    if not rows then return end
+    local best,recipe
+    for spell,r in pairs(rows) do
+        local cost=M.MaterialCost(r.fixed)
+        if cost and (not best or cost/r.yield<best) then best=cost/r.yield;recipe=spell end
+    end
+    if not best then return end
+    local low=M.Quote({itemID=id})
+    return math.ceil(best),low and math.floor(low-best),recipe
 end
 
 -- Store one recent, personal vendor quote per supported reagent. Stock

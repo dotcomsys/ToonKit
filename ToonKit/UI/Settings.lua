@@ -4,10 +4,18 @@ local about=M.About
 local function control(label,description,build)
     local row=U.New("Frame",M.body);row:SetPoint("TOPLEFT",8,M.y);row:SetSize(M.width-16,38)
     row.fill=row.fill or row:CreateTexture(nil,"BACKGROUND");row.fill:SetAllPoints();row.fill:SetColorTexture(.075,.065,.045,1)
-    local title=U.Label(row,label,12,-9,math.floor(M.width*.34)-24,"GameFontNormal");title:SetWordWrap(true)
     local widget=build(row);widget:SetPoint("TOPRIGHT",-12,-6)
-    row:EnableMouse(true);U.Tooltip(row,label,{description,"Changes apply immediately; number fields apply with Enter."});U.Tooltip(widget,label,{description})
-    local height=math.max(38,title:GetStringHeight()+17,widget:GetHeight()+12);row:SetHeight(height);M.y=M.y-height-3
+    local room=row:GetWidth()-widget:GetWidth()-42
+    local title=U.Label(row,label,12,-9,room,"GameFontNormal")
+    local textHeight=math.ceil(title:GetStringHeight())+9
+    if room>=400 and description then
+        local note=U.Label(row,description,12,-textHeight-4,room,"GameFontHighlightSmall")
+        note:SetTextColor(.82,.77,.67)
+        textHeight=textHeight+4+math.ceil(note:GetStringHeight())
+    end
+    row:EnableMouse(true);U.Tooltip(row,label,{description,"Press Enter to apply a number."});U.Tooltip(widget,label,{description})
+    local height=math.max(38,textHeight+8,widget:GetHeight()+12)
+    row:SetHeight(height);M.y=M.y-height-3
 end
 local function check(key,label,description)
     control(label,description,function(row) return U.Check(row,"",ns.db.settings[key],function(v) P.Set(key,v) end) end)
@@ -20,12 +28,13 @@ local function choice(key,label,description,values)
 end
 local function subtabs(section,names)
     M.settingsSections=M.settingsSections or {};local selected=M.settingsSections[section] or names[1]
-    local width=math.min(155,math.floor((M.width-16)/#names)-10)
-    for i,name in ipairs(names) do local choice=name
-        local b=U.Button(M.body,(selected==name and "|cffffd16a" or "")..name,width,function() M.settingsSections[section]=choice;M.lastPageKey=nil;M.Render() end)
-        b:SetPoint("TOPLEFT",8+(i-1)*(width+10),M.y)
-    end
-    M.y=M.y-34;return selected
+    local values={}
+    for _,name in ipairs(names) do values[#values+1]={label=name,value=name} end
+    local row=U.Options(M.body,values,selected,M.width-16,function(name)
+        M.settingsSections[section]=name;M.lastPageKey=nil;M.Render()
+    end,#values)
+    row:SetPoint("TOPLEFT",8,M.y)
+    M.y=M.y-row:GetHeight()-8;return selected
 end
 function M.SettingsContent()
     local section=M.settingsPage or "Appearance"
@@ -35,10 +44,14 @@ function M.SettingsContent()
     end
     if section=="Appearance" then
         local preview=U.Panel(M.body,M.width-16,56,8,M.y,"appearancePreview")
-        U.Label(preview,"Your field journal",12,-10,M.width-210,"GameFontNormalLarge")
-        U.Label(preview,"Current theme, accent and text size",12,-32,M.width-210,"GameFontHighlightSmall")
-        local sample=U.Button(preview,"Selected action",155,function() end);sample:SetPoint("TOPRIGHT",-12,-14)
-        M.y=M.y-66
+        local title=U.Label(preview,"Your field journal",12,-10,M.width-210,"GameFontNormalLarge")
+        local offset=math.ceil(title:GetStringHeight())+14
+        local note=U.Label(preview,"Current theme, accent and text size",12,-offset,M.width-210,"GameFontHighlightSmall")
+        local sample=U.Button(preview,"Everyday settings",155,function() M.advancedSettings=false;M.Render() end)
+        sample:SetPoint("RIGHT",-12,0)
+        U.Tooltip(sample,"Reading size",{"Open Everyday settings for the Normal, Larger and Largest presets."})
+        preview:SetHeight(math.max(56,offset+note:GetStringHeight()+12,sample:GetHeight()+18))
+        M.y=M.y-preview:GetHeight()-10
 
         choice("theme","Window background","Opaque texture fills every window.",{{value="forever",label="Forever parchment"},{value="bronze",label="Bronze"},{value="slate",label="Slate"},{value="umber",label="Umber"}})
         choice("accent","Headings and borders","Choose your classic accent color.",{{value="gold",label="Antique gold"},{value="copper",label="Copper"},{value="ivory",label="Ivory"}})
@@ -146,6 +159,7 @@ function M.SettingsContent()
             check("bagItemLevel","Equipment item levels","Show item level in the lower-left corner of live and recorded equipment cells.")
             check("bagMasque","Masque skins","Use the installed Masque inventory skin when available.")
             check("bagPawn","Pawn upgrade markers","Read upgrade advice from an installed, initialized Pawn. This does not change ToonKit scoring.")
+            check("auctionHover","Auction prices on hover","Show recent asking prices without Shift. Hold Shift for market history and crafting costs. Turn off to use Shift only.")
             check("bagAppearances","Appearance markers","Read known appearance icons from an installed Can I Mog It. Stack quantities keep priority.")
             check("bagBindingLabels","Unbound BoE labels","Show BoE only when the native binding state confirms an unbound bind-on-equip item. New labels take priority in that corner.")
             check("gearItemAdvice","Item upgrades and sell advice","Automatically detect live Forever talents for school-aware item and quest reward advice. Include sourced effects, protect keep items and mark unresolved effects for review.")
@@ -163,7 +177,8 @@ function M.SettingsContent()
         M.Action("Choose physical bag destinations",function() ns.InventoryOrganizer.BagPreferences(0) end,300)
         M.Action("Assign individual item categories",function() ns.Inventory.assignMode=true;ns.Inventory.Show() end,300)
         local open=U.Button(M.body,"Open ToonKit inventory",220,function() ns.SetSetting("inventory",true);ns.Inventory.Show() end);open:SetPoint("TOPLEFT",8,M.y)
-        local native=U.Button(M.body,"Use Blizzard bags",220,ns.Inventory.OpenNative);native:SetPoint("TOPLEFT",240,M.y);M.y=M.y-33
+        local native=U.Button(M.body,"Use Blizzard bags",220,ns.Inventory.OpenNative);native:SetPoint("TOPLEFT",240,M.y)
+        M.y=M.y-math.max(open:GetHeight(),native:GetHeight())-6
     elseif section=="Character" then
         check("talentPointReminder","Talent point announcements","Announce an available planned point when it or the active build changes.")
         check("gearHuntPins","Tracked hunt map pins","Show each unfinished hunt's sourced current destination. Shift-click a pin to open that hunt.")
@@ -179,7 +194,7 @@ function M.SettingsContent()
             control(entry[2],"Enable this feature in ToonKit.",function(row) return U.Check(row,"",ns.db.settings.modules[key],function(v) ns.db.settings.modules[key]=v;ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED") end) end)
         end
         check("rememberPage","Remember my page","Reopen the journal where you left it.")
-        local starts={};for _,page in ipairs({"Journey","Talents","Equipment","Farming","Dungeons","Raids","Books","Professions","Settings"}) do starts[#starts+1]={value=page,label=page} end
+        local starts={};for _,page in ipairs({"Journey","Talents","Equipment","Farming","Dungeons","Raids","Books","Professions","Auctions","Settings"}) do starts[#starts+1]={value=page,label=page} end
         choice("startPage","Starting page","Used on login and when page memory is disabled.",starts)
     elseif section=="Maps" then
         local page=subtabs("Maps",{"Markers","Quests and books"})

@@ -140,9 +140,12 @@ function D.Get(slug)
 end
 function D.SourceAllowed(d,item)
     if d.announcement or d.nativeOnly then return false,"Journal details are not available for this entry" end
-    if d.foreverLive~=true then return false,"Forever acquisition not confirmed" end
+    if d.foreverLive~=true or not ns.Rules.ForeverContent(d) or d.referenceOnly or d.reference then return false,"Forever acquisition not confirmed" end
     if d.required>ns.Rules.Cap() then return false,"Above active content cap" end
-    if d.required>ns.State.level then return false,"Requires level "..d.required end
+    if d.required>ns.State.level then
+        if d.entryLevelUnknown then return false,"Entry level unknown - suggested "..d.min.."+" end
+        return false,"Requires level "..d.required
+    end
     if item then
         if not ns.Forever.ListedDrop(d,item) then return false,"Unverified loot association" end
         local access=ns.Forever.Acquisition(item,nil,d)

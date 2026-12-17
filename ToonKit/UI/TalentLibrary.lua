@@ -25,8 +25,11 @@ local classes={
         {"Protection","protection","tank","Ability_Warrior_DefensiveStance"}}},
 }
 local modes={{value="pve",label="PvE"},{value="pvp",label="PvP"},{value="leveling",label="Leveling"},{value="dungeon",label="Dungeon leveling"},{value="duo",label="Duo leveling"}}
-if ns.Data.wowheadBuilds then table.insert(modes,2,{value="instance",label="Dungeons"}) end
-local modeTitles={instance="dungeon",pve="PvE",pvp="PvP",leveling="leveling",dungeon="dungeon leveling",duo="duo leveling"}
+if ns.Data.wowheadBuilds then
+    table.insert(modes,2,{value="raid",label="Raiding"})
+    table.insert(modes,3,{value="instance",label="Dungeons"})
+end
+local modeTitles={instance="dungeon",raid="raid",pve="PvE",pvp="PvP",leveling="leveling",dungeon="dungeon leveling",duo="duo leveling"}
 local guidePaths={
     ["DRUID:balance:pve"]={"Balance core and flex points","Wowhead starts with a 44-point core, then discusses flex choices for crowd control and threat."},
     ["DRUID:restoration:pve"]={"Deep Restoration and Regrowth","Compare a deeper Restoration allocation with Nature's Grace and Regrowth for a different healing assignment."},
@@ -64,9 +67,9 @@ local function options(values,selected,change,columns)
     row:SetPoint("TOPLEFT",8,M.y);M.y=M.y-row:GetHeight()-6
 end
 
-local function showLink(panel,url,caption,x,y,width)
+local function showLink(panel,url,caption,x,width)
     local link=U.Edit(panel,width,caption,nil)
-    link:SetPoint("TOPLEFT",x,y)
+    link:SetPoint("BOTTOMLEFT",x,12)
     link:SetScript("OnEditFocusGained",function(self) self:SetText(url);self:HighlightText() end)
     link:SetScript("OnEditFocusLost",function(self) self:SetText(caption) end)
     link:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
@@ -83,6 +86,7 @@ local function liveRanks(node)
     return #parts>0 and table.concat(parts," - ") or nil
 end
 
+local treeBackground
 local function learnedTrees(width,height)
     local trees=T.Definitions()
     if not T.nativeDefinitions or #trees~=3 then
@@ -112,11 +116,15 @@ local function learnedTrees(width,height)
             if report.bonus>0 then count=count.."   /   Bonus +"..report.bonus end
             if report.fallback>0 then count=count.."   /   Some purchase counts unavailable" end
         end
-        U.Label(panel,count,14,-header+8,columnWidth-28,"GameFontHighlightSmall")
+        local summary=U.Label(panel,count,14,-header+8,columnWidth-28,"GameFontHighlightSmall")
+        header=header+math.max(0,math.ceil(summary:GetStringHeight())-14)
         local rows,columns=1,1
         for _,node in ipairs(tree.talents) do rows=math.max(rows,node.row);columns=math.max(columns,node.col) end
+        height=math.max(height,header+29+41*rows)
+        panel:SetHeight(height)
+        treeBackground(panel,ns.State.class,tree)
         local pitch=math.min(52,math.floor((height-header-29)/rows),math.floor((columnWidth-24)/columns))
-        local size=math.max(14,pitch-5)
+        local size=pitch-5
         local origin=(columnWidth-columns*pitch)/2
         for _,node in ipairs(tree.talents) do
             for _,edge in ipairs(node.dependencies or {}) do
@@ -155,7 +163,7 @@ local function learnedTrees(width,height)
     M.y=M.y-height
 end
 
-local function treeBackground(panel,classToken,tree)
+treeBackground=function(panel,classToken,tree)
     panel.treeArt=panel.treeArt or {}
     local className=classToken:sub(1,1)..classToken:sub(2):lower()
     local base="Interface\\TalentFrame\\"..className..tree.name:gsub("[^%w]","").."-"
@@ -167,8 +175,11 @@ local function treeBackground(panel,classToken,tree)
         local art=panel.treeArt[i] or panel:CreateTexture(nil,"BACKGROUND",nil,1)
         panel.treeArt[i]=art
         art:ClearAllPoints();art:SetPoint("TOPLEFT",3+piece[2],-55-piece[3]);art:SetSize(piece[4],piece[5])
-        local loaded=U.ClientTexture(art,base..piece[1])
-        if not loaded and alternate and alternate~=base then loaded=U.ClientTexture(art,alternate..piece[1]) end
+        local function tile(path)
+            return U.ClientTexture(art,path..piece[1]..".blp") or U.ClientTexture(art,path..piece[1])
+        end
+        local loaded=tile(base)
+        if not loaded and alternate and alternate~=base then loaded=tile(alternate) end
         art:SetShown(loaded==true);art:SetVertexColor(.67,.62,.53,1)
     end
 end
@@ -229,8 +240,9 @@ local function guideTrees(token,guide)
             if d then
                 local spell=d.spellID and ns.Forever.Spell(d.spellID)
                 node.nativeIcon=d.nativeIcon or spell and ns.Safe(spell.iconID)
+                if type(node.nativeIcon)~="number" or node.nativeIcon<=0 then node.nativeIcon=nil end
                 if T.available then
-                    node.learned=d.rank or T.actual[key]
+                    node.learned=T.actual[key] or d.rank
                     node.confirmed,node.increased,node.effective=d.confirmed,d.increased,d.effective
                 end
                 node.req=d.req;node.reference=nil
@@ -256,6 +268,7 @@ local function guideTrees(token,guide)
             return trees,{},{}
         end
         ranks[node]=(ranks[node] or 0)+1;tree.total=tree.total+1
+        node.final=ranks[node]
         local level=#steps+10
         steps[#steps+1]={value=level,label="Level "..level.." - "..tree.name.." - "..node.name.." "..ranks[node].."/"..node.max,node=node,tree=tree}
     end
@@ -273,8 +286,9 @@ local function rankLines(tree,node,target)
     local lines={"Tier "..node.row.." - "..(tree.published and "Target "..target.."/"..node.max or "Maximum rank "..node.max),
         node.learned~=nil and ("Learned "..node.learned) or "Live rank unavailable"}
     lines[#lines+1]=liveRanks(node)
+    if node.final and node.final~=target then lines[#lines+1]="Final target "..node.final.."/"..node.max end
     if node.nextLegal then lines[#lines+1]="Next legal point" end
-    if target>0 then lines[#lines+1]=node.why end
+    if node.final then lines[#lines+1]=node.why end
     if node.reference and node.req then lines[#lines+1]="Reference prerequisite - "..node.req end
     local choices={}
     for _,edge in ipairs(node.dependencies or {}) do
@@ -329,32 +343,37 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         end
         return panel
     end
-    local pitch=math.min(64,math.floor((height-top-14)/rows),math.floor((width-22)/columns))
-    pitch=math.max(25,pitch)
-    local size=math.max(20,math.min(52,pitch-5))
-    local origin=math.floor((width-columns*pitch)/2)
+    local pitch=math.min(64,math.floor((height-top-14)/rows),math.floor((width-24)/columns))
+    local size=math.min(52,pitch-5)
+    local stride=math.max(pitch,math.floor((width-24)/columns))
+    local origin=math.floor((width-(columns-1)*stride-size)/2)
     local byName={}
     for _,talent in ipairs(tree.talents or {}) do byName[talent.name]=talent end
     for _,talent in ipairs(tree.talents or {}) do
         for _,edge in ipairs(talent.dependencies or (talent.req and {{name=talent.req}} or {})) do
             local required=byName[edge.name]
             if required then
-                U.Dependency(panel,origin+((required.col or 1)-1)*pitch+size/2,-top-((required.row or 1)-1)*pitch-size/2,
-                    origin+((talent.col or 1)-1)*pitch+size/2,-top-((talent.row or 1)-1)*pitch-size/2,(required.learned or 0)>=required.max)
+                U.Dependency(panel,origin+((required.col or 1)-1)*stride+size/2,-top-((required.row or 1)-1)*pitch-size/2,
+                    origin+((talent.col or 1)-1)*stride+size/2,-top-((talent.row or 1)-1)*pitch-size/2,(required.learned or 0)>=required.max)
             end
         end
     end
     for _,talent in ipairs(tree.talents or {}) do
         local cell=U.New("Button",panel,"BackdropTemplate","talentGuideNode")
-        cell:SetSize(size,size);cell:SetPoint("TOPLEFT",origin+((talent.col or 1)-1)*pitch,-top-((talent.row or 1)-1)*pitch)
+        local texture=talent.nativeIcon or talent.icon and "Interface\\Icons\\"..talent.icon
+        local cellWidth=texture and size or stride-4
+        cell:SetSize(cellWidth,size);cell:SetPoint("TOPLEFT",origin+((talent.col or 1)-1)*stride+(size-cellWidth)/2,-top-((talent.row or 1)-1)*pitch)
         cell:SetFrameLevel(panel:GetFrameLevel()+2)
         cell:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
         cell:SetBackdropBorderColor(1,.75,.22,1)
         cell.icon=cell.icon or cell:CreateTexture(nil,"ARTWORK")
         cell.icon:ClearAllPoints()
         cell.icon:SetPoint("TOPLEFT",2,-2);cell.icon:SetPoint("BOTTOMRIGHT",-2,2)
-        local texture=talent.nativeIcon or talent.icon and "Interface\\Icons\\"..talent.icon
-        cell.icon:SetTexture(texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+        cell.icon:SetTexture(texture)
+        if not texture then
+            local title=U.Label(cell,talent.name,2,-2,cellWidth-4,"GameFontHighlightSmall")
+            title:SetJustifyH("CENTER");title:SetHeight(size-14)
+        end
         cell.cap=cell.cap or cell:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall")
         cell.cap:ClearAllPoints();cell.cap:SetPoint("BOTTOMRIGHT",-2,2);local target=ranks[talent] or 0
         local scored=target>0 or (talent.learned or 0)>0
@@ -366,21 +385,40 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         cell.badge:SetShown(scored)
         cell.cap:SetText(scored and rankCaption(talent,target) or "")
         cell.icon:SetDesaturated(target==0)
-        cell.icon:SetAlpha(target>0 and 1 or .38)
+        cell.icon:SetAlpha(scored and 1 or .38)
         if target==0 then cell:SetBackdropBorderColor(.3,.3,.3,1) end
         if talent.focus then cell:SetBackdropBorderColor(.25,.8,1,1) end
-        if talent.nextLegal then cell:SetBackdropBorderColor(.25,1,.5,1) end
+        if talent.nextLegal then cell:SetBackdropBorderColor(.25,1,.5,1);cell.icon:SetDesaturated(false);cell.icon:SetAlpha(1) end
         U.Tooltip(cell,talent.name,rankLines(tree,talent,target))
     end
     return panel
 end
 
-function M.TalentLibrary()
-    local view=M.talentLibraryView or "guides"
-    options({{value="guides",label="Build guides"},{value="learned",label="My talents"},{value="plan",label="Saved plans"}},view,function(value)
+local providers={{value="all",label="All sources"},{value="wowhead",label="Wowhead Forever"},{value="builds",label="WoW Forever Builds"}}
+local function guideOptions(view,provider)
+    local width=M.width-16
+    local showSource=view=="guides" and ns.Data.wowheadBuilds
+    local left=showSource and math.floor(width*.43) or width
+    local row=U.Options(M.body,{{value="guides",label="Build guides"},{value="learned",label="My talents"},{value="plan",label="Saved plans"}},view,left,function(value)
         if value=="plan" then M.talentPage="Builds" else M.talentLibraryView=value end
         M.Render()
     end,3)
+    row:SetPoint("TOPLEFT",8,M.y)
+    local h=row:GetHeight()
+    if showSource then
+        local source=U.Options(M.body,providers,provider,width-left-20,function(value)
+            ns.char.talentProvider=value;M.guideID,M.guidePoint=nil,nil;M.Render()
+        end,3)
+        source:SetPoint("TOPLEFT",left+28,M.y)
+        h=math.max(h,source:GetHeight())
+    end
+    M.y=M.y-h-6
+end
+function M.TalentLibrary()
+    local view=M.talentLibraryView or "guides"
+    local provider=ns.char and ns.char.talentProvider
+    if not ns.Data.wowheadBuilds or provider~="builds" and provider~="wowhead" then provider="all" end
+    guideOptions(view,provider)
     local width=M.width-16
     if view=="learned" then
         learnedTrees(width,math.max(240,M.scroll:GetHeight()+M.y-20))
@@ -424,12 +462,21 @@ function M.TalentLibrary()
     options(modes,mode,function(value) M.talentLibraryMode=value;M.Render() end,#modes)
     local target=spec[2]=="feral" and "feralcombat" or spec[2]:gsub("[^%w]","")
     local rows,guide={},nil
-    for _,entry in ipairs((ns.Data.wowheadBuilds or {})[class[1]] or {}) do
-        local matching=entry.mode==mode or entry.mode=="both" and (mode=="pve" or mode=="instance")
-        if entry.spec==spec[2] and entry.role==spec[3] and matching then
-            rows[#rows+1]={value=entry.id,label=entry.source.." - "..entry.title}
-            if not guide or entry.id==M.guideID then guide=entry end
+    local alternatives={}
+    local function offer(entry,source,activity)
+        local selected=provider=="all" or provider==source
+        local applies=activity==mode or activity=="both" and (mode=="pve" or mode=="instance")
+        if not applies and mode=="raid" then
+            applies=entry.raid or source=="builds" and activity=="pve" and entry.title:lower():find("raid",1,true)
         end
+        if applies and selected then
+            rows[#rows+1]={value=entry.id,label=(entry.source or "WoW Forever Builds").." - "..entry.title}
+            if not guide or entry.id==M.guideID then guide=entry end
+        elseif applies then alternatives.all=true
+        elseif selected then alternatives[activity=="both" and "pve" or activity]=true end
+    end
+    for _,entry in ipairs((ns.Data.wowheadBuilds or {})[class[1]] or {}) do
+        if entry.spec==spec[2] and entry.role==spec[3] then offer(entry,"wowhead",entry.mode) end
     end
     for _,entry in ipairs((ns.Data.referenceBuilds or {})[class[1]] or {}) do
         local matching=entry.spec:lower():gsub("[^%w]","")==target
@@ -439,10 +486,7 @@ function M.TalentLibrary()
         end
         local kind=entry.kind=="Endgame PvP" and "pvp" or entry.kind=="Endgame PvE" and "pve"
             or entry.kind=="Dungeon leveling" and "dungeon" or entry.kind=="Duo leveling" and "duo" or "leveling"
-        if matching and kind==mode then
-            rows[#rows+1]={value=entry.id,label="WoW Forever Builds - "..entry.title}
-            if not guide or entry.id==M.guideID then guide=entry end
-        end
+        if matching then offer(entry,"builds",kind) end
     end
     local trees,ranks,steps=guideTrees(class[1],guide)
     local height=math.max(380,M.scroll:GetHeight()+M.y-18)
@@ -450,7 +494,7 @@ function M.TalentLibrary()
     for _,tree in ipairs(trees) do if tree.icons>0 then hasArt=true end end
     local panel=U.Panel(M.body,width,height,8,M.y,"talentGuideReference")
     local half=math.floor((width-36)/2)
-    local status="No published "..modeTitles[mode].." allocation for this selection. Showing reference trees."
+    local status="No verified "..(modeTitles[mode] or "matching").." build for "..spec[1].." in this selection. Reference trees only."
     local saveWidth=0
     local source=guide and (guide.source or "WoW Forever Builds")
     local independent=(mode=="pve" or mode=="leveling") and not (guide and guide.inferred)
@@ -459,11 +503,25 @@ function M.TalentLibrary()
         local button=U.Button(panel,M.talentShowNames and "Icons" or "Names",92,function()
             M.talentShowNames=not M.talentShowNames;M.Render()
         end)
-        button:SetPoint("TOPLEFT",12,-height+39)
+        button:SetPoint("BOTTOMLEFT",12,11)
         U.Tooltip(button,"Talent display",{"Switch between graphical trees and complete talent names."})
         saveWidth=100
     end
     T.guideDiagnostic=nil
+    if not guide and U.Button then
+        -- Keep an unsupported activity empty. Offer an explicit way out
+        -- instead of relabeling a different spec, activity or provider.
+        local other=alternatives.all and "all" or (mode=="duo" or mode=="dungeon") and alternatives.leveling and "leveling"
+            or alternatives.pve and "pve" or alternatives.leveling and "leveling"
+        if other then
+            local button=U.Button(panel,other=="all" and "Show all sources" or other=="pve" and "View PvE" or "View leveling",164,function()
+                if other=="all" then ns.char.talentProvider="all" else M.talentLibraryMode=other end
+                M.guideID,M.guidePoint=nil,nil;M.Render()
+            end)
+            button:SetPoint("BOTTOMLEFT",12+saveWidth,11)
+            saveWidth=saveWidth+172
+        end
+    end
     if guide then
         local selector=U.Cycle(panel,rows,guide.id,half,function(id) M.guideID=id;M.guidePoint=nil;M.Render() end)
         selector:SetPoint("TOPLEFT",12,-9);selector.choiceTitle="Build and source"
@@ -477,7 +535,7 @@ function M.TalentLibrary()
             if point==-2 and available==0 then point=-1 end
             local selected=point==-1 and #steps or point==-2 and available or point-9
             do
-                local full,_,later,bad=T.DecodeRecommendation(guide)
+                local full,order,later,bad=T.DecodeRecommendation(guide)
                 local check,nextKey,nextIndex=T.GuideStatus(guide,selected)
                 status=check
                 if bad and bad>selected then
@@ -492,14 +550,27 @@ function M.TalentLibrary()
                         T.guideDiagnostic=T.guideDiagnostic.." / currency "..c.id.." spent "..tostring(c.spent).." available "..tostring(c.available)
                     end
                 end
+                local preview=guide
+                if point==-2 and full then
+                    local personal=T.PersonalPreview(guide,selected,nextIndex,order)
+                    if personal then
+                        preview=personal
+                        -- Preserve the publisher's original levels in the picker.
+                        local display,totals,tailored=guideTrees(class[1],personal)
+                        trees,ranks=display,totals
+                        for i,step in ipairs(steps) do step.node,step.tree=tailored[i].node,tailored[i].tree end
+                        if nextKey then nextIndex=T.Total(T.actual)+1 end
+                        status="Personalized preview / "..status
+                    end
+                end
                 if T.available and (full or bad and bad>selected) then
-                    local button=U.Button(panel,"Save preview",142,function() T.SavePreview(guide,selected) end)
-                    button:SetPoint("TOPLEFT",12+saveWidth,-height+39)
+                    local button=U.Button(panel,"Save preview",142,function() T.SavePreview(preview,selected) end)
+                    button:SetPoint("BOTTOMLEFT",12+saveWidth,11)
                     saveWidth=saveWidth+150
-                    U.Tooltip(button,"Save through level "..(selected+9),{"Adds a separate plan. Your draft and active build stay unchanged."})
+                    U.Tooltip(button,"Save through level "..(selected+9),{"Adds a separate plan. Your draft and active build stay unchanged.",
+                        preview.adapted and "Includes your learned ranks in ToonKit's adjusted order." or nil})
                 end
                 if not full then ns.Forever.Limit(guide.id.." - "..tostring(later)) end
-                nextIndex=nextIndex or T.Total(T.actual)+1
                 if nextKey and steps[nextIndex] then steps[nextIndex].node.nextLegal=true end
             end
             if point~=-1 then
@@ -521,20 +592,27 @@ function M.TalentLibrary()
             if guide.inferred then
                 status=(point==-1 and "Wowhead ranks" or "ToonKit inferred order")..(partial and " - "..total.." point core" or "").."   /   "..status
             end
-            local choice=U.Cycle(panel,steps,point,half,function(value) M.guideID=guide.id;M.guidePoint=value;M.Render() end)
+            local function choose(value) M.guideID=guide.id;M.guidePoint=value;M.Render() end
+            local quick=available>0 and U.Button
+            local choice=U.Cycle(panel,steps,point,half-(quick and 120 or 0),choose)
             choice:SetPoint("TOPRIGHT",-12,-9);choice.choiceTitle=guide.inferred and "ToonKit inferred preview order" or "Published point order"
+            if quick then
+                local button=U.Button(panel,point==-2 and (partial and "Core" or "Full build") or "My level",114,function() choose(point==-2 and -1 or -2) end)
+                button:SetPoint("TOPLEFT",width-half-12,-9)
+                selectorHeight=math.max(selectorHeight,button:GetHeight())
+            end
             selectorHeight=math.max(selectorHeight,choice:GetHeight())
         else status="Invalid source order - reference only" end
         if guide.inferred then
-            local link=showLink(panel,guide.url,"Wowhead Forever guide",12+saveWidth,-height+36,half-saveWidth)
+            local link=showLink(panel,guide.url,"Wowhead Forever guide",12+saveWidth,half-saveWidth)
             local key=class[1]..":"..spec[2]..":"..(spec[2]=="feral" and spec[3]..":" or "")..mode
-            local detail=guidePaths[key]
+            local detail=guidePaths[key] or (mode=="raid" or guide.mode=="both") and guidePaths[key:gsub(":[^:]+$",":pve")]
             local info={"Published allocation. ToonKit infers the level order.","Click to copy the guide address."}
             if detail then table.insert(info,1,detail[2]) end
             U.Tooltip(link,guide.title,info)
-            showLink(panel,"https://www.wowhead.com/forever/talent-calc","Forever talent calculator",width-half-12,-height+36,half)
+            showLink(panel,"https://www.wowhead.com/forever/talent-calc/"..class[2]:lower(),"Forever "..class[2].." calculator",width-half-12,half)
         else
-            showLink(panel,"https://wowforeverbuilds.com/guide/"..guide.id,"WoW Forever Builds - point order",12+saveWidth,-height+36,
+            showLink(panel,"https://wowforeverbuilds.com/guide/"..guide.id,"WoW Forever Builds - point order",12+saveWidth,
                 (independent and half or width-24)-saveWidth)
         end
     end
@@ -554,13 +632,26 @@ function M.TalentLibrary()
             caption="Wowhead Forever - "..note
             detail={note,fact.context.." ("..page.revision..")"}
         end
-        local link=showLink(panel,url,caption,guide and width-half-12 or 12,-height+36,guide and half or width-24)
+        local link=showLink(panel,url,caption,guide and width-half-12 or 12+saveWidth,guide and half or width-24-saveWidth)
         if detail then U.Tooltip(link,detail[1],{detail[2],"Independent Wowhead reference. Select and copy the URL."}) end
     end
     local y=labelOffset+6+math.ceil(label:GetStringHeight())
+    -- Give the longest tree its natural height. The existing journal pager
+    -- keeps every row reachable at 720p, including the large-text name view.
+    local footer=(guide or independent or hasArt or saveWidth>0) and 48 or 10
+    local card=math.max(180,height-y-footer)
+    local line=math.ceil(15*(ns.db and ns.db.settings.textScale or 1))+6
+    for _,tree in ipairs(trees) do
+        if tree.useNames then card=math.max(card,64+#tree.talents*line)
+        else
+            for _,node in ipairs(tree.talents) do card=math.max(card,73+41*(node.row or 1)) end
+        end
+    end
+    height=y+card+footer
+    panel:SetHeight(height)
     local w=math.floor((width-32)/3)
     for i,tree in ipairs(trees) do
-        treeCard(panel,class[1],tree,w,math.max(180,height-y-((guide or independent or hasArt) and 44 or 10)),10+(w+6)*(i-1),-y,ranks)
+        treeCard(panel,class[1],tree,w,card,10+(w+6)*(i-1),-y,ranks)
     end
     M.y=M.y-height
 end

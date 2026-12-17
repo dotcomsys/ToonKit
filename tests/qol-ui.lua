@@ -51,6 +51,11 @@ M.Render=noop
 M.Professions()
 assert(table.concat(lines," "):find("Rough Copper Bomb"))
 assert(actions[1][1]=="Hide references")
+local auctionItem
+M.OpenAuctionItem=function(id) auctionItem=id end
+assert(actions[2][1]=="Check auctions")
+actions[2][2]()
+assert(auctionItem=="2589")
 actions[1][2]()
 lines={}
 M.Professions()

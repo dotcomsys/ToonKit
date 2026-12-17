@@ -34,40 +34,144 @@ local function mappedStart(raw,map)
     end
 end
 
-function G.Areas(step,profession,recommended,current)
-    local zones,byZone,order={},{},{}
-    for name in (recommended or ""):gmatch("[^,]+") do order[name:match("^%s*(.-)%s*$")]=true end
-    for _,area in ipairs(step.areas) do
+-- Explicit thresholds in the pinned Polestar Forever mining.guide.
+-- Band limits are progression targets, not minimum resource requirements.
+local oreSkills={["Tin Vein"]=65,["Iron Deposit"]=125,["Mithril Deposit"]=175,
+    ["Truesilver Deposit"]=230,["Small Thorium Vein"]=245,["Rich Thorium Vein"]=275}
+local function resources(area,profession,rank)
+    local list,unknown,available={},false,0
+    for node in (area.nodes or ""):gmatch("[^,]+") do
+        node=node:match("^%s*(.-)%s*$")
+        local minimum=profession==186 and oreSkills[node]
+        if not minimum then unknown=true
+        elseif rank and rank>=minimum then available=available+1 end
+        list[#list+1]=node..(minimum and (" ("..minimum..")") or "")
+    end
+    return table.concat(list,", "),rank and #list>0 and not unknown and available==0,available
+end
+local function distance(a,b,w,h)
+    return math.sqrt(((a.x-b.x)*w)^2+((a.y-b.y)*h)^2)
+end
+local function bestPoint(costs,first,last)
+    local best,index,complete=nil,nil,true
+    for i=first,last do
+        local cost=costs[i]
+        if type(cost)=="number" and cost>=0 and cost<math.huge then
+            if not best or cost<best then best,index=cost,i-first+1 end
+        elseif cost~=false then complete=false end
+    end
+    return best,index,complete
+end
+
+-- Limit the automatic terrain query to nearby whole circuits. Never use
+-- partial results or a missing query as proof that a spot is unreachable.
+local survey,pending
+local nearestSequence=0
+local function checkNearby(step,here,rows,w,h)
+    local walk=ns.WalkingNavigation
+    if not walk.GatherCosts or #rows==0 then return end
+    local key=table.concat({tostring(step),here.map,math.floor(here.x*w/40),math.floor(here.y*h/40),
+        ns.State.faction or "",ns.State.raceToken or "",ns.State.level or 0},":")
+    if not survey or survey.key~=key then
+        if survey and survey.cancel then survey.cancel() end
+        local batch={key=key,results={}}
+        survey=batch
+        table.sort(rows,function(a,b)
+            if a.distance~=b.distance then return a.distance<b.distance end
+            return a.order<b.order
+        end)
+        local targets,ranges={},{}
+        for _,row in ipairs(rows) do
+            if #targets+#row.points>64 then break end
+            local first=#targets+1
+            for _,p in ipairs(row.points) do targets[#targets+1]=p end
+            ranges[row.data]={first,#targets}
+        end
+        batch.cancel=walk.GatherCosts(here,targets,function(costs)
+            if survey~=batch or not costs then return end
+            for area,r in pairs(ranges) do
+                local yards,i,done=bestPoint(costs,r[1],r[2])
+                if done then batch.results[area]={yards=yards,index=i,blocked=not i} end
+            end
+            if ns.Main.tab=="Professions" then ns.Main.QueueJournalRefresh() end
+        end)
+        if not batch.cancel then survey=nil;return end
+    end
+    for _,row in ipairs(rows) do row.walk=survey.results[row.data] end
+end
+
+local function before(a,b)
+    if a.finding~=b.finding then return a.finding end
+    if a.active~=b.active then return a.active end
+    if a.penalty~=b.penalty then return a.penalty<b.penalty end
+    if a.access~=b.access then return a.access<b.access end
+    if a.cost~=b.cost then return a.cost<b.cost end
+    if a.usable~=b.usable then return a.usable>b.usable end
+    if a.data.level~=b.data.level then return a.data.level<b.data.level end
+    return a.order<b.order
+end
+function G.Areas(step,profession,_,current,x,y,rank)
+    local zones,byZone,nearby,exits={},{},{},{}
+    local here=current and x and y and {map=current,x=x,y=y}
+    local w,h
+    if here then w,h=ns.WalkingNavigation.Scale(current) end
+    if current and ns.Travel.WalkExits then
+        for _,exit in ipairs(ns.Travel.WalkExits(current)) do
+            local cost=here and w and h and distance(here,exit,w,h) or math.huge
+            if not exits[exit.to] or exits[exit.to].cost>cost then exits[exit.to]={point=exit,cost=cost} end
+        end
+    end
+    for i,area in ipairs(step.areas) do
         if G.Allowed(area) then
             local zone=byZone[area.zone]
             if not zone then
                 local map=ns.World.MapForZone(area.zone)
-                zone={name=area.zone,map=map,areas={},priority=(order[area.zone] and 2 or 0)+(map and map==current and 1 or 0)}
+                zone={name=area.zone,map=map,areas={}}
                 byZone[area.zone]=zone
                 zones[#zones+1]=zone
             end
-            local preferred=profession==393 and step.target==200 and area.name=="Near Nesingwary's Expedition"
-                and area.zone=="Stranglethorn Vale" and ns.GearRequirements.Faction()=="Alliance"
-            if preferred then zone.priority=4 end
-            -- Repeated place names may have distinct start points and beasts.
-            local _,x,y=mappedStart(area.points,zone.map)
-            local row={data=area,name=area.name,id=area.zone.."/"..area.name.."/"..area.points,preferred=preferred}
-            row.label=area.name..(x and (" - "..x..", "..y) or "")
+            local start,sx,sy=mappedStart(area.points,zone.map)
+            local row={data=area,name=area.name,id=area.zone.."/"..area.name.."/"..area.points,order=i,
+                active=G.current~=nil and G.current.area==area,finding=pending~=nil and pending.route.area==area}
+            row.label=area.name..(sx and (" - "..sx..", "..sy) or "")
+            row.resources,row.skillLow,row.usable=resources(area,profession,rank)
+            row.penalty=not (zone.map and start) and 1000 or row.skillLow and 500 or 0
+            if ns.State.level then row.penalty=row.penalty+math.max(0,area.level-ns.State.level) end
+            if rank and area.skill and area.skill>rank then row.penalty=row.penalty+1 end
+            if here and start and zone.map==current and w and h then
+                row.points={}
+                for px,py in area.points:sub(start):gmatch("(%-?%d+%.?%d*)%s*,%s*(%-?%d+%.?%d*)") do
+                    local p={map=current,x=tonumber(px)/100,y=tonumber(py)/100}
+                    if not ns.Forever.Point(current,p.x,p.y) then row.penalty=1000;break end
+                    row.points[#row.points+1]=p
+                    local d=distance(here,p,w,h)
+                    if not row.distance or d<row.distance then row.distance=d end
+                end
+                if row.distance and row.penalty<1000 then nearby[#nearby+1]=row end
+            end
             zone.areas[#zone.areas+1]=row
         end
     end
+    if here then checkNearby(step,here,nearby,w,h) end
     for _,zone in ipairs(zones) do
-        table.sort(zone.areas,function(a,b)
-            if a.preferred~=b.preferred then return a.preferred==true end
-            if a.data.level~=b.data.level then return a.data.level<b.data.level end
-            return a.id<b.id
-        end)
+        local localMap=current and zone.map==current
+        local exit=exits[zone.map]
+        local travelCost=exit and exit.cost or math.huge
+        if current and zone.map and not localMap and ns.Travel.Transport then
+            local _,sx,sy=mappedStart(zone.areas[1].data.points,zone.map)
+            if sx then zone.travel=ns.Travel.Transport({map=zone.map,x=sx/100,y=sy/100},current) end
+            local p=zone.travel and zone.travel.point
+            if p and here and w and h and p.map==current then travelCost=distance(here,p,w,h) end
+        end
+        zone.exit=exit and exit.point
+        for _,row in ipairs(zone.areas) do
+            if row.walk and row.walk.blocked then row.penalty=row.penalty+200 end
+            row.access=localMap and (row.walk and row.walk.index and 0 or 1) or (zone.travel or exit) and 2 or 3
+            row.cost=row.walk and row.walk.yards or row.distance or travelCost
+        end
+        table.sort(zone.areas,before)
     end
-    table.sort(zones,function(a,b)
-        if (a.map~=nil)~=(b.map~=nil) then return a.map~=nil end
-        if a.priority~=b.priority then return a.priority>b.priority end
-        return a.name<b.name
-    end)
+    table.sort(zones,function(a,b) return before(a.areas[1],b.areas[1]) end)
     return zones
 end
 
@@ -90,6 +194,7 @@ function G.Route(guide,area)
         bounds[3],bounds[4]=math.max(bounds[3],x),math.max(bounds[4],y)
     end
     if #points==0 then return end
+    route.loop=not route.fishing and #points>1 and ns.char and ns.char.gatherRepeat and ns.char.gatherRepeat[guide.id]==true
     for i,p in ipairs(points) do
         p.gatherIndex,p.gatherTotal=i,#points
         p.passage=route.name.." "..i.."/"..#points
@@ -131,19 +236,73 @@ function G.Target()
     local points,index=G.Points()
     return points and points[index]
 end
+function G.CancelNearest()
+    local request=pending
+    pending=nil
+    if request and request.cancel then request.cancel() end
+end
+function G.Finding(area) return pending and pending.route.area==area end
+function G.SetRepeat(route,enabled)
+    if not ns.char or not route or route.fishing or #route.points<2 then return end
+    ns.char.gatherRepeat=ns.char.gatherRepeat or {}
+    ns.char.gatherRepeat[route.profession]=enabled==true
+    route.loop=enabled==true
+    if G.current and G.current.profession==route.profession then G.current.loop=route.loop end
+    if pending and pending.route.profession==route.profession then pending.route.loop=route.loop end
+end
 function G.Start(route,index)
     local why=blocked()
     if why then ns.Message(why);return false end
     if not route or not route.points[index or 1] or not G.Allowed(route.area) then return false end
+    G.CancelNearest()
     route.index,route.paused=index or 1,false
     G.current=route
     changed()
+    return true
+end
+function G.Nearest(route)
+    local why=blocked()
+    if why then ns.Message(why);return false end
+    local map,x,y=ns.API.Position()
+    if not route or not x or not y or map~=route.points[1].map then
+        ns.Message("Enter the gathering zone first.");return false
+    end
+    G.CancelNearest()
+    local walking=ns.WalkingNavigation
+    local request={route=route}
+    local start={map=map,x=x,y=y}
+    pending=request
+    local function ready(costs)
+        if pending~=request then return end
+        pending=nil
+        local current,px,py=ns.API.Position()
+        local w,h=walking.Scale(map)
+        local _,index,done=bestPoint(costs or {},1,#route.points)
+        if current~=map or not px or not py or not w or not h or distance(start,{x=px,y=py},w,h)>40 then
+            ns.Message("Position changed. Try Nearest again.")
+        elseif not done or not index then
+            ns.Message("No verified walk to a nearest point. Choose a number or another area.")
+        else G.Start(route,index) end
+        if ns.Main.tab=="Professions" then ns.Main.QueueJournalRefresh() end
+    end
+    request.cancel=walking.GatherCosts and walking.GatherCosts(start,route.points,ready)
+    if not request.cancel then ready(nil);return false end
+    -- ns.After coalesces equal keys. Restarting a cancelled solve must
+    -- schedule a fresh timeout even while the old callback is queued.
+    nearestSequence=nearestSequence+1
+    ns.After("gatherNearestTimeout"..nearestSequence,function()
+        if pending~=request then return end
+        G.CancelNearest()
+        ns.Message("Walk check timed out. Choose a number or try Nearest again.")
+        if ns.Main.tab=="Professions" then ns.Main.QueueJournalRefresh() end
+    end,20)
     return true
 end
 function G.Focus(index)
     if G.current then return G.Start(G.current,index) end
 end
 function G.Pause()
+    G.CancelNearest()
     if not G.current or G.current.paused then return end
     G.current.paused=true
     changed()
@@ -152,6 +311,7 @@ function G.Resume()
     if G.current then return G.Focus(G.current.index) end
 end
 function G.Stop()
+    G.CancelNearest()
     if not G.current then return end
     G.current=nil
     changed()
@@ -202,15 +362,16 @@ function G.Advance(map,walking)
         end
     end
     if ((here.x-p.x)*w)^2+((here.y-p.y)*h)^2>radius^2 then return p end
-    if route.fishing or route.index==#route.points then
+    if route.fishing or route.index==#route.points and (not route.loop or #route.points==1) then
         G.Stop()
         ns.Message(route.area.name.." - "..(route.fishing and "Fishing spot reached." or "Last waypoint reached."))
         return
     end
-    route.index=route.index+1
+    route.index=route.index%#route.points+1
     changed()
     return route.points[route.index]
 end
 ns.On("USER_WAYPOINT_UPDATED",function()
+    if pending and ns.Navigation.HasManualWaypoint() then G.CancelNearest() end
     if G.Target() and ns.Navigation.HasManualWaypoint() then G.Pause() end
 end)

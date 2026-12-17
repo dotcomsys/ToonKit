@@ -8,6 +8,7 @@ REQUIRED = set("""
 blueprint class-prep coverage flights gear hall journey load market materials
 native-items preservation production professions qol qol-ui raids routes talents
 party-quests equipment wowhead material-browser journey-workflow auction-panel providers layout-187 xp-legacy saved-187
+market-depth provider-claims auctions gathering acceptance-188 layout-188
 """.split())
 
 

@@ -1,5 +1,5 @@
 'use strict';
-// Offline projection of manually reviewed facts only. See TALENTS-1.87.md.
+// Offline projection of manually reviewed facts only. See TALENTS-1.88.md.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -10,6 +10,17 @@ const raw = read('.sources/content/toonkit-talent-notes/1.87/forever.json');
 assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),
     'adf65f5dbcac6e5a0daeca15209cfd4b72666a0d860a8abd7cb9cc69b24b6353', 'Review revised Forever facts before regenerating');
 const facts = JSON.parse(raw);
+// Preserve the original reviewed input and IDs. These targeted corrections
+// were rechecked at the corresponding Forever guide URLs on 2026-12-16.
+// https://www.wowhead.com/forever/guide/classes/warrior/arms/talent-builds-pve-dps
+const arms = facts.guides['guide/classes/warrior/arms/talent-builds-pve-dps'];
+assert.deepEqual(arms[2],['leveling','vkndmh','05323213032215201-05500105']);
+arms[2]=['leveling','vgakgd','04323213132215201-05500105'];
+// https://www.wowhead.com/forever/guide/classes/paladin/retribution/talent-builds-pve-dps
+const ret = facts.guides['guide/classes/paladin/retribution/talent-builds-pve-dps'];
+assert.deepEqual(ret.slice(0,2).map(v=>v[0]),['pve','pve']);
+// The dungeon section directs players to both raid choices on this page.
+for (const entry of ret.slice(0,2)) entry[0]='both';
 const definitions = {};
 let token;
 for (const line of read('ToonKit/Data/BuildGuides.lua').split('\n')) {
@@ -54,6 +65,13 @@ for (const [key, trees] of Object.entries(definitions)) {
 }
 output.push('}', 'ns.Data.wowheadBuilds={');
 const kinds = {pve:'PvE',both:'Raid + dungeon',instance:'Dungeon',leveling:'Leveling',pvp:'PvP'};
+const names = {
+    'paladin-retribution':['Unsealed Wrath','Shockadin','Retribution','Shockadin'],
+    'paladin-protection':['Protection','Holy support','Retribution support','Off-tank'],
+    'druid-balance':['Flexible core','Root control','Threat control'],
+    'hunter-survival':['Melee','Weaving'],
+    'warrior-protection':['Shield','Impale','Fury support','Dual wield']
+};
 const sum = values => values.reduce((s,n) => s+n,0);
 const ids = new Set();
 const profiles = new Set();
@@ -87,10 +105,18 @@ for (const [page, variants] of Object.entries(facts.guides)) {
                 order += (String(t)+j.toString(36)).repeat(value);
             }
         }
-        const title = (spec==='feral' ? role==='tank'?'Bear':'Cat' : spec.replace(/(^|-)([a-z])/g,(_,s,c)=>(s?' ':'')+c.toUpperCase()))
-            +' '+kinds[mode]+' '+(i+1)+' - '+points.join('/');
+        // Only entries explicitly associated with raids by their heading.
+        const raid=mode==='both' || (mode==='pve' && !(cls==='warrior' && spec==='arms')
+            && spec!=='feral');
+        const highest=points.indexOf(Math.max(...points));
+        const featured=trees[highest].filter((_,j)=>ranks[highest][j]>0)
+            .sort((a,b)=>b.row-a.row)[0].name;
+        const name=(!level && names[cls+'-'+spec]?.[i]) || featured;
+        const variant=variants.filter(v=>v[0]===mode).length>1 ? ' '+variants.slice(0,i+1).filter(v=>v[0]===mode).length : '';
+        const title=name+' - '+kinds[mode]+variant+' - '+points.join('/');
         const row = {id,title,token:key,spec,role,mode,kind:kinds[mode],layout,from:10,to:9+sum(points),
             source:'Wowhead Forever',url:'https://www.wowhead.com/forever/'+page,order,inferred:true};
+        if (raid) row.raid=true;
         rows[key].push('        {'+Object.entries(row).map(([k,v]) => k+'='+quote(v)).join(',')+'},');
     }
 }

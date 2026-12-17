@@ -7,9 +7,11 @@ local extra={simpleUI=true,theme="forever",accent="gold",textScale=1,rowDensity=
     bagItemLevel=true,bagBindingLabels=true,talentPointReminder=true,gearHuntPins=false,characterUpgradeButton=true}
 extra.questMapPins=false;extra.flightMapPins=true;extra.journeyMinimap=false
 extra.bagStableLayout=true
+extra.auctionHover=true
 extra.questPickupPins=false;extra.mapDungeonPins=true;extra.mapBookPins=false;extra.openMapIntegration=true
 extra.worldPinSize=22;extra.miniPinSize=18
 extra.dungeonOverlay=false;extra.dungeonBlueprint=true
+extra.dungeonMapMode="auto";extra.dungeonCamera={}
 extra.mapBoatPins=true
 extra.mapAccessPins=false;extra.mapWalkExits=true;extra.mapPassagePins=true;extra.mapGuidePins=true;extra.mapTransportPins=false
 extra.partyQuestSync=false;extra.questTrackerScroll=false
@@ -30,6 +32,8 @@ P.bounds.barScale={.65,1.5};P.bounds.barWidth={400,2200};P.bounds.barFontSize={1
 P.integers.barFontSize=true;P.integers.barWidth=true
 P.choices.barPosition={top=true,bottom=true,floating=true};P.choices.xpRateWindow={["0"]=true,["300"]=true,["900"]=true}
 P.choices.barAlignment={split=true,center=true}
+P.choices.startPage.Auctions=true
+P.choices.dungeonMapMode={auto=true,map=true,plan=true,blueprint=true,textured=true}
 P.bounds.xpProgressTextSize={10,18}
 P.integers.xpProgressTextSize=true
 P.bounds.xpProgressWidth={150,600};P.bounds.xpProgressOffset={0,400}

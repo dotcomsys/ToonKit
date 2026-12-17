@@ -7,7 +7,7 @@ local function slotLabel(slot)
 end
 local slotNames={}
 for _,slot in ipairs(ns.Data.slots) do slotNames[slot[1]]=slotLabel(slot) end
-local sourceChoices={{"all","All sources"},{"owned","In your bags"},{"quest","Quest rewards"},
+local sourceChoices={{"all","All sources"},{"owned","In your bags"},{"auction","BoE auctions"},{"quest","Quest rewards"},
     {"dungeon","Dungeon drops"},{"raid","Raid drops"},{"crafted","Crafted"},{"vendor","Vendors"},{"reputation","Reputation"},{"world","World drops"},{"rare","Rare drops"}}
 local scopes={{"slots","My equipment"},{"leveling","Upgrades"},{"prebis","Pre-BiS"},{"bis","BiS"},{"classSets","Class sets"},{"raidTiers","Raid tiers"},{"available","Slot search"},
     {"active","Tracked"},{"completed","Completed"},{"removed","Removed"},{"sets","Saved sets"}}
@@ -25,8 +25,9 @@ local function choiceMenu(choices,current,width,title,choose)
 end
 local function matchingSource(item,filter)
     if not filter or filter=="all" then return item end
+    if filter=="auction" then return ns.ItemComparison.AuctionCandidate(item) and item or nil end
     local function matches(source)
-        if filter=="owned" then return source.owned==true end
+        if filter=="owned" then return source.inBags==true or source.source=="In your bags" end
         if filter=="quest" then return source.quest~=nil or source.sourceKind=="quest" end
         if filter=="dungeon" then return source.sourceKind~="raid" and (source.dungeon~=nil or source.sourceKind=="dungeon") end
         if filter=="reputation" then
@@ -70,7 +71,10 @@ local function sources()
     if E.sourceFocus then coroutine.yield(E.sourceFocus);if E.inspection then return end end
     for _,item in ipairs(ns.State.bags) do
         if item.id and (not item.info or not item.info.equip or ns.Data.equipSlots[item.info.equip]) then
-            coroutine.yield(ns.Forever.BagSource(item.id,item.link))
+            local source=ns.Forever.BagSource(item.id,item.link)
+            source.bag,source.bagSlot=item.bag,item.slot
+            source.boundKnown,source.bound=item.boundKnown,item.bound
+            coroutine.yield(source)
         end
     end
     -- Opening the character sheet only compares carried gear. Full discovery
@@ -266,7 +270,9 @@ local function score(job,raw,recheck)
         if job.scope=="prebis" and raidOrigin(raw) then return end
         if (job.scope=="prebis" or job.scope=="bis") and raw.source=="In your bags" then return end
         if job.scope=="raidTiers" and raw.sourceKind~="raid" then return end
-        if (job.scope=="available" or job.scope=="prebis" or job.scope=="bis") and job.filter~="owned" and not matchingSource(raw,job.filter) then return end
+        -- Inventory membership and binding are item attributes, available
+        -- after the bag snapshot and native item load, not catalog metadata.
+        if job.filter~="owned" and job.filter~="auction" and not matchingSource(raw,job.filter) then return end
     end
     if type(raw.id)~="number" or not ns.Rules.ForeverContent(raw) or not inspection and
         not G.SourceConditions(raw) then return end
@@ -328,6 +334,10 @@ local function score(job,raw,recheck)
     record.futureRequirement=preview and requirement
     record.upgrade=usable and not record.referenceOnly and ns.Forever.Upgrade(comparison)
     record.owned=(ns.State.owned[raw.id] or 0)>0
+    record.inBags=raw.source=="In your bags"
+    for _,link in ipairs(job.carried[raw.id] or {}) do
+        if link==record.link or ns.Market.SameLink(link,record.link) then record.inBags=true;break end
+    end
     if #slots>1 then
         record.slotAdvice={}
         for _,other in ipairs(slots) do
@@ -378,6 +388,13 @@ function E.Start()
         focus=E.sourceFocus,inspection=E.inspection,role=ns.char.playstyle,weights=ns.db.settings.weights,weightRevision=E.weightRevision,
         automatic=ns.SpecItemAdvice.Profile(),armor=ns.char.gearArmor,buildChoice=ns.char.equipmentSpec,profile=ns.SpecItemAdvice.ProfileForSpec(ns.char.equipmentSpec)}
     local job=E.job
+    job.carried={}
+    for _,item in ipairs(ns.State.bags or {}) do
+        if item.id and item.link then
+            local variants=job.carried[item.id] or {}
+            variants[#variants+1]=item.link;job.carried[item.id]=variants
+        end
+    end
     local firstTick=true
     local function tick()
         if E.job~=job or not job.running then return end
@@ -410,7 +427,7 @@ local function resolveWaitingSlot()
         E.slot=slots[1];E.waitingSlot=nil;return true
     end
     if info or not ns.API.queued[id] and not ns.API.requested[id] then
-        E.wanted=nil;E.waitingSlot=nil;return true
+        E.waitingSlot=nil;return true
     end
     return false
 end
@@ -454,19 +471,23 @@ itemReady=function(ids)
     end
 end
 ns.Listen("ITEM_DATA_READY",itemReady)
+ns.Listen("MARKET_UPDATED",function() if visible() and E.selected then refresh(true) end end)
 ns.Listen("EQUIPMENT_WEIGHTS_CHANGED",function() E.weightRevision=E.weightRevision+1;refresh(true) end)
 ns.Listen("ITEM_DATA_UNAVAILABLE",function(id)
     if E.job and E.job.pending[id] then ns.After("equipmentItemDrain",itemReady,.4) end
-    if E.waitingSlot==id then E.waitingSlot=nil;E.wanted=nil;refresh(true) end
+    -- The inspection job will retry. Retain the requested item while the
+    -- client has not supplied its slot, including late success after timeout.
+    if E.waitingSlot==id then E.waitingSlot=nil;refresh(true) end
 end)
 local function targetRows(completed,removed)
     local rows={}
     for id,target in pairs(removed and ns.char.gearRemovedTargets or ns.char.farming) do
         local done=target.obtained or (ns.State.owned[id] or 0)>0
         if ns.Rules.ForeverContent(target) and (removed or not not done==completed) then
-            local info=ns.API.Item(id)
+            local link=type(target.link)=="string" and tonumber(target.link:match("item:(%d+)"))==id and target.link or nil
+            local info=ns.API.Item(link or id)
             local slots=info and ns.Data.equipSlots[info.equip]
-            if slots and slots[1] then local record=ns.Copy(target);record.id=id;record.info=info;record.link=info.link;record.owned=done;record.slot=slots[1];rows[#rows+1]=record end
+            if slots and slots[1] then local record=ns.Copy(target);record.id=id;record.info=info;record.link=link or info.link;record.owned=done;record.slot=slots[1];rows[#rows+1]=record end
         end
     end
     table.sort(rows,function(a,b) if a.slot~=b.slot then return a.slot<b.slot end;return a.info.name<b.info.name end);return rows
@@ -658,16 +679,26 @@ local function gearHeader(scope)
         local status=profile.fallback and "Estimates only - select a build to rank" or
             total==0 and ("Open "..title.." for all-slot rankings") or
             (owned.." / "..total.." top targets owned  -  "..total.." of "..#ns.Data.slots.." slots ranked")
-        label:SetText(title.."  -  "..status.."  -  "..(profile.name or "Current build"))
+        label:SetText(title.."  -  ToonKit model  -  "..status.."  -  "..(profile.name or "Current build"))
     end
     E.DrawProgress()
     U.Tooltip(bar,bis and "BiS ownership" or "Pre-BiS ownership",{
+        "ToonKit calculates these targets from your build and equipment. They are independent of published lists.",
         "Best fully scored targets for your current character. Estimates and future items stay separate.",
         "Paired slots are ranked independently. Separate copies count toward ownership."})
     M.y=M.y-32
 end
 local function itemName(item)
-    return item and (item.link or item.info and (item.info.link or item.info.name) or item.name or "Loading item")
+    if not item or not (item.id or item.info or item.link or item.name) then return end
+    return item.link or item.info and (item.info.link or item.info.name) or item.name or "Loading item"
+end
+local function auctionText(item)
+    local price,problem,units,age=ns.ItemComparison.AuctionCost(item)
+    if price then
+        local lot=units>1 and (" for "..units) or ""
+        return "Exact AH buyout - "..ns.Gold.Format(price)..lot.." ("..age..")"
+    end
+    if problem then return "BoE - "..problem..". More > Check auctions." end
 end
 local function slotGrid(scope,bySlot,topItems,loading)
     local home=scope=="slots"
@@ -710,7 +741,7 @@ local function slotGrid(scope,bySlot,topItems,loading)
             caption=caption.."  "..color..text..(candidate.percent and " "..candidate.percent or "").."|r"
             detail=home and itemName(candidate) or (candidate.owned and "Owned - " or "")..(candidate.source or "Review source")
         elseif home then
-            detail=worn and "Compare alternatives" or "Find gear for this slot"
+            detail=itemName(worn) and "Compare alternatives" or "Find gear for this slot"
         elseif #alternatives>0 then
             detail=#alternatives.." listings - review requirements"
         else
@@ -729,6 +760,7 @@ local function slotGrid(scope,bySlot,topItems,loading)
         end)
         local hint={detail}
         if candidate and candidate.decision then hint[#hint+1]=candidate.decision end
+        if not home and candidate then hint[#hint+1]=auctionText(candidate) end
         if not home then hint[#hint+1]="Worn - "..(itemName(worn) or "Empty slot") end
         U.Tooltip(b.hit,slotLabel(entry),hint,item and (item.link or item.info and item.info.link))
     end
@@ -782,19 +814,22 @@ function M.Equipment()
             if not slot then pickSlot(nil,scope)
             else pickSlot(slot,scope=="slots" and "available" or scope) end
         end))
-        if scope=="available" or progression and E.slot then
+        if slotList or progression and E.slot then
             control(choiceMenu(sourceChoices,E.sourceFilter or "all",160,"Choose an acquisition source",function(filter)
-                E.inspection=nil;E.sourceFocus=nil;E.sourceFilter=filter;E.selected=nil;E.sourceChoice=nil;M.Render()
+                E.inspection=nil;E.sourceFocus=nil;E.sourceFilter=filter~="all" and filter or nil
+                E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render()
             end))
+        end
+        if scope=="available" or progression and E.slot then
             control(choiceMenu(resultFilters,E.gearFilter or "all",112,"Choose which results to show",function(filter)
-                E.gearFilter=filter;E.selected=nil;E.sourceChoice=nil;M.Render()
+                E.gearFilter=filter;E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render()
             end))
         end
     end
     if leveling then
         local filters={{"gains","Upgrades + est."},{"upgrade","Confirmed only"},{"estimated","Estimates"},{"future","Future"},{"owned","In bags"}}
         control(choiceMenu(filters,E.gearFilter or "gains",133,"Show upgrade type",function(filter)
-            E.gearFilter=filter;E.selected=nil;E.sourceChoice=nil;M.Render()
+            E.gearFilter=filter;E.selected=nil;E.wanted=nil;E.sourceChoice=nil;M.Render()
         end))
     end
     if scope~="slots" then
@@ -816,7 +851,7 @@ function M.Equipment()
     find:SetEnabled(not scanning)
     if scope=="slots" and gearQuestCommand() then control(U.Button(M.body,"Open GearQuest",148,openGearQuest)) end
     if picker then
-        if scope=="available" or progression and E.slot or leveling and M.width<952 then
+        if scope=="available" or progression and E.slot or leveling and M.width<1100 then
             picker:SetPoint("TOPRIGHT",-18,M.y-height-5)
             height=height+picker:GetHeight()+5
         else
@@ -913,7 +948,7 @@ function M.Equipment()
                 local estimate=group=="estimated" and (item.delta or 0)>0
                 local gain=item.upgrade or estimate
                 matches=(not filter or filter=="gains") and gain or filter=="upgrade" and item.upgrade
-                    or filter=="estimated" and estimate or filter=="owned" and gain and item.owned
+                    or filter=="estimated" and estimate or filter=="owned" and gain and item.inBags
                     or filter=="future" and group=="future" and (item.delta or 0)>0
             end
             local source=matchingSource(item,E.sourceFilter)
@@ -960,6 +995,10 @@ function M.Equipment()
             local points=score~=high and string.format("%+.1f to %+.1f points",score,high) or string.format("%+.1f points",score)
             state=(state and state.." - " or "")..points
         end
+        if E.sourceFilter=="auction" then
+            local price=auctionText(item)
+            if price then source=price.." - "..source end
+        end
         list[#list+1]={value=key,label=label,icon=item.info.icon,iconSize=32,link=item.link,section=section,subtitle=state and (state.." · "..source) or source,subtitleLines=2}
     end
     if not selected and not E.wanted and (leveling or progression or not E.selected) then selected=rows[1] end
@@ -978,9 +1017,12 @@ function M.Equipment()
         elseif E.CatalogScope() and (not fresh(job) or job.running) then
             M.Line("Loading available gear...")
         elseif E.CatalogScope() and pending>0 then M.Line("Waiting for "..pending.." item details from the client.")
+        elseif E.sourceFilter or E.query and E.query~="" or leveling and E.gearFilter and E.gearFilter~="gains" then
+            M.Line(E.sourceFilter=="auction" and "No matching bind-on-equip items in the loaded results." or "No items match this filter.")
+            M.Action("Clear filters",function() E.query="";E.gearFilter=nil;E.sourceFilter=nil;E.selected=nil;E.wanted=nil;M.Render() end,140)
         elseif leveling then
             M.Line("No confirmed upgrades you can equip right now.")
-            M.Action("Search this slot",function() E.scope="available";E.selected=nil;M.Render() end,145)
+            M.Action(E.slot and "Search this slot" or "Browse all gear",function() pickSlot(E.slot,"available") end,145)
         elseif total>0 then
             M.Line("No items match this filter.")
             M.Action("Clear filters",function() E.query="";E.gearFilter=nil;E.sourceFilter=nil;E.selected=nil;M.Render() end,140)
@@ -1010,7 +1052,7 @@ function M.Equipment()
             elseif E.slot and E.CatalogScope() then
                 local worn=ns.State.equipment[E.slot]
                 M.Heading(slotName.." · Equipped")
-                M.Line(worn and (worn.link or worn.info and worn.info.name or "Reading item...") or "Empty slot")
+                M.Line(itemName(worn) or "Empty slot")
                 if scope~="prebis" then M.Action("Pre-BiS for this slot",function() pickSlot(E.slot,"prebis") end,200) end
                 if scope~="bis" then M.Action("BiS for this slot",function() pickSlot(E.slot,"bis") end,200) end
                 M.Action("Choose another slot",function() pickSlot(nil,scope) end,200)
@@ -1033,7 +1075,7 @@ function M.Equipment()
         local decision,advice,requirement=ns.ItemComparison.GearDecision(item,item.info,itemSlot,profile)
         if decision then M.Line(decision,"GameFontNormal") end
         if rank then
-            M.Line("Ordered by conservative slot score for "..(profile.name or "your build")..". Percentages compare weighted points, not DPS.","GameFontHighlightSmall")
+            M.Line("ToonKit ranks by conservative slot score for "..(profile.name or "your build")..". Percentages compare weighted points against equipped gear.","GameFontHighlightSmall")
         end
         if advice and advice.delta and not advice.percent then
             M.Line("No reliable percentage for the available stats and equipped baseline.","GameFontHighlightSmall")
@@ -1049,6 +1091,8 @@ function M.Equipment()
         if value~=nil then M.Line("Verified vendor value · "..ns.Gold.Format(value),"GameFontHighlightSmall") end
         M.Heading("Acquisition")
         M.Line(item.source or "No confirmed acquisition instructions available.")
+        local auction=auctionText(item)
+        if auction then M.Line(auction,"GameFontHighlightSmall") end
         if item.requirements then M.Line(item.requirements) end
         if item.faction or item.side then M.Line("Faction - "..tostring(item.faction or item.side),"GameFontHighlightSmall") end
         if item.recipeSpell then
@@ -1124,6 +1168,9 @@ function M.Equipment()
         local point=E.sourceChoice and E.sourceChoice.id==item.id and E.sourceChoice or item
         if point.map and point.x and point.y then actions[#actions+1]={label="Map",run=function() C.Map(point) end} end
         local sources={}
+        if ns.ItemComparison.AuctionCandidate(item) and M.OpenAuctionItem then
+            sources[#sources+1]={"Check auctions",function() M.OpenAuctionItem(item.link or item.info.link) end}
+        end
         if item.quest or item.recipeSpell or item.sourceKind=="crafted" then
             sources[#sources+1]={"Acquisition requirements",function() M.OpenGearRequirements(item) end}
         end

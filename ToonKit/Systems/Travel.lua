@@ -1057,8 +1057,8 @@ function T.Connection(destination,goal)
             found=ns.Copy(stages[1]);found.stages=stages
         end
         -- A local sign can guide the approach, never extend the graph.
-        -- Prefer direct recorded crossings over signs, and signs over detours.
-        if not found or (found.stages and #found.stages>1) then
+        -- A shortcut sign cannot supersede a verified multi-zone crossing.
+        if not found then
             local bestSign,near
             for _,pin in ipairs(T.MapExits(current)) do
                 if pin.approach and pin.to==destination.map and walkableBorder(current,pin.to) then

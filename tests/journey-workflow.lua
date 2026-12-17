@@ -34,6 +34,8 @@ C_QuestLog={GetNextWaypoint=function(id) if id==12345 then return 1434,.3,.45 en
 v=J.View()
 assert(v.connectionMissing and v.status=="Destination only" and v.nearby[1].id==12345)
 assert(v.travelInstructions:find("Direct bearing only",1,true))
+local compact=J.View(true)
+assert(compact.connectionMissing and compact.nearby[1].id==12345 and compact.nearby[1].point.x==.3)
 assert(ns.char.route==original and ns.char.routeMode=="manual")
 local P=ns.DungeonJourney
 local choose=P.ChooseTrip
@@ -199,4 +201,59 @@ assert(ns.char.polestarCampaignArchive.steps["polestar:stale"][1]=="confirmed")
 assert(ns.char.polestarCampaignArchive.byGoal.speedrun.id=="solo:stale")
 J.SetGuideSource("polestar")
 assert(J.Get(circuit) and J.View().route.id==circuit,"do not interrupt a selected circuit")
+
+-- Same-map relocation, points on separate floors and mixed-edition
+-- alternatives must not reuse a previous quest contact.
+local x,y=.1,.1
+ns.API.Position=function() return map,x,y end
+local N=ns.Navigation
+local goal={id="test",t="accept",map=map,x=.2,y=.2,z=1,
+    locations={{map=map,x=.1,y=.1,classic=true},{map=map,x=.6,y=.7}}}
+assert(N.FinalLocation(goal)==goal)
+x,y=.6,.7
+assert(N.FinalLocation(goal)==goal.locations[2])
+local other=ns.Copy(goal);other.locations[2].z=33
+assert(N.FinalLocation(other)==other.locations[2])
+ns.State.quests={{id=12345,title="Quest"}}
+local pin,_,destination=N.Location({quest=12345,t="complete"})
+assert(pin==destination and destination.x==.3)
+local objective={{text="First",finished=false},{text="Second",finished=false}}
+C_QuestLog.GetQuestObjectives=function()return objective end
+C_QuestLog.ReadyForTurnIn=function()return true end
+local turnin={quest=12345,t="turnin",title="Quest",map=1413,x=.4,y=.4}
+local recover=J.RecoverTurnIn(turnin,{},1)
+assert(recover and not N.Destination(recover),"quest-wide marker must not stand in for two targets")
+objective[2].finished=true
+recover=J.RecoverTurnIn(turnin,{},1)
+assert(recover and N.Destination(recover).x==.3 and not J.ReadyToTurnIn(12345))
+objective[1].finished=true
+assert(not J.RecoverTurnIn(turnin,{},1) and J.ReadyToTurnIn(12345))
+assert(N.Destination(turnin).map==map and not J.GoalDone(turnin),"ready is not turned in")
+
+-- Current-origin taxi observations are directional. A taxi map may show
+-- destinations inside a neighbouring map texture. Inspect the new context
+-- and ensure no measurement or saved route is consumed by previewing it.
+ns.char.preferWalking=false
+local taxiRows={{nodeID=11,name="Departure",state=1},{nodeID=22,name="Landing",state=2}}
+Enum={FlightPathState={Current=1,Reachable=2}}
+C_TaxiMap={GetAllTaxiNodes=function(id) if id==map then return taxiRows end end}
+ns.Emit=noop;T.FlightSlots=noop;T.TaxiState=function(row) return row.state end
+T.FlightTime=function(a,b) assert(a==11 and b==22);return "test measurement" end
+ns.State.faction="Horde"
+assert(T.CaptureFlights())
+assert(ns.char.travelFlightContext[11].zone==map)
+local target={map=1429,x=.7,y=.3}
+ns.char.travelNodes[22].points[target.map]=target
+assert(T.Transport(target,map).kind=="fly")
+assert(not T.Transport({map=map},target.map))
+ns.State.faction="Alliance";assert(not T.Transport(target,map))
+ns.State.faction="Horde";local client=ns.API.Client
+ns.API.Client=function()return {supported=true,build="99999"} end
+assert(not T.Transport(target,map))
+ns.API.Client=client
+assert(T.Transport(target,map).to==22)
+taxiRows[2].state=3
+T.CaptureFlights()
+assert(not T.Transport(target,map))
+assert(ns.char.route==circuit and ns.char.routeMode=="manual")
 print("Journey source switching, saved preferences, manual detour, faction ports, local priorities, missing connection, responsive panels and callbacks passed")

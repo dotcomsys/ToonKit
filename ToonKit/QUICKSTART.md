@@ -10,7 +10,11 @@ ToonKit supports the WoW Forever client. The version beside the journal title id
 
 **Party quests** use native data first. If your group wants to share more, each player can enable **Settings > Journey > Tracker > Share quest progress**. This sends quest IDs, status and objective counts to the party on hover. No history is saved. An unavailable response does not imply a missing quest.
 
-**Auction lookup** accepts an item dropped or pasted into the search panel at an open auction house. A partial search is insufficient for a confirmed shopping price.
+**Auctions** opens from the journal, Bags or `/tk ah`. Enter an item ID or a link anywhere to read saved prices. Visit an auctioneer to search a name or use **Scan bags** and **Scan market**. A browse low is a preview. Select **Check price** for the listings. You still buy and sell in the native auction house.
+
+Set **Want** before saving a shopping entry. **Watch** adds it to the watchlist. Use **History** for previous asks, **Selling** for alternatives and **Recipes** for learned crafts with fixed ingredients and output. Costs use the available quantities and whole lots. A missing or partial result cannot confirm the shopping bill. Estimated margins exclude fees. Optional provider estimates remain separate.
+
+Hover an item for its local asking price. Hold Shift for more information. To return to Shift-only prices, turn off **Auction prices on hover** in Settings. In **Crafting Materials** or on an eligible BoE equipment target, choose **Check auctions** to inspect that item. Use **Back** to return.
 
 ## Crafting Materials
 
@@ -34,7 +38,7 @@ In the Hall of Thanes, turn left before the closed central entrance and descend 
 ## Follow a plan
 
 - In **Talents > Build guides**, choose a spec for your character, then your level or Full build. Wowhead Forever supplies final allocations. ToonKit infers an order for level previews. Published core leaves points open. WoW Forever Builds supplies separate published orders. Click a source label to copy its address. A list with full talent names appears when icons are missing. Green marks the next point the client allows. Hover a node to compare learned and preview ranks. Save preview creates a separate plan without changing your active plan. A conflict later in the order does not invalidate a shorter preview.
-- In **Professions**, choose a gathering area and press Start. Follow the numbers once, in order. Click a marker to change the destination. Pause or Stop returns to Journey. Clear a manual waypoint before resuming. Fishing targets just the selected spot.
+- In **Professions**, pick a gathering area and choose **Start** or use **Nearest** in that zone to check for a reachable start. Numbers suggest a circuit. Missing terrain leaves gaps. Choose a point manually when a walk cannot be established. **Repeat** keeps the circuit active. Pause or Stop returns to Journey. Clear a manual waypoint before resuming. Fishing targets just the selected spot.
 - For crafting, open the profession window to refresh learned recipes. Select a step to inspect the skill range and shortages. Grey or unchecked steps do not contribute to confirmed totals.
 - In **Equipment**, a percentage compares weighted slot scores. A two-handed replacement includes the off-hand. An unmet source or level requirement can leave an item available for preview. Search the auction house again if a shopping price is over an hour old. An empty complete search clears the usable price.
 
@@ -95,7 +99,7 @@ On the world map, enable **ToonKit Layers > Show ToonKit map layers**. **Caves, 
 - In **Dungeons**, search by name or ID. Use the wheel over a list or its details to move them independently. Quest chains are grouped by prerequisite and numbered within the dungeon. Parallel branches can share a step. **All** includes quests for other characters. **Do now** keeps the original step numbers.
 - **Include in Journey** and **Leave out of Journey** control dungeon preparation for that quest in the questing campaign. Native quest tracking is separate.
 - Use the map icon on a dungeon card, or Shift-click a dungeon or raid journal entrance on the world map or minimap. A normal click follows the entrance.
-- **Blueprint** opens the selected floor. Use **All floors** to look for connections. Height slices filter one floor. Floor spacing is schematic. The overhead view works with line support. Rotation and tilt require vertex support. See the Dungeon renderer line in `/tk diagnostics` for the active mode.
+- Choose **2D Map**, **Blueprint**, **3D Blueprint** or **3D Textured**. ToonKit remembers the preference when you open a boss or another floor. Hover an unavailable mode to check which floor data or client feature is missing. Use **All floors** to compare levels. Teal surfaces show changes in height. Floor spacing is schematic. The Dungeon renderer line in `/tk diagnostics` shows the active mode.
 - **Follow next stop** uses this visit's progress. **View all** keeps guidance active. **Stop following** ends it. When guidance pauses at a gap, walk on foot from the named landing to the next. Check **Dungeon crossing** in `/tk diagnostics` and use `/tk observations` for your local record.
 - On multi-step routes the numbered strip shows visits in travel order. **Previous** and **Next** follow that order, including returns to earlier rooms. **Back** revisits your last selection. Open the floor menu to browse another wing or **Follow my floor** when the client identifies your location.
 - Use **Run** to select among alternate guides on the same floor, including Maraudon's Purple, Orange and Both sides and Dire Maul North's Full clear and Tribute run. Only the selected route is drawn.

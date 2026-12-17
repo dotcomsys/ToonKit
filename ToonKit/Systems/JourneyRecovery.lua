@@ -12,7 +12,7 @@ function J.RecoverTurnIn(goal,step,index)
     local generic
     for _,record in ipairs(J.QuestIndex(route)[goal.quest] or {}) do
         local source=record.goal
-        if not J.OptionalDeferred(source)
+        if ns.Rules.ForeverContent(source) and J.Applies(source.only) and not J.OptionalDeferred(source)
             and (source.t=="kill" or source.t=="collect" or source.t=="complete" or source.t=="interact") then
             local done,reason=J.GoalDone(source)
             if J.Status(route,record.step)=="skipped" or reason=="skipped" then
@@ -33,6 +33,12 @@ function J.RecoverTurnIn(goal,step,index)
             if not J.GoalDone(nativeGoal) then found[#found+1]=nativeGoal end
         end end
         if #found==0 and generic then found[1]=generic end
+        -- A quest-wide waypoint is safe only for the sole remaining objective.
+        if #found==1 and found[1].nativeText and found[1]~=generic then
+            local unfinished=0
+            for _,objective in ipairs(native) do if J.ObjectiveState(objective)~=true then unfinished=unfinished+1 end end
+            if unfinished==1 then found[1].nativeQuestNavigation=true end
+        end
     end
     if #found==0 then return end
     local recovery=ns.Copy(step or {});recovery.text="Finish "..(goal.title or "the quest").." before returning";recovery.goals={}
@@ -52,11 +58,26 @@ local function localWork(goal,index,route,steps)
     if not goal or not index or ns.char.customWaypoint or J.focusGoal or ns.char.routeMode~="auto" or ns.char.journeyPaused or ns.char.routeReturn
         or goal.dungeon or goal.requiresDungeon or goal.optional or (goal.t~="accept" and goal.t~="level" and not goal.quest) then return end
     local short=goal.t=="level" and type(goal.level)=="number" and goal.level>ns.State.level
-    if not short and not J.Blocked(goal) then return end
+    local reason=short and ("Reach level "..goal.level) or J.Blocked(goal)
+    if not reason and (not goal.quest or not goal.map or goal.direct or goal.enrouteDestination) then return end
     route=route or J.Get(ns.char.route)
     if not route or route.id~=ns.char.route or route.category~="Leveling" or route.instanceHold then return end
-    local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
-    if not map then return end
+    local map,x,y=ns.API.Position()
+    if not map or not x or not y then return end
+    local stranded=not reason
+    if stranded then
+        -- Do not delay a routed trip or an explicit travel instruction.
+        -- A final bearing or a sign without a crossing is not a route.
+        if ns.char.questFocus or ns.char.journeyGoal=="speedrun" then return end
+        if goal.map==map or not ns.Navigation or goal.t~="accept" and goal.t~="turnin"
+            and goal.t~="kill" and goal.t~="collect" and goal.t~="complete" and goal.t~="interact" then return end
+        local destination=ns.Navigation.Destination(goal)
+        if not destination or destination.map==map then return end
+        if ns.Travel.Transport(destination,map) then return end
+        local leg=ns.Travel.GroundConnection(destination,goal)
+        if leg and leg.stages and #leg.stages>0 then return end
+        reason="No verified connection to the next stop"
+    end
     steps=steps or J.Steps(route)
     local candidates={}
     for i=index+1,math.min(index+24,#steps) do
@@ -65,6 +86,7 @@ local function localWork(goal,index,route,steps)
             and not (ns.SoloRoutes and ns.SoloRoutes.CampingStepDeferred(step)) then
             for _,g in ipairs(step.goals or {}) do
                 if g.quest and g.map==map and g.x and g.y and not g.optional and not g.dungeon and not g.requiresDungeon and not J.OptionalDeferred(g)
+                    and (not stranded or g.t~="accept" and J.OnQuest(g.quest))
                     and (g.t=="accept" or J.OnQuest(g.quest) and (g.t=="turnin" or g.oi))
                     and J.Applies(g.only) and ns.Rules.ForeverContent(g) and not J.Blocked(g) and not J.GoalDone(g) then
                     local active=J.OnQuest(g.quest)
@@ -75,14 +97,18 @@ local function localWork(goal,index,route,steps)
                         local meta=ns.Forever.Quest(g.quest)
                         if meta and not meta.classic and not ns.Forever.PickupRestriction(g.quest) then priority=2 end
                     end
-                    if priority then candidates[#candidates+1]={goal=g,step=step,index=i,priority=priority} end
+                    if priority then
+                        local point=g
+                        if ns.Navigation then point=ns.Navigation.Destination(g) end
+                        if point and point.map==map then
+                            candidates[#candidates+1]={goal=point,source=g,step=step,index=i,priority=priority}
+                        end
+                    end
                 end
             end
         end
     end
     if #candidates==0 then return end
-    local _,x,y=ns.API.Position()
-    if not x or not y then return end
     local here={map=map,x=x,y=y}
     local back=goal.map==map and goal.x and goal.y and goal or here
     local w,h=ns.WalkingNavigation.Scale(map)
@@ -99,16 +125,11 @@ local function localWork(goal,index,route,steps)
             if not score or cost<score then best,score=c,cost end
         end
     end
-    if best then return best.goal,best.step,best.index end
+    if best then return best.source,best.step,best.index,reason end
 end
 function J.Action(route,steps)
     local focus=J.focusGoal
     local goal,step,index=action(route,steps)
-    local alternate,group,cursor=localWork(goal,index,route,steps)
-    if alternate then
-        if ns.ActionEvidence then ns.ActionEvidence.Watch(alternate) end
-        return alternate,group,cursor,{index=index,goal=goal,reason=J.Blocked(goal) or ("Reach level "..tostring(goal.level))}
-    end
     local retained=J.focusGoal
     if focus and focus.route==ns.char.route and focus.index==index then J.focusGoal=focus end
     local recovered,recovery,position=J.RecoverTurnIn(goal,step,index)
@@ -117,5 +138,10 @@ function J.Action(route,steps)
         return recovered,recovery,position
     end
     J.focusGoal=retained
+    local alternate,group,cursor,reason=localWork(goal,index,route,steps)
+    if alternate then
+        if ns.ActionEvidence then ns.ActionEvidence.Watch(alternate) end
+        return alternate,group,cursor,{index=index,goal=goal,reason=reason}
+    end
     return goal,step,index
 end

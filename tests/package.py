@@ -21,6 +21,15 @@ def main(archive):
     with ZipFile(archive) as addon, ZipFile(archive.with_name(archive.stem + "-Source.zip")) as source:
         assert len(source.namelist()) == len(set(source.namelist()))
         assert len(addon.namelist()) == len(set(addon.namelist()))
+        for archive_file in (addon,source):
+            names=set()
+            for name in archive_file.namelist():
+                parts=name.split('/')
+                assert not any(p in ('', '.', '..') or ':' in p or '\\' in p for p in parts), name
+                assert name.casefold() not in names, name
+                names.add(name.casefold())
+            checksum=archive_file.filename+'.sha256'
+            assert digest(Path(archive_file.filename).read_bytes())==Path(checksum).read_text(encoding='utf-8-sig').split()[0].lower()
         assert set(addon.namelist()) < set(source.namelist())
         for name in addon.namelist():
             assert addon.read(name) == source.read(name), name
@@ -56,6 +65,9 @@ def main(archive):
                         case.read_text(encoding='utf-8-sig'), name='@' + case.as_posix())
                     if case.name == "preservation.lua":
                         check_links(result)
+                    if case.name == "coverage.lua":
+                        header="instance,floor,route,visit,leg,firstPoint,lastPoint,markers\n"
+                        assert (root / "audit/route-gaps.csv").read_text(encoding="utf-8")==header+result
                     print("PASS packaged", case.stem, flush=True)
             finally:
                 os.chdir(previous)

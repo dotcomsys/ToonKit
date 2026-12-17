@@ -234,7 +234,7 @@ function M.Settings()
     local aliases={General="Appearance",Bags="Inventory",Modules="Character"}
     M.settingsPage=aliases[M.settingsPage] or M.settingsPage or "Appearance"
     M.Line("Settings","GameFontNormalLarge")
-    local left,right,width,bottom=panels("settings",205)
+    local left,right,width=panels("settings",205)
     for i,name in ipairs(pages) do local page=name
         selection(left.content,page,"",i,163,M.settingsPage==page,function() M.settingsPage=page;M.Render() end)
     end
@@ -242,7 +242,11 @@ function M.Settings()
     M.settingsEmbedded=true
     local key=M.settingsPage..":"..tostring((M.settingsSections or {})[M.settingsPage])
     local ok,err=pcall(M.InPane,right,width,key,settings)
-    left:SetHeight(math.max(left:GetHeight(),right:GetHeight()));M.settingsEmbedded=nil;M.y=math.min(bottom,M.y-right:GetHeight()-8);if not ok then error(err) end
+    -- Keep the section list close to its entries, independent of long forms.
+    left:SetHeight(left.content:GetHeight()+24)
+    right:SetHeight(right.content:GetHeight()+24)
+    M.settingsEmbedded=nil;M.y=M.y-math.max(left:GetHeight(),right:GetHeight())-8
+    if not ok then error(err) end
 end
 function M.Farming()
     M.Line("Tracked acquisitions","GameFontNormalLarge")

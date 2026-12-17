@@ -2,7 +2,7 @@
   "ruleset": "forever",
   "interface": 16001,
   "profile": "redistributable",
-  "catalogRevision": "1.87",
+  "catalogRevision": "1.88",
   "generator": "tools/Prepare-Distribution.cjs",
   "sources": [
     {

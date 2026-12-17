@@ -82,27 +82,72 @@ M.Render=function()
 end
 ns.Message=noop;ns.Emit=noop
 local visible={}
+local empty={}
 for class in pairs(ns.Data.wowheadBuilds) do
     S.class=class;S.level=45
     M.talentLibraryOwner=class
     for i=1,class=="DRUID" and 4 or 3 do
         M.talentLibrarySpec=i
-        for _,mode in ipairs({"pve","leveling","instance","pvp","duo","dungeon"}) do
+        for _,mode in ipairs({"pve","leveling","instance","pvp","duo","dungeon","raid"}) do
             M.talentLibraryMode=mode
             M.Render()
+            if not cycles[1] then
+                empty[#empty+1]=class..i..":"..mode
+                assert(table.concat(labels):find("No verified"))
+                assert(actions["View PvE"] or actions["View leveling"])
+            end
             for _,row in ipairs(cycles[1] and cycles[1].values or {}) do
                 local guide=ids[row.value]
                 if guide then
                     assert(guide.token==class and row.label:find(guide.source,1,true))
-                    assert(guide.mode==mode or guide.mode=="both" and (mode=="pve" or mode=="instance"))
-                else assert(row.label:find("WoW Forever Builds",1,true)) end
+                    if mode=="raid" then assert(guide.raid)
+                    else assert(guide.mode==mode or guide.mode=="both" and (mode=="pve" or mode=="instance")) end
+                else
+                    assert(row.label:find("WoW Forever Builds",1,true))
+                    if mode=="raid" then assert(row.label:lower():find("raid")) end
+                end
                 visible[row.value]=true
             end
         end
     end
 end
 assert(size(visible)==151+140)
+table.sort(empty)
+assert(table.concat(empty,",")=="DRUID2:dungeon,DRUID2:duo,DRUID4:duo,HUNTER2:duo,HUNTER3:duo,MAGE1:duo,MAGE2:duo,PALADIN1:duo,PRIEST2:duo,ROGUE1:duo,ROGUE3:duo,SHAMAN1:duo,WARLOCK3:duo,WARRIOR1:instance,WARRIOR2:duo,WARRIOR3:duo")
+local arms=ids["wh-warrior-arms-dps-guide-3"]
+assert(arms.layout=="vgakgd" and arms.title:find("35/16/0",1,true))
+local position=1
+for tree,values in ipairs({"04323213132215201","05500105"}) do
+    for i=1,#values do
+        local key=(tree-1)..("0123456789abcdefg"):sub(i,i)
+        local rank=tonumber(values:sub(i,i))
+        assert(arms.order:sub(position,position+2*rank-1)==key:rep(rank))
+        position=position+2*rank
+    end
+end
+assert(position==#arms.order+1)
+print("196 activity selections, 180 sourced and 16 explicit alternatives")
 for key in pairs(ids) do assert(visible[key],key) end
+
+S.class="PALADIN";M.talentLibraryOwner=S.class;M.talentLibrarySpec=3
+M.talentLibraryMode="instance";M.Render()
+assert(cycles[1] and #cycles[1].values==2,"Retribution raid builds must also be offered in Dungeons")
+local ret=cycles[1].current
+actions.Raiding()
+assert(cycles[1].current==ret and #cycles[1].values==3 and ret=="wh-paladin-retribution-dps-guide-1")
+assert(cycles[1].values[1].label:find("Unsealed Wrath") and cycles[1].values[2].label:find("Shockadin"))
+actions.PvE()
+actions["WoW Forever Builds"]()
+assert(cycles[1].current=="retribution-paladin-pve-guide")
+actions["Wowhead Forever"]()
+assert(cycles[1].current==ret)
+actions["All sources"]()
+actions["Duo leveling"]()
+assert(cycles[1].current=="warrior-paladin-retribution-paladin-group-leveling")
+actions["Wowhead Forever"]()
+assert(not cycles[1] and actions["Show all sources"])
+actions["Show all sources"]()
+assert(cycles[1].current=="warrior-paladin-retribution-paladin-group-leveling")
 
 -- Inject a real-layout Shaman with one missing texture, bonus ranks, a
 -- renamed group, and pending / missing responses. Confirm no plan mutation.
@@ -191,6 +236,58 @@ local _,other=T.GuideStatus(shaman,51)
 assert(other~=key)
 T.nodes[key].canPurchase=true
 T.actual=prior
+-- Level 34, one point unspent. Concussion is part of the full build,
+-- even though a generated preview would fill Enhancement first.
+local level=S.level
+S.level=34
+for _,g in ipairs({shaman,ids["wh-shaman-enhancement-dps-level-1"]}) do
+    local learned,sequence=T.DecodeRecommendation(g,23)
+    assert(learned and not learned["1:102"])
+    learned["1:102"]=1
+    T.actual=learned
+    local message,legal,index=T.GuideStatus(g,25)
+    assert(legal and index==24 and message:find("Next point"),message)
+    local _,fullOrder=T.DecodeRecommendation(g)
+    local personal=assert(T.PersonalPreview(g,25,index,fullOrder))
+    local preview,adjusted=T.DecodeRecommendation(personal,25)
+    assert(preview["1:102"]==1 and adjusted[25]==legal and T.Total(preview)==25)
+    M.talentLibrarySpec=2;M.talentLibraryMode=g.mode;M.guideID=g.id;M.guidePoint=-2
+    M.Render()
+    assert(table.concat(labels):find("Personalized preview"))
+    assert(tips.Concussion:find("Target 1/5") and tips.Concussion:find("Learned 1") and tips.Concussion:find("Final target 5/5"))
+    actions["Full build"]()
+    assert(tips.Concussion:find("Target 5/5"))
+    actions["My level"]()
+    assert(tips.Concussion:find("Target 1/5"))
+    actions["Save preview"]()
+    local found=false
+    for _,saved in pairs(ns.char.builds) do
+        if saved.guideID==g.id and saved.level==34 then
+            assert(saved.ranks["1:102"]==1 and saved.orderOrigin:find("personalized"))
+            found=true
+        end
+    end
+    assert(found)
+    assert(select(2,T.GuideStatus(g,10))==legal and select(2,T.GuideStatus(g,51))==legal)
+    T.nodes[legal].canPurchase=false
+    local _,other=T.GuideStatus(g,25)
+    assert(other and other~=legal)
+    T.nodes[legal].canPurchase=true
+    T.actual["1:102"]=0;T.actual["1:108"]=1
+    local why,badKey=T.GuideStatus(g,25)
+    assert(not badKey and why:find("Elemental Warding"),why)
+end
+T.actual=prior;S.level=level
+local previousCall=ns.API.Call
+ns.API.Call=function(api,method,a,b)
+    if method=="GetSpellInfo" and a==202 then return nil end
+    if method=="GetSpellName" and a==202 then return data[202].name end
+    if method=="GetSpellTexture" and a==202 then return 702 end
+    return previousCall(api,method,a,b)
+end
+T.Read()
+assert(T.available and T.nodes["2:202"].icon==702 and T.nodes["2:202"].name==data[202].name)
+ns.API.Call=previousCall
 local rev=T.revision
 data[202].ranksPurchased=0;data[202].currentRank=1;data[202].activeRank=1;spent=0
 T.Read()

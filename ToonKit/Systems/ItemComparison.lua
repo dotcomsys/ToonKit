@@ -19,7 +19,9 @@ function I.Badge(texture,kind)
     texture:Show()
 end
 function I.Profile()
-    return ns.SpecItemAdvice.Profile()
+    -- Quest rewards, bag advice and the equipment journal must agree. An
+    -- explicit build is character-local and must survive an unreadable tree.
+    return ns.SpecItemAdvice.ProfileForSpec(ns.char and ns.char.equipmentSpec)
 end
 function I.Compare(id,link,wantedSlot,profile,preview)
     local info=ns.Forever.Item(link or id)
@@ -43,7 +45,8 @@ function I.Cached(id,link,slot,profile,preview)
     if I.cacheRevision~=revision then I.cache={};I.cacheRevision=revision end
     profile=profile or I.Profile()
     I.cache=I.cache or {};local key=table.concat({tostring(link or id),tostring(slot or ""),ns.Gear.ProfileKey(profile),
-        profile.gearSpec or "",profile.name or "",tostring(profile.fallback),preview and "preview" or "current"},":")
+        profile.gearSpec or "",profile.name or "",tostring(profile.fallback),tostring(profile.stormstrikeKnown),
+        ns.API.itemVersions[id] or 0,preview and "preview" or "current"},":")
     if I.cache[key] then return I.cache[key] end
     local advice=I.Compare(id,link,slot,profile,preview)
     if advice and advice.kind~="pending" and not advice.retry then I.cache[key]=advice end
@@ -60,6 +63,7 @@ function I.StatusText(advice,upgrade)
         return prefix..(advice.equalWeaponSkill and label.." at equal weapon skill" or label)
     end
     if advice.kind=="noUpgrade" then
+        if advice.physicalOnlyForCaster then return "Physical attack gear for a spell damage build" end
         if advice.preferredArmor then return "Downgrade for "..advice.specName.." · Prefer "..advice.preferredArmor end
         if advice.healingGearForNonHealer then return "Healing-focused item for a non-healing build" end
         if advice.effectsPending then return "Waiting for item effect data" end
@@ -130,6 +134,38 @@ function I.VendorValue(info,quantity)
         or quantity~=math.floor(quantity) or price*quantity>9007199254740991 then return end
     return price*quantity
 end
+
+-- This is an alternative way to acquire a copy, never evidence of a drop,
+-- availability, proficiency or a reason to increase the item's rank.
+function I.AuctionCandidate(item)
+    local bind=Enum and Enum.ItemBind and Enum.ItemBind.OnEquip
+    local info=item and item.info
+    if bind==nil or not info or info.bind~=bind or not ns.Data.equipSlots[info.equip]
+        or item.bound or item.auctionable==false then return false end
+    if item.source=="In your bags" or item.bag~=nil then
+        if not item.boundKnown or item.bound~=false then return false end
+    end
+    local link=ns.Safe(item.link or info.link)
+    return type(link)=="string" and tonumber(link:match("|Hitem:(%d+)[:|]"))==item.id and ns.API.Client().supported
+end
+function I.AuctionCost(item)
+    if not I.AuctionCandidate(item) then return end
+    local market=ns.Market
+    local link=item.link or item.info.link
+    -- The equipment slot is NOT the bag slot. Use the original location
+    -- only for carried items so suffix keys can be checked by the client.
+    local sample=market.BagPrice({id=item.id,link=link,bag=item.bag,slot=item.bagSlot})
+    if not sample or not sample.exact or sample.commodity or not ns.Forever.BuildMatches(sample)
+        or not market.Key(sample.key) or sample.key.itemID~=item.id then
+        return nil,"No exact buyout recorded"
+    end
+    if not sample.complete or sample.browse then return nil,"Incomplete search" end
+    local age,recent=market.Age(sample.time)
+    if not recent then return nil,"Refresh stale prices" end
+    local cost,problem,units=market.PurchaseCost(sample.key,link,1)
+    if not cost or problem or not units then return nil,problem or "No exact buyout recorded" end
+    return cost,nil,units,age
+end
 function I.AppendStatus(tooltip,advice,upgrade)
     local text=I.StatusText(advice,upgrade)
     if not text then return end
@@ -159,6 +195,7 @@ function I.Append(tooltip,id,link)
     end
 end
 ns.Listen("SETTINGS_CHANGED",function() I.cache=nil;I.cacheRevision=nil end)
+ns.Listen("EQUIPMENT_WEIGHTS_CHANGED",function() I.cache=nil;I.cacheRevision=nil end)
 if GameTooltip and GameTooltip.HookScript then
     GameTooltip:HookScript("OnTooltipCleared",function(self) self.tkBuildComparison=nil end)
 end

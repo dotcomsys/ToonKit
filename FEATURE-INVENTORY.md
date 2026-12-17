@@ -4,6 +4,19 @@ This inventory accompanies [feature preservation](FEATURE-PRESERVATION.md). A ch
 
 ## Historical comparison
 
+The 1.88 comparison covers 51 revisions and 612 main runtime blobs through 4bacb40. Read the [current provider ledger](audit/providers-188.csv) with [the review evidence](FOREVER-1.88.md). Four previously literal strings changed in the comparison with 1.87. Equipment still offers **Search this slot** when a slot is selected and **Browse all gear** otherwise. Settings replaces the inert **Selected action** preview with a working **Everyday settings** button. Empty AH results now show the search age. Four named map views replace the old floor toggle. No command, alias, page or preference key was lost in the comparison.
+
+| Permanent 1.88 acceptance case | Exercise | Regression |
+| --- | --- | --- |
+| Saved and native state | Hover a party quest through progress changes. Reject stale bag slots and bound items. Delete a watch and relog with the old account table present. | acceptance-188, party-quests, saved-187 |
+| Character builds | Change providers, preview legal alternative orders, reset talents and open all gear scopes without selecting a slot. Inspect a BoE and return. | talents, wowhead, acceptance-188, equipment, auctions |
+| Travel | Change zones, interrupt travel, retry a timed-out nearest walk, open bosses and rooms without switching map mode. Check the second doors and Plunder gate. | journey-workflow, gathering, blueprint, hall |
+| Economy and crafting | Hover before profession discovery, vary lot sizes and suffixes, check shortages, save a watch, change faction and load a partial search after an empty result. | market-depth, auctions, professions, material-browser, qol-ui |
+| Source changes | Reconstruct the live journal and gathering guides, verify pins and claims, run both ZIP checks and rebuild the distributable from its corresponding source. | provider-claims, distribution.cjs, package.py, rebuild.py |
+| Journal | Visit ten pages at five resolutions and multiple scales. Open Help, Back, Settings, Bags, the compact picker and talent name mode. | layout-187, layout-188 |
+
+### Previous baseline
+
 The 1.87 review compared every revision reachable from local Git refs at dbffbde, including the saved work refs. Across 50 revisions there were 578 distinct Lua blobs in the main runtime directories. [The history ledger](audit/feature-history.csv) tracks command, alias, page, setting, action, tooltip, binding and handler literals in the earlier and current code. [The provider ledger](audit/providers-187.csv) covers loaded data and dependencies. Run `python -B tools/Audit-Features.py` in the development checkout before a change goes out. Inspect each superseded key and compare it with its replacement. Use `--check` against the same Git snapshot. The report changes when refs advance.
 
 All 30 historical command tokens, three slash names, nine page destinations and detected preference keys have current references. Literal matches cannot prove equivalent interaction. Computed strings, settings accessed by variable keys and contextual visibility require a working example. Treat every change below as a contract to retest.

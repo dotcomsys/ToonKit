@@ -51,7 +51,9 @@ C.Pane=function()return {scroll=CreateFrame()}end
 C.Read=function(_,run)run()end
 C.ScrollJournalList=function(_,items,id,select)rendered.list=items;rendered.choose=select end
 C.ItemTiles=noop
-C.Footer=noop
+C.Footer=function(_,actions)
+    for _,action in ipairs(actions) do rendered[action.label]=action.run end
+end
 M.Line=function(text)rendered.lines[#rendered.lines+1]=text end
 M.Heading=M.Line;M.Editing=noop;M.Action=noop
 M.width=1160;M.scroll={GetHeight=function()return 684 end}
@@ -60,7 +62,7 @@ M.Render=function()
     rendered={pickers={},cards={},lines={}};M.y=-8;M.body={}
     M.Equipment()
 end
-M.OpenPage=function(_,apply)apply();M.Render()end
+M.OpenPage=function(page,apply)apply();M.Render();rendered.page=page end
 local function pick(title,value)
     for _,picker in ipairs(rendered.pickers) do
         if picker.choiceTitle==title then picker.pick(value);drain();return end
@@ -76,6 +78,9 @@ local function card(slot)
 end
 local function listHas(name)
     for _,row in ipairs(rendered.list or {}) do if row.label:find(name,1,true) then return row end end
+end
+local function lineHas(text)
+    for _,line in ipairs(rendered.lines) do if line:find(text,1,true) then return true end end
 end
 local raid=assert(ns.Journal.Get("the-barrow-deeps"))
 local realData={gear=ns.Data.gear,gearSources=ns.Data.gearSources,dungeons=ns.Data.dungeons,questSupport=ns.Data.questSupport,entries=ns.Journal.Entries,get=ns.Journal.Get}
@@ -104,6 +109,7 @@ local function make(id,name,equip,value,source,required)
     return {id=id,link=info.link,info=info}
 end
 S.equipment[1]=make(950001,"Worn helm","INVTYPE_HEAD",100)
+S.equipment[2]={} -- Character.Refresh retains a record for every empty slot.
 S.equipment[11]=make(950011,"Worn ring one","INVTYPE_FINGER",100)
 S.equipment[12]=make(950012,"Worn ring two","INVTYPE_FINGER",150)
 S.bags[1]=make(950002,"Bag helm","INVTYPE_HEAD",106);S.owned[950002]=1
@@ -127,7 +133,7 @@ C_Item={
         local info=items[key]
         if not info or cold[key]=="empty" or cold[key]=="never" then return end
         if cold[key]=="partial" then return info.name,info.link,3,60,30 end
-        return info.name,info.link,3,60,info.required,"Armor","Armor",1,info.equip,info.icon,0,4
+        return info.name,info.link,3,60,info.required,"Armor","Armor",1,info.equip,info.icon,0,4,nil,info.bind
     end,
     GetItemStats=function(key) if points[key] then return {} end end,
     RequestLoadItemDataByID=function(id)
@@ -140,6 +146,8 @@ C_Item={
         end)
     end
 }
+local native={eligibility=ns.API.ItemEligibility,allowed=G.ItemClassRaceAllowed,proficiency=G.EquipmentProficiency,
+    lighter=G.LighterArmorPreference,evaluate=G.Evaluate,effects=A.Effects,sets=A.SetDelta}
 ns.API.ItemEligibility=function(id)return id~=950009 end
 G.ItemClassRaceAllowed=function()return true end
 G.EquipmentProficiency=noop
@@ -214,12 +222,15 @@ pick("Show upgrade type","upgrade")
 assert(not rendered.list)
 pick("Choose an Equipment build","Retribution")
 assert(E.job.profile.manual and listHas("Dungeon helm"))
+local reward=ns.QuestRewards.Analyze({{id=950003,link="item:950003",type="choice",index=1,quantity=1}},true).rows[1]
+assert(reward.upgrade and reward.advice.specName=="Retribution" and reward.advice.percent=="+20.0%")
 T.GearTree=gearTree;T.Definitions=definitions;T.available=true
 pick("Choose an Equipment build","auto")
 local old=E.job
 T.totals={36,0,0};T.revision=T.revision+1
 M.Render();drain()
 assert(old~=E.job and E.job.profile.gearSpec=="Holy")
+assert(ns.ItemComparison.Profile().gearSpec=="Holy")
 -- A delayed failure retries a bounded number of times. Late success is
 -- consumed without another tab switch. A subsequent manual retry works too.
 make(950020,"Cold helm","INVTYPE_HEAD",125,"vendor")
@@ -269,6 +280,105 @@ for class,trees in pairs(ns.Data.gearTrees) do
     end
 end
 assert(detected==27 and total==28)
+
+-- Exercise native stat weights and tooltip facts, without the isolated
+-- precomputed-score fixtures above. Grow the same primary stats by 20%.
+local fakeStats=C_Item.GetItemStats
+ns.API.ItemEligibility=native.eligibility;G.ItemClassRaceAllowed=native.allowed
+G.EquipmentProficiency=native.proficiency;G.LighterArmorPreference=native.lighter
+G.Evaluate=native.evaluate;A.Effects=native.effects;A.SetDelta=native.sets
+C_PlayerInfo={CanUseItem=function(id) return id~=950009 end}
+C_TooltipInfo={GetHyperlink=function(link)return {lines={{leftText=link}}} end}
+C_Item.GetItemStats=function(key)
+    local value=points[key]
+    if not value or key=="item:950010" then return end
+    if key=="item:950030" then return {ITEM_MOD_ATTACK_POWER_SHORT=10,ITEM_MOD_STAMINA_SHORT=10000} end
+    return {ITEM_MOD_STRENGTH_SHORT=value,ITEM_MOD_AGILITY_SHORT=value,ITEM_MOD_INTELLECT_SHORT=value,
+        ITEM_MOD_SPIRIT_SHORT=value,ITEM_MOD_STAMINA_SHORT=value}
+end
+for class,trees in pairs(ns.Data.gearTrees) do
+    S.class=class;ns.char.equipmentSpec=nil
+    for i,tree in ipairs(trees) do
+        T.totals={0,0,0};T.totals[i]=51;T.revision=T.revision+1
+        M.OpenEquipmentHome();drain()
+        assert(card(1).labels[1].text:find("+6.0%",1,true),class.." "..tree[1])
+        click("leveling")
+        assert(not E.slot and listHas("Dungeon helm").subtitle:find("+20.0%",1,true))
+        assert(not listHas("Foreign helm") and not listHas("Restricted helm"))
+        pick("Choose an acquisition source","dungeon")
+        assert(#rendered.list==1 and listHas("Dungeon helm"))
+        click("prebis")
+        assert(not E.slot and E.targets[1]==950006 and not E.job.byID[950004])
+        click("bis")
+        assert(not E.slot and E.job.byID[950004].percent=="+40.0%" and E.job.byID[950004].upgrade)
+        choose(tree[1])
+        assert(E.job.profile.manual and E.job.byID[950004].percent=="+40.0%")
+    end
+end
+S.class="MAGE";T.totals={0,0,51};T.revision=T.revision+1;ns.char.equipmentSpec=nil
+make(950030,"Attack helm","INVTYPE_HEAD",490,"dungeon")
+click("leveling")
+local attack=E.job.byID[950030]
+assert(attack.physicalOnlyForCaster and not attack.upgrade and not attack.percent and not listHas("Attack helm"))
+local check=C_PlayerInfo.CanUseItem
+C_PlayerInfo.CanUseItem=nil
+click("prebis")
+assert(not next(E.targets) and E.job.byID[950003].eligibilityUnknown and not E.job.byID[950003].upgrade)
+C_PlayerInfo.CanUseItem=check
+rendered.Refresh();drain()
+assert(E.targets[1]==950006)
+
+-- An exact auction lot is a shopping alternative. A different suffix,
+-- stale search, incomplete depth or bound item cannot supply a buyout.
+Enum=Enum or {};Enum.ItemBind={OnEquip=2,OnAcquire=1}
+local id=950031
+local key={itemID=id,itemLevel=60,itemSuffix=-4}
+local link="|cff0070dd|Hitem:950031:0:0:0:0:0:-4|h[Market helm]|h|r"
+make(id,"Market helm","INVTYPE_HEAD",128,"world")
+items[id].bind=2;items[id].link=link;items[link]=items[id];points[link]=128
+click("leveling")
+pick("Choose an acquisition source","auction")
+assert(#rendered.list==1 and listHas("Market helm") and lineHas("No exact buyout recorded"))
+local market,comparison=ns.Market,ns.ItemComparison
+local wrongKey={itemID=id,itemLevel=60,itemSuffix=-3}
+local listings={{quantity=2,buyout=1800,unitPrice=900},{quantity=1,buyout=1200,unitPrice=1200}}
+market.Record(wrongKey,listings,true,false,link:gsub("%-4","-3"),false,true);drain()
+assert(not comparison.AuctionCost(E.job.byID[id]))
+market.Record(key,listings,false,false,link,false,true);drain()
+assert(lineHas("Incomplete search") and not comparison.AuctionCost(E.job.byID[id]))
+market.Record(key,listings,true,false,link,false,true);drain()
+assert(lineHas("Exact AH buyout - "..ns.Gold.Format(1200)))
+local cost,problem,units=comparison.AuctionCost(E.job.byID[id])
+assert(cost==1200 and not problem and units==1)
+local held={id=id,link=link,info=items[id],source="In your bags"}
+assert(not comparison.AuctionCandidate(held))
+held.boundKnown=true;held.bound=true;assert(not comparison.AuctionCandidate(held))
+held.bound=false;assert(comparison.AuctionCandidate(held))
+local server=GetServerTime;GetServerTime=function()return 5000 end
+assert(not comparison.AuctionCost(E.job.byID[id]))
+GetServerTime=server
+C_AuctionHouse={GetItemKeyFromItemLink=function()return key end}
+ns.QuestWorkspace.Menu=function(_,actions)
+    for _,action in ipairs(actions) do rendered[action[1]]=action[2] end
+end
+rendered.More()
+rendered["Check auctions"]()
+assert(rendered.page=="Auctions" and ns.AuctionView.tab=="Market" and market.SameLink(ns.AuctionView.market[1].link,link))
+assert(not ns.Auction.search,"Reviewing prices must not initiate a search")
+-- Capture the state notification without constructing unrelated play windows.
+local signals,notified=ns.signals.STATE_CHANGED,false
+ns.signals.STATE_CHANGED={function() notified=true end}
+rendered.Track();ns.signals.STATE_CHANGED=signals
+assert(notified);drain();rendered.open("active");drain()
+assert(listHas("Market helm").link==link and lineHas("Exact AH buyout"))
+assert(ns.char.farming[id].link==link)
+market.Record(key,{},true,false,link,false,true);drain()
+assert(not lineHas("Exact AH buyout") and lineHas("No buyouts"))
+local delayed=make(950032,"Delayed journal helm","INVTYPE_HEAD",118,"dungeon")
+cold[950032]="empty"
+M.OpenGearCandidate(nil,950032,delayed);drain()
+assert(E.selected==950032 and listHas("Delayed journal helm") and lineHas("+18.0%"))
+C_Item.GetItemStats=fakeStats
 -- Run production source traversal with a small deterministic native item
 -- fixture. No dungeon/drop association is supplied by the fixture.
 for key,values in pairs(realData) do
@@ -296,4 +406,4 @@ assert(E.job.byID[275609].recipeSpell==1297125 and E.job.byID[287034].sourceKind
 assert(not E.job.byID[firstRaid])
 click("bis")
 assert(E.job.byID[firstRaid] and E.job.byID[firstRaid].sourceKind=="raid")
-print("Equipment UI - 27 detected trees, 28 manual choices, live catalog traversal, ordered retries")
+print("Equipment UI - 27 detected trees, 28 manual choices, native stat fixtures, tracked BoE lots, live catalog traversal, ordered retries")

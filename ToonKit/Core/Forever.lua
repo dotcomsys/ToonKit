@@ -12,12 +12,16 @@ end
 function F.Limit(reason)
     F.limits[reason]=true
 end
+local function sameBuild(left,right)
+    left,right=tonumber(left),tonumber(right)
+    return left~=nil and left>0 and left==math.floor(left) and left==right
+end
 function F.Current(record)
     local client=ns.API.Client()
-    return client.supported and record and not record.classic and not record.referenceOnly
+    return client.supported and type(record)=="table" and not record.classic and not record.referenceOnly and not record.reference
         and record.ruleset=="forever" and text(record.provenance or record.source)
-        and record.availability=="confirmed" and tonumber(record.verifiedBuild)~=nil
-        and tonumber(record.verifiedBuild)==tonumber(client.build) or false
+        and record.availability=="confirmed" and sameBuild(record.verifiedBuild,client.build)
+        and (record.observedBuild==nil or sameBuild(record.observedBuild,client.build)) or false
 end
 function F.Quest(id)
     local support=data.questSupport
@@ -25,8 +29,12 @@ function F.Quest(id)
 end
 function F.BuildMatches(snapshot)
     local client=ns.API.Client()
-    return client.supported and type(snapshot)=="table" and tonumber(snapshot.build)~=nil
-        and tonumber(snapshot.build)==tonumber(client.build) or false
+    -- Rules loads after this module. A legacy snapshot with no explicit
+    -- edition inherits its Forever context, but conflicting labels never do.
+    return client.supported and type(snapshot)=="table" and not snapshot.classic
+        and (snapshot.ruleset==nil or snapshot.ruleset=="forever")
+        and not snapshot.referenceOnly and not snapshot.reference
+        and sameBuild(snapshot.build,client.build) or false
 end
 -- Keep pickup restrictions identical in the guide, map and inventory.
 -- A route's explicit prerequisite overrides are handled by Journey.
@@ -76,13 +84,17 @@ function F.Acquisition(item,ceiling,dungeon)
     local allowed,reason=F.Restrictions(item)
     if not allowed then return stop(reason) end
     if item.only and item.only~=ns.State.class then return stop("Other class") end
-    if item.verifiedBuild and not current or item.observedBuild and tonumber(item.observedBuild)~=tonumber(ns.API.Client().build) then
+    if item.verifiedBuild and not current or item.observedBuild and not sameBuild(item.observedBuild,ns.API.Client().build) then
         return stop("Different client build")
     end
     if item.referenceOnly or item.reference or not a.listed or item.sourceKnown==false then return stop("Source reference") end
     if item.dungeon or dungeon then
         local d=dungeon or ns.Journal.Get(item.dungeon)
-        if not d or not d.foreverLive or d.announcement or d.nativeOnly then return stop("Check instance access") end
+        if not d or not d.foreverLive or d.announcement or d.nativeOnly or not ns.Rules.ForeverContent(d)
+            or d.referenceOnly or d.reference then return stop("Check instance access") end
+        if dungeon and item.dungeon and item.dungeon~=d.slug and item.dungeon~=d.key
+            and ns.Journal.Get(item.dungeon)~=d then return stop("Different instance") end
+        if d.entryLevelUnknown and level<(d.min or 0) then return stop("Entry level unknown - suggested "..d.min.."+") end
         a.required=math.max(a.required,d.required or d.min or 0)
     end
     if a.required>level then return stop("Requires level "..a.required) end
@@ -380,7 +392,7 @@ function F.Report(lines)
         snapshot("Item effects",effects and effects.build)
     end
     snapshot("Flight locations",data.flightLandings.build)
-    snapshot("Talent guide",70425)
+    snapshot("Talent reference tree",70425)
     snapshot("Floor survey",data.surveyBuild)
     add("Quest metadata "..count(data.questSupport.meta).." / recipe spells "..count(data.reagentRecipeIndex.ranks).." / relief floors "..count(data.floorRelief))
     local guides,matched=0,0
@@ -391,6 +403,11 @@ function F.Report(lines)
     add("Published orders "..guides.." / current class "..matched.." / passing local plan checks "..#ns.Talents.Recommendations())
     add("Difficulty spells "..count(data.recipeThresholds.rows).." / excluded spell IDs "..count(data.reagentRecipeIndex.excluded))
     add("Manifest repeated paths "..F.sources.duplicates.." / different recorded hashes "..F.sources.conflicts)
+    local unknownEntry=0
+    for _,d in ipairs(data.liveForever.journals) do
+        if d.entryLevelUnknown then unknownEntry=unknownEntry+1 end
+    end
+    add("Dungeon entry level unknown "..unknownEntry.." / suggested range used for planning")
     F.Encounters("event",0)
     add("Encounter keys / events "..count(F.links.event).." / journal "..count(F.links.journal)
         .." / creatures "..count(F.links.creature).." / distinct loot items "..count(F.links.loot))

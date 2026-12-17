@@ -117,7 +117,9 @@ local function readNative()
                 local spell=spellID and ns.Forever.Spell(spellID)
                 local name=def and ns.Safe(def.overrideName) or spell and ns.Safe(spell.name)
                 if name=="" then name=spell and ns.Safe(spell.name) end
-                if spellID and not spell then ns.API.Call("C_Spell","RequestLoadSpellData",spellID) end
+                if spellID and (not name or name=="") then name=ns.Safe(ns.API.Call("C_Spell","GetSpellName",spellID)) end
+                if type(name)~="string" or name=="" then name=nil end
+                if spellID and not name then ns.API.Call("C_Spell","RequestLoadSpellData",spellID) end
                 local maximum=math.max(ns.Safe(node.maxRanks,0),entry and ns.Safe(entry.maxRanks,0) or 0)
                 local rank,confirmed,effective,increased=T.NativeRank(node)
                 local x,y=ns.Safe(node.posX),ns.Safe(node.posY)
@@ -131,7 +133,14 @@ local function readNative()
                         local icon=ns.Safe(def.overrideIcon)
                         if type(icon)~="number" or icon<=0 then icon=spell and ns.Safe(spell.iconID) end
                         if type(icon)~="number" or icon<=0 then icon=ns.Safe(ns.API.Call("C_Spell","GetSpellTexture",spellID)) end
-                        if type(icon)~="number" or icon<=0 then icon=nil end
+                        if type(icon)~="number" or icon<=0 then
+                            icon=nil
+                            -- Permit a bounded retry for a cold icon without suspending the other nodes.
+                            T.iconLoads=T.iconLoads or {}
+                            if not T.iconLoads[spellID] then
+                                T.iconLoads[spellID]=true;ns.API.Call("C_Spell","RequestLoadSpellData",spellID)
+                            end
+                        end
                         if confirmed then report.purchased=report.purchased+rank else report.fallback=report.fallback+1 end
                         report.bonus=report.bonus+(increased or 0)
                         seenNodes[id]=true

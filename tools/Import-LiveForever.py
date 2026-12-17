@@ -4,6 +4,7 @@ import concurrent.futures
 import hashlib
 import json
 import re
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SPY = 'e0752c03d792d6824cc1e28856a555104b4d5500'
@@ -43,6 +44,16 @@ ROSTER = [
 # companion. GitHub's recursive tree exports are not redistribution inputs.
 manifest_path = ROOT / 'ToonKit/SOURCE-MANIFEST.json'
 manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig'))
+if manifest.get('ruleset') != 'forever' or manifest.get('interface') != 16001:
+    raise ValueError('Require a Forever 16001 manifest')
+
+def emit(rel, content):
+    path = ROOT / 'ToonKit' / rel
+    if '--check' in sys.argv:
+        if path.read_text(encoding='utf-8-sig') != content:
+            raise ValueError('Runtime differs from reviewed Forever projection: '+rel)
+    else:
+        path.write_text(content, encoding='utf-8')
 pins = {(r.get('repository'),r.get('revision'),r.get('file')):r
         for r in manifest['sources'] if r.get('repository')}
 
@@ -87,14 +98,20 @@ fetch('coffeelover1010/library-guide-forever', LIB, 'LICENSE')
 fetch('coffeelover1010/library-guide-forever', LIB, 'docs/data-sources-2026-11-08.md')
 attbooks = fetch('ATTWoWAddon/AllTheThings', ATT, '.contrib/.db/forever/expansion features/library books.lua')
 donations = set(int(x) for x in re.findall(r'^\s*(\d+),', attbooks.split('local allBookSourceQuests = {',1)[1].split('};',1)[0], re.M))
+providers = {int(item): int(quest) for quest, item in re.findall(
+    r'\bq\((\d+), \{[^\n]*\n\s*(?:qs = |provider = \{ "i", )(\d+)', attbooks)}
 books = {int(i): (int(q) if q != 'false' else None) for i,q in re.findall(r'^\s*\{(\d+),(\d+|false),"', library, re.M)}
+if set(providers.values()) != donations or any(books.get(item) != quest for item, quest in providers.items()):
+    raise ValueError('Review library item-to-donation identity conflicts')
 journals, quests = [], []
 for slug, name, stems in ROSTER:
     d = dict(key=slug, slug=slug, name=name, encounters=[], maps=[], source='Spyglass Forever MIT', revision=SPY, availability='source-listed', foreverLive=True)
     qlist = dict(slug=slug, name=name, source='Spyglass Forever MIT', revision=SPY, foreverLive=True, alliance=[], horde=[])
     qseen = set()
+    access = []
     for stem in stems.split():
         source = data.get('.contribute/data/dungeons/' + stem + '.json', {})
+        access.append(source.get('requiredLevel'))
         minimum, maximum = source.get('minLevel'), source.get('maxLevel')
         if minimum: d['min'] = min(d.get('min',minimum),minimum)
         if maximum: d['max'] = max(d.get('max',maximum),maximum)
@@ -134,18 +151,25 @@ for slug, name, stems in ROSTER:
             r['choice']=[dict(id=x['item'],name=x.get('name')) for x in q.get('items',[]) if isinstance(x,dict) and x.get('item')]
             qlist[len([k for k in qlist if isinstance(k,int)])+1]=r
     d['levelsUnknown']=not d.get('min') or not d.get('max')
-    d['min']=d.get('min',1);d['max']=d.get('max',60);d['required']=d['min']
+    d['min']=d.get('min',1);d['max']=d.get('max',60)
+    # Do not apply one wing's restriction to an entire family. Retain the
+    # previous planning floor for incomplete evidence, visibly labelled.
+    if len(set(access)) == 1 and type(access[0]) is int and 1 <= access[0] <= 60:
+        d['required']=access[0]
+    else:
+        d['required']=d['min']
+        d['entryLevelUnknown']=True
     qlist['min']=d['min'];qlist['max']=d['max'];qlist['zone']=None
     journals.append(d);quests.append(qlist)
 output='local addonName, ns = ...\n-- Pinned current Forever authored facts, MIT. Reproduce with tools/Import-LiveForever.py.\n'
 output+='ns.Data.liveForever = '+lua(dict(revision='forever-live-20261117',sourceBuild=70959,journals=journals,dungeons=quests,bookQuests=books,donationQuests={q:True for q in donations}))+'\n'
-(ROOT/'ToonKit/Data/LiveForever.lua').write_text(output,encoding='utf-8')
+emit('Data/LiveForever.lua', output)
 collections=[]
 quoted=r'"(?:\\.|[^"\\])*"'
 pattern=r'^\s*\{(\d+),(\d+|false),('+quoted+r'),('+quoted+r'),(\d+|nil),([\d.]+|nil),([\d.]+|nil),('+quoted+r')'
 for match in re.finditer(pattern,library,re.M):
     item,quest,name,zone,map_id,x,y,detail=match.groups()
-    if quest=='false' or int(quest) not in donations: continue
+    if quest=='false' or providers.get(int(item)) != int(quest): continue
     record=dict(id='library:'+item,item=int(item),quest=int(quest),name=json.loads(name),zone=json.loads(zone),detail=json.loads(detail),source='Library Guide Forever + ATT Forever MIT',foreverLive=True,availability='source-listed',locations=[])
     if map_id!='nil' and x!='nil' and y!='nil' and item!='210177':
         record.update(map=int(map_id),x=float(x)/100,y=float(y)/100)
@@ -155,8 +179,8 @@ for match in re.finditer(pattern,library,re.M):
     if item=='210177':record['detail']='Pickup coordinates disputed; no precise route offered.'
     if int(item) in (228132,228133,228134,228135,228136,228138,228140,228141):record['lateHandIn']=True
     collections.append(record)
-(ROOT/'ToonKit/Data/Books.lua').write_text('local addonName, ns = ...\n-- Current pinned MIT donation identities; pickup confidence remains explicit.\nns.Data.collections = '+lua(collections)+'\n',encoding='utf-8')
+emit('Data/Books.lua','local addonName, ns = ...\n-- Current pinned MIT donation identities; pickup confidence remains explicit.\nns.Data.collections = '+lua(collections)+'\n')
 for repository, revision, label in [(repo,SPY,'Spyglass-Live'),('ATTWoWAddon/AllTheThings',ATT,'ATT-Library-Live'),('coffeelover1010/library-guide-forever',LIB,'LibraryGuide-Live')]:
     blob=fetch(repository,revision,'LICENSE').replace('\r\n','\n')
-    (ROOT/'ToonKit/Licenses'/ (label+'.txt')).write_text(repository+'\nRevision: '+revision+'\n\n'+blob,encoding='utf-8')
-print('Promoted pinned licensed Forever authored facts; no test or packaging commands invoked.')
+    emit('Licenses/'+label+'.txt', repository+'\nRevision: '+revision+'\n\n'+blob)
+print('Verified' if '--check' in sys.argv else 'Generated',len(journals),'Forever journal families and',len(collections),'donation matches.')

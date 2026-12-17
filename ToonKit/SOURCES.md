@@ -1,8 +1,12 @@
 # ToonKit sources
 
-## Forever 1.87 review
+## Forever 1.88 review
 
-The active profile is 1.87 for Forever interface 16001. The matching source archive contains the exact input hashes and importer scripts. The research exclusion list contains paths and hashes only. Earlier notes describe the development history.
+The active profile is 1.88 for Forever interface 16001. The matching source archive contains the pinned inputs and importer scripts. The research exclusion list contains paths and hashes only. Earlier notes describe the development history.
+
+The dungeon journal separates Spyglass entry restrictions from suggested levels. The Hall of Thanes survey uses build 71427. The west corridor door choice also uses a player report. Blueprints depict sampled surfaces and structural edges. Gaps and closed gates require separate evidence before route guidance can cross them.
+
+Wowhead Forever supplies final talent allocations. The sequential previews for these allocations are generated locally. WoW Forever Builds supplies independently selectable orders. Native purchase availability controls the next point. Personal auction searches are scoped by realm, faction and build. Auctionator and TradeSkillMaster estimates are optional comparisons and cannot establish local purchase costs.
 
 Data from ForeverDB.net (https://foreverdb.net)
 

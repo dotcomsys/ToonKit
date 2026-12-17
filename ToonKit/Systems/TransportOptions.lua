@@ -1,6 +1,9 @@
 local addonName, ns = ...
 local T=ns.Travel
 local function same(a,b) return type(a)=="string" and type(b)=="string" and a:lower()==b:lower() end
+local function coordinates(x,y)
+    return type(x)=="number" and type(y)=="number" and x>=0 and x<=1 and y>=0 and y<=1
+end
 function T.Project(point,map)
     if point.map==map then return point end
     if not CreateVector2D then return end
@@ -12,8 +15,18 @@ function T.Project(point,map)
     if ok and type(x)=="number" and type(y)=="number" and x>=0 and x<=1 and y>=0 and y<=1 then return {map=map,x=x,y=y,native=true} end
 end
 function T.NodePoint(record,map)
-    if record.points and record.points[map] then return record.points[map] end
-    for _,p in pairs(record.points or {}) do local projected=T.Project(p,map);if projected then return projected end end
+    local points=record and record.points
+    if type(points)~="table" then return end
+    local exact=points[map]
+    if type(exact)=="table" and (not exact.map or exact.map==map) and coordinates(exact.x,exact.y) then
+        if exact.map then return exact end
+        return {map=map,x=exact.x,y=exact.y,native=exact.native}
+    end
+    for _,p in pairs(points) do
+        if type(p)=="table" and type(p.map)=="number" and coordinates(p.x,p.y) then
+            local projected=T.Project(p,map);if projected then return projected end
+        end
+    end
 end
 function T.CaptureFlights()
     if not ns.char then return end
@@ -56,17 +69,22 @@ function T.CaptureFlights()
                 T.FlightSlots(origin,rows,states)
                 byOrigin[origin]=byOrigin[origin] or {}
                 for id in pairs(reachable) do byOrigin[origin][id]=true end
-                local current=ns.API.Position();local record=(ns.char.travelNodes or {})[origin]
-                if current and record and type(x)=="number" and type(y)=="number" then record.points=record.points or {};record.points[current]={map=current,x=x,y=y,native=true} end
+                local record=(ns.char.travelNodes or {})[origin]
+                if zone and record and coordinates(x,y) then
+                    record.points=record.points or {};record.points[zone]={map=zone,x=x,y=y,native=true}
+                end
             end
         end
         local info=ns.API.Call("C_Map","GetMapInfo",map);map=type(info)=="table" and ns.Safe(info.parentMapID) or nil
     end
     if not next(byOrigin) then return end
     ns.char.travelFlights=ns.char.travelFlights or {}
+    ns.char.travelFlightContext=ns.char.travelFlightContext or {}
+    local client=ns.API.Client()
     local populated=false
     for origin,targets in pairs(byOrigin) do
         ns.char.travelFlights[origin]=targets
+        ns.char.travelFlightContext[origin]={build=client.build,faction=ns.State.faction,zone=zone}
         if next(targets) then populated=true end
     end
     T.nodeRevision=(T.nodeRevision or 0)+1;T.optionCache=nil;ns.Emit("STATE_CHANGED")
@@ -123,11 +141,11 @@ local function boardingLeg(current,destination)
     end
 end
 function T.Transport(destination,current)
-    if not ns.char or ns.char.preferWalking or not destination or not current then return end
+    if not ns.char or ns.char.preferWalking or not destination or type(destination.map)~="number" or not current then return end
     local bind=type(GetBindLocation)=="function" and ns.Safe(GetBindLocation())
     local home=T.HomePoint(bind)
     local hearthUseful=current~=destination.map
-    if not hearthUseful and home and destination.x and destination.y then
+    if not hearthUseful and home and coordinates(destination.x,destination.y) then
         local _,x,y=ns.API.Position()
         if type(x)=="number" and type(y)=="number" then
             hearthUseful=(x-destination.x)^2+(y-destination.y)^2>.16^2
@@ -145,20 +163,31 @@ function T.Transport(destination,current)
         end end
     end
     if current==destination.map then return end
-    local key=current..":"..destination.map..":"..tostring(T.nodeRevision or 0)
+    local context=ns.char.travelFlightContext or {}
+    local build=ns.API.Client().build
+    local function applicable(id,map)
+        local observed=context[id]
+        -- Older character records retain their directed routes. New native
+        -- observations also disambiguate overlapping zone map rectangles.
+        return not observed or (not observed.zone or observed.zone==map)
+            and (not observed.build or tostring(observed.build)==tostring(build))
+            and (not observed.faction or observed.faction==ns.State.faction)
+    end
+    local key=table.concat({current,destination.map,T.nodeRevision or 0,tostring(build),tostring(ns.State.faction),tostring(ns.char)},":")
     if not T.optionCache or T.optionCache.key~=key then
         local origins,targets={},{}
-        for id,record in pairs(ns.char.travelNodes or {}) do if record.known then
-            local p=T.NodePoint(record,current);if p then origins[#origins+1]={id=id,record=record,point=p} end
-            p=T.NodePoint(record,destination.map);if p then targets[#targets+1]={id=id,record=record,point=p} end
+        for id,record in pairs(ns.char.travelNodes or {}) do if type(record)=="table" and record.known and type(record.name)=="string" then
+            local p=applicable(id,current) and T.NodePoint(record,current);if p then origins[#origins+1]={id=id,record=record,point=p} end
+            p=applicable(id,destination.map) and T.NodePoint(record,destination.map);if p then targets[#targets+1]={id=id,record=record,point=p} end
         end end
         T.optionCache={key=key,origins=origins,targets=targets}
     end
-    local _,x,y=ns.API.Position();local best,score
+    local here,x,y=ns.API.Position();local best,score
     for _,a in ipairs(T.optionCache.origins) do for _,b in ipairs(T.optionCache.targets) do if a.id~=b.id then
-        local cost=(type(x)=="number" and (a.point.x-x)^2+(a.point.y-y)^2 or 0)
-            +(destination.x and (b.point.x-destination.x)^2+(b.point.y-destination.y)^2 or 0)
-        local verified=(ns.char.travelFlights or {})[a.id] and ns.char.travelFlights[a.id][b.id]
+        local cost=(here==current and coordinates(x,y) and (a.point.x-x)^2+(a.point.y-y)^2 or 0)
+            +(coordinates(destination.x,destination.y) and (b.point.x-destination.x)^2+(b.point.y-destination.y)^2 or 0)
+        local offered=(ns.char.travelFlights or {})[a.id]
+        local verified=type(offered)=="table" and offered[b.id]==true
         if verified and (not score or cost<score) then
             best={kind="fly",title="Fly to "..b.record.name,nextMap=destination.map,point=a.point,
                 from=a.id,to=b.id,origin=a.record.name,target=b.record.name}

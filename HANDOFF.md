@@ -2,6 +2,10 @@
 
 ## Current checkout
 
+1.88 is a local review on 4bacb40. Use [the integration checklist](FOREVER-1.88.md), [data decisions](PROVIDERS-1.88.md), [talent evidence](TALENTS-1.88.md) and the [permanent preservation contract](FEATURE-PRESERVATION.md). Keep private source files, saved routes and player data local. This review has no approval for Git or publishing actions. Rebuild both ZIPs after any changes.
+
+## Earlier 1.87 release
+
 The 1.87 build is based on dbffbde. See [the review notes](FOREVER-1.87.md), [feature inventory](FEATURE-INVENTORY.md), [provider coverage](PROVIDERS-1.87.md) and [talent evidence](TALENTS-1.87.md). Keep the paired archives together. The approved 1.87 upload uses the matching package run on main and the repository's CurseForge workflow. The notes below are historical.
 
 ## Earlier development notes

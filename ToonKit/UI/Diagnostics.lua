@@ -33,6 +33,20 @@ function U.ReviewSummary()
         result[#result+1]=("Materials - item %s, spell %s, filter %s, recipe status %s"):format(
             tostring(material.itemID),tostring(material.spell),material.scope or "all",material.knowledge or "all")
     end
+    local market=ns.Market
+    if market and ns.db and ns.State and GetRealmName then
+        local current,partial,depth=0,0,0
+        for _,rows in pairs(ns.db.market and ns.db.market[market.Scope()] or {}) do
+            local snapshot=rows[#rows]
+            if ns.Forever.BuildMatches(snapshot) then
+                current=current+1
+                if not snapshot.complete or snapshot.browse then partial=partial+1 end
+                if snapshot.depth and #snapshot.depth>0 and not snapshot.missingDepth then depth=depth+1 end
+            end
+        end
+        result[#result+1]=("Auctions - %d local keys, %d previews, %d with quantities, search %s"):format(
+            current,partial,depth,ns.Auction.search and "active" or "idle")
+    end
     return result
 end
 function ns.DiagnosticText()

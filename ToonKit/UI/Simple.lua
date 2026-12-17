@@ -858,14 +858,27 @@ end
 function M.Settings()
     if M.helpOpen then
         M.Heading("Getting started")
-        M.Line("Take one task at a time. You can always come back here using the Help button.")
-        M.Row("What should I do next?\nOpen Journey to see your current task and directions.","Open Journey",function() M.OpenJourneyPage("Now") end)
-        M.Row("Where are my quests?\nYour quest log shows the quests you have already accepted.","My quests",function() ns.QuestWorkspace.OpenLog() end)
-        M.Row("Where are my items?\nOpen your bags to search for an item or see your free space.","Open bags",function() ns.Inventory.Toggle() end)
-        M.Row("Is this equipment useful?\nPick a slot to find items, compare them and see their sources.","Find equipment",function() M.OpenQuickGear() end)
-        M.Heading("A few useful things to know")
+        M.Line("Choose a task below. Back returns to the page you left. Previous and Next move through a long page.")
+        M.Row("Check your current objective and travel directions.","Open Journey",function() M.OpenJourneyPage("Now") end)
+        M.Row("Review the quests you have already accepted.","My quests",function() ns.QuestWorkspace.OpenLog() end)
+        M.Row("Search your inventory and check your free space.","Open bags",function() ns.Inventory.Toggle() end)
+        M.Row("Compare upgrades across slots or choose one slot to inspect.","Find equipment",function() M.OpenQuickGear() end)
+        M.Row("Look up materials, recipe uses and suppliers. You can browse before learning a profession.","Crafting Materials",function() M.OpenReagentUses() end)
+        M.Row("Check Auction House asking prices. Hover over an item for a quick quote and hold Shift for more detail.","Auctions",function() M.OpenPage("Auctions") end)
+        M.Heading("Explore your journal")
+        for _,entry in ipairs(M.journalTabs) do
+            local name=entry[1]
+            if name~="Journey" and name~="Equipment" and name~="Auctions" then
+                M.Row(entry[3],name,function()
+                    if name=="Talents" then M.OpenPage(name,function() M.talentPage="Library" end)
+                    else M.OpenPage(name) end
+                end)
+            end
+        end
+        M.Heading("Reading your guide")
         M.Line("Quest progress updates as you play. For travel or other manual tasks, press Done only after you have finished. Skip leaves a task unfinished; Undo reverses your last supported guide change.")
-        M.Line("Show destination marks a known location on your map. The arrow points toward it; follow the terrain and roads yourself.")
+        M.Line("Show destination marks a known location on your map. The arrow points toward it. Follow the terrain and roads yourself.")
+        M.Line("PvE means fighting computer-controlled enemies. PvP means fighting other players. Best in slot (BiS) describes a goal for an equipment slot. Pre-BiS covers gear to seek before raiding.")
         M.Line("Press Escape to close the journal. To open it again, click the ToonKit minimap button or type /tk in chat.")
         M.Action("Back to settings",function() M.helpOpen=false;M.Render() end,230)
         return
@@ -884,6 +897,7 @@ function M.Settings()
     toggle("partyQuestSync","Share quest progress","Exchange objective counts on hover with other opted-in ToonKit party members.")
     toggle("xpDisplay","XP and status bar","Show the XP and utility bar.")
     toggle("inventory","ToonKit bags","Organize your carried items in one bag window.")
+    toggle("auctionHover","Auction prices on hover","See available asking prices on item tooltips. Hold Shift for details or turn this off to use Shift only.")
     M.Row("Map icons and pathways","Adjust sizes",function() M.OpenSettings("Maps","Markers") end)
     toggle("mapPins","World map markers")
     toggle("flightMapPins","Green flight master icons","Show on both maps. Hover for recorded times.")

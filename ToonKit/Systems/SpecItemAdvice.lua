@@ -729,14 +729,15 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                 local schoolSpread=(high-low)/2
                 local conservativeScore=math.min(score,noHitScore)-schoolSpread
                 local optimisticScore=math.max(score,noHitScore)+schoolSpread
-                local conditional=not healingGear and conservativeScore<=.00001 and optimisticScore>.00001
+                local otherBuild=preferredArmor or healingGear or physicalOnlyForCaster
+                local conditional=not otherBuild and conservativeScore<=.00001 and optimisticScore>.00001
                 local schoolConditional=conditional and (
                     (score-schoolSpread<=.00001 and score+schoolSpread>.00001)
                     or (noHitScore-schoolSpread<=.00001 and noHitScore+schoolSpread>.00001))
                 local hitConditional=conditional and (
                     ((score-schoolSpread>.00001)~=(noHitScore-schoolSpread>.00001))
                     or ((score+schoolSpread>.00001)~=(noHitScore+schoolSpread>.00001)))
-                local kind=preferredArmor and "noUpgrade" or conditional and "conditional" or conservativeScore>.00001 and not healingGear and "upgrade" or "noUpgrade"
+                local kind=otherBuild and "noUpgrade" or conditional and "conditional" or conservativeScore>.00001 and "upgrade" or "noUpgrade"
                 local text=(schoolConditional and "Damage-school-dependent comparison for "
                     or hitConditional and "Hit-dependent comparison for "
                     or kind=="upgrade" and "Upgrade for " or "No upgrade for ")..profile.name
@@ -795,6 +796,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                     reason=reason..string.format(" With no value for the hit change: %+.2f points. Actual hit value depends on your target and remaining miss chance.",noHitScore)
                 end
                 if healingGear then reason=reason.." This item's healing bonus exceeds its spell damage bonus. Upgrade advice is reserved for healer builds." end
+                if physicalOnlyForCaster then reason=reason.." Physical attack power without spell damage or caster stats. Review under other builds." end
                 if preferredArmor then reason=reason.." This armor is below your build's "..preferredArmor.." preference." end
                 if profile.fallback then reason=reason.." Used the class or leading-tree default profile." end
                 if enhancementWeaponDelta then reason=reason.." The Stormstrike comparison uses base weapon damage." end
@@ -824,7 +826,7 @@ function A.Compare(id,link,wantedSlot,profile,preview)
                 end
                 if currentLink and baseline>0 and not base.loadout and not result.effectsPending
                     and not result.effectsUnresolved and not result.retry
-                    and not preferredArmor and not healingGear and not conditional and not replacedBuffActive then
+                    and not otherBuild and not conditional and not replacedBuffActive then
                     local change=(kind=="upgrade" or conservativeScore>0) and conservativeScore or optimisticScore
                     local pct=100*change/baseline
                     if math.abs(pct)<math.huge then

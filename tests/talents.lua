@@ -67,6 +67,18 @@ T.actual[order[24]]=1
 assert(not select(2,T.GuideStatus(guide,24)))
 T.actual[order[24]]=0;T.actual[order[25]]=1
 assert(T.GuideStatus(guide,24):find("differ"))
+-- When the same later node is matched, a different order is legal
+-- for the independently published guide as well.
+later.name="Mental Quickness"
+ns.State.level=34
+T.actual[order[25]]=0;T.actual["1:102"]=1
+T.nodes[order[24]].canPurchase=true
+local cue,legal,index=T.GuideStatus(guide,25)
+assert(cue:find("Compatible") and legal==order[24] and index==24,cue)
+T.nodes[legal].canPurchase=false
+assert(select(2,T.GuideStatus(guide,25))==order[25])
+T.nodes[legal].canPurchase=true
+ns.State.level=33
 print(classes.." classes, "..count.." guide orders")
 
 -- Exercise loading, native icon lookup and per-node purchase gates.

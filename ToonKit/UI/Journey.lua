@@ -532,7 +532,7 @@ function M.CreateGuide()
     f.noteHit=CreateFrame("Button",nil,f.content);f.noteHit:SetAllPoints(f.note);f.noteHit:EnableMouse(true)
     f.noteHit:SetScript("OnClick",openJourney)
     f.nearby=U.Label(f.content,"",0,0,280,"GameFontHighlightSmall")
-    f.nearbyHit=CreateFrame("Frame",nil,f.content);f.nearbyHit:SetAllPoints(f.nearby);f.nearbyHit:EnableMouse(true)
+    f.nearbyHit=CreateFrame("Button",nil,f.content);f.nearbyHit:SetAllPoints(f.nearby);f.nearbyHit:EnableMouse(true)
 
     f.serviceReminder=U.Label(f.content,"",0,0,280,"GameFontNormalSmall")
     f.talent=U.Label(f.content,"",0,0,280,"GameFontNormalSmall")
@@ -845,7 +845,7 @@ local function layoutGuide()
 
     local fullNote=view.paused and view.hint or view.blocked and view.hint or view.travel and view.travelInstructions or view.actionNote
 
-    local showDirections=ns.db.settings.guideNotes~=false or view.blocked or view.route.live
+    local showDirections=ns.db.settings.guideNotes~=false or view.blocked or view.route.live or view.connectionMissing
     local note=not view.paused and view.approachCaption or (showDirections and fullNote) or ""
     if view.approachCaption and showDirections and fullNote and fullNote~="" and not view.paused then
         note=fullNote:find(view.approachCaption,1,true) and fullNote or view.approachCaption.."\n"..fullNote
@@ -909,7 +909,15 @@ local function layoutGuide()
 
     else f.note:Hide();f.noteHit:Hide() end
 
-    if not view.paused and view.stopPreview and #view.stopPreview>0 then
+    local localQuest=view.nearby and view.nearby[1]
+    f.nearbyHit:SetScript("OnClick",nil)
+    if not view.paused and (view.connectionMissing or view.blocked) and localQuest then
+        local label=(localQuest.ready and "Turn in - " or "")..localQuest.title
+        local visible=place(f.nearby,"|cffffd58aNearby|r  "..label,"GameFontHighlightSmall")
+        f.nearbyHit:SetShown(visible==true)
+        f.nearbyHit:SetScript("OnClick",function() ns.World.PreviewStop(localQuest.point,label) end)
+        U.Tooltip(f.nearbyHit,label,{"Preview this quest on the map. Your guide stays selected."},nil,localQuest.id)
+    elseif not view.paused and view.stopPreview and #view.stopPreview>0 then
         local lines={}
         for index=1,math.min(3,#view.stopPreview) do lines[#lines+1]=view.stopPreview[index] end
         local nearbyVisible=place(f.nearby,"|cffffd58aAt this stop|r\n"..table.concat(lines,"\n"),"GameFontHighlightSmall")

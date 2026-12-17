@@ -409,63 +409,91 @@ function T.DecodeRecommendation(guide,limit)
     if not valid then return nil,nil,reason end
     return ranks,order,nil,nil,prerequisites
 end
+-- A preview is an illustration. Only the final ranks define compatibility,
+-- including for an authored point order. A later unmapped node can still
+-- leave a usable prefix without proving anything about the rest of the plan.
 function T.GuideStatus(guide,count)
-    local ranks,order,reason,_,prerequisites=T.DecodeRecommendation(guide,count)
-    if not ranks then return reason end
-    local spent=T.Total(T.actual)
+    local ranks,order,reason,bad,parents=T.DecodeRecommendation(guide)
+    local prefix=false
+    if not ranks then
+        if not count or not bad or count>=bad then return reason end
+        ranks,order,reason,bad,parents=T.DecodeRecommendation(guide,count)
+        if not ranks then return reason end
+        prefix=true
+    end
     if not T.available or (T.mismatches or 0)>0 then return T.readReason or "Preview only - learned ranks unavailable" end
-    if spent>#order then return "Learned "..spent.." points - preview ends at "..#order end
-    -- The publisher gives the end ranks, so taking those ranks in another
-    -- sequence is allowed. Select the first missing rank that the live
-    -- client and this character's current allocation both allow.
-    if guide.inferred then
-        for key,rank in pairs(T.actual) do
-            if rank>(ranks[key] or 0) then
-                return "Learned ranks differ at "..T.Definition(key).name.." - learned "..rank..", target "..(ranks[key] or 0)
+    local spent,budget=T.Total(T.actual),T.Budget(ns.State.level)
+    local partial=#order<T.Budget(ns.Rules.Cap())
+    local extra,firstExtra=0
+    for key,rank in pairs(T.actual) do
+        if rank>(ranks[key] or 0) then
+            local d=T.Definition(key)
+            firstExtra=firstExtra or (d and d.name or key)
+            extra=extra+rank-(ranks[key] or 0)
+        end
+    end
+    if extra>0 then
+        if prefix then return "Learned ranks differ from the matched preview at "..firstExtra.." - full target unavailable" end
+        if extra>T.Budget(ns.Rules.Cap())-#order then return "Learned ranks differ from the full target at "..firstExtra end
+    end
+    local learned,first,offOrder={},nil,false
+    local prefixRanks={}
+    for i,key in ipairs(order) do
+        if i<=spent then prefixRanks[key]=(prefixRanks[key] or 0)+1 end
+    end
+    for key,rank in pairs(T.actual) do
+        if rank>(prefixRanks[key] or 0) then offOrder=true;break end
+    end
+    local message=extra>0 and "Open points used" or offOrder and "Compatible - different order" or "Learned "..spent
+    for i,key in ipairs(order) do
+        learned[key]=(learned[key] or 0)+1
+        if learned[key]==(T.actual[key] or 0)+1 then
+            local name=T.Definition(key).name.." "..learned[key]
+            first=first or name
+            if spent>=budget then return message.." - level "..(spent+10).." preview - "..name end
+            local node=T.nodes[key]
+            local parent=parents[key]
+            if (not parent or (T.actual[parent] or 0)>=T.Definition(parent).max)
+                and node and node.available==true and node.canPurchase==true then
+                local preview={}
+                for k,v in pairs(T.actual) do preview[k]=v end
+                preview[key]=learned[key]
+                if T.Valid(preview,ns.State.level) then
+                    return message.." - Next point - "..name,key,i
+                end
             end
         end
-        local learned,first={}
-        for i,key in ipairs(order) do
-            learned[key]=(learned[key] or 0)+1
-            if learned[key]==(T.actual[key] or 0)+1 then
-                local name=T.Definition(key).name.." "..learned[key]
-                first=first or name
-                if spent>=T.Budget(ns.State.level) then
-                    return "Learned "..spent.." - level "..(spent+10).." preview - "..name
-                end
-                local node=T.nodes[key]
-                local parent=prerequisites[key]
-                local ready=not parent or (T.actual[parent] or 0)>=T.Definition(parent).max
-                if ready and node and node.available==true and node.canPurchase==true then
-                    local preview=ns.Copy(T.actual)
-                    preview[key]=learned[key]
-                    if T.Valid(preview,ns.State.level) then
-                        return "Learned "..spent.." - Next point - "..name,key,i
-                    end
-                end
-            end
-        end
-        if first then return "Learned "..spent.." - "..first.." awaits client approval" end
-        return "Learned all "..spent.." preview points"
     end
-    local learned={}
-    for i=1,spent do
-        local k=order[i]
-        learned[k]=(learned[k] or 0)+1
-        if (T.actual[k] or 0)<learned[k] then
-            return "Learned ranks differ at point "..i.." - expected "..T.Definition(k).name.." "..learned[k]..", learned "..(T.actual[k] or 0)
-        end
-    end
-    local key=order[spent+1]
-    if not key then return "Learned all "..spent.." preview points" end
-    local node=T.nodes[key]
-    local nextName=T.Definition(key).name.." "..((learned[key] or 0)+1)
-    if spent>=T.Budget(ns.State.level) then return "Learned "..spent.." - level "..(spent+10).." preview - "..nextName end
-    if not node or node.available~=true or node.canPurchase~=true then
-        return "Learned "..spent.." - "..nextName.." awaits client approval"
-    end
-    return "Learned "..spent.." - Next point - "..nextName,key
+    if first then return message.." - "..first.." awaits client approval" end
+    if prefix then return "Matched preview complete - remaining points unverified" end
+    return partial and "Core learned - remaining points are open" or "Full build learned"
 end
+-- For My level, group the player's already purchased ranks first in a
+-- legal order, followed by the next available rank and then the source
+-- priorities. This never claims to reconstruct a player's purchase history.
+-- Keep the original guide for every explicit level and full build preview.
+function T.PersonalPreview(guide,count,nextIndex,order)
+    if not T.available or not order then return end
+    local spent=T.Total(T.actual)
+    if spent>count or count>=#order or spent<count and not nextIndex then return end
+    local paid,rest,priority,seen={},{},nil,{}
+    for i,key in ipairs(order) do
+        local pair=guide.order:sub(i*2-1,i*2)
+        seen[key]=(seen[key] or 0)+1
+        if seen[key]<=(T.actual[key] or 0) then paid[#paid+1]=pair
+        elseif i==nextIndex then priority=pair
+        else rest[#rest+1]=pair end
+    end
+    if #paid~=spent then return end
+    local encoded=table.concat(paid)..(priority or "")..table.concat(rest)
+    if encoded:sub(1,count*2)==guide.order:sub(1,count*2) then return end
+    local adapted={}
+    for k,v in pairs(guide) do adapted[k]=v end
+    adapted.order=encoded
+    adapted.adapted=true
+    if T.DecodeRecommendation(adapted) then return adapted end
+end
+
 -- Save the exact validated prefix without switching a player's active
 -- plan, replacing a draft, or inventing an order for a later conflict.
 function T.SavePreview(guide,count)
@@ -480,7 +508,7 @@ function T.SavePreview(guide,count)
     while ns.char.builds[name] do n=n+1;name=base.." ("..n..")" end
     ns.char.builds[name]={ranks=ranks,order=order,source=guide.source or "WoW Forever Builds",class=ns.State.class,
         guideID=guide.id,guideURL=guide.url,level=level,
-        orderOrigin=(guide.inferred and "ToonKit inferred order - " or "Published point order - ")..guide.id}
+        orderOrigin=(guide.adapted and "ToonKit personalized order - " or guide.inferred and "ToonKit inferred order - " or "Published point order - ")..guide.id}
     ns.Message("Saved preview - "..name)
     ns.Emit("STATE_CHANGED")
     return name

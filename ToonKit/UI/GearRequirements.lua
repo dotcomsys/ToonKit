@@ -73,17 +73,6 @@ function M.OpenProfessionGuides()
 end
 
 local G=ns.Gathering
-local gatheringZones={
-    [182]={{1,"Starter zones"},{70,"Darkshore, Loch Modan, Silverpine Forest"},
-        {115,"Hillsbrad Foothills, Wetlands, Stonetalon Mountains"},{170,"Stranglethorn Vale, Arathi Highlands"},
-        {205,"Alterac Mountains, Tanaris, Searing Gorge"}},
-    [186]={{1,"Starter zones"},{65,"Ashenvale, Redridge Mountains, The Barrens, Thousand Needles"},
-        {125,"Arathi Highlands, Desolace, Stranglethorn Vale, Thousand Needles"},{175,"Azshara, Tanaris, The Hinterlands"}},
-    [393]={{1,"Starter zones"},{75,"The Barrens, Loch Modan, Darkshore"},{125,"Ashenvale, Duskwood, Hillsbrad Foothills, Wetlands"},
-        {175,"Arathi Highlands, Stranglethorn Vale, Thousand Needles"}},
-    [356]={{1,"Starter zones"},{75,"Darnassus, Ironforge, Stormwind City, Orgrimmar, Thunder Bluff, Undercity"},
-        {150,"Dustwallow Marsh, Stranglethorn Vale"},{225,"Tanaris, Dustwallow Marsh"}},
-}
 -- Numbered callouts retain their exact route anchors even when adjacent
 -- turns share just a few pixels. The connector points at the true site.
 local function placeMarker(used,x,y,width,height)
@@ -127,9 +116,35 @@ local function drawGathering(mapPanel,route,active)
     end
     local previousX,previousY
     local used={}
+    local map=route.points[1].map
+    local player=U.New("Frame",overlay,nil,"professionPlayer")
+    player:SetSize(22,22)
+    player:SetFrameLevel(overlay:GetFrameLevel()+4)
+    player.icon=player.icon or player:CreateTexture(nil,"ARTWORK")
+    player.icon:SetAllPoints()
+    player.icon:SetTexture("Interface\\Minimap\\Rotating-MinimapArrow")
+    local function position(initial)
+        local here,x,y=ns.API.Position()
+        if here~=map or not x or not y then player.icon:Hide();return end
+        x,y=rect.x+rect.width*x,rect.y+rect.height*y
+        if x<10 or y<10 or x>mapPanel:GetWidth()-10 or y>mapPanel:GetHeight()-10 then player.icon:Hide();return end
+        player:ClearAllPoints()
+        player:SetPoint("CENTER",overlay,"TOPLEFT",x,-y)
+        local facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing())
+        player.icon:SetRotation(type(facing)=="number" and facing or 0)
+        player.icon:Show()
+        if initial then used[1]={x=x,y=y} end
+    end
+    position(true)
+    local elapsed=0
+    player:SetScript("OnUpdate",function(_,dt)
+        elapsed=elapsed+dt
+        if elapsed>.25 then elapsed=0;position(false) end
+    end)
     for index,point in ipairs(route.points) do
         local x,y=rect.x+rect.width*point.x,rect.y+rect.height*point.y
-        if previousX and not route.fishing then
+        if previousX and not route.fishing and ns.WalkingNavigation.GatherLine
+            and ns.WalkingNavigation.GatherLine(route.points[index-1],point)==true then
             stroke(previousX,previousY,x,y,6,.1,.055,.01)
             stroke(previousX,previousY,x,y,3,1,.78,.22)
             local dx,dy=x-previousX,y-previousY
@@ -169,9 +184,12 @@ end
 local function gatheringMap(guide,area,top,x,width,height)
     local frame=U.Panel(M.body,width,height,x,top,"professionRoute")
     local route=G.Route(guide,area)
+    if not G.Finding(area) then G.CancelNearest() end
     G.preview=route or {profession=guide.id,area=area}
     local same=G.current and G.current.area==area
-    local heading=U.Label(frame,area.name.." - "..area.zone,14,-11,width-28,"GameFontNormalLarge")
+    local here,px,py=ns.API.Position()
+    local showPlayer=route and px and py and here==route.points[1].map
+    local heading=U.Label(frame,area.name.." - "..area.zone,14,-11,width-(showPlayer and 134 or 28),"GameFontNormalLarge")
     local inset=math.max(40,heading:GetStringHeight()+20)
     if not route then
         U.Label(frame,"No mapped route for this location.",14,-inset,width-28,"GameFontHighlight")
@@ -189,7 +207,34 @@ local function gatheringMap(guide,area,top,x,width,height)
     local detail=route.fishing and "Select a numbered fishing spot." or string.format(
         "Start 1 (%.1f, %.1f)   to   End %d (%.1f, %.1f)",points[1].x*100,points[1].y*100,#points,last.x*100,last.y*100)
     if route.partial then detail="First off-map point omitted. "..detail end
-    local caption=U.Label(frame,detail,12,0,width-160,"GameFontHighlight")
+    local right=140
+    if showPlayer then
+        local focus=U.Button(frame,M.gatherFitPlayer and "Fit route" or "Show me",100,function()
+            M.gatherFitPlayer=not M.gatherFitPlayer;M.Render()
+        end)
+        focus:SetPoint("TOPRIGHT",-10,-7)
+        if M.gatherFitPlayer then
+            local b=route.bounds
+            b[1],b[2]=math.min(b[1],px),math.min(b[2],py)
+            b[3],b[4]=math.max(b[3],px),math.max(b[4],py)
+        end
+        local nearest=U.Button(frame,G.Finding(area) and "Cancel" or "Nearest",90,function()
+            if G.Finding(area) then G.CancelNearest() else G.Nearest(route) end
+            M.Render()
+        end)
+        nearest:SetPoint("BOTTOMRIGHT",-right,10)
+        U.Tooltip(nearest,"Nearest reachable point",{"Check walking paths from your position, then start at the closest reachable number."})
+        right=right+96
+    end
+    if not route.fishing and #points>1 then
+        local loop=U.Button(frame,route.loop and "Repeat on" or "Repeat off",100,function()
+            G.SetRepeat(route,not route.loop);M.Render()
+        end)
+        loop:SetPoint("BOTTOMRIGHT",-right,10)
+        U.Tooltip(loop,"Repeat circuit",{"After the last number, navigate back to the first."})
+        right=right+106
+    end
+    local caption=U.Label(frame,detail,12,0,width-right-16,"GameFontHighlight")
     local footer=math.max(caption:GetStringHeight(),button:GetHeight())+18
     caption:ClearAllPoints();caption:SetPoint("LEFT",frame,"BOTTOMLEFT",12,footer/2)
     local panel=U.LocationMap(frame,points[1].map,width-20,height-inset-footer,nil,route.bounds,true)
@@ -197,9 +242,11 @@ local function gatheringMap(guide,area,top,x,width,height)
     drawGathering(panel,route,current)
     return panel
 end
-local function gatheringAreas(step,key,guide,recommended)
+local function gatheringAreas(step,key,guide)
     local fishing=guide.id==356
-    local zones=G.Areas(step,guide.id,recommended,ns.API.Position())
+    local here,x,y=ns.API.Position()
+    local _,rank,cap=R.ProfessionSkill(guide.id)
+    local zones=G.Areas(step,guide.id,nil,here,x,y,rank)
     if #zones==0 then M.Line("This step has no mapped locations for your character.");return end
     local top,height=M.y,math.max(180,M.scroll:GetHeight()+M.y-16)
     local width=math.min(370,math.floor(M.width*.35))
@@ -207,17 +254,52 @@ local function gatheringAreas(step,key,guide,recommended)
     local area
     ns.Connected.Read(left,function()
         M.Line(fishing and "Fishing waters" or "Gathering areas","GameFontNormalLarge"):SetTextColor(unpack(haveColor))
-        local zone=zones[M.Choose(zones,key.."Zone","Zone",function(row) return row.name end,true)]
-        area=zone.areas[M.Choose(zone.areas,key..zone.name,"Spot",function(row) return row.label end,true)].data
+        -- Persist deliberate selections only. The automatic suggestion can
+        -- change when skills, location, travel options or terrain change.
+        local function choose(rows,field,caption)
+            local choices,selected={},1
+            for i,r in ipairs(rows) do
+                choices[i]={value=i,label=r.label or r.name}
+                if (r.id or r.name)==M[field] then selected=i end
+            end
+            if #rows==1 then M.Line(choices[1].label,"GameFontNormal")
+            else
+                local pick=U.Cycle(M.body,choices,selected,math.min(310,M.width-24),function(i)
+                    M[field]=rows[i].id or rows[i].name;M.Render()
+                end,caption.." - ")
+                pick.choiceTitle=caption
+                pick:SetPoint("TOPLEFT",10,M.y);M.y=M.y-pick:GetHeight()-8
+            end
+            return rows[selected]
+        end
+        local zone=choose(zones,key.."Zone","Zone")
+        local row=choose(zone.areas,key..zone.name,"Spot")
+        area=row.data
+        if M[key.."Zone"] or M[key..zone.name] then
+            local reset=U.Button(M.body,"Use recommendation",180,function()
+                M[key.."Zone"]=nil
+                for _,z in ipairs(zones) do M[key..z.name]=nil end
+                M.Render()
+            end)
+            reset:SetPoint("TOPLEFT",10,M.y);M.y=M.y-reset:GetHeight()-8
+        end
+        if row.walk and row.walk.blocked then M.Line("No walk found. Try another spot.","GameFontNormal")
+        elseif row.walk and row.walk.index then M.Line("Nearest walk - point "..row.walk.index,"GameFontNormal")
+        elseif row.distance then M.Line(string.format("Nearest point - %.0f yd straight line",row.distance),"GameFontHighlightSmall")
+        elseif zone.travel then M.Line(zone.travel.title,"GameFontNormal")
+        elseif zone.exit then M.Line(zone.exit.label or "Nearby crossing to "..zone.name,"GameFontNormal")
+        elseif here and here~=zone.map then M.Line("Check travel before leaving. No direct connection found.","GameFontHighlightSmall") end
         if area.beasts then
             local low,high=area.beasts:match("^(%d+)%-(%d+)$")
             M.Line("Local beasts - level "..(low and low==high and low or area.beasts),"GameFontNormal"):SetTextColor(unpack(needColor))
         end
         if area.skill then M.Line("Suggested Fishing skill "..area.skill,"GameFontNormal") end
-        if area.nodes then M.Line(area.nodes) end
+        if area.nodes then M.Line(row.resources) end
+        if row.skillLow then M.Line("Listed nodes exceed your base skill.","GameFontNormal") end
+        if rank and cap and rank>=cap and cap<300 then M.Line("Train the next rank to advance.","GameFontNormal") end
         M.Line("Suggested character level "..area.level,"GameFontHighlightSmall")
         for _,note in ipairs(step.notes) do M.Line(note,"GameFontHighlightSmall") end
-        if not fishing then M.Line("Follow the numbers in order. Right-click the arrow to pause.","GameFontHighlightSmall") end
+        if not fishing then M.Line("Follow numbers in order. Gold lines mark clear walks. Right-click the arrow to pause.","GameFontHighlightSmall") end
         M.Line("Polestar Forever - "..(fishing and "fishing spots" or "suggested route"),"GameFontHighlightSmall")
     end,key)
     local panel=gatheringMap(guide,area,top,width+16,M.width-width-24,height)
@@ -246,13 +328,6 @@ local function gatheringGuide(guide,bands,start,record)
         M.Render()
     end,"Skill ")
     range:SetPoint("TOPLEFT",8,M.y)
-    local recommended
-    local skill=math.max(band.first,math.min(start,band.last-1))
-    if guide.id==356 or skill<225 then
-        for _,row in ipairs(gatheringZones[guide.id]) do
-            if skill>=row[1] then recommended=row[2] end
-        end
-    end
     local activities,options,setup={},{},{}
     for _,step in ipairs(band.steps) do
         if #step.areas>0 then
@@ -295,7 +370,7 @@ local function gatheringGuide(guide,bands,start,record)
         M.y=M.y-height-8
     else
         local activity=activities[M[stepKey]]
-        gatheringAreas(activity,key..":"..activity.title,guide,recommended)
+        gatheringAreas(activity,key..":"..activity.title,guide)
     end
 end
 
@@ -342,6 +417,11 @@ local function professionTable(columns,rows,onSelect,selected)
                 local age=time and math.max(0,math.floor((ns.Safe(GetServerTime(),time)-time)/60))
                 local when=age and (age<1 and " - just now" or " - "..age.."m ago") or ""
                 GameTooltip:AddLine("AH - "..(price and ns.Gold.Format(math.ceil(price)).." each" or problem)..when,.72,.85,1,true)
+                if values.shortage and values.shortage>1 and ns.Market.PurchaseCost then
+                    local total,why=ns.Market.PurchaseCost({itemID=values.item},nil,values.shortage)
+                    GameTooltip:AddLine(total and ((why and "Est. " or "")..ns.Gold.Format(total).." for "..values.shortage)
+                        or why,.98,.83,.55,true)
+                end
                 GameTooltip:Show()
             end)
             row:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -616,7 +696,7 @@ local function professionGuideView(guide)
             if not unknown[item.id] and item.quantity>(carried[item.id] or 0) then needs[item.id]=item.quantity-(carried[item.id] or 0) end
         end
         if next(needs) and (not selected or selected.eligible) then
-            local cost,missing=ns.Market.MaterialCost(needs)
+            local cost,missing,estimate=ns.Market.MaterialCost(needs)
             M.Action("Save missing mats to AH list",function()
                 if not R.ShoppingCurrent(guide,selected and {selected} or steps,start,needs) then
                     ns.Message("Check your current recipes and bag counts. No changes saved.")
@@ -624,9 +704,10 @@ local function professionGuideView(guide)
                     M.Render();return
                 end
                 for id,n in pairs(needs) do ns.Auction.Save({itemID=id,itemLevel=0,itemSuffix=0,battlePetSpeciesID=0},nil,n) end
-                ns.Message("Saved known shortages. Open Bags > AH shopping and selling.")
+                ns.Message("Saved known shortages to Auctions > Shopping.")
             end,225)
-            M.Line(cost and "Known shortages at recent full-search lows - about "..ns.Gold.Format(math.ceil(cost))
+            if M.OpenAuctionShopping then M.Action("View shopping list",M.OpenAuctionShopping,184) end
+            M.Line(cost and (estimate and "Known shortages at recent full-search lows - about " or "Shortages at listed quantities - ")..ns.Gold.Format(math.ceil(cost))
                 or (missing==1 and "One material needs a fresh full search." or missing.." materials need fresh full searches."),"GameFontHighlightSmall")
         end
         if selected and selected.eligible then
@@ -866,8 +947,13 @@ local function reagentLookup(record)
         M.Line(selected.kind.."  -  "..selected.count.." in bags"..(selected.total>0 and "  -  "..selected.total.." reagent uses" or ""),"GameFontHighlightSmall")
         local vendor=ns.Market.Vendor(id)
         if vendor then M.Line(vendor,"GameFontHighlightSmall") end
-        local price=ns.Market.Quote({itemID=id},info and info.link)
-        if price then M.Line("Auction unit price  "..ns.Gold.Format(math.ceil(price)),"GameFontHighlightSmall") end
+        local price,issue,_,stamp=ns.Market.Quote({itemID=id},info and info.link)
+        if price then
+            M.Line("Auction unit price  "..ns.Gold.Format(math.ceil(price))..(stamp and " / "..ns.Market.Age(stamp) or ""),"GameFontHighlightSmall")
+        elseif issue then M.Line("Auction  /  "..issue,"GameFontHighlightSmall") end
+        local function auctions()
+            if M.OpenAuctionItem then M.Action("Check auctions",function() M.OpenAuctionItem(tostring(id)) end,172) end
+        end
         if selected.toolRecipes then
             M.Line("Tool listed on Forever build "..index.catalogBuild.." - separate from consumed ingredients.","GameFontHighlightSmall")
             local toolChoices={}
@@ -876,6 +962,7 @@ local function reagentLookup(record)
                 return R.RecipeName(row.id)
             end,true)
             if selected.total==0 then
+                auctions()
                 record.spell=nil
                 local tool=choice and index.craftNotes[selected.toolRecipes[choice]]
                 if tool then
@@ -891,6 +978,7 @@ local function reagentLookup(record)
             end
         end
         local recipe,profession=chooseUse(record,selected)
+        auctions()
         if not recipe then
             record.spell=nil
             M.Line("Open your profession to check learned recipes. References are available without opening it.","GameFontHighlightSmall")
@@ -1045,8 +1133,8 @@ function M.Professions()
         local stop=U.Button(M.body,"Stop",78,G.Stop)
         stop:SetPoint("TOPRIGHT",-166,M.y)
         height=math.max(height,toggle:GetHeight(),stop:GetHeight(),label:GetStringHeight()+9)
-        if not route.fishing and route.index<#route.points then
-            local nextTurn=U.Button(M.body,"Next",76,function() G.Focus(route.index+1) end)
+        if not route.fishing and (route.index<#route.points or route.loop) then
+            local nextTurn=U.Button(M.body,"Next",76,function() G.Focus(route.index%#route.points+1) end)
             nextTurn:SetPoint("TOPRIGHT",-364,M.y)
             nextTurn:SetEnabled(not route.paused)
             U.Tooltip(nextTurn,"Next waypoint",{"Advance manually if the current turn is inaccessible."})

@@ -20,7 +20,7 @@ local function ownRecipes()
     end
     return true
 end
-local session={}
+local session,outputs={},{}
 local function recipeLearned(spell,info)
     -- A known teaching spell does not establish a learned recipe.
     if type(info)=="table" and ns.Safe(info.recipeID)==spell then
@@ -858,6 +858,8 @@ local function readSchematic(spell,skill,info)
     local name=type(info)=="table" and ns.Safe(info.name)
     local record={skill=skill,learned=recipeLearned(spell,info),items={},
         name=type(name)=="string" and name~="" and name or nil,output=positive(output) and output or nil}
+    local amount=ns.Safe(schema.quantityMin)
+    local fixed=record.learned and record.output and positive(amount) and ns.Safe(schema.quantityMax)==amount and {}
     for _,slot in ipairs(slots) do
         if type(ns.Safe(slot))~="table" then return end
         local reagents=ns.Safe(slot.reagents)
@@ -878,6 +880,12 @@ local function readSchematic(spell,skill,info)
         end
         local required=ns.Safe(slot.required)
         local alternatives=#reagents>1 or variable and #variables>1
+        if fixed and required~=false then
+            local input=next(choices)
+            if required~=true or variable or #reagents~=1 or not input or not positive(quantity)
+                or ns.Safe(reagents[1].currencyID) then fixed=nil
+            else fixed[input]=(fixed[input] or 0)+quantity end
+        end
         if positive(quantity) or variable or required==false then
             for id in pairs(choices) do
                 local uses=record.items[id] or {}
@@ -886,6 +894,10 @@ local function readSchematic(spell,skill,info)
                 record.items[id]=uses
             end
         end
+    end
+    local expected=(ns.Data.recipeUnverifiedOutputs or {})[spell]
+    if fixed and next(fixed) and (not expected or expected==record.output) and not excluded(spell) then
+        record.fixed,record.yield=fixed,amount
     end
     if next(record.items) then return record end
 end
@@ -1040,6 +1052,11 @@ end
 local function stageRecipe(job,spell,record)
     if not record then return end
     job.records[spell]=record
+    if record.fixed then
+        local recipes=job.outputs[record.output] or {}
+        recipes[spell]=record
+        job.outputs[record.output]=recipes
+    end
     local items=record.learned and job.items or job.schematics
     local name=job.index.skills[record.skill].profession
     for id in pairs(record.items) do
@@ -1059,6 +1076,11 @@ local function finishScan(job)
         stageRecipe(job,id,session[id])
     end
     session,job.index.items,job.index.schematics=job.records,job.items,job.schematics
+    outputs=job.outputs
+end
+function R.CraftOutputs(id)
+    if id then return outputs[id] end
+    return outputs
 end
 local function advance()
     local job=scan
@@ -1130,7 +1152,7 @@ function R.RefreshNativeUses()
     for spell,rows in pairs(ns.Data.trainerRanks.spells) do
         for _,row in ipairs(rows) do candidate(spell,row[2]) end
     end
-    scan={items={},schematics={},records={},next=1,queue=queue,skills=skills,index=index,base=base}
+    scan={items={},schematics={},records={},outputs={},next=1,queue=queue,skills=skills,index=index,base=base}
     ns.After("recipeIndex",advance,.05)
 end
 for _,event in ipairs({"PLAYER_LOGIN","SPELLS_CHANGED","SKILL_LINES_CHANGED","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE",
@@ -1143,7 +1165,7 @@ for _,event in ipairs({"PLAYER_LOGIN","SPELLS_CHANGED","SKILL_LINES_CHANGED","TR
                 changing=nil;finishScan(scan)
             elseif event=="SPELLS_CHANGED" or event=="SKILL_LINES_CHANGED" or event=="PLAYER_LOGIN" then
                 scan=nil
-                session,index.items,index.schematics={},{},{}
+                session,outputs,index.items,index.schematics={},{},{},{}
             elseif event=="NEW_RECIPE_LEARNED" and positive(ns.Safe(recipe)) then learnedIDs[recipe]=true end
             if event~="TRADE_SKILL_CLOSE" then ns.After("recipeRebuild",R.RefreshNativeUses,.25) end
         end

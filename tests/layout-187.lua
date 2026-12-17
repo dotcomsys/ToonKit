@@ -11,13 +11,13 @@ local function tab(n,scale)
         SetSize=function(self,w,h) self.w,self.h=w,h end,SetHeight=function(self,h)self.h=h end}
 end
 local passes=0
-for _,mode in ipairs({{1920,1080},{1600,900},{1280,720}}) do
+for _,mode in ipairs({{3840,2160},{2560,1440},{1920,1080},{1600,900},{1280,720}}) do
     for _,ui in ipairs({.8,1,1.15}) do
         UIParent={GetWidth=function()return mode[1]/ui end,GetHeight=function()return mode[2]/ui end}
         for _,scale in ipairs({.65,1,1.15,1.5}) do
             settings.windowScales.main=scale
             for _,fonts in ipairs({.85,1,1.3}) do
-                local f={nav={},help=tab(42,fonts),bags=tab(66,fonts),preferenceKey="main",
+                local f={nav={},help=tab(42,fonts),bags=tab(90,fonts),preferenceKey="main",
                     GetWidth=function(s)return s.w end,GetHeight=function(s)return s.h end,SetScale=function(s,v)s.s=v end}
                 for _,n in ipairs({51,63,37,43,72,46,86,51}) do f.nav[#f.nav+1]=tab(n,fonts) end
                 f.w,f.h=M.JournalSize(f)
@@ -31,6 +31,7 @@ for _,mode in ipairs({{1920,1080},{1600,900},{1280,720}}) do
                     row[b.y]=b.x+b.w+6
                 end
                 assert(f.bags.x+f.bags.w<=f.w and f.h-height>490)
+                assert(f.bags.text.w>=f.bags.text:GetUnboundedStringWidth(),"Open bags clipped")
                 passes=passes+1
             end
         end

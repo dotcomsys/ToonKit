@@ -53,6 +53,13 @@ const patterns={
   'Historical or comparison input':[/historical-baseline|wowsims/,/^SourceIndex/,'providers','Source archive and diagnostics. A pin alone cannot authorize current stat effects.']
 }
 const output=[['layer','provider','revision','edition','build','retrieval or check','license or evidence scope','input count','first manifest row (1-based)','paths with conflicting hashes','family','table modules or API','static readers','regressions','decision boundary']]
+const registry=[['manifest row','component','original source','relative path','sha256','edition','client build','revision','retrieval or check','license','category','verification','conflicting pin rows','related runtime modules','related readers','evidence boundary']]
+const pinsByPath=new Map()
+for(const rows of groups.values())for(const r of rows){
+  const key=r.localFile.toLowerCase()
+  if(!pinsByPath.has(key))pinsByPath.set(key,[])
+  pinsByPath.get(key).push(r)
+}
 const readers=rx=>consumers.filter(([,s])=>rx.test(s)).map(([p])=>p)
 const linkage=new Map()
 for(const [file,s] of data){
@@ -84,6 +91,16 @@ for(const [name,rows] of groups){
     const conflicts=unique(items.filter(r=>all.get(r.localFile.toLowerCase()).size>1).map(r=>r.localFile)).length
     const date=name==='toonkit-talent-notes'?JSON.parse(read(first.file)).checked+' checked':first.retrieved||'unrecorded'
     const build=first.build||first.localFile.match(/1\.60\.1\.\d+/)?.[0]||'unspecified'
+    for(const r of items){
+      const conflicts=pinsByPath.get(r.localFile.toLowerCase()).filter(p=>p.sha256!==r.sha256).map(p=>p.n)
+      const book=/library books\.lua$/i.test(r.localFile)
+      const linked=book?[...linkage.keys()].filter(f=>patterns.Books[1].test(f)):tables
+      const readers=book?unique(linked.flatMap(k=>linkage.get(k).matches)):users
+      registry.push([r.n,name,r.url,r.localFile,r.sha256,'Forever projection',r.build||r.localFile.match(/1\.60\.1\.\d+/)?.[0]||'unspecified',
+        r.revision,r.retrieved||(name==='toonkit-talent-notes'?date:'unrecorded'),r.license||r.projectLicense,
+        book?'Books':domain,'SHA256 + '+(conflicts.length?'structured comparison + provider-claims':book?'providers':tests),
+        conflicts.join(' '),linked.join(' '),readers.join(' '),book?patterns.Books[3]:boundary])
+    }
     output.push(['manifest',name+' / '+root,first.revision,'Forever scope',build,date,first.license||first.projectLicense,items.length,first.n,conflicts,domain,tables.join(' '),users.join(' '),tests,boundary])
   }
 }
@@ -114,8 +131,26 @@ for(const [key,rx,tests,boundary] of dynamic){
   output.push(['optional or local',key,'runtime','Forever session','client dependent','session','no bundled external database','','','','Runtime',key,users.join(' '),tests,boundary])
 }
 for(const row of output.slice(1))for(const name of row[13].split(' ').filter(Boolean))assert(fs.existsSync('tests/'+name+'.lua'),name)
-const csv=output.map(line=>line.map(cell=>'"'+String(cell).replaceAll('"','""')+'"').join(',')).join('\n')+'\n'
-const filename='audit/providers-187.csv'
-if(process.argv.includes('--check'))assert(read(filename)===csv,'Run node tools/Audit-Providers.cjs after provider or consumer changes')
-else fs.writeFileSync(filename,csv)
+const csv=rows=>rows.map(line=>line.map(cell=>'"'+String(cell).replaceAll('"','""')+'"').join(',')).join('\n')+'\n'
+function save(file,body){
+  if(process.argv.includes('--check'))assert(read(file).replace(/\r\n/g,'\n')===body,file+' stale. Review the changes and run node tools/Audit-Providers.cjs')
+  else fs.writeFileSync(file,body)
+}
+require('./ProviderFacts.cjs')([...groups.values()].flat(),save)
+save('audit/providers-188.csv',csv(output))
+save('audit/provider-registry.csv',csv([registry[0],...registry.slice(1).sort((a,b)=>a[0]-b[0])]))
+// Source discovery, not proof of execution. Keep historical and indirect
+// transformations visible even where no current data module refers to them.
+const scripts=fs.readdirSync('tools').filter(f=>/\.(py|cjs|ps1)$/i.test(f)).sort()
+const pipeline=[['script','referenced scripts','named data modules','explicit revisions','literal API namespaces','review flags']]
+for(const file of scripts){
+  const source=read('tools/'+file)
+  const related=scripts.filter(f=>file!==f&&source.includes(f))
+  const tables=data.map(([name])=>name).filter(n=>source.includes(n+'.lua'))
+  const hashes=unique([...source.matchAll(/\b[a-f0-9]{40}\b/g)].map(m=>m[0]))
+  const namespaces=api.filter(n=>source.includes(n+'.'))
+  const flags=unique([...source.matchAll(/\b(classic|tbc|wrath|retail|historical|anniversary|fallback|estimate|unverified|research)\b/ig)].map(m=>m[0].toLowerCase()))
+  pipeline.push([file,related.join(' '),tables.join(' '),hashes.join(' '),namespaces.join(' '),flags.join(' ')])
+}
+save('audit/provider-tools.csv',csv(pipeline))
 console.log({inputs:sources.length,providers:groups.size,paths:all.size,distinctHashConflicts:[...all.values()].filter(v=>v.size>1).length,loadedTables:data.length,api:api.length})

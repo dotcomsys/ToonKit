@@ -19,18 +19,33 @@ local function defaults(target, source)
 end
 local function fillMissing(target, source)
     if type(target)~="table" or type(source)~="table" then return end
+    -- A sequence is one saved choice. A row number in an old watchlist,
+    -- purchase history or talent order is never an identity in the new one.
+    -- Import a missing list intact, keep an existing list and its deletions.
+    if source[1]~=nil and #source>0 then
+        local sequence=true
+        for k in pairs(source) do
+            if type(k)~="number" or k<1 or k>#source or k~=math.floor(k) then sequence=false;break end
+        end
+        if sequence then return end
+    end
     for key,value in pairs(source) do
         if target[key]==nil then target[key]=ns.Copy(value)
-        elseif type(target[key])=="table" and type(value)=="table" then fillMissing(target[key],value) end
+        elseif type(key)~="number" and type(target[key])=="table" and type(value)=="table" then fillMissing(target[key],value) end
     end
 end
 function ns.LoadStore()
     local id=ns.Identity; local db=_G[id.savedVariable]
     db=type(db)=="table" and db or {}
+    local imported=type(db.legacyImports)=="table" and db.legacyImports or {}
     for _, old in ipairs(id.legacy) do
         local legacy=_G[old]
-        if type(legacy)=="table" and legacy~=db then fillMissing(db,legacy) end
+        if type(legacy)=="table" and next(legacy) and legacy~=db and not imported[old] then
+            fillMissing(db,legacy)
+            imported[old]=true
+        end
     end
+    db.legacyImports=imported
     _G[id.savedVariable]=db
     db.settings=type(db.settings)=="table" and db.settings or {}
     db.characters=type(db.characters)=="table" and db.characters or {}
