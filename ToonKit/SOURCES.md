@@ -1,8 +1,16 @@
 # ToonKit sources
 
+## Forever 1.95 dungeon totems
+
+Creature and spell observations come from [Efficient Games](https://efficient.games), [EG Link Forever output](https://github.com/JIVESCORP/eg-link-output-wowf/tree/36695d3301cdd49d4787ae2cca20547ae95e7a7e) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source archive contains the 12 pinned creature exports, schema and license. ToonKit filters on observed dungeon maps, merges numeric NPC and spell IDs across builds and selects short display labels. Reproduce with `tools/generate_totem_observations.py`. Casts belong to an NPC's aggregate record. They cannot establish the exact room, group membership or current behavior.
+
+Placement and role priorities are original suggestions informed by these observations, the existing class tips, LiveForever, Aegis, and DungeonMinimaps. Additional references appear beside the relevant tactics. Ranks use the existing Efficient Games trainer snapshots. See [Shaman utility](https://wowfdb.com/classes/shaman/utility/) and the [Forever totem guide](https://www.warcrafttavern.com/forever/guides/shaman-totems/) for effect descriptions.
+
+Tactical aliases draw on the pinned AllTheThings [arena roster](https://github.com/ATTWoWAddon/AllTheThings/blob/8a1d2ce546c75abc48eaf3666e5f8419be23b895/db/Camelot/Categories/Instances.lua#L877-L903), [Doomgrip](https://github.com/ATTWoWAddon/AllTheThings/blob/8a1d2ce546c75abc48eaf3666e5f8419be23b895/db/Camelot/Categories/Instances.lua#L940) and [Kormok](https://github.com/ATTWoWAddon/AllTheThings/blob/8a1d2ce546c75abc48eaf3666e5f8419be23b895/db/Camelot/Categories/Instances.lua#L2959). Additional identity checks use EG Link [creature labels](https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71427/creature_details.enUS.json) and [encounters](https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71427/encounters.json). Deathless Marrow and the observed Guardians share a preparation cue. The arena's named opponents have individual plans. No alias records a kill or alters loot.
+
 ## Forever 1.88 review
 
-The active profile is 1.88 for Forever interface 16001. The matching source archive contains the pinned inputs and importer scripts. The research exclusion list contains paths and hashes only. Earlier notes describe the development history.
+The 1.88 profile targeted Forever interface 16001. The matching source archive contains the pinned inputs and importer scripts. The research exclusion list contains paths and hashes only. Earlier notes describe the development history.
 
 The dungeon journal separates Spyglass entry restrictions from suggested levels. The Hall of Thanes survey uses build 71427. The west corridor door choice also uses a player report. Blueprints depict sampled surfaces and structural edges. Gaps and closed gates require separate evidence before route guidance can cross them.
 
@@ -98,7 +106,7 @@ Reports may overlap and lack individual build identifiers. Personal measurements
 
 [Forever Dungeon Routes 1.7.0](https://github.com/Checkov23/ForeverDungeonRoutes/tree/10e1ba4c2b507617440a3b0a7f52ecd519f7766a) supplies the floor names, room bounds, client tile placements, approximate routes, floor links, encounter locations and notes. Copyright 2026 Checkov23, GPL-3.0-or-later. ToonKit adapts these data under GPL v3. See Licenses/ForeverDungeonRoutes-GPL-3.0.txt, the pinned README and tools/Import-DungeonMinimaps.ps1. The earlier MIT notice is retained for the original snapshot. The client supplies the textures. The import excludes third-party map pictures and the upstream classic-db quest data. Room rectangles show approximate locations and cannot establish walkability. Raid positions may be provisional. Only Hyjal Summit and the Winterspring entrance to Barrow Deeps are imported from Entrances.lua, where both are attributed to Forever 1.60.1.71346.
 
-The transport map layer uses individual dock and tower location facts from the [Forever transport survey](https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships). The pins do not supply pathing or departure times.
+The transport map layer uses individual dock and tower location facts from the [Forever transport survey](https://www.wowhead.com/forever/guide/flight-points-zeppelins-and-ships). The Powderfuse Port dock in Riverglades and its return boat to Steamwheedle Port use the [Polestar travel record](https://github.com/Polestar-Guides/polestar/blob/116a0c44d88cf9e3c9c701c5fe97f3617d4000bd/addon/Polestar/Nav/TravelData.lua#L461) `boat-tanaris-powderfuse`, endpoint B, under GPL-3.0-only. The pins do not supply pathing or departure times.
 
 The catalog has starter and midlevel entry points and routes up to level 60. Level-band XP continuity, every class chain, and live quest offers require in-game verification.
 

@@ -354,7 +354,7 @@ function G.UpdateFarming()
         if owned and not target.obtained then
             target.obtained=true
             ns.Emit("GEAR_HUNT_OBTAINED",id)
-            if ns.db.settings.notifications then local info=ns.API.Item(id); ns.Message("Farming target obtained: "..(info and info.name or id)) end
+            if ns.db.settings.notifications then local info=ns.API.Item(id); ns.Message("Tracked item obtained: "..(info and info.name or id)) end
         end
         target.ownedNow=owned
     end

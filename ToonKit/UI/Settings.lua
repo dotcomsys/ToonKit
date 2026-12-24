@@ -36,6 +36,20 @@ local function subtabs(section,names)
     row:SetPoint("TOPLEFT",8,M.y)
     M.y=M.y-row:GetHeight()-8;return selected
 end
+local healingClasses={PRIEST=true,PALADIN=true,DRUID=true,SHAMAN=true}
+function M.CombatOptions(option)
+    option("rotationGuide","Rotation and cooldowns","Show your specialization's learned rotation and key cooldowns. A gold next cast comes from the game.")
+    option("rotationUnits","Player frame cooldowns","With Rotation and cooldowns enabled, show key cooldowns beside your player frame.")
+    if healingClasses[ns.State.class] then
+        local status=ns.HealingFrames and ns.HealingFrames.Status()
+        option("healingFrames","Click to heal","Show clickable health bars for active healing specs only. Each heal requires a click."..(status and " "..status or ""))
+    end
+    if ns.State.class=="SHAMAN" then
+        option("totemGuide","Dungeon totem HUD","Show learned totems and active timers in party dungeons. Use /tk totems to position the HUD.")
+        option("totemClick","Click to drop totems","Left-click a HUD spell to cast it. The gold priority moves during combat while each button keeps its spell. Binding changes wait until combat ends.")
+        option("totemUnits","Totem unit frames","Show icons beside your target, bosses and party members who need healing or cleansing. Details opens the full health bars.")
+    end
+end
 function M.SettingsContent()
     local section=M.settingsPage or "Appearance"
     if section=="General" then section="Appearance" elseif section=="Bags" then section="Inventory" elseif section=="Modules" then section="Character" end
@@ -117,10 +131,11 @@ function M.SettingsContent()
     elseif section=="Journey" then
         local page=subtabs(section,{"Tracker","Guide","Automation"})
         if page=="Tracker" then
-            check("questTrackerEnabled","ToonKit quest tracker","Show ToonKit's watched quests and mask Blizzard's objective list. Right-click a quest for tracking controls.")
+            check("questTrackerEnabled","ToonKit quest tracker","Show quests, tracked recipes and a sleeping bag timer in place of Blizzard's objectives. Track a recipe in Professions > Recipes to show it below your quests.")
+            check("questSparkles","Quest item sparkles","Use the game's sparkles on eligible quest objects. You may need to turn off Outline Mode in Graphics. Quest givers can also sparkle. ToonKit leaves your outline settings unchanged.")
             check("partyQuestSync","Share quest progress","Share objective counts and quest status on hover with opted-in ToonKit party members. No quest text or saved history is sent.")
             check("questTrackerZone","Current-zone quests only","Use the native quest map association. Unmapped quests appear when this filter is off.")
-            check("questTrackerScroll","Wheel through watched quest pages","Optional page changes in the standalone quest tracker. The floating Journey guide always stays fixed.")
+            check("questTrackerScroll","Scroll quests with the mouse wheel","Drag quest rows to scroll at any time. Enable this to also use the wheel. The floating Journey guide stays fixed.")
             check("trackerTransparent","Transparent quest tracker","Show quest text without an opaque window background.")
         elseif page=="Guide" then
             number("guideWidth","Guide width","Width of the floating current-action guide.")
@@ -160,6 +175,7 @@ function M.SettingsContent()
             check("bagMasque","Masque skins","Use the installed Masque inventory skin when available.")
             check("bagPawn","Pawn upgrade markers","Read upgrade advice from an installed, initialized Pawn. This does not change ToonKit scoring.")
             check("auctionHover","Auction prices on hover","Show recent asking prices without Shift. Hold Shift for market history and crafting costs. Turn off to use Shift only.")
+            check("auctionAutoScan","Refresh prices at the auctioneer","Request a market snapshot when you visit the auction house, at most once every 15 minutes.")
             check("bagAppearances","Appearance markers","Read known appearance icons from an installed Can I Mog It. Stack quantities keep priority.")
             check("bagBindingLabels","Unbound BoE labels","Show BoE only when the native binding state confirms an unbound bind-on-equip item. New labels take priority in that corner.")
             check("gearItemAdvice","Item upgrades and sell advice","Automatically detect live Forever talents for school-aware item and quest reward advice. Include sourced effects, protect keep items and mark unresolved effects for review.")
@@ -180,6 +196,7 @@ function M.SettingsContent()
         local native=U.Button(M.body,"Use Blizzard bags",220,ns.Inventory.OpenNative);native:SetPoint("TOPLEFT",240,M.y)
         M.y=M.y-math.max(open:GetHeight(),native:GetHeight())-6
     elseif section=="Character" then
+        M.CombatOptions(check)
         check("talentPointReminder","Talent point announcements","Announce an available planned point when it or the active build changes.")
         check("gearHuntPins","Tracked hunt map pins","Show each unfinished hunt's sourced current destination. Shift-click a pin to open that hunt.")
         control("Planning role","Used by older gear planning views. Current comparisons follow live talents.",function(row)
@@ -194,7 +211,7 @@ function M.SettingsContent()
             control(entry[2],"Enable this feature in ToonKit.",function(row) return U.Check(row,"",ns.db.settings.modules[key],function(v) ns.db.settings.modules[key]=v;ns.Emit("SETTINGS_CHANGED");ns.Emit("STATE_CHANGED") end) end)
         end
         check("rememberPage","Remember my page","Reopen the journal where you left it.")
-        local starts={};for _,page in ipairs({"Journey","Talents","Equipment","Farming","Dungeons","Raids","Books","Professions","Auctions","Settings"}) do starts[#starts+1]={value=page,label=page} end
+        local starts={};for _,page in ipairs({"Journey","Talents","Equipment","Dungeons","Raids","Books","Professions","Settings"}) do starts[#starts+1]={value=page,label=page} end
         choice("startPage","Starting page","Used on login and when page memory is disabled.",starts)
     elseif section=="Maps" then
         local page=subtabs("Maps",{"Markers","Quests and books"})
@@ -220,7 +237,7 @@ function M.SettingsContent()
         end
     elseif section=="Profiles" then
         M.Heading("Your preference profiles")
-        M.Line("Save appearance, window layout, bag rules and gear weights together. Loading a profile keeps quests, talent plans, books and farming progress.")
+        M.Line("Save appearance, window layout, bag rules and gear weights together. Loading a profile keeps quests, talent plans, books and tracked items.")
         M.Line("Last saved or loaded: "..(ns.db.profileName or "Unsaved preferences"),"GameFontNormal")
         control("Save preferences","An existing name replaces that saved profile.",function(row) return U.Edit(row,280,"",function(v) P.Save(v);M.Render() end) end)
         local values={};for name in pairs(ns.db.profiles or {}) do values[#values+1]={value=name,label=name} end

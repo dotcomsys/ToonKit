@@ -26,7 +26,7 @@ for _,suffix in ipairs({"","_WalkingEngine","_WalkingEK","_WalkingKalimdor","_Wa
     count=count+n
 end
 print(count.." Lua chunks, five manifests")
-assert(ns.Brand.version=="1.88" and ns.Gathering)
+assert(ns.Brand.version=="2.00" and ns.Gathering)
 function UnitGUID() return "fixture" end
 AdventureCompanionDB={schema=1,characters={fixture={foreverIntegration=1,waypoint={map=1436,x=.2,y=.3},routes={westfall=7},builds={sample={level=33}},playstyle="melee"}},
     settings={scale=1.15,mapWalkExits=false,flightMapPins=false,foreverIntegration=1,bagColumns=13},
@@ -35,6 +35,8 @@ ToonKitDB={settings={bagColumns=8,bagSort="name"}}
 for pass=1,2 do
     ns.LoadStore();ns.LoadCharacterStore()
     assert(ns.db.settings.bagColumns==13 and ns.db.settings.bagSort=="name" and not ns.db.settings.mapWalkExits and not ns.db.settings.flightMapPins)
+    assert(not ns.db.settings.healingFrames and not ns.db.settings.rotationGuide and ns.db.settings.totemGuide==true and not ns.db.settings.questSparkles)
+    assert(ns.db.settings.rotationUnits and ns.db.settings.totemClick)
     assert(ns.char.waypoint.map==1436 and ns.char.routes.westfall==7 and ns.char.builds.sample.level==33)
 end
 for _,size in ipairs({{1920,1080},{1280,720}}) do

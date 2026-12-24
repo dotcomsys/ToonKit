@@ -1,0 +1,21 @@
+# ToonKit 2.00 live talent point totals
+
+WoW Forever 1.60.1, Interface 16001. This review includes [1.99](FOREVER-1.99.md) and the [Equipment fixes](FOREVER-1.98.md). The reported bar showed “Check talent point totals”. That text covers several cases, and the live numbers from that session were unavailable. The [1.86 review](FOREVER-1.86.md) recorded a level 34 character with 30 learned points. The standard guide schedule allows 25 at that level. A synthetic read of 30 confirmed purchases reproduced the failure on 1.99.
+
+## Implementation ledger
+
+| Feature | Owner | Failure | Expected behavior and evidence | Live check |
+| --- | --- | --- | --- | --- |
+| Active talent budget | Systems/NativeTalents and Talents | An early point could invalidate all learned ranks even when the game reported the same spend. | For a complete, unstaged read, use the larger current budget only if a single currency's committed spend exactly matches the confirmed purchases. Include its remaining points within the existing full-build cap. Discard that observation on a fresh read. The standard curve still applies to other levels. | Compare My talents and My level with the client's spent and unspent points. |
+| Rotation and key cooldowns | Systems/NativeTalents and UI/RotationGuide | 1.99 could discard the leading tree before reading the independent player summary. | A complete split of confirmed purchases can drive the reference without authorizing planner actions. When counts are incomplete, use a decisive lead or corroborating named specialization totals. Recheck incomplete and inconsistent reads up to three times. | Confirm the learned reference, cooldowns and player frame at login and after changing talents. |
+| Diagnostics and guide advice | UI/Diagnostics and Systems/Talents | A generic warning hid the underlying counts. A standard next-level forecast could be wrong for a character who earned earlier points. | Report purchased ranks, bonuses, budget source, spend and remainder directly in Diagnostics. Avoid predicting a specific future level from an accelerated live reading. | Compare the report to the native window, preview a plan and verify reminders. |
+
+## Preservation and checks
+
+The HUD fallback cannot set a role, change a saved plan, authorize healing buttons, alter gear scores or enable purchase recommendations. A verified complete allocation remains available to the normal role, gear, healing and planning systems. Explicit zero purchases take priority over effective ranks. Purchase checks, player controls, the reference spellbook, both Feral roles, manual gear profiles, published guide order, saved settings and opt-outs remain in place. No new data inputs, migrations or coverage losses. No private research files or character data are distributed.
+
+The new rotation_points_200 case drives the native reader and rotation subscriber with permuted trees for all nine classes, all 27 specializations and both Feral roles. Cases include standard and extra points, matching and missing currency, an invalid balance, unspent points, unconfirmed ranks, matching specialization summaries, a missing definition, pending edits and a reset. The prior rotation_spec_199 cases retain the ambiguous-count safeguards and exercise slash commands and automatic events.
+
+All 58 offline cases passed on both the checkout and the extracted archive, including the 7,372 material links. A separate event replay verified three retries, a possible tie, late recovery and cancellation of obsolete work. The feature, distribution, provider and generator checks passed. All 1,345 pins matched. A rebuild from the source archive reproduced all 460 runtime and 1,773 source files byte for byte.
+
+After the owner approved installation and verification passed, eight files changed across the five-folder installation. Independent verification matched all 460 runtime files to the checkout and ZIP. The two pre-existing non-runtime files and all 15 saved variable files were unchanged. The verified rollback is Backups/ToonKit-before-2.00-20261223-192107.zip. The [live acceptance checklist](FEATURE-INVENTORY.md) stays with the owner. Keep both archives and their checksums in QA/review-2.00 together.

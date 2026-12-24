@@ -46,12 +46,29 @@ function U.ReviewSummary()
         end
         result[#result+1]=("Auctions - %d local keys, %d previews, %d with quantities, search %s"):format(
             current,partial,depth,ns.Auction.search and "active" or "idle")
+        local snapshot=ns.db.marketSnapshots and ns.db.marketSnapshots[market.Scope()]
+        local saved=snapshot and (snapshot.keys.." prices / "..market.Age(snapshot.time).." / build "..snapshot.build) or "none saved"
+        local status=ns.Auction.snapshotJob and "refreshing" or ns.Auction.snapshotStatus
+        result[#result+1]="AH tooltip scan - "..saved..(status and " / "..status or "")
     end
     return result
 end
 function ns.DiagnosticText()
     local version,build,_,interface=GetBuildInfo()
     local lines={ns.Brand.displayName.." "..ns.Brand.version}
+    local rotation=ns.RotationGuide
+    local specStatus=rotation.specReason or "waiting for a talent read"
+    if rotation.spec then specStatus=rotation.spec.." ("..specStatus..")" end
+    local allocation=ns.Talents.nativeDefinitions and table.concat(ns.Talents.totals,"/") or "unavailable"
+    local report=ns.Talents.rankReport
+    local pointStatus="unavailable"
+    if report then
+        pointStatus=("purchased %d, bonus %d, %s budget %d"):format(report.purchased,report.bonus,
+            report.nativeBudget and "live" or "standard",report.budget)
+        for _,currency in ipairs(report.currencies) do
+            pointStatus=pointStatus..", spent "..tostring(currency.spent or "?")..", unspent "..tostring(currency.available or "?")
+        end
+    end
     for _,line in ipairs(U.ReviewSummary()) do lines[#lines+1]=line end
     for _,line in ipairs(ns.PerformanceReport()) do lines[#lines+1]=line end
     local metrics=Enum and Enum.AddOnProfilerMetric
@@ -63,10 +80,12 @@ function ns.DiagnosticText()
         end
     end
     local details={"Client: "..tostring(ns.Safe(version)).." / "..tostring(ns.Safe(build)).." / interface "..tostring(ns.Safe(interface)),
-        "Class / level: "..tostring(ns.State.class).." / "..tostring(ns.State.level),"Rules: "..ns.db.settings.mode.."; cap "..ns.Rules.Cap(),
+        "Class / level: "..tostring(ns.State.class).." / "..tostring(ns.State.level),"Rules: Forever, cap "..ns.Rules.Cap(),
         "Talents: matched="..count(ns.Talents.nodes)..", unmatched="..#(ns.Talents.unmatched or {})..", mismatches="..tostring(ns.Talents.mismatches or 0),
         "Talent preview - "..tostring(ns.Talents.guideDiagnostic or "Open your class guide"),
-        "Native spec: "..tostring(ns.State.spec).."; allocation="..table.concat(ns.Talents.totals or {0,0,0},"/").."; read="..tostring(ns.Talents.readReason or "ready"),
+        "Native spec: "..tostring(ns.State.spec).."; allocation="..allocation.."; read="..tostring(ns.Talents.readReason or "ready"),
+        "Rotation spec: "..(ns.db.settings.rotationGuide and specStatus or "off"),
+        "Talent points: "..pointStatus,
         "Bags: capacity="..tostring(ns.State.capacity)..", free="..tostring(ns.State.free)..", cells="..#ns.State.bags,
         "Bag draw: cells="..tostring(ns.Inventory.drawn or 0).."; failures="..tostring(ns.Inventory.cellErrors or 0).."; bag filter="..tostring(ns.Inventory.bagFilter),
         "Native bag template: "..tostring(ns.Inventory.supported==true).."; replacement enabled="..tostring(ns.Inventory.Enabled()==true),

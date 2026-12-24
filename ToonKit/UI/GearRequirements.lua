@@ -7,6 +7,36 @@ function M.OpenReagentUses(query)
     end)
 end
 
+local function recipeKey(id,recraft)
+    return recraft and "recraft:"..id or id
+end
+function M.OpenTrackedRecipe(id,recraft)
+    return M.OpenPage("Professions",function()
+        M.professionPage="recipes"
+        M.recipeBrowser={spell=recipeKey(id,recraft),reveal=true}
+    end)
+end
+function M.OpenTrackedRecipes()
+    return M.OpenTrackedRecipe(nil)
+end
+local function recipeAction(spell,profession,name,recraft)
+    local tracking=ns.RecipeTracking
+    if not tracking or not spell then return end
+    local _,_,blocked=ns.Forever.Recipe(spell)
+    local tracked=tracking.IsTracked(spell,recraft)
+    if not tracked and (blocked or recraft) then return end
+    local button=M.Action(tracked and "Untrack recipe" or "Track recipe",function()
+        local ok,why
+        if recraft then ok,why=tracking.Untrack(spell,true)
+        else ok,why=tracking.Toggle(spell,{name=name,profession=profession}) end
+        if not ok and why then ns.Message(why) end
+    end,166)
+    if button and button.SetScript then
+        U.Tooltip(button,name,{tracked and "Remove this recipe from Professions below your quests."
+            or "Show this recipe and its materials under Professions below your quests."})
+    end
+end
+
 local professionGuides={
     {name="Alchemy",id=171},
     {name="Blacksmithing",id=164},
@@ -388,7 +418,7 @@ local function professionTable(columns,rows,onSelect,selected)
     local width=M.width-12
     for index,column in ipairs(columns) do widths[index]=width*column[2] end
     local function render(values,header,index)
-        local clickable=onSelect and values.step
+        local clickable=onSelect and (values.step or values.prepareSpell)
         local row=U.New((clickable or values.item) and "Button" or "Frame",M.body,nil,values.item and "materialPrice" or "professionTableRow")
         row:SetPoint("TOPLEFT",4,M.y);row:SetWidth(width)
         row.tint=row.tint or row:CreateTexture(nil,"BACKGROUND")
@@ -432,7 +462,9 @@ local function professionTable(columns,rows,onSelect,selected)
                 row.hover:SetAllPoints()
                 row.hover:SetColorTexture(.85,.68,.41,.16)
             end
-            row:SetScript("OnClick",function() onSelect(values) end)
+            row:SetScript("OnClick",function()
+                if values.prepareSpell then M.OpenTrackedRecipe(values.prepareSpell) else onSelect(values) end
+            end)
         end
         M.y=M.y-height-1
     end
@@ -450,7 +482,7 @@ local function publishedPlan(rows,start,record,profession,current,cap)
             local first=math.max(start,step.first)
             local range=first.."-"..step.last
             if step.task=="prepare" then
-                steps[#steps+1]={tostring(step.first),R.RecipeName(step.spell),step.crafts,"Prepare if needed"}
+                steps[#steps+1]={tostring(step.first),R.RecipeName(step.spell),step.crafts,"Prepare if needed",prepareSpell=step.spell}
             elseif step.task=="disenchant" then
                 steps[#steps+1]={range,"Disenchant uncommon or better gear","-","Keep recovered materials"}
             elseif step.task=="mine" then
@@ -653,6 +685,7 @@ local function professionGuideView(guide)
         if selected then
             M.Action("Back to shopping list",function() record.selectedStep=nil;M.Render() end,180)
             M.Heading(selected[2])
+            recipeAction(selected.step.spell,guide.name,selected[2])
             M.Line(selected.eligible and selected.why or "Excluded from shopping - "..(selected.why or selected.basis),"GameFontNormalSmall")
             M.Line("Plan "..selected[1]..(selected.crafts and " - about "..selected.crafts.." crafts" or "").." - "..selected.basis,"GameFontHighlightSmall")
             M.Line("Recipe source","GameFontNormal")
@@ -704,7 +737,7 @@ local function professionGuideView(guide)
                     M.Render();return
                 end
                 for id,n in pairs(needs) do ns.Auction.Save({itemID=id,itemLevel=0,itemSuffix=0,battlePetSpeciesID=0},nil,n) end
-                ns.Message("Saved known shortages to Auctions > Shopping.")
+                ns.Message("Saved known shortages to your shopping list.")
             end,225)
             if M.OpenAuctionShopping then M.Action("View shopping list",M.OpenAuctionShopping,184) end
             M.Line(cost and (estimate and "Known shortages at recent full-search lows - about " or "Shortages at listed quantities - ")..ns.Gold.Format(math.ceil(cost))
@@ -720,7 +753,7 @@ local function professionGuideView(guide)
     M.y=top-height-8
 end
 
-local function trainerDetails(spell,profession,reagentRecord)
+local function trainerDetails(spell,profession,reagentRecord,awaiting)
     local rows=R.TrainerRanks(spell,profession)
     M.Line(R.TrainerLine(spell,profession,rows),"GameFontNormal")
     if rows.altConflict then
@@ -750,6 +783,7 @@ local function trainerDetails(spell,profession,reagentRecord)
         M.Line(reference.note.." · "..(reference.publisher or "Wowhead Forever"),"GameFontHighlightSmall")
         if reference.item then
             local item=ns.API.Item(reference.item)
+            if awaiting and not (item and item.link) then awaiting[reference.item]=true end
             if reagentRecord then reagentRecord.teachingItemID=reference.item end
             M.Line(item and (item.link or item.name) or "Recipe item #"..reference.item,"GameFontNormal")
         end
@@ -775,6 +809,7 @@ local function trainerDetails(spell,profession,reagentRecord)
         local row=items[which]
         if row then
             local item=ns.API.Item(row.id)
+            if awaiting and not (item and item.link) then awaiting[row.id]=true end
             if reagentRecord then reagentRecord.teachingItemID=row.id end
             M.Line(item and (item.link or item.name) or "Item #"..row.id,"GameFontNormal")
             M.Line(row.name.." "..row.rank.." to use this item · Your rank "..(row.current or "unavailable"))
@@ -787,7 +822,7 @@ end
 local function resetSelection(key)
     M[key],M[key.."Identity"]=nil,nil
 end
-local function materialFilters(record,index)
+local function professionFilters(record,index,recipes)
     local function reset()
         record.itemID,record.spell,record.reveal=nil,nil,true
         resetSelection("requirementReagent")
@@ -800,7 +835,7 @@ local function materialFilters(record,index)
         reset()
     end)
     field:SetPoint("TOPLEFT",8,M.y)
-    U.Placeholder(field,"Find a material by name, item ID or link")
+    U.Placeholder(field,recipes and "Find a recipe by name or spell ID" or "Find a material by name, item ID or link")
     local clear=U.Button(M.body,"Clear filters",112,function()
         record.query,record.scope,record.knowledge,record.filterProfession="",nil,nil,nil
         record.minSkill,record.maxSkill,record.range=nil,nil,nil
@@ -808,7 +843,7 @@ local function materialFilters(record,index)
     end)
     clear:SetPoint("TOPRIGHT",-8,M.y)
     M.y=M.y-math.max(32,clear:GetHeight()+6)
-    local width=math.floor((M.width-40)/4)
+    local width=recipes and math.floor((M.width-24)/2) or math.floor((M.width-40)/4)
     local height=0
     local function filter(column,key,options)
         local button,menu,caption=nil,{},options[1][2]
@@ -828,7 +863,11 @@ local function materialFilters(record,index)
             U.Tooltip(button,"Profession skill",{"Uses documented minimums from Forever build "..(index.catalogBuild or "unknown")..". All skills includes recipes with no recorded minimum."})
         end
     end
-    filter(1,"scope",{{"all","All materials"},{"bags","In my bags"},{"mine","My professions"},{"other","Other items in bags"}})
+    if recipes then
+        filter(1,"scope",{{"all","All recipes"},{"known","Learned recipes"},{"tracked","Tracked recipes"}})
+    else
+        filter(1,"scope",{{"all","All materials"},{"bags","In my bags"},{"mine","My professions"},{"other","Other items in bags"}})
+    end
     local options,added={},{}
     for _,line in pairs(index.skills) do
         local name=line.profession
@@ -837,9 +876,11 @@ local function materialFilters(record,index)
     table.sort(options,function(a,b) return a[1]<b[1] end)
     table.insert(options,1,{"any","All professions"})
     filter(2,"filterProfession",options)
-    filter(3,"knowledge",{{"all","All recipes"},{"known","Known recipes"},{"unknown","Unlearned recipes"}})
-    filter(4,"range",{{"all","All skills"},{"a","Skill 1-75",1,75},{"b","Skill 76-150",76,150},
-        {"c","Skill 151-225",151,225},{"d","Skill 226-300",226,300}})
+    if not recipes then
+        filter(3,"knowledge",{{"all","All recipes"},{"known","Known recipes"},{"unknown","Unlearned recipes"}})
+        filter(4,"range",{{"all","All skills"},{"a","Skill 1-75",1,75},{"b","Skill 76-150",76,150},
+            {"c","Skill 151-225",151,225},{"d","Skill 226-300",226,300}})
+    end
     M.y=M.y-height-8
 end
 local function chooseUse(record,row)
@@ -903,7 +944,7 @@ end
 local function reagentLookup(record)
     local index=ns.Data.reagentRecipeIndex
     if not index then M.Line("Recipe data is unavailable.");return end
-    materialFilters(record,index)
+    professionFilters(record,index)
     local C=ns.Connected
     local rows=R.MaterialBrowser(record)
     local selected=rows[1]
@@ -961,11 +1002,16 @@ local function reagentLookup(record)
             local choice=M.Choose(toolChoices,"requirementToolRecipe","Tool recipes",function(row)
                 return R.RecipeName(row.id)
             end,true)
-            if selected.total==0 then
+            if selected.total>0 and choice then
+                M.Action("View tool recipe",function() M.OpenTrackedRecipe(selected.toolRecipes[choice]) end,166)
+            elseif selected.total==0 then
                 auctions()
                 record.spell=nil
                 local tool=choice and index.craftNotes[selected.toolRecipes[choice]]
                 if tool then
+                    local spell=selected.toolRecipes[choice]
+                    local line=index.skills[index.catalogSkills[spell]]
+                    recipeAction(spell,line and line.profession,R.RecipeName(spell))
                     M.Line("Tools  "..tool.tools)
                     local list={}
                     for item,n in pairs(tool.ingredients) do
@@ -990,6 +1036,7 @@ local function reagentLookup(record)
         end
         local details=R.ReagentDetails(recipe.id,id,profession)
         M.Heading(recipe.name)
+        recipeAction(recipe.id,profession,recipe.name)
         if details.absent then
             M.Line("Unverified - your current recipe does not list this material.","GameFontNormal")
         elseif recipe.status=="Reference" then
@@ -1068,6 +1115,99 @@ local function reagentLookup(record)
     M.y=top-height-8
 end
 
+-- The scanner already reads the character's professions in batches. Merge its
+-- snapshot with the published index, including pins from unopened professions.
+-- Only the selected recipe needs a fresh schematic.
+local recipeCache
+local function recipeRows(index)
+    local scanned=R.ScannedRecipes()
+    if recipeCache and recipeCache.scanned==scanned then return recipeCache.rows end
+    local rows,added={},{}
+    local function add(id,pin)
+        local recraft=pin and pin.recraft
+        local key=recipeKey(id,recraft)
+        if added[key] or not pin and index.excluded[id] then return end
+        added[key]=true
+        local live=scanned[id]
+        local skill=live and live.skill or index.guideSkills[id] or index.catalogSkills[id]
+        local profession=index.skills[skill] and index.skills[skill].profession or pin and pin.profession
+        local name=live and live.name or pin and pin.name or index.names[id] or R.RecipeName(id)
+        local learned=live and live.learned
+        if learned==nil and pin then learned=pin.learned end
+        local status=learned and "Learned" or learned==false and "Unlearned"
+            or (live or pin and pin.native) and "Client recipe" or "Reference"
+        local art=professionArt[skill]
+        rows[#rows+1]={id=id,value=key,label=recraft and name.." (recraft)" or name,name=name,
+            icon=pin and pin.icon or "Interface\\Icons\\"..(art and art[1] or "INV_Misc_Book_09"),
+            profession=profession,learned=learned==true,tracked=pin~=nil,recraft=recraft,
+            subtitle=(profession or "Profession unknown").."  /  "..status..(pin and "  /  Tracked" or "")}
+    end
+    for _,pin in ipairs(ns.RecipeTracking.Rows()) do add(pin.id,pin) end
+    for id in pairs(scanned) do add(id) end
+    for id in pairs(index.names) do add(id) end
+    table.sort(rows,function(a,b)
+        if a.learned~=b.learned then return a.learned end
+        if a.label~=b.label then return a.label<b.label end
+        return a.id<b.id
+    end)
+    recipeCache={scanned=scanned,rows=rows}
+    return rows
+end
+local function recipeLookup(record)
+    local index,C=ns.Data.reagentRecipeIndex,ns.Connected
+    professionFilters(record,index,true)
+    local rows,selected={}
+    local query=(record.query or ""):lower()
+    local spell=tonumber(query)
+    for _,row in ipairs(recipeRows(index)) do
+        if (not record.filterProfession or record.filterProfession=="any" or row.profession==record.filterProfession)
+            and (record.scope~="known" or row.learned) and (record.scope~="tracked" or row.tracked)
+            and (query=="" or row.id==spell or row.label:lower():find(query,1,true)) then
+            rows[#rows+1]=row
+            if row.value==record.spell then selected=row end
+        end
+    end
+    record.visible,record.teachingItemID={},nil
+    if #rows==0 then
+        M.Heading("No matching recipes")
+        M.Line(record.scope=="tracked" and "Clear filters, select a recipe and choose Track recipe."
+            or "Clear filters or open your own profession to load its learned recipes.")
+        return
+    end
+    selected=selected or rows[1]
+    if record.spell~=selected.value then record.spell,record.reveal=selected.value,true end
+    local top=M.y
+    local height=math.max(180,M.scroll:GetHeight()+top-15)
+    local width=math.floor((M.width-26)*.4)
+    local left=C.Pane(M.body,width,height,8,top,"professionReagentList")
+    local right=C.Pane(M.body,M.width-width-26,height,width+18,top,"professionReagentDetails")
+    C.ScrollJournalList(left,rows,selected.value,function(value)
+        record.spell=value
+        resetSelection("requirementTrainer");resetSelection("requirementTeachingItem")
+        M.Render()
+    end,record.reveal)
+    record.reveal=false
+    C.Read(right,function()
+        local id=selected.id
+        M.Heading(selected.label)
+        M.Line(selected.subtitle.."  /  #"..id,"GameFontHighlightSmall")
+        recipeAction(id,selected.profession,selected.name,selected.recraft)
+        local preview=ns.RecipeTracking.Preview(id,{name=selected.name,profession=selected.profession,recraft=selected.recraft})
+        if preview then
+            if preview.note then M.Line(preview.note,"GameFontNormal") end
+            if #preview.materials>0 then M.Heading("Materials per craft") end
+            for _,item in ipairs(preview.materials) do
+                local itemID=item.id
+                record.visible[itemID]=true
+                M.ItemCard(item,(item.have or "?").." in bags  /  "..(item.need or "?").." needed",
+                    "View material",function() M.OpenReagentUses(tostring(itemID)) end)
+            end
+        end
+        if selected.profession and not selected.recraft then trainerDetails(id,selected.profession,record) end
+    end,"recipe:"..selected.value)
+    M.y=top-height-8
+end
+
 local function professionCards(title,ids,color)
     M.Heading(title):SetTextColor(unpack(color))
     local top,gap=M.y,8
@@ -1114,11 +1254,18 @@ end
 function M.Professions()
     G.preview=nil
     local page=M.professionPage or "leveling"
-    local height=0
-    for index,entry in ipairs({{"leveling","Leveling guides"},{"reagents","Crafting Materials"}}) do
+    local height,x=0,8
+    for _,entry in ipairs({{"leveling","Leveling guides",156},{"reagents","Crafting Materials",185},{"recipes","Recipes",104}}) do
         local value=entry[1]
-        local tab=U.Button(M.body,entry[2],index==2 and 185 or 156,function() M.professionPage=value;M.Render() end,"professionSubtab")
-        tab:SetPoint("TOPLEFT",8+(index-1)*164,M.y)
+        local tab=U.Button(M.body,entry[2],entry[3],function()
+            if M.professionPage~=value then
+                if value=="recipes" and M.recipeBrowser then M.recipeBrowser.reveal=true end
+                if value=="reagents" and M.reagentRecord then M.reagentRecord.reveal=true end
+            end
+            M.professionPage=value;M.Render()
+        end,"professionSubtab")
+        tab:SetPoint("TOPLEFT",x,M.y)
+        x=x+entry[3]+8
         if page==value then tab:LockHighlight() end
         height=math.max(height,tab:GetHeight())
     end
@@ -1127,7 +1274,8 @@ function M.Professions()
     local route=G.current
     if route then
         local progress=route.name.." "..route.index.."/"..#route.points..(route.paused and " - Paused" or "")
-        local label=U.Label(M.body,progress,370,M.y-6,M.width-820,"GameFontNormal")
+        if M.width-x-450<150 then M.y=M.y-height-6;x=8 end
+        local label=U.Label(M.body,progress,x,M.y-6,M.width-x-450,"GameFontNormal")
         local toggle=U.Button(M.body,route.paused and "Resume" or "Pause",100,route.paused and G.Resume or G.Pause)
         toggle:SetPoint("TOPRIGHT",-255,M.y)
         local stop=U.Button(M.body,"Stop",78,G.Stop)
@@ -1142,7 +1290,10 @@ function M.Professions()
         end
     end
     M.y=M.y-height-12
-    if page=="reagents" then
+    if page=="recipes" then
+        M.recipeBrowser=M.recipeBrowser or {reveal=true}
+        return recipeLookup(M.recipeBrowser)
+    elseif page=="reagents" then
         M.reagentRecord=M.reagentRecord or {query=""}
         return reagentLookup(M.reagentRecord)
     end
@@ -1161,8 +1312,8 @@ end
 
 local function refreshReagents(ready)
     if not U.main or not U.main:IsShown() or M.tab~="Professions" then return end
-    if M.professionPage=="reagents" then
-        local record=M.reagentRecord
+    if M.professionPage=="reagents" or M.professionPage=="recipes" then
+        local record=M.professionPage=="recipes" and M.recipeBrowser or M.reagentRecord
         if record and ready then
             for id in pairs(record.visible or {}) do if ready[id] then M.QueueJournalRefresh();return end end
         end
@@ -1182,7 +1333,16 @@ local function refreshReagents(ready)
     end
 end
 ns.Listen("ITEM_DATA_READY",refreshReagents)
-ns.Listen("PROFESSION_DATA_CHANGED",refreshReagents)
+ns.Listen("PROFESSION_DATA_CHANGED",function()
+    if recipeCache and recipeCache.scanned~=R.ScannedRecipes() then recipeCache=nil end
+    refreshReagents()
+end)
+ns.Listen("TRACKED_RECIPES_CHANGED",function()
+    recipeCache=nil
+    if U.main and U.main:IsShown() and (M.tab=="Professions" or M.gearRequirementRecord) then
+        M.QueueJournalRefresh()
+    end
+end)
 
 function M.OpenGearRequirements(record)
     return M.OpenPage("Equipment",function()
@@ -1192,7 +1352,7 @@ function M.OpenGearRequirements(record)
         end
     end)
 end
-function M.GearRequirementsView()
+function M.GearRequirementsView(awaiting)
     local record=M.gearRequirementRecord
     M.Action("Back",function()
         if #M.history>0 then M.GoBack() else M.gearRequirementRecord=nil;M.Render() end
@@ -1241,14 +1401,19 @@ function M.GearRequirementsView()
         local index=M.Choose(recipes,"requirementRecipe","Crafting recipes",function(row) return (row.profession or "Profession")..": "..row.name.." (#"..row.spell..")" end)
         if index then local recipe=recipes[index]
             M.Line(recipe.name.." - "..(recipe.profession or "Native recipe"),"GameFontNormal")
+            recipeAction(recipe.spell,recipe.profession,recipe.name)
             M.Line(recipe.native and "Materials from the matching native schematic" or "A matching native schematic is unavailable.","GameFontHighlightSmall")
             M.Line(recipe.learned and "Recipe known by this character" or "Learning status unknown")
-            trainerDetails(recipe.spell)
+            trainerDetails(recipe.spell,nil,nil,awaiting)
             M.Line("Materials per craft"..(recipe.output and recipe.output>0 and " | Base output: "..recipe.output or ""),"GameFontNormal")
             if recipe.materialIncomplete then M.Line("Some native reagent slots are unreadable. This material list is incomplete; refresh after the profession data loads.","GameFontNormal") end
             if #recipe.materialGroups==0 then M.Line("Materials are not readable. Open this profession and refresh; no zero-material cost is assumed.")
-            elseif #recipe.materialGroups<=8 then for _,row in ipairs(recipe.materialGroups) do M.Line(R.Material(row)) end
-            else local selected=M.Choose(recipe.materialGroups,"requirementMaterial","Material groups",R.Material);if selected then M.Line(R.Material(recipe.materialGroups[selected])) end end
+            elseif #recipe.materialGroups<=8 then for _,row in ipairs(recipe.materialGroups) do M.Line(R.Material(row,awaiting)) end
+            else
+                local function material(row) return R.Material(row,awaiting) end
+                local selected=M.Choose(recipe.materialGroups,"requirementMaterial","Material groups",material)
+                if selected then M.Line(material(recipe.materialGroups[selected])) end
+            end
             M.Line("Alternate reagents are choices, not a requirement to buy every option. Carried counts exclude recorded storage snapshots. Recipe discovery does not prove vendor stock or profession eligibility.","GameFontHighlightSmall")
         end
     elseif record.sourceKind=="crafted" or record.recipe then M.Line("No matching recipe/material data is available for this client build. The plan-item ID is not treated as a recipe spell.","GameFontNormal") end

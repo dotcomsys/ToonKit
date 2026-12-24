@@ -203,6 +203,10 @@ function J.PrepareDungeon(slug)
     -- with a fresh recommendation before preparing a dungeon.
     return J.Select(route.id)
 end
+local function availableRoute(route,dungeonsEnabled)
+    return (not route.requiresDungeon or dungeonsEnabled) and ns.Rules.RouteAvailable(route)
+        and inList(route.classes,ns.State.class) and inList(route.races,ns.State.raceToken or ns.State.race)
+end
 function J.Routes()
     if not ns.State.class or ns.State.class=="UNKNOWN" or not ns.State.classID then return {{id="live",name="Current quest log",live=true}} end
     migratePolestarProgress()
@@ -211,8 +215,7 @@ function J.Routes()
     if J.cacheKey==key then return J.routes end
     local routes={{id="live",name="Current quest log",live=true}}
     for _,route in ipairs(J.RouteSource()) do
-            if (not route.requiresDungeon or dungeonsEnabled) and ns.Rules.RouteAvailable(route)
-                and inList(route.classes,ns.State.class) and inList(route.races,ns.State.raceToken or ns.State.race) then routes[#routes+1]=route end
+        if availableRoute(route,dungeonsEnabled) then routes[#routes+1]=route end
     end
     for _,d in ipairs(not J.Speedrunning() and ns.Data.dungeons or {}) do
         if ns.Rules.Available(d,false) then
@@ -1080,19 +1083,31 @@ local function includesName(text,name)
     if name=="" then return false end
     return (" "..text.." "):find(" "..name.." ",1,true)~=nil or (" "..text.." "):find(" "..name.."s ",1,true)~=nil
 end
+-- Share the existing item-name scan. Hovers only examine the current
+-- quest's records and never select a route or set a navigation target.
+local function indexQuestItems()
+    local routes=J.RouteSource()
+    if J.sourceItemNamesFor~=routes then
+        J.sourceItemNamesFor=routes;J.sourceItemNames={};J.collectionSources={}
+        for _,route in ipairs(routes or {}) do for _,step in ipairs(route.steps or {}) do for _,goal in ipairs(step.goals or {}) do
+            if goal.t=="collect" and goal.quest and goal.item and goal.itemName then
+                local names=J.sourceItemNames[goal.quest] or {};J.sourceItemNames[goal.quest]=names
+                names[goal.item]=names[goal.item] or {};names[goal.item][objectiveName(goal.itemName)]=true
+                local named=goal.from or goal.objName or goal.fromNpcs and goal.fromNpcs[1]
+                local note=goal.note and not goal.note:find("in your bags",1,true) and not goal.note:match(" x%d+$")
+                if (named or note) and not step.superseded and ns.Rules.ForeverContent(step) and ns.Rules.ForeverContent(goal) then
+                    local list=J.collectionSources[goal.quest] or {};J.collectionSources[goal.quest]=list
+                    list[#list+1]={route=route,step=step,goal=goal,named=named~=nil}
+                end
+            end
+        end end end
+    end
+end
 function J.ItemSourceConflict(g)
     if not g or not g.quest or not g.item then return false end
     local item=ns.API.Item(g.item);local native=objectiveName(item and item.name)
     if native=="" then return false end
-    if J.sourceItemNamesFor~=J.RouteSource() then
-        J.sourceItemNamesFor=J.RouteSource();J.sourceItemNames={}
-        for _,route in ipairs(J.RouteSource() or {}) do for _,step in ipairs(route.steps or {}) do for _,goal in ipairs(step.goals or {}) do
-            if goal.t=="collect" and goal.quest and goal.item and goal.itemName then
-                local names=J.sourceItemNames[goal.quest] or {};J.sourceItemNames[goal.quest]=names
-                names[goal.item]=names[goal.item] or {};names[goal.item][objectiveName(goal.itemName)]=true
-            end
-        end end end
-    end
+    indexQuestItems()
     local names=J.sourceItemNames[g.quest] or {}
     if names[g.item] and names[g.item][native] then return false end
     for id,aliases in pairs(names) do if id~=g.item and aliases[native] then return true end end
@@ -1105,16 +1120,15 @@ function J.PreparationCount(g)
     if quest and quest.preparation and quest.preparation[g.item] then return 1 end
     return type(count)=="number" and count>0 and count or nil
 end
-function J.ItemObjective(g)
-    if not g or not g.quest or not g.item or not J.OnQuest(g.quest) then return end
-    local objectives=ns.Safe(ns.API.Call("C_QuestLog","GetQuestObjectives",g.quest))
+local function matchItem(g,objectives)
     if type(objectives)~="table" then return end
     local info=ns.API.Item(g.item)
     local name=objectiveName(info and info.name or g.itemName)
     if name=="" then return end
     local found,index
     for i,o in ipairs(objectives) do
-        local text=ns.Safe(o.text);local normalized=objectiveName(text)
+        o=ns.Safe(o)
+        local text=type(o)=="table" and ns.Safe(o.text);local normalized=objectiveName(text)
         local linked=type(text)=="string" and tonumber(text:match("|Hitem:(%d+)")) or nil
         local objectName=objectiveName(g.fromKind=="object" and g.from or g.objName)
         local matches=linked and linked==g.item or not linked and (includesName(normalized,name) or includesName(normalized,objectName))
@@ -1130,6 +1144,37 @@ function J.ItemObjective(g)
         if matches then if found then return nil,"ambiguous" end;found,index=o,i end
     end
     return found,index
+end
+function J.ItemObjective(g)
+    if not g or not g.quest or not g.item or not J.OnQuest(g.quest) then return end
+    return matchItem(g,ns.Safe(ns.API.Call("C_QuestLog","GetQuestObjectives",g.quest)))
+end
+-- Only associate an unfinished, readable native objective with its matching
+-- guide item. Quest order, map proximity and bag quantities are not evidence.
+function J.QuestItemSources(quest)
+    local found={}
+    if not ns.char or not ns.State.classID or not quest or not J.OnQuest(quest) then return found end
+    local objectives=ns.Safe(ns.API.Call("C_QuestLog","GetQuestObjectives",quest))
+    if type(objectives)~="table" then return found end
+    indexQuestItems()
+    local dungeonsEnabled=not J.Speedrunning() and (ns.char.dungeonJourney or {}).enabled==true
+    for _,record in ipairs(J.collectionSources[quest] or {}) do
+        local goal,step=record.goal,record.step
+        if availableRoute(record.route,dungeonsEnabled) and J.Applies(step.only) and J.Applies(goal.only)
+            and not J.OptionalDeferred(goal)
+            and (not ns.SoloRoutes or ns.SoloRoutes.Conditions(step.soloWhen)==true and ns.SoloRoutes.Conditions(goal.soloWhen)==true)
+            and not J.ItemSourceConflict(goal) then
+            local objective,index=matchItem(goal,objectives)
+            if objective and J.ObjectiveState(objective)~=true then
+                local previous=found[index]
+                if previous and previous.goal.item~=goal.item then found[index]=false
+                elseif previous==nil or previous and not previous.named and record.named then
+                    found[index]={goal=goal,text=ns.Safe(objective.text),named=record.named,unfinished=J.ObjectiveUnfinished(objective)}
+                end
+            end
+        end
+    end
+    return found
 end
 function J.ItemName(g)
     local item=g.item and ns.API.Item(g.item)

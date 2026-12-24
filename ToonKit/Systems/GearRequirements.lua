@@ -20,7 +20,8 @@ local function ownRecipes()
     end
     return true
 end
-local session,outputs={},{}
+R.OwnRecipes=ownRecipes
+local session,outputs,scanned={},{},{}
 local function recipeLearned(spell,info)
     -- A known teaching spell does not establish a learned recipe.
     if type(info)=="table" and ns.Safe(info.recipeID)==spell then
@@ -459,11 +460,12 @@ function R.Recipes(record)
     recipe.learned=recipeLearned(recipe.spell,info)
     return {recipe}
 end
-function R.Material(row)
+function R.Material(row,awaiting)
     local parts={}
     for _,choice in ipairs(row.choices) do
         if choice.id then
             local info=ns.API.Item(choice.id,true);local owned=ns.Safe(ns.API.Call("C_Item","GetItemCount",choice.id,false,false,false,false))
+            if awaiting and not (info and info.link) then awaiting[choice.id]=true end
             local counts=type(owned)=="number" and owned>=0 and owned<math.huge and owned==math.floor(owned) and ("carried "..owned..", missing "..math.max(0,row.count-owned)) or "carried count unreadable"
             parts[#parts+1]=(info and info.link or "Item #"..choice.id).." ("..counts..")"
         else
@@ -1037,8 +1039,11 @@ local catalogByLine
 local function collectRecipe(index,job,spell)
     local info=recipeInfo(spell)
     if type(info)~="table" then
-        local prior=session[spell]
-        if prior and C_TradeSkillUI and prior.skill~=job.base then return prior end
+        local prior=scanned[spell]
+        if prior and C_TradeSkillUI and prior.skill~=job.base then
+            job.scanned[spell]=prior
+            return session[spell]
+        end
         return
     end
     if ns.Safe(info.recipeID)~=spell or ns.Safe(info.isDummyRecipe)==true or ns.Safe(info.isRecraft)==true then return end
@@ -1047,7 +1052,15 @@ local function collectRecipe(index,job,spell)
     if line and source and line~=source then return end
     local skill=line or source
     if not index.skills[skill] then return end
-    return readSchematic(spell,skill,info)
+    -- The recipe picker also needs recipes with no readable reagent slots.
+    -- Keep them out of the material and craft-output indexes.
+    local record=readSchematic(spell,skill,info)
+    if record~=false then
+        local name=ns.Safe(info.name)
+        job.scanned[spell]=record or {skill=skill,learned=recipeLearned(spell,info),
+            name=type(name)=="string" and name~="" and name or nil}
+    end
+    return record
 end
 local function stageRecipe(job,spell,record)
     if not record then return end
@@ -1073,10 +1086,14 @@ local function finishScan(job)
     -- already read. Carry forward prior records only for untouched IDs.
     for i=job.next,#job.queue do
         local id=job.queue[i]
+        job.scanned[id]=scanned[id]
         stageRecipe(job,id,session[id])
     end
     session,job.index.items,job.index.schematics=job.records,job.items,job.schematics
-    outputs=job.outputs
+    outputs,scanned=job.outputs,job.scanned
+end
+function R.ScannedRecipes()
+    return scanned
 end
 function R.CraftOutputs(id)
     if id then return outputs[id] end
@@ -1144,7 +1161,7 @@ function R.RefreshNativeUses()
         end
         discover(catalogByLine[base])
     end
-    for spell,record in pairs(session) do candidate(spell,record.skill) end
+    for spell,record in pairs(scanned) do candidate(spell,record.skill) end
     for line,rows in pairs(ns.Data.publishedProfessionPlans) do
         for _,step in ipairs(rows) do candidate(step.spell,line) end
     end
@@ -1152,7 +1169,7 @@ function R.RefreshNativeUses()
     for spell,rows in pairs(ns.Data.trainerRanks.spells) do
         for _,row in ipairs(rows) do candidate(spell,row[2]) end
     end
-    scan={items={},schematics={},records={},outputs={},next=1,queue=queue,skills=skills,index=index,base=base}
+    scan={items={},schematics={},records={},outputs={},scanned={},next=1,queue=queue,skills=skills,index=index,base=base}
     ns.After("recipeIndex",advance,.05)
 end
 for _,event in ipairs({"PLAYER_LOGIN","SPELLS_CHANGED","SKILL_LINES_CHANGED","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE",
@@ -1165,7 +1182,7 @@ for _,event in ipairs({"PLAYER_LOGIN","SPELLS_CHANGED","SKILL_LINES_CHANGED","TR
                 changing=nil;finishScan(scan)
             elseif event=="SPELLS_CHANGED" or event=="SKILL_LINES_CHANGED" or event=="PLAYER_LOGIN" then
                 scan=nil
-                session,outputs,index.items,index.schematics={},{},{},{}
+                session,outputs,scanned,index.items,index.schematics={},{},{},{},{}
             elseif event=="NEW_RECIPE_LEARNED" and positive(ns.Safe(recipe)) then learnedIDs[recipe]=true end
             if event~="TRADE_SKILL_CLOSE" then ns.After("recipeRebuild",R.RefreshNativeUses,.25) end
         end

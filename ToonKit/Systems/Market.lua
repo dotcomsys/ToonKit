@@ -24,6 +24,7 @@ local function linkIdentity(link)
     local payload=type(link)=="string" and link:match("|H(item:[^|]+)|h")
     return payload and "link:"..payload or nil
 end
+M.LinkIdentity=linkIdentity
 function M.SameLink(a,b)
     local id=linkIdentity(a)
     return id~=nil and id==linkIdentity(b)
@@ -166,6 +167,60 @@ end
 local function copper(value)
     return type(value)=="number" and value>0 and value<=1000000000000 and value or nil
 end
+-- Read-only fallback for item tooltips. Never mix older builds, market
+-- snapshots or legacy observations into the search and cost APIs.
+function M.TooltipPrice(item)
+    if not ns.db or not ns.State.faction or not ns.Safe(GetRealmName()) or not ns.API.Client().supported then return end
+    local identity=linkIdentity(item.link)
+    if identity and tonumber(identity:match("^link:item:(%d+)"))~=item.id then return end
+    local full,previous=M.BagPrice(item)
+    local scope=M.Scope()
+    local entries=ns.db.market and ns.db.market[scope]
+    local base=entries and entries[M.Key({itemID=item.id})]
+    local now=ns.Safe(GetServerTime(),0)
+    local function valid(s)
+        return type(s)=="table" and not s.classic and not s.referenceOnly and not s.reference
+            and (s.ruleset==nil or s.ruleset=="forever") and integer(s.time,1) and s.time<=now
+    end
+    local function preview(s,low,kind)
+        if not valid(s) or not copper(low) or full and full.time>=s.time then return end
+        local old=not ns.Forever.BuildMatches(s)
+        if old and full and not full.historical then return end
+        full={time=s.time,lowest=low,build=s.build,historical=old,preview=kind}
+        previous=nil
+    end
+    -- Commodity searches are stored under the base ID, even when the
+    -- client gave a live bag slot a nonzero item level.
+    if not full and base then
+        for i=#base,1,-1 do
+            local s=base[i]
+            if valid(s) and s.commodity and ns.Forever.BuildMatches(s) then
+                if s.complete or s.lowest then full=s;break end
+            end
+        end
+    end
+    local snapshot=ns.db.marketSnapshots and ns.db.marketSnapshots[scope]
+    if snapshot and type(snapshot.lows)=="table" then
+        local low=identity and snapshot.lows[identity] or snapshot.lows[item.id]
+        if not full or not full.complete or full.browse or not full.lowest or now-full.time>3600 then
+            preview(snapshot,low,"scan")
+        end
+    end
+    if full and not full.historical then return full,previous end
+    local function history(rows,exact)
+        for i=rows and #rows or 0,1,-1 do
+            local s=rows[i]
+            if valid(s) and s.key and s.key.itemID==item.id and s.complete and not s.browse
+                and (exact and s.exact or not exact and s.commodity) then
+                if not ns.Forever.BuildMatches(s) then preview(s,s.lowest,"history") end
+                break
+            end
+        end
+    end
+    if identity and entries then history(entries[identity],true) end
+    history(base,false)
+    return full,previous
+end
 local function auctionatorPrice(item)
     local api=Auctionator and Auctionator.API and Auctionator.API.v1
     if not api then return end
@@ -224,18 +279,23 @@ function M.AppendBagPrice(tooltip,item)
     if info and ((bind and info.bind~=nil and (info.bind==bind.OnAcquire or info.bind==bind.Quest)) or info.classID==12) then return end
     local marker=linkIdentity(item.link) or item.id
     if tooltip.tkMarketPrice==marker then return end
-    local sample,prior=M.BagPrice(item)
+    local sample,prior=M.TooltipPrice(item)
     local expanded=ns.TooltipDetails()
     local age,fresh=M.Age(sample and sample.time)
-    local partial=sample and (not sample.complete or sample.browse)
+    local preview=sample and sample.preview
+    local partial=sample and not preview and (not sample.complete or sample.browse)
+    if sample and sample.historical then fresh=false end
     local value=sample and sample.lowest
     local money=ns.Gold.Format
     local external,provider
     if expanded or not value or not fresh or partial then external,provider=M.Reference(item) end
-    if not value and not external and not sample and not info and not item.link then return end
     tooltip.tkMarketPrice=marker
     local text
-    if value then
+    if value and preview then
+        local source=sample.historical and "AH history" or "AH scan"
+        local build=sample.historical and (sample.build and ", old build "..sample.build or ", unverified build") or ""
+        text=source.."  "..money(math.ceil(value)).." each  ("..age..build..")"
+    elseif value then
         local kind=sample.browse and "AH browse" or sample.exact and "AH exact" or "AH"
         text=kind.."  "..money(math.ceil(value))..(sample.browse and " low" or " each")
         if not sample.browse and integer(item.count,2) then
@@ -249,7 +309,11 @@ function M.AppendBagPrice(tooltip,item)
         text=text.."  ("..age..(partial and ", partial" or "")..")"
     elseif sample then
         text=(partial and "AH  Incomplete search" or "AH  No buyouts").." ("..age..")"
-    elseif not external then text="AH  No price - search in Auctions" end
+    elseif not external then
+        text=ns.Auction and ns.Auction.snapshotJob and "AH  Refreshing prices..."
+            or ns.Auction and ns.Auction.open and "AH  No price - search this item or click Refresh prices"
+            or "AH  No price - visit an auctioneer to refresh"
+    end
     if text then tooltip:AddLine(text,.96,.81,.48,true) end
     if external and (expanded or not value or not fresh) then
         tooltip:AddLine(provider.."  "..money(math.ceil(external)).." (market unverified)",.80,.78,.68,true)
@@ -258,7 +322,9 @@ function M.AppendBagPrice(tooltip,item)
         tooltip:AddLine("Vendor  "..money(info.sellPrice).." each",.79,.76,.68,true)
     end
     if not expanded then return end
-    if sample and value then
+    if preview then
+        tooltip:AddLine("Observed asking price. Search at the auctioneer for current listings and quantities.",.65,.8,1,true)
+    elseif sample and value then
         local supply=sample.missingDepth or not sample.available
         tooltip:AddLine((partial and "Partial" or "Full").." local search - "..(supply and "quantity unknown" or sample.available.." listed"),.65,.8,1,true)
         if prior and prior.lowest and prior.time<=sample.time then
@@ -278,13 +344,16 @@ function M.NativeHover(tooltip,data)
     if not ns.char or not ns.db or not tooltip or not data then return end
     if tooltip~=GameTooltip and tooltip~=ItemRefTooltip and tooltip~=ShoppingTooltip1 and tooltip~=ShoppingTooltip2 then return end
     local id=ns.Safe(data.id)
-    if not integer(id,1) then return end
     local owner=tooltip.GetOwner and tooltip:GetOwner()
     local item={id=id,link=ns.Safe(data.hyperlink),native=true}
     if not item.link and tooltip.GetItem then
         local ok,_,link=pcall(tooltip.GetItem,tooltip)
         if ok then item.link=ns.Safe(link) end
     end
+    if not integer(id,1) and type(item.link)=="string" then
+        id=tonumber(item.link:match("item:(%d+)"));item.id=id
+    end
+    if not integer(id,1) then return end
     local function block() tooltip.tkMarketBlocked=id end
     if item.link and (type(item.link)~="string" or tonumber(item.link:match("item:(%d+)"))~=id) then return block() end
     if owner and (owner.tkLockSlot or type(owner.GetBagID)=="function" and type(owner.GetID)=="function") then

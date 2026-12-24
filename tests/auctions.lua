@@ -1,4 +1,4 @@
--- Exercise the actual Auctions journal callbacks with manual browse and depth events.
+-- Exercise the price tool callbacks with manual browse and depth events.
 local ns=dofile("tests/load.lua")
 local M,V,U,A,P=ns.Main,ns.AuctionView,ns.UI,ns.Auction,ns.Market
 local buttons,tabs,edits,lines
@@ -16,7 +16,11 @@ local function widget()
     return setmetatable(f,{__index=function(_,k) if k:find("^%u") then return noop end end})
 end
 U.main,M.scroll,M.body=widget(),widget(),widget()
-M.tab="Auctions";M.width=1004;M.scroll.GetHeight=function() return 461 end
+M.tab="Character";M.sub="Equipment"
+V.frame,V.scroll,V.body,V.back=widget(),widget(),widget(),widget()
+V.scroll.GetHeight=function() return 461 end
+V.body.GetWidth=function() return 1004 end
+U.Release=noop
 U.Item,U.Tooltip=noop,noop
 U.New=widget
 U.Edit=function(_,_,value,fn)
@@ -34,7 +38,7 @@ U.Options=function(_,values,_,_,fn)
 end
 local function render()
     buttons,tabs,edits,lines={},{},{},{}
-    M.Auctions()
+    V.Render()
 end
 M.Render=render
 M.QueueJournalRefresh=noop
@@ -158,13 +162,13 @@ U.CloseSubpage=noop;U.RaisePlayWindow=noop
 M.tab="Character";M.sub="Equipment";V.scope=nil
 M.scroll.GetVerticalScroll=function() return 0 end
 M.body.GetHeight=function() return 450 end
-assert(M.OpenAuctionItem(gear) and M.tab=="Auctions" and V.tab=="Market")
+assert(M.OpenAuctionItem(gear) and M.tab=="Character" and M.sub=="Equipment" and V.tab=="Market")
 assert(V.query==gear and #V.market==1 and V.market[1].key.itemSuffix==-1)
 assert(lookups==calls and not A.search and not A.browse)
 assert(not M.OpenAuctionItem("broken link"))
 tabs.History()
 assert(M.OpenAuctionShopping() and V.tab=="Shopping")
-M.GoBack()
+V.Back()
 assert(V.tab=="Market" and V.details=="History" and V.market[1].key.itemSuffix==-1)
 assert(M.OpenAuctionItem("100") and V.market[1].key.itemID==100 and lookups==calls)
-print("Auction workspace browse, watch, cost, history, missing/expired, scope, timeout and shopping passed")
+print("Price tool browse, watch, cost, history, missing/expired, scope, timeout and shopping passed")

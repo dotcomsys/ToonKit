@@ -253,6 +253,18 @@ assert(V.render.mode=="3D blueprint" and not recycle.floorStackCanvas.paper.hidd
 recycle=nil
 open({lines=true},hall,1280,720)
 print(V.RendererStatus())
+-- No texture enum is required for the interactive surveyed model. A
+-- client with only lines and solid rectangles must have true elevation.
+assert(V.render.mode=="3D blueprint" and V.render.walls>0 and V.render.patches>0)
+assert(not find("mapMode","3D Blueprint").disabled and find("mapMode","3D Textured").disabled)
+local model=find("routeSurface")
+assert(model.wallCount<=300 and #model.wallFaces<=1200 and not model.wallFaces[1].indices)
+local x,y=model.archLines[1].x,model.archLines[1].y
+find("planeControl","Turn left").click()
+find("planeControl","Tilt +").click()
+local turned=find("routeSurface").archLines[1]
+assert(V.yaw==3 and V.pitch==50 and (x~=turned.x or y~=turned.y))
+find("mapMode","Blueprint").click()
 assert(V.render.mode=="Overhead blueprint" and not find("planeControl","Turn left") and not find("planeControl","Tilt +"))
 assert(find("stackBoss") and find("closedDoor"))
 assert(find("faldrimDoor","Skip 1") and find("faldrimDoor","Use 2"))
@@ -287,10 +299,14 @@ find("planeControl","Fit").click()
 assert(not V.slice)
 open({lines=true,indices={UpperLeft=1},offset=true},hall,1280,720)
 assert(V.RendererStatus():find("Incomplete VertexIndex",1,true))
+assert(V.render.mode=="3D blueprint" and V.render.walls>0)
 open({lines=true,offset=true,indices={UpperLeft=0,LowerLeft=0,UpperRight=0,LowerRight=0}},hall,1280,720)
+assert(V.render.mode=="3D blueprint" and V.render.walls>0)
+find("mapMode","Blueprint").click()
 assert(V.render.mode=="Overhead blueprint")
 open({lines=true,offset=true,indices=vertex,broken=true},hall,1280,720)
 assert(V.RendererStatus():find("Vertex offset call failed",1,true))
+assert(V.render.mode=="3D blueprint" and V.render.walls>0)
 open({offset=true,indices=vertex,partialLine=true},hall,1280,720)
 assert(V.render.mode=="3D blueprint" and V.RendererStatus():find("No line support",1,true))
 open({lines=false},hall,1280,720)
@@ -341,13 +357,30 @@ end
 -- On a client without offsets the plan must remain available. A temporary
 -- fallback never changes the explicit choice stored for another client.
 open({lines=true},hall,1600,900,true)
-assert(V.render.mode=="Overhead blueprint" and ns.db.settings.dungeonMapMode=="textured")
+assert(V.render.mode=="3D blueprint" and ns.db.settings.dungeonMapMode=="textured")
 open(full,hall,1600,900,true)
 allModes("3D textures")
 ns.db.settings.dungeonMapMode="auto"
 ns.db.settings.dungeonBlueprint=false
 open(full,hall,1280,720,true)
 assert(V.render.mode=="2D","legacy preference lost")
+-- A saved 2D choice from the previous renderer gets one reference preview.
+-- Changing floors without a survey cannot consume it or erase the choice.
+ns.db.dungeonModelSeen=nil
+ns.db.settings.dungeonMapMode="map"
+local savedClient=ns.API.Client
+ns.API.Client=function() return {supported=true,build=71542} end
+open({lines=true},{slug="hyjal",name="Hyjal",instanceID=2981,encounters={}},1280,720,true)
+assert(not ns.db.dungeonModelSeen and V.render.mode=="2D" and find("mapMode","3D Blueprint").disabled)
+open({lines=true},hall,1280,720,true)
+assert(V.previewModel and ns.db.dungeonModelSeen and V.render.mode=="3D blueprint" and V.render.walls>0)
+assert(ns.db.settings.dungeonMapMode=="map" and not R.Current())
+assert(not R.CanFollow(D.dungeonFloorRoutes[1030651][1],hall))
+assert(find("mapCaption").tip:find("Reference 71427",1,true))
+find("mapMode","2D Map").click()
+open(full,hall,1280,720,true)
+assert(V.render.mode=="2D" and not V.previewModel)
+ns.API.Client=savedClient
 local function multilevel(kind)
     open(kind,spire,1280,720)
     local floor=find("choice")
@@ -365,7 +398,7 @@ local function multilevel(kind)
     assert(V.render.floor==250)
     find("floorNav","Back").click()
     assert(V.render.floor==251)
-    if kind.offset then
+    if kind.offset or kind.lines then
         find("planeControl","All floors").click()
         assert(V.layers and find("planeIndex"))
         assert(find("contextContours"),"stacked blueprint did not include the other surveyed floors")
@@ -458,7 +491,7 @@ ns.Journey.OnQuest=noop
 ns.Journey.ReadyToTurnIn=noop
 
 local function atlas(kind)
-    local catalog,total,surveys=0,0,0
+    local catalog,total,surveys,models,rails=0,0,0,0,0
     for instance,ids in pairs(D.dungeonMinimapFloors) do
         local dungeon={name="Instance "..instance,slug="map-"..instance,instanceID=instance,encounters={}}
         catalog=catalog+1
@@ -474,12 +507,30 @@ local function atlas(kind)
                 assert(V.render.used>=V.render.essential and V.render.used<=3000,"lost essential contours on "..id)
                 surveys=surveys+1
             end
+            if D.floorRelief[id] or D.architecture[id] then
+                assert(V.render.mode=="3D blueprint" and (V.render.used>0 or V.render.patches>0),
+                    "Missing 3D model on surveyed floor "..id)
+                models=models+1
+            else
+                assert(find("mapMode","3D Blueprint").disabled and find("mapCaption").tip:find("No 3D survey",1,true),
+                    "Unsurveyed floor should keep its map and explain the limitation "..id)
+            end
+            local stop=find("mapStop")
+            if stop and stop.scripts.OnMouseWheel then
+                local prior=V.mapID
+                stop.scripts.OnMouseWheel(stop,-1)
+                assert(V.pinStart==2 and V.mapID==prior)
+                local rail=find("dungeonFloors")
+                rail.scripts.OnMouseWheel(rail,1)
+                assert(V.pinStart==1 and V.mapID==prior)
+                rails=rails+1
+            end
             if not kind.offset then find("mapMode","2D Map").click();assert(V.render.mode=="2D") end
             total=total+1
         end
     end
-    print("Survey views",kind.offset and "3D" or "Overhead",catalog,total,surveys)
-    assert(catalog>=37 and total>=93 and surveys>60)
+    print("Survey views",kind.offset and "3D" or "Projected 3D",catalog,total,surveys,models,rails)
+    assert(catalog>=37 and total>=93 and surveys>=72 and models>=73 and rails>0)
 end
 atlas(full)
 atlas({lines=true})

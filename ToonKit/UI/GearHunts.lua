@@ -11,7 +11,7 @@ local function showNext()
         f.icon=f:CreateTexture(nil,"ARTWORK");f.icon:SetPoint("LEFT",12,0);f.icon:SetSize(42,42)
         f.label=U.Label(f,"",64,-12,260,"GameFontNormal");f.item=U.Label(f,"",64,-34,260,"GameFontHighlight")
         f:SetScript("OnClick",function(self)
-            M.farmingSelection=self.itemID;M.tab="Character";M.sub="Farming";U.main:Show();M.Render();self:Hide()
+            M.OpenHunt(self.itemID);self:Hide()
         end)
     end
     local f=G.toast;f.itemID=id;f.serial=(f.serial or 0)+1;local serial=f.serial
@@ -40,8 +40,9 @@ end
 if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipCleared",function(self) self.tkHuntRank=nil end) end
 
 ns.Listen("ITEM_DATA_READY",function()
-    if not ns.API.CatalogVisible() then return end
-    if M.Editing() then M.pendingRefresh=true else ns.After("catalogRender",M.Render) end
+    -- Equipment owns its pending IDs and its results pane. CatalogVisible
+    -- controls request throughput, not permission to redraw the journal.
+    if M.tab=="Adventure" and ns.API.CatalogVisible() then M.QueueJournalRefresh(.15) end
 end)
 
 -- Fast access uses the same catalog, eligibility, targets and hunt lifecycle as
@@ -97,7 +98,7 @@ function M.QuickGear()
         if not G.RoleKnown(profile) then M.Action("Choose character role",function() M.settingsPage="Character";M.OpenPage("Settings") end,240) end
     end
     M.Action("Browse every candidate and source",function() M.OpenGearCandidate(slot) end,300)
-    M.Action("Tracked hunts",function() M.farmingDungeon=nil;M.farmingQuery="";M.OpenPage("Farming") end,200)
+    M.Action("Tracked hunts",function() M.OpenTrackedGear() end,200)
 end
 
 -- Equipment uses the native character sheet; no extra character-window button.

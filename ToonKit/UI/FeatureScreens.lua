@@ -110,15 +110,22 @@ function M.Talents()
 
         local total=0;for i in ipairs(tree.talents) do total=total+(ranks[T.Key(ti,i)] or 0) end;treeTotals[ti]=total
 
-        local icon=panel.treeIcon or panel:CreateTexture(nil,"ARTWORK");panel.treeIcon=icon;icon:SetTexture("Interface\\Icons\\"..tree.icon);icon:SetSize(25,25);icon:SetPoint("TOPLEFT",9,-10)
+        local icon=panel.treeIcon or panel:CreateTexture(nil,"ARTWORK");panel.treeIcon=icon
+        icon:SetTexture((tree.groupIcon or 0)>0 and tree.groupIcon or "Interface\\Icons\\"..tree.icon)
+        icon:SetSize(25,25);icon:SetPoint("TOPLEFT",9,-10)
 
         U.Label(panel,tree.name,41,-9,220,"GameFontNormal");U.Label(panel,total.." points",41,-28,210,"GameFontHighlightSmall")
 
-        for _,definition in ipairs(tree.talents) do if definition.req then for pi,parent in ipairs(tree.talents) do if parent.name==definition.req then
-
-            U.Dependency(panel,42+(parent.col-1)*64,-90-(parent.row-1)*52,42+(definition.col-1)*64,-54-(definition.row-1)*52,(ranks[T.Key(ti,pi)] or 0)>=parent.max)
-
-        end end end end
+        for _,definition in ipairs(tree.talents) do
+            for _,edge in ipairs(definition.dependencies or (definition.req and {{name=definition.req}} or {})) do
+                for pi,parent in ipairs(tree.talents) do
+                    if parent.name==edge.name then
+                        U.Dependency(panel,42+(parent.col-1)*64,-83-(parent.row-1)*52,
+                            42+(definition.col-1)*64,-83-(definition.row-1)*52,(ranks[T.Key(ti,pi)] or 0)>=parent.max)
+                    end
+                end
+            end
+        end
 
         for i,definition in ipairs(tree.talents) do
 

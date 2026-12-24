@@ -756,9 +756,18 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         table.sort(items,importantFirst)
     end
     local used=math.min(count,limit)
-    local faces,painted=layer.wallFaces or {},0
+    local faces,painted,regions=layer.wallFaces or {},0,0
     layer.wallFaces=faces
-    local vertex=Enum and Enum.VertexIndex
+    local vertex=window and window.deform and Enum and Enum.VertexIndex
+    local function shade(x,y,width,height,light)
+        regions=regions+1
+        local face=faces[regions] or layer:CreateTexture(nil,"ARTWORK")
+        faces[regions]=face
+        face:ClearAllPoints();face:SetPoint("TOPLEFT",x,-y);face:SetSize(width,height)
+        face:SetColorTexture(.28*light,.58*light,.82*light,.87)
+        face:Show()
+        return face
+    end
     local function paint(i)
         local x,y,u,v,z,high=unpack(edges,i,i+5)
         if band then z,high=math.max(z,band.lo),math.min(high,band.hi) end
@@ -770,22 +779,39 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         local g,j=project(u,v,h)
         local t,r=math.min(f,j),math.max(b,d)
         if r-t<=1 or c-a<=1 or b<=f or d<=j then return end
-        painted=painted+1
-        local face=faces[painted] or layer:CreateTexture(nil,"ARTWORK")
-        faces[painted]=face
-        face:ClearAllPoints();face:SetPoint("TOPLEFT",a,-t);face:SetSize(c-a,r-t)
         -- Opposite wall orientations catch different amounts of light.
         local light=.74+.24*(d-b)/math.sqrt((c-a)^2+(b-d)^2)
-        face:SetColorTexture(.28*light,.58*light,.82*light,.87)
+        if not vertex then
+            -- Rasterize vertical strips inside the projected wall. Restrict
+            -- each strip to the intersection of both ends so no pixels
+            -- extend through a door or beyond the measured sill and rim.
+            local left,right=math.max(a,window.left),math.min(c,window.right)
+            if right<=left then return end
+            local slope=(d-b)/(c-a)
+            local count=math.min(12,math.ceil(math.abs(slope)*(right-left)/math.max(.5,(b-f)*.32))+1)
+            local w=(right-left)/count
+            local before=regions
+            for part=0,count-1 do
+                if regions>=1200 then break end
+                local x=left+w*part
+                local y=slope*(x-a)
+                local top=math.max(window.top,f+y+math.max(0,slope*w))
+                local bottom=math.min(window.bottom,b+y+math.min(0,slope*w))
+                if bottom-top>=.5 then shade(x,top,w,bottom-top,light) end
+            end
+            if regions>before then painted=painted+1 end
+            return
+        end
+        painted=painted+1
+        local face=shade(a,t,c-a,r-t,light)
         face:SetVertexOffset(vertex.UpperLeft,e-a,t-f)
         face:SetVertexOffset(vertex.UpperRight,g-c,t-j)
         face:SetVertexOffset(vertex.LowerLeft,0,r-b)
         face:SetVertexOffset(vertex.LowerRight,0,r-d)
-        face:Show()
     end
     for i=1,used do
         local row=items[i]
-        if row.wall and painted<300 and vertex and layer.CreateTexture then paint(row.wall) end
+        if row.wall and painted<300 and regions<1200 and layer.CreateTexture then paint(row.wall) end
         local l=lines[i] or layer:CreateLine(nil,"OVERLAY")
         lines[i]=l
         l:SetStartPoint("TOPLEFT",layer,row.x,-row.y);l:SetEndPoint("TOPLEFT",layer,row.u,-row.v)
@@ -796,7 +822,7 @@ function R.Edges(layer,floor,project,limit,near,band,window)
         l:Show()
     end
     for i=used+1,#lines do lines[i]:Hide() end
-    for i=painted+1,#faces do faces[i]:Hide() end
+    for i=regions+1,#faces do faces[i]:Hide() end
     layer.wallCount=painted
     return used,count,required,(data and data.edges and #data.edges or 0)/7-#edges/7
 end
@@ -1022,7 +1048,7 @@ ns.Listen("STATE_CHANGED",function(kind)
             end
         end
     end
-    if ns.Main and ns.Main.QueueJournalRefresh then ns.Main.QueueJournalRefresh() end
+    if ns.Main and ns.Main.QueueDungeonRefresh then ns.Main.QueueDungeonRefresh() end
 end)
 function R.Status()
     local v=ns.DungeonView
@@ -1077,7 +1103,7 @@ local function rejoinSection(view,path,floor,x,y,z,why)
         view.focusPoint={x=path[i],y=path[i+1]}
         view.stackFocus=view.focusPoint
         view.panX,view.panY,view.stackX,view.stackY=0,0,nil,nil
-        if ns.Main and ns.Main.QueueJournalRefresh then ns.Main.QueueJournalRefresh() end
+        if ns.Main and ns.Main.QueueDungeonRefresh then ns.Main.QueueDungeonRefresh() end
     end
     return u,v,h,reverse
 end

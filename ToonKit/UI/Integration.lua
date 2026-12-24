@@ -6,8 +6,8 @@ M.history={}
 local journalFields={"trailID","trailIndex","travelZone","travelZoneIdentity","travelPlace","travelPlaceIdentity","journeySection","travelSection","flightMode","reportOrigin","raidSlug","raidTab","raidBoss","raidItem","tab","sub","journeyPage","routePicker","routeQuery","routePreview","routeStep","campaignBand","guideCategory","guideSelection","guideQuery",
     "campaignSelection","campaignSelectionIdentity","journeyNotes","journeyGoalKey","preparationOpen",
     "tripPlanningSection","tripPriorityDungeon","tripPrepSelection","tripPrepSelectionIdentity",
-    "helpOpen","advancedSettings","settingsPage","scaleWindow","bagSettingsPage","talentPage","farmingSelection",
-    "farmingQuery","farmingFilter","farmingDungeon","timingSelection","timingAction","timingActionIdentity",
+    "helpOpen","advancedSettings","settingsPage","scaleWindow","bagSettingsPage","talentPage",
+    "timingSelection","timingAction","timingActionIdentity","recipeBrowser",
     "questHistorySelection","questHistorySelectionIdentity","wetlandsReviewChoice","wetlandsReviewChoiceIdentity",
     "bookQuery","zoneOnly","hideDone","bookZone","bookSelection","bookRewards","bookEvidence","recordDiscovery",
     "showWeights","gearRequirementRecord","professionPage","professionCategory","professionSelection","reagentRecord","requirementQuest","requirementQuestIdentity","requirementRecipe","requirementRecipeIdentity",
@@ -19,8 +19,7 @@ local dungeonFields={"highlight","mapContext","thanesStep","routeVisit","backVis
 for _,key in ipairs({"leg","landing","targetBoss","trace","focusPoint","stackFocus","stackZoom","stackFloor","stackX","stackY"}) do
     dungeonFields[#dungeonFields+1]=key
 end
-local equipmentFields={"slot","selected","selectedSlot","wanted","scope","query","sourceChoice","sourceFocus","waitingSlot","inspection","gearFilter","sourceFilter"}
-local auctionFields={"scope","tab","first","filter","query","choice","qty","details","offset","market","text"}
+local equipmentFields={"slot","selected","selectedSlot","wanted","scope","query","sourceChoice","sourceFocus","waitingSlot","inspection","trackedDungeon","gearFilter","sourceFilter"}
 local organizerFields={"page","index","character","query","group","ruleGroup","preview","previewGroup","previewPage"}
 local function fields(object,keys)
     local result={}
@@ -36,13 +35,12 @@ local function pushHistory()
     for role,pane in pairs(M.visiblePanes or {}) do scrolls[role]=pane.scroll:GetVerticalScroll() end
     M.history[#M.history+1]={journal=fields(M,journalFields),dungeon=fields(ns.DungeonView,dungeonFields),
         equipment=fields(ns.EquipmentView,equipmentFields),organizer=fields(ns.InventoryOrganizer,organizerFields),
-        auctions=M.tab=="Auctions" and fields(ns.AuctionView,auctionFields),
         sections=ns.Copy(M.settingsSections),scroll=M.scroll:GetVerticalScroll(),panes=scrolls}
     if #M.history>20 then table.remove(M.history,1) end
     return true
 end
 function M.OpenPage(page,prepare)
-    if not U.main then return false end
+    if not U.main or page=="Auctions" or page=="Farming" then return false end
     local current=M.tab=="Character" and M.sub or M.tab=="Adventure" and "Dungeons" or M.tab
     if page~=current or prepare or page=="Settings" and (M.helpOpen or M.bagSettingsPage)
         or page=="Equipment" and (M.gearRequirementRecord or M.showWeights) then pushHistory() end
@@ -77,11 +75,6 @@ function M.GoBack()
     restore(ns.DungeonView,dungeonFields,context.dungeon)
     ns.DungeonView.context=context.dungeon.dungeon
     restore(ns.EquipmentView,equipmentFields,context.equipment)
-    if context.auctions then
-        restore(ns.AuctionView,auctionFields,context.auctions)
-        ns.AuctionView.snapshot=nil
-        if not ns.AuctionView.busy then ns.AuctionView.status=nil end
-    end
     restore(ns.InventoryOrganizer,organizerFields,context.organizer)
     M.settingsSections=context.sections;M.lastPageKey=nil
     if U.main:IsShown() then M.Render() else U.main:Show() end
@@ -117,7 +110,6 @@ function M.Settings()
     if M.helpOpen or M.advancedSettings then return end
     M.Heading("Character and bag tools")
     M.Action("Talent plans",function() M.OpenPage("Talents") end,240)
-    M.Action("Gear hunts",function() M.OpenPage("Farming") end,240)
     M.Action("Bag categories and search",function() ns.InventoryOrganizer.Show("Groups") end,240)
 end
 function ns.InventoryOrganizer.Show(page)

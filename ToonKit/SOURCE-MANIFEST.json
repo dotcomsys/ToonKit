@@ -2,7 +2,7 @@
   "ruleset": "forever",
   "interface": 16001,
   "profile": "redistributable",
-  "catalogRevision": "1.88",
+  "catalogRevision": "2.00",
   "generator": "tools/Prepare-Distribution.cjs",
   "sources": [
     {
@@ -10000,6 +10000,104 @@
       "sha256": "adf65f5dbcac6e5a0daeca15209cfd4b72666a0d860a8abd7cb9cc69b24b6353",
       "attribution": "ToonKit normalized numerical references. Wowhead Forever calculator and individual guide URLs in notes.",
       "purpose": "Final talent ranks and dependency checks. No guide text, images, web code, or publisher leveling order."
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "5eebefd3682e32d661f307a28539b304e5e52fb1eb33ba214e61d7a57663e4f0",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/LICENSE",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/LICENSE"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "a8858c65b7058ae061ee08708f254765ca768da21ce4514e8452fd34a2295a10",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/DATASETS.md",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/DATASETS.md"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "53a792c56a04d81ec1b0c649a3be8a2729f7f235fe208d25bc6d063ef4bf70a6",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/70790.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.70790/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "950d90482d3990b0d6444219de01ce79976a57ba93bf7a4d33ebbf72a87c4f58",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/70862.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.70862/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "5eb4de9246d15f2109586786502672e875b1da2f005534ac4a8a9293754a9b97",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/70888.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.70888/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "679d1f39aabbafe1fcde53742f864e414a8a27ded7ebe503d9c16803c35dcfeb",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/70938.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.70938/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "0edcb3ac45c26bdf5c11f0d6b9885da8571e5aef39c6f38fd6ffff452715f0d6",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/70959.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.70959/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "4616a41c8f55287c604f4b073caca4ffeccf8af734858bc4f1d0c114f9b0806b",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/71037.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71037/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "96d539a28b9eeafd8c7521ce8da809adb196f67ff04cea87d9fd161d871971d9",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/71091.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71091/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "103e70d933fbb464c635d203fe9973cc6ad0d30e3b2bae48c2ca955b9d87897f",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/71139.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71139/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "75d98be962945875834275f0b7a40443d513fddb66db115760c35c4cffe5e772",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/71309.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71309/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "b76e537d123c8ac0cbb0ad62c0ae2aeeeb66d3857440ed72e4d477d20fc90f06",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/71346.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71346/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "5e5e4d4d9eec9ac26fef5496b2ab974b7578871483e462418f7350f5c1aad868",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/71427.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71427/creatures.json"
+    },
+    {
+      "revision": "36695d3301cdd49d4787ae2cca20547ae95e7a7e",
+      "sha256": "4645072c04bd70642e31f7a6cd87699caf0a47653998f96872e8b10c972bce9f",
+      "localFile": "efficient-games-creatures/36695d3301cdd49d4787ae2cca20547ae95e7a7e/71542.json",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/36695d3301cdd49d4787ae2cca20547ae95e7a7e/data/wowf/1.60.1.71542/creatures.json"
     }
   ],
   "counts": {

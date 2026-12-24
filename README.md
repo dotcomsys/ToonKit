@@ -2,7 +2,7 @@
 
 ToonKit is an all-in-one add-on for WoW Forever. Keep the installable ZIP and the matching source ZIP together. The four walking modules ship with ToonKit.
 
-Version 1.88 targets Forever 1.60.1, Interface 16001. See the [player guide](ToonKit/QUICKSTART.md), [review and build checks](FOREVER-1.88.md), [provider decisions](PROVIDERS-1.88.md) and [remaining crossings](audit/route-gaps.csv). Keep the matching source with the build.
+Version 2.00 targets Forever 1.60.1, Interface 16001. See the [player guide](ToonKit/QUICKSTART.md), [review and build checks](FOREVER-2.00.md), [provider decisions](PROVIDERS-1.88.md) and [remaining crossings](audit/route-gaps.csv). Keep the matching source with the build.
 
 [Feature preservation](FEATURE-PRESERVATION.md) and the [workflow inventory](FEATURE-INVENTORY.md) apply to all changes. Crafting Materials and class-specific dungeon preparation are core features.
 

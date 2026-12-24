@@ -9,6 +9,16 @@ blueprint class-prep coverage flights gear hall journey load market materials
 native-items preservation production professions qol qol-ui raids routes talents
 party-quests equipment wowhead material-browser journey-workflow auction-panel providers layout-187 xp-legacy saved-187
 market-depth provider-claims auctions gathering acceptance-188 layout-188
+talent_trees_189 dungeon_render_189 journey_hints_189 minimap_rotation_189 auction_snapshot_189
+sleeping_bag_190 recipe_tracking_190 recipe_buttons_190 objectives_190
+equipment_inventory_192 powderfuse_192
+healing_frames_194 rotation_guide_194 totem_guide_194
+totem_units_195 totem_plans_195
+totem_hud_196
+active_totems_197 totem_cast_197 cooldown_hud_197
+equipment_page_198
+rotation_spec_199
+rotation_points_200
 """.split())
 
 

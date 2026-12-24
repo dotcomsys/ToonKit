@@ -1,14 +1,22 @@
 # ToonKit — WoW Forever
 
-WoW Forever, Interface 16001. Review version 1.88. See QUICKSTART.md for flight recording, dungeon crossings and raid loot.
+WoW Forever, Interface 16001. Review version 2.00. See QUICKSTART.md for quest directions, click healing, class abilities and dungeon totems.
 
-**Auctions.** Type /tk ah or choose Auctions. Check saved items anywhere. Scan bags or look up current listings at an auctioneer. Hover items for prices and hold Shift for details. Open Shopping to review shortages, including how many units the listed lots supply.
+Equipment keeps all-slot results while you switch between My gear, Upgrades, Pre-BiS and BiS. Searches resume when you return. Loading items leaves the search box and filters in place. Choose Refresh to start over.
+
+In Riverglades, the Powderfuse Port boat to Steamwheedle Port leaves from **80.60, 54.61**. Click its boat icon on the world map or nearby minimap to follow the dock.
+
+The ToonKit quest tracker shows a one-minute countdown above your quests while you are in a sleeping bag. Open **Professions > Recipes**, select a recipe and choose **Track recipe**. The Professions section appears below your quests while you track recipes. Use **+** there to add more. The counts show materials in your bags and the amount for one craft. Open your own profession to refresh missing amounts.
+
+Hover a tradeable item to see the latest available asking price. Hold Shift for details. Visit an auctioneer for an automatic refresh. Type `/tk ah` for price lookups, shopping and watchlists. Older prices are marked as history.
+
+Journey defaults to the bundled Polestar leveling guide. Hover unfinished quest objectives for available item sources. Talents opens three trees with client icons and ranks. Choose **Names** if you prefer a list.
 
 **Party quests.** Hover the quest in your tracker, Journey, the journal or on a pin. Optional count sharing lives under Settings > Journey > Tracker. Each party member opts in separately.
 
-**Equipment.** Open Upgrades, Pre-BiS or BiS for all slots. Inspect a slot for sources and score details. Estimates and level-gated targets stay separate from ranked targets.
+Open **Equipment > Tracked** for gear you are pursuing. Open Upgrades, Pre-BiS or BiS for all slots. Inspect a slot for sources and score details. Estimates and level-gated targets stay separate from ranked targets.
 
-**Dungeon maps.** Use Follow next stop for guidance. View all changes the view. Stop following ends guidance. Walk between the marked landings to record an unsupported crossing locally. Open /tk diagnostics to see the renderer and capture state.
+Scroll the dungeon journal with the mouse wheel or drag the scrollbar. Open **Map & 3D > 3D Blueprint** for surveyed floors. Right-drag to turn or tilt the view. Type `/tk diagnostics` to check survey and auction coverage.
 
 **Gathering.** Choose an area and Start. Follow the numbered markers. Pause or Stop to return to Journey. A manual waypoint takes priority. Fishing spots are separate destinations.
 
@@ -36,9 +44,11 @@ Use /tk for the journal, /tk dungeons for dungeon search, /tk gear for the equip
 
 ToonKit saves account-wide preferences, including Inventory layout and category rules, in the WoW client's SavedVariables. Per-character item assignments and progress stay with each character. If you rename or replace the add-on folder, WoW uses a different SavedVariables filename: with the game closed, preserve a backup and copy the previous add-on's `.lua` and `.lua.bak` SavedVariables files to the new add-on folder name under `WTF/Account/<account>/SavedVariables/`. The SavedVariables names inside the file remain compatible across ToonKit updates.
 
-The watched-quest tracker uses native quest watches, difficulty colors, zone groups, collapse controls and right-click Untrack. Click a title for native quest details. Shift-click untracks, or links to an active chat edit box. Ctrl-drag the corner to resize. Right-click the header for layout controls. Use Prev and Next when the list exceeds the available height.
+The watched-quest tracker uses native quest watches, difficulty colors, zone groups and collapse controls. Drag rows to scroll. Click a title for native quest details. Right-click for available item directions, dungeon guides or Untrack. Shift-click untracks, or links to an active chat edit box. Ctrl-drag the corner to resize. Right-click the header for layout controls. To use the wheel, enable **Settings > Advanced settings > Journey > Tracker > Scroll quests with the mouse wheel**.
 
-**Dungeon preparation.** Select a dungeon and open your class prep tab. Shamans use **Totems**. The tab appears when the dungeon has specific guidance for your class. Select **Bosses & Loot** under a tip to open that encounter. The same advice appears above boss loot and on linked map pins. Check the status on each spell. A training level alone cannot confirm a learned spell. The tips describe specific mechanics and leave all casting to you.
+**Dungeon preparation** gives Shamans a **Totems** tab in all 28 party dungeons. Compare DPS and healing icon previews for a boss or select **Trash pulls** to build a group. **All encounter notes** opens the full reference. **Bosses & Loot** opens the selected encounter. Other classes retain their preparation tabs wherever class tips are available. Linked pins retain verified tips. In a dungeon, left-click learned totems on the Shaman HUD. Gold numbers mark the recommended order. Green checks and the timer row show active totems. Use `/tk totems` to position the HUD. Use **Click to heal** separately for manual healing on a healing spec.
+
+**Class cooldowns** are available with `/tk cooldowns on`. The movable panel shows your rotation and key abilities for your build. **Player frame cooldowns** also puts a compact copy of those key abilities beside the player frame when space permits. These displays are read-only.
 
 In Dungeons, use the mouse wheel over the quest, boss, loot or search pane. Quest step numbers count linked quests in this journal. Parallel requirements can share a step. Check the detail pane for prerequisite choices and quests outside the dungeon. Choose 3D on a surveyed floor. Blueprint is the default. The Textures and Blueprint buttons remember your last choice. Right-drag to rotate and tilt, drag to pan, and use the wheel to zoom. Select a floor or height slice to inspect overlapping passages. The lowest slice comes first. Dim paths can leave the slice. Find me uses your height where available. Floor spacing is schematic. Blue surfaces show sampled areas, teal marks slopes and amber marks door frames. Check locks in game.
 

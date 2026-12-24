@@ -2,7 +2,7 @@ local addonName, ns = ...
 local U=ns.UI
 local M={width=1180,tab="Journey",sub="Talents",query="",slot=16,tree=1}; ns.Main=M
 local journalPages={Raids={"Raids"},Journey={"Journey"},Talents={"Character","Talents"},Equipment={"Character","Equipment"},Professions={"Professions"},
-    Farming={"Character","Farming"},Dungeons={"Adventure","Dungeons"},Books={"Books"},Auctions={"Auctions"},Settings={"Settings"}}
+    Dungeons={"Adventure","Dungeons"},Books={"Books"},Settings={"Settings"}}
 -- One ordering and set of destinations for the journal and its help page.
 M.journalTabs={
     {"Journey","INV_Misc_Map_01","Follow your current objective, review upcoming steps or choose a different route."},
@@ -11,9 +11,7 @@ M.journalTabs={
     {"Books","INV_Misc_Book_09","Look up books by zone, review discoveries and open their locations on the map."},
     {"Equipment","INV_Chest_Plate16","Find upgrades across slots or pick one slot to compare items and their sources."},
     {"Talents","Ability_Marksmanship","Choose a specialization, activity and guide source. Compare your level with the complete build."},
-    {"Farming","INV_Misc_Spyglass_03","Review the items you track, their sources and what you already own."},
-    {"Professions","Trade_Alchemy","Open leveling guides or browse Crafting Materials before you learn a profession."},
-    {"Auctions","INV_Misc_Coin_01","Inspect asking prices and your shopping list. Visit an auctioneer to refresh prices."},
+    {"Professions","Trade_Alchemy","Track recipes, open leveling guides or browse Crafting Materials before you learn a profession."},
     {"Settings","Trade_Engineering","Adjust the journal, bags, maps and guide. Advanced settings include profiles and window scales."},
 }
 local function at(widget,x,y) widget:SetPoint("TOPLEFT",x,y); return widget end
@@ -40,6 +38,9 @@ function M.Choose(rows,key,caption,name,compact)
 end
 
 function M.Clear()
+    -- A manual render already consumes queued state. Never let a timer for
+    -- the previous page rebuild the controls that just replaced it.
+    M.refreshRequested=nil;M.pendingRefresh=nil
     if not M.body then M.body=CreateFrame("Frame",nil,M.scroll); M.body._managed=true; M.body:SetSize(M.width,1400); M.scroll:SetScrollChild(M.body) end
     U.Release(M.body);M.body:SetWidth(M.width);M.y=-8;M.visiblePanes={}
 end
@@ -731,7 +732,7 @@ function M.Render()
         local equipment=ns.EquipmentView
         context=table.concat({equipment.slot or 0,equipment.scope or "prebis",M.gearRequirementRecord and M.gearRequirementRecord.id or "",tostring(M.showWeights)},":")
     elseif M.tab=="Character" then
-        context=M.sub=="Talents" and (M.talentPage or "Library") or tostring(M.farmingPage)
+        context=M.talentPage or "Library"
     elseif M.tab=="Adventure" and M.sub=="Dungeons" then
         local dungeon=ns.DungeonView
         context=table.concat({dungeon.dungeon or "overview",dungeon.tab or "",dungeon.boss or "",dungeon.quest or "",dungeon.query or ""},":")
@@ -739,9 +740,6 @@ function M.Render()
         context=table.concat({M.bookQuery or "",M.bookZone or "",tostring(M.bookRewards)},":")
     elseif M.tab=="Professions" then
         context=M.professionPage or "leveling"
-    elseif M.tab=="Auctions" then
-        local auction=ns.AuctionView
-        context=table.concat({auction.tab or "Bags",auction.details or "",auction.first or 1},":")
     elseif M.tab=="Settings" then
         local section=M.settingsPage or "Appearance"
         context=table.concat({tostring(M.helpOpen),tostring(M.advancedSettings),section,
@@ -760,14 +758,16 @@ function M.Render()
     M.Clear()
     if M.tab=="Journey" then M.Journey()
     elseif M.tab=="Character" then
-        if M.sub~="Talents" and M.sub~="Equipment" and M.sub~="Farming" then M.sub="Talents" end
+        if M.sub~="Talents" and M.sub~="Equipment" then M.sub="Talents" end
         M[M.sub]()
     elseif M.tab=="Raids" then M.Raids()
     elseif M.tab=="Adventure" then M.Dungeons()
     elseif M.tab=="Books" then M.Books()
-    elseif M.tab=="Auctions" then M.Auctions()
     elseif M.tab=="Professions" then M.Professions()
     else M.Settings() end
+    M.FinishPage(scroll)
+end
+function M.FinishPage(scroll)
     local viewport=math.max(1,M.scroll:GetHeight())
     M.body:SetHeight(math.max(viewport,-M.y+5))
     M.scroll:UpdateScrollChildRect()
@@ -809,6 +809,7 @@ function M.Create()
 end
 function M.StartPage()
     local name=ns.db.settings.rememberPage and ns.char.lastPage or ns.db.settings.startPage
+    if name=="Farming" then name="Equipment" end
     local page=journalPages[name or "Journey"] or journalPages.Journey;M.tab=page[1];M.sub=page[2] or M.sub
 end
 for _,event in ipairs({"UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do
@@ -826,9 +827,7 @@ function M.OpenPage(page)
 end
 function M.OpenHunt(id)
     if not ns.char.farming[id] then return false end
-    return M.OpenPage("Farming",function()
-        M.farmingSelection=id;M.farmingFilter="all";M.farmingDungeon=nil;M.farmingQuery=""
-    end)
+    return M.OpenTrackedGear(id)
 end
 function M.OpenGearCandidate(slot,id)
     M.quickGear=false;M.gearWorkspace="cap";M.showWeights=false;M.gearRequirementRecord=nil
@@ -849,18 +848,25 @@ function M.Editing()
     end
     return false
 end
-function M.QueueJournalRefresh()
+function M.QueueDungeonRefresh()
+    if M.tab=="Adventure" or M.tab=="Raids" or M.tab=="Journey" then M.QueueJournalRefresh() end
+end
+function M.QueueJournalRefresh(delay)
+    M.refreshRequested=true
     ns.After("journalStateRefresh",function()
+        if not M.refreshRequested then return end
+        M.refreshRequested=nil
         if not U.main or not U.main:IsShown() then return end
         if M.Editing() then M.pendingRefresh=true else M.Render() end
-    end,.25)
+    end,delay or .25)
 end
 ns.Listen("STATE_CHANGED",function(kind)
     local visible=U.main and U.main:IsShown()
     local relevant=true
     if M.tab=="Character" and M.sub=="Talents" then relevant=ns.Changed(kind,"talents","identity")
     elseif M.tab=="Journey" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","journey","reputation","location")
-    elseif M.tab=="Character" then relevant=ns.Changed(kind,"inventory","quests","identity","talents","storage") or M.gearRequirementRecord~=nil and ns.Changed(kind,"reputation")
+    elseif M.tab=="Character" and M.sub=="Equipment" then
+        relevant=visible and ns.EquipmentView.NeedsRefresh(kind)
     elseif M.tab=="Adventure" and M.sub=="Dungeons" then
         local tab=ns.DungeonView and ns.DungeonView.tab or "map"
         if tab=="map" then relevant=ns.Changed(kind)
@@ -869,7 +875,6 @@ ns.Listen("STATE_CHANGED",function(kind)
         if M.dungeonPage=="History" then relevant=relevant or ns.Changed(kind,"encounters") end
     elseif M.tab=="Books" then relevant=ns.Changed(kind,"inventory","quests","identity","books") end
     if M.tab=="Professions" then relevant=ns.Changed(kind,"inventory","identity") end
-    if M.tab=="Auctions" then relevant=ns.Changed(kind,"inventory","identity") end
     if visible and relevant then M.QueueJournalRefresh() end
     if M.UpdateGuide and ns.Changed(kind,"quests","identity","talents","journey","reputation","location") then ns.After("guideStateRefresh",M.UpdateGuide,0.25) end
 end)

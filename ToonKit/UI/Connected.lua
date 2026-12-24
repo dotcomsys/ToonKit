@@ -1,40 +1,110 @@
 local addonName, ns = ...
 local C={};ns.Connected=C
 local U,M=ns.UI,ns.Main
--- Wheel handling is local to the journal lists and material browser.
+-- Own the wheel while the pointer is on a row, an item or the surrounding
+-- pane. Native button hit testing can otherwise leave a scroll frame with
+-- only the narrow gaps between its children available to the wheel.
 local function journalWheel(view,delta)
-    view:SetVerticalScroll(math.max(0,math.min(view.limit,view:GetVerticalScroll()-delta*52)))
+    view=view.journalView or view
+    if view.limit and view.limit>0 then
+        view:SetVerticalScroll(math.max(0,math.min(view.limit,view:GetVerticalScroll()-delta*52)))
+    end
 end
-local function journalThumb(view)
-    local track=view.track
-    if not track or not view.limit or view.limit<=1 then return end
-    local h=view:GetHeight()
-    local size=math.min(h,math.max(24,h*h/(h+view.limit)))
-    view.thumb:SetHeight(size)
-    view.thumb:SetPoint("TOP",track,"TOP",0,-(h-size)*view:GetVerticalScroll()/view.limit)
+local function relayWheel(target,view)
+    if not view or not view.journalWheel and view~=M.scroll or target.journalView==view then return end
+    target.journalView=view
+    target:EnableMouseWheel(true)
+    target:SetScript("OnMouseWheel",journalWheel)
+end
+C.RelayWheel=relayWheel
+-- The on-screen tracker shares the journal's wheel step but has no
+-- scrollbar or pager. Dragging the rows also works with the wheel off.
+function C.TrackerScroll(view,body)
+    view:UpdateScrollChildRect()
+    view.limit=math.max(0,body:GetHeight()-view:GetHeight())
+    local offset=view:GetVerticalScroll()
+    if offset>view.limit or offset<0 then view:SetVerticalScroll(math.max(0,math.min(offset,view.limit))) end
+    view:SetScript("OnMouseWheel",journalWheel)
+end
+local function stopDrag(row)
+    row:SetScript("OnUpdate",nil)
+end
+local function dragRow(row)
+    local view=row.journalView
+    local _,y=GetCursorPosition()
+    local offset=row.scrollStart+(y-row.cursorStart)/view:GetEffectiveScale()
+    view:SetVerticalScroll(math.max(0,math.min(view.limit,offset)))
+end
+local function startDrag(row)
+    local view=row.journalView
+    if not view.limit or view.limit<=1 then return end
+    local _,y=GetCursorPosition()
+    row.cursorStart,row.scrollStart=y,view:GetVerticalScroll()
+    row:SetScript("OnUpdate",dragRow)
+end
+function C.TrackerRow(row,view)
+    relayWheel(row,view)
+    if row.trackerDrag then return end
+    row.trackerDrag=true
+    row:RegisterForDrag("LeftButton")
+    row:SetScript("OnDragStart",startDrag)
+    row:SetScript("OnDragStop",stopDrag)
+    row:HookScript("OnHide",stopDrag)
+end
+local function syncScroll(view)
+    local bar=view.journalBar
+    if not bar or bar.syncing or view.arranging then return end
+    bar.syncing=true
+    local height=view:GetHeight() or 0
+    view.limit=math.max(0,view.journalBody:GetHeight()-height)
+    local offset=math.max(0,math.min(view.limit,view:GetVerticalScroll()))
+    if offset~=view:GetVerticalScroll() then view:SetVerticalScroll(offset) end
+    local active=view.limit>1 and height>0
+    bar:SetShown(active)
+    if active then
+        bar.thumb:SetHeight(math.min(height,math.max(24,height*height/(height+view.limit))))
+        bar:SetMinMaxValues(0,view.limit)
+        bar:SetValue(offset)
+    end
+    bar.syncing=nil
 end
 function C.Pages(view,body,parent,main)
     if view.journalWheel then
-        if not view.track then
-            local track=parent:CreateTexture(nil,"ARTWORK")
-            track:SetWidth(4);track:SetPoint("TOPRIGHT",view,"TOPRIGHT",4,0)
-            track:SetPoint("BOTTOMRIGHT",view,"BOTTOMRIGHT",4,0)
-            track:SetColorTexture(.12,.07,.03,.65)
-            local thumb=parent:CreateTexture(nil,"OVERLAY")
-            thumb:SetWidth(4);thumb:SetColorTexture(.92,.69,.29,1)
-            view.track,view.thumb=track,thumb
+        view.journalBody=body
+        if not view.journalBar then
+            local bar=CreateFrame("Slider",nil,parent)
+            bar:SetOrientation("VERTICAL");bar:SetWidth(10)
+            bar:EnableMouse(true)
+            local offset=parent==view and 0 or 7
+            bar:SetPoint("TOPRIGHT",view,"TOPRIGHT",offset,0)
+            bar:SetPoint("BOTTOMRIGHT",view,"BOTTOMRIGHT",offset,0)
+            local track=bar:CreateTexture(nil,"BACKGROUND")
+            track:SetAllPoints();track:SetColorTexture(.12,.07,.03,.8)
+            bar.thumb=bar:CreateTexture(nil,"ARTWORK")
+            bar.thumb:SetSize(9,24);bar.thumb:SetColorTexture(.92,.69,.29,1)
+            bar:SetThumbTexture(bar.thumb)
+            view.journalBar=bar
+            bar:SetScript("OnValueChanged",function(self,y)
+                if not self.syncing and view.limit then view:SetVerticalScroll(math.max(0,math.min(view.limit,y))) end
+            end)
+            if parent~=view then relayWheel(parent,view) end
+            relayWheel(bar,view)
+            view:EnableMouseWheel(true)
             view:SetScript("OnMouseWheel",journalWheel)
-            view:HookScript("OnVerticalScroll",journalThumb)
+            view:HookScript("OnVerticalScroll",function(self)
+                if bar.syncing or not self.limit or self.limit<=1 then return end
+                bar.syncing=true;bar:SetValue(self:GetVerticalScroll());bar.syncing=nil
+            end)
+            view:HookScript("OnSizeChanged",syncScroll)
         end
         view:UpdateScrollChildRect()
-        view.limit=math.max(0,body:GetHeight()-view:GetHeight())
-        view:SetVerticalScroll(math.min(view:GetVerticalScroll(),view.limit))
-        view:EnableMouseWheel(view.limit>1)
-        view.track:SetShown(view.limit>1);view.thumb:SetShown(view.limit>1)
-        journalThumb(view)
+        view.arranging=nil
+        syncScroll(view)
         return
     end
-    view:EnableMouseWheel(false)
+    local wheel=main and (M.tab=="Adventure" or M.tab=="Raids") or false
+    if main then view:SetScript("OnMouseWheel",wheel and journalWheel or nil) end
+    view:EnableMouseWheel(wheel)
     local pager=view.pages
     if not pager then
         pager=CreateFrame("Frame",nil,parent);view.pages=pager
@@ -91,6 +161,14 @@ function C.Pages(view,body,parent,main)
     end
     view:UpdateScrollChildRect()
     pager.range=math.max(0,body:GetHeight()-view:GetHeight())
+    if main then
+        view.limit=wheel and pager.range or nil
+        if wheel then
+            for _,card in ipairs(body._frames and body._frames["Button:BackdropTemplate:dungeonCard"] or {}) do
+                relayWheel(card,view)
+            end
+        end
+    end
     view:SetVerticalScroll(math.min(view:GetVerticalScroll(),pager.range))
     pager:SetShown(pager.range>1);pager.update()
 end
@@ -105,6 +183,7 @@ function C.Footer(pane,actions,summary,minButtonWidth)
         local buttons,heights={},{}
         for index,action in ipairs(actions) do
             local button=U.Button(pane,action.label,width,action.run)
+            relayWheel(button,pane.scroll)
             button:SetEnabled(action.enabled~=false)
             local row=math.floor((index-1)/columns)+1
             heights[row]=math.max(heights[row] or 0,button:GetHeight())
@@ -122,9 +201,14 @@ function C.Footer(pane,actions,summary,minButtonWidth)
         label:ClearAllPoints();label:SetPoint("BOTTOMLEFT",20,offset-6)
         offset=offset+label:GetStringHeight()+4
     end
+    pane.scroll.arranging=pane.scroll.journalWheel
     pane.scroll.pageInset=nil;pane.scroll:ClearAllPoints()
     pane.scroll:SetPoint("TOPLEFT",16,-16);pane.scroll:SetPoint("BOTTOMRIGHT",-16,offset)
     C.UpdateScroll(pane)
+    if pane.footerOffset then
+        pane.scroll:SetVerticalScroll(math.min(pane.footerOffset,pane.scroll.limit))
+        pane.footerOffset=nil
+    end
 end
 function C.Pane(parent,width,height,x,y,role,parchment)
     local f=U.New("Frame",parent,"BackdropTemplate",role)
@@ -153,7 +237,11 @@ function C.Pane(parent,width,height,x,y,role,parchment)
     end
     if role and M.visiblePanes and parent==M.body then M.visiblePanes[role]=f end
     f.scroll.journalWheel=role=="dungeonSelection" or role=="dungeonDetails" or role=="dungeonSearch"
+        or role=="dungeonPreparation" or role=="raidEncounters" or role=="raidItems"
         or role=="professionReagentList" or role=="professionReagentDetails"
+    f.content.journalScroll=f.scroll.journalWheel and f.scroll or nil
+    f.scroll.arranging=f.scroll.journalWheel
+    f.footerOffset=nil
     f.scroll:ClearAllPoints();f.scroll.pageInset=nil;f.scroll.entries=nil
     f.scroll:SetPoint("TOPLEFT",12,-12);f.scroll:SetPoint("BOTTOMRIGHT",-12,12)
     f.drawVisibleRows=nil
@@ -173,6 +261,14 @@ function C.Read(pane,render,key)
                     label:SetShadowColor(0,0,0,0)
                 end
             end
+        end
+    end
+    if pane.scroll.journalWheel then
+        -- The footer claims part of the viewport only after this first pass.
+        -- Keep an offset at the end of a long list through item-load redraws.
+        if pane.context==key then pane.footerOffset=pane.scroll:GetVerticalScroll() end
+        for _,button in ipairs(pane.content._frames and pane.content._frames["Button:BackdropTemplate:action:"] or {}) do
+            relayWheel(button,pane.scroll)
         end
     end
     C.UpdateScroll(pane)
@@ -197,6 +293,7 @@ function C.Badges(parent,badges,x,y,width)
 end
 local function journalRow(pane,row,selected,callback,y,width)
         local b=U.New("Button",pane.content,"BackdropTemplate","journalSelection")
+        relayWheel(b,pane.scroll)
         b:SetPoint("TOPLEFT",0,-y);b:SetWidth(width)
         b:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
         local active=row.value==selected
@@ -356,6 +453,7 @@ function C.ItemTiles(items,callback,secondary,showDecision,profile)
         end
         local info=ns.API.Item(item.link or item.id)
         local b=U.New("Button",M.body,"BackdropTemplate","journalItem")
+        relayWheel(b,M.body.journalScroll)
         b:SetPoint("TOPLEFT",8+((index-1)%columns)*(width+gap),top-y);b:SetWidth(width)
         b:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8,insets={left=2,right=2,top=2,bottom=2}})
         b:SetBackdropColor(.13,.085,.035,.96);b:SetBackdropBorderColor(.47,.34,.16,1)

@@ -86,84 +86,7 @@ local function liveRanks(node)
     return #parts>0 and table.concat(parts," - ") or nil
 end
 
-local treeBackground
-local function learnedTrees(width,height)
-    local trees=T.Definitions()
-    if not T.nativeDefinitions or #trees~=3 then
-        M.Line(T.readReason or "Waiting for your character's current talent tree.")
-        return
-    end
-    if not T.available and T.readReason then M.Line(T.readReason);return end
-    local choices={}
-    local best=1
-    for i,tree in ipairs(trees) do
-        choices[i]={value=i,label=tree.name.." ("..(T.totals[i] or 0)..")"}
-        if (T.totals[i] or 0)>(T.totals[best] or 0) then best=i end
-    end
-    local treeIndex=M.learnedTree or best
-    options(choices,treeIndex,function(i) M.learnedTree=i;M.Render() end,#trees)
-    local tree=trees[treeIndex]
-    height=math.max(320,height-40)
-    local columnWidth=width
-    do
-        local panel=U.Panel(M.body,columnWidth,height,8,M.y,"learnedTalentTree")
-        local heading=U.Label(panel,tree.name,14,-10,columnWidth-28,"GameFontNormalLarge")
-        local header=math.ceil(heading:GetStringHeight())+30
-        local report=T.rankReport
-        local count=(T.totals[treeIndex] or 0).." learned points"
-        if report and report.total then
-            count=count.."   /   All trees "..report.total.." of "..report.budget
-            if report.bonus>0 then count=count.."   /   Bonus +"..report.bonus end
-            if report.fallback>0 then count=count.."   /   Some purchase counts unavailable" end
-        end
-        local summary=U.Label(panel,count,14,-header+8,columnWidth-28,"GameFontHighlightSmall")
-        header=header+math.max(0,math.ceil(summary:GetStringHeight())-14)
-        local rows,columns=1,1
-        for _,node in ipairs(tree.talents) do rows=math.max(rows,node.row);columns=math.max(columns,node.col) end
-        height=math.max(height,header+29+41*rows)
-        panel:SetHeight(height)
-        treeBackground(panel,ns.State.class,tree)
-        local pitch=math.min(52,math.floor((height-header-29)/rows),math.floor((columnWidth-24)/columns))
-        local size=pitch-5
-        local origin=(columnWidth-columns*pitch)/2
-        for _,node in ipairs(tree.talents) do
-            for _,edge in ipairs(node.dependencies or {}) do
-                for _,parent in ipairs(tree.talents) do
-                    if edge.name==parent.name then
-                        U.Dependency(panel,origin+(parent.col-1)*pitch+size/2,-header-13-(parent.row-1)*pitch-size/2,
-                            origin+(node.col-1)*pitch+size/2,-header-13-(node.row-1)*pitch-size/2,parent.rank>=parent.max)
-                    end
-                end
-            end
-        end
-        for i,node in ipairs(tree.talents) do
-            local key=T.Key(treeIndex,i)
-            local display=T.Display(key)
-            local rank=T.actual[key] or 0
-            local cell=U.New("Button",panel,"BackdropTemplate","learnedTalent")
-            cell:SetFrameLevel(panel:GetFrameLevel()+2)
-            cell:SetSize(size,size);cell:SetPoint("TOPLEFT",origin+(node.col-1)*pitch,-header-13-(node.row-1)*pitch)
-            cell:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
-            cell:SetBackdropBorderColor(rank>0 and 1 or .40,rank>0 and .78 or .40,rank>0 and .32 or .40,1)
-            if not cell.icon then
-                cell.icon=cell:CreateTexture(nil,"ARTWORK")
-                cell.icon:SetPoint("TOPLEFT",2,-2);cell.icon:SetPoint("BOTTOMRIGHT",-2,2)
-                cell.rank=cell:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall")
-                cell.rank:SetPoint("BOTTOMRIGHT",-2,2)
-            end
-            cell.icon:SetTexture(display.icon);cell.icon:SetDesaturated(rank==0)
-            cell.rank:SetText(rank.."/"..node.max)
-            local lines={rank.." / "..node.max.." learned"}
-            lines[#lines+1]=liveRanks(node)
-            for _,edge in ipairs(node.dependencies or {}) do lines[#lines+1]=(edge.required and "Requires " or "Requires one of ")..edge.name end
-            lines[#lines+1]=display.description
-            U.Tooltip(cell,display.name,lines)
-        end
-    end
-    M.y=M.y-height
-end
-
-treeBackground=function(panel,classToken,tree)
+local function treeBackground(panel,classToken,tree)
     panel.treeArt=panel.treeArt or {}
     local className=classToken:sub(1,1)..classToken:sub(2):lower()
     local base="Interface\\TalentFrame\\"..className..tree.name:gsub("[^%w]","").."-"
@@ -207,12 +130,14 @@ end
 local function guideTrees(token,guide)
     local trees,ranks,steps={},{},{}
     local source=T.GuideTrees(guide,token) or {}
-    local parents=guide and guide.inferred and (ns.Data.wowheadPrerequisites or {})[token]
+    -- Calculator edges are display references for these same indexed layouts.
+    -- They never add a purchase gate to the independent published orders.
+    local parents=(ns.Data.wowheadPrerequisites or {})[token]
     local art=(ns.Data.talentGuideTrees or {})[token]
     local live=token==ns.State.class and T.nativeDefinitions and ns.Forever.Trees(token)
     for i,tree in ipairs(source) do
         local visual=art and art.trees[i]
-        local row={name=tree.name,talents={},total=0,published=guide~=nil,icons=0,preview=guide and guide.inferred}
+        local row={name=tree.name,talents={},total=0,published=guide~=nil,useNames=M.talentShowNames}
         trees[i]=row
         local group=live and T.GuideGroup(tree)
         row.clientName=group and live[group].name
@@ -238,9 +163,7 @@ local function guideTrees(token,guide)
             local key=group and T.NativeGuideNode(tree,entry,group)
             local d=key and T.Definition(key)
             if d then
-                local spell=d.spellID and ns.Forever.Spell(d.spellID)
-                node.nativeIcon=d.nativeIcon or spell and ns.Safe(spell.iconID)
-                if type(node.nativeIcon)~="number" or node.nativeIcon<=0 then node.nativeIcon=nil end
+                node.nativeIcon,node.spellID=d.nativeIcon,d.spellID
                 if T.available then
                     node.learned=T.actual[key] or d.rank
                     node.confirmed,node.increased,node.effective=d.confirmed,d.increased,d.effective
@@ -248,13 +171,12 @@ local function guideTrees(token,guide)
                 node.req=d.req;node.reference=nil
                 node.dependencies=d.dependencies
             end
-            local dependency=parents and parents[i][j]
+            if not node.nativeIcon and not node.icon then node.nativeIcon=T.GuideIcon(node.name,node.max) end
+            local dependency=parents and parents[i] and parents[i][j]
             if dependency and not (node.dependencies and node.dependencies[1]) then
-                node.dependencies={{name=tree[dependency][1],required=true}}
+                node.dependencies={{name=tree[dependency][1],required=true,calculator=true}}
             end
-            if node.nativeIcon or node.icon then row.icons=row.icons+1 end
         end
-        row.useNames=row.icons==0 or M.talentShowNames
     end
     if not guide then return trees,ranks,steps end
     for n=1,#guide.order,2 do
@@ -292,13 +214,14 @@ local function rankLines(tree,node,target)
     if node.reference and node.req then lines[#lines+1]="Reference prerequisite - "..node.req end
     local choices={}
     for _,edge in ipairs(node.dependencies or {}) do
-        if edge.required then lines[#lines+1]="Requires "..edge.name else choices[#choices+1]=edge.name end
+        if edge.required then lines[#lines+1]=(edge.calculator and "Calculator prerequisite - " or "Requires ")..edge.name
+        else choices[#choices+1]=edge.name end
     end
     if #choices>0 then lines[#lines+1]="Requires one of "..table.concat(choices,", ") end
     return lines
 end
 local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
-    local panel=U.Panel(parent,width,height,x,y,"talentGuideTree")
+    local panel=U.Panel(parent,width,height,x,y,tree.native and "learnedTalentTree" or "talentGuideTree")
     local icon=U.New("Frame",panel,nil,"talentGuideTreeIcon")
     icon:SetSize(24,24);icon:SetPoint("TOPLEFT",10,-10)
     icon.art=icon.art or icon:CreateTexture(nil,"ARTWORK");icon.art:SetAllPoints()
@@ -311,12 +234,13 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         rows=math.max(rows,tonumber(talent.row) or 1);columns=math.max(columns,tonumber(talent.col) or 1)
     end
     local subtitle=tree.learned and ("Learned / target   "..tree.learned.."/"..tree.total) or ("Target / cap   -   "..tree.total.." points")
-    U.Label(panel,tree.published and subtitle or "Reference tree",42,-29,width-54,"GameFontHighlightSmall")
+    if tree.native then subtitle=tree.learned.." learned points"
+    elseif not tree.published then subtitle="Reference tree" end
+    U.Label(panel,subtitle,42,-29,width-54,"GameFontHighlightSmall")
     treeBackground(panel,classToken,tree)
     local top=59
     if tree.useNames then
-        -- Without matching art the player still gets the actual talent names.
-        -- Never substitute a plausible-looking icon or initials for a missing ID.
+        -- The player explicitly selected the full-name accessibility view.
         local line=math.min(32,math.floor((height-top-5)/math.max(1,#tree.talents)))
         for i,node in ipairs(tree.talents) do
             local target=ranks[node] or 0
@@ -339,13 +263,13 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
             else name:SetTextColor(.72,.72,.72) end
             local cap=U.Label(cell,rankCaption(node,target),width-69,-2,46,"GameFontNormalSmall")
             cap:SetJustifyH("RIGHT")
-            U.Tooltip(cell,node.name,rankLines(tree,node,target))
+            U.Tooltip(cell,node.name,rankLines(tree,node,target),node.spellID and "spell:"..node.spellID)
         end
         return panel
     end
-    local pitch=math.min(64,math.floor((height-top-14)/rows),math.floor((width-24)/columns))
-    local size=math.min(52,pitch-5)
-    local stride=math.max(pitch,math.floor((width-24)/columns))
+    local pitch=math.floor((height-top-14)/rows)
+    local stride=math.min(100,math.floor((width-24)/columns))
+    local size=math.min(52,pitch-5,stride-5)
     local origin=math.floor((width-(columns-1)*stride-size)/2)
     local byName={}
     for _,talent in ipairs(tree.talents or {}) do byName[talent.name]=talent end
@@ -353,18 +277,22 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         for _,edge in ipairs(talent.dependencies or (talent.req and {{name=talent.req}} or {})) do
             local required=byName[edge.name]
             if required then
-                U.Dependency(panel,origin+((required.col or 1)-1)*stride+size/2,-top-((required.row or 1)-1)*pitch-size/2,
-                    origin+((talent.col or 1)-1)*stride+size/2,-top-((talent.row or 1)-1)*pitch-size/2,(required.learned or 0)>=required.max)
+                U.Dependency(panel,origin+((required.col or 1)-1)*stride+size/2,-top-(required.row-.5)*pitch,
+                    origin+((talent.col or 1)-1)*stride+size/2,-top-(talent.row-.5)*pitch,
+                    (required.learned or ranks[required] or 0)>=required.max)
             end
         end
     end
     for _,talent in ipairs(tree.talents or {}) do
-        local cell=U.New("Button",panel,"BackdropTemplate","talentGuideNode")
+        local cell=U.New("Button",panel,"BackdropTemplate",tree.native and "learnedTalent" or "talentGuideNode")
         local texture=talent.nativeIcon or talent.icon and "Interface\\Icons\\"..talent.icon
         local cellWidth=texture and size or stride-4
-        cell:SetSize(cellWidth,size);cell:SetPoint("TOPLEFT",origin+((talent.col or 1)-1)*stride+(size-cellWidth)/2,-top-((talent.row or 1)-1)*pitch)
+        local cellHeight=texture and size or pitch-5
+        cell:SetSize(cellWidth,cellHeight)
+        cell:SetPoint("TOPLEFT",origin+((talent.col or 1)-1)*stride+(size-cellWidth)/2,-top-((talent.row or 1)-1)*pitch-(pitch-cellHeight)/2)
         cell:SetFrameLevel(panel:GetFrameLevel()+2)
-        cell:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
+        cell:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
+        cell:SetBackdropColor(.045,.039,.032,1)
         cell:SetBackdropBorderColor(1,.75,.22,1)
         cell.icon=cell.icon or cell:CreateTexture(nil,"ARTWORK")
         cell.icon:ClearAllPoints()
@@ -372,11 +300,11 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         cell.icon:SetTexture(texture)
         if not texture then
             local title=U.Label(cell,talent.name,2,-2,cellWidth-4,"GameFontHighlightSmall")
-            title:SetJustifyH("CENTER");title:SetHeight(size-14)
+            title:SetJustifyH("CENTER");title:SetHeight(cellHeight-17)
         end
         cell.cap=cell.cap or cell:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall")
         cell.cap:ClearAllPoints();cell.cap:SetPoint("BOTTOMRIGHT",-2,2);local target=ranks[talent] or 0
-        local scored=target>0 or (talent.learned or 0)>0
+        local scored=tree.native or target>0 or (talent.learned or 0)>0
         cell.badge=cell.badge or cell:CreateTexture(nil,"ARTWORK",nil,2)
         cell.badge:SetColorTexture(.02,.02,.02,.84)
         cell.badge:ClearAllPoints()
@@ -389,9 +317,86 @@ local function treeCard(parent,classToken,tree,width,height,x,y,ranks)
         if target==0 then cell:SetBackdropBorderColor(.3,.3,.3,1) end
         if talent.focus then cell:SetBackdropBorderColor(.25,.8,1,1) end
         if talent.nextLegal then cell:SetBackdropBorderColor(.25,1,.5,1);cell.icon:SetDesaturated(false);cell.icon:SetAlpha(1) end
-        U.Tooltip(cell,talent.name,rankLines(tree,talent,target))
+        U.Tooltip(cell,talent.name,rankLines(tree,talent,target),talent.spellID and "spell:"..talent.spellID)
     end
     return panel
+end
+
+-- A missing texture gets a measured name in its original grid cell. Keep the
+-- three trees aligned, even with large fonts and a completely cold spell cache.
+local function treeHeight(parent,trees,width,height)
+    local measure
+    local line=math.ceil(15*(ns.db and ns.db.settings.textScale or 1))+6
+    for _,tree in ipairs(trees) do
+        if tree.useNames then height=math.max(height,64+#tree.talents*line)
+        else
+            local columns,rows,pitch=1,1,41
+            for _,node in ipairs(tree.talents) do
+                columns=math.max(columns,node.col)
+                rows=math.max(rows,node.row)
+            end
+            for _,node in ipairs(tree.talents) do
+                if not node.nativeIcon and not node.icon then
+                    if not measure then
+                        measure=U.Label(parent,"",0,0,100,"GameFontHighlightSmall")
+                        measure:SetAlpha(0)
+                    end
+                    measure:SetWidth(math.min(100,math.floor((width-24)/columns))-8)
+                    measure:SetText(node.name)
+                    pitch=math.max(pitch,math.ceil(measure:GetStringHeight())+22)
+                end
+            end
+            height=math.max(height,73+pitch*rows)
+        end
+    end
+    return height
+end
+
+local function learnedTrees(width)
+    local definitions=T.Definitions()
+    local trees,ranks={},{}
+    if not T.nativeDefinitions or not T.available or #definitions~=3 then
+        M.Line(T.readReason or "Waiting for your character's current talent tree.")
+        trees,ranks=guideTrees(ns.State.class,nil)
+        for _,tree in ipairs(trees) do tree.useNames=false end
+    else
+        local choices={{value=0,label="All trees"}}
+        for i,tree in ipairs(definitions) do
+            choices[#choices+1]={value=i,label=tree.name.." ("..(T.totals[i] or 0)..")"}
+        end
+        local selected=definitions[M.learnedTree] and M.learnedTree or 0
+        options(choices,selected,function(i) M.learnedTree=i;M.Render() end,#choices)
+        local report=T.rankReport
+        if report and report.total then
+            local count="All trees "..report.total.." of "..report.budget
+            if report.bonus>0 then count=count.."   /   Bonus +"..report.bonus end
+            if report.fallback>0 then count=count.."   /   Some purchase counts unavailable" end
+            local label=U.Label(M.body,count,10,M.y,width-20,"GameFontHighlightSmall")
+            M.y=M.y-math.ceil(label:GetStringHeight())-8
+        end
+        for ti,tree in ipairs(definitions) do
+            if selected==0 or selected==ti then
+                local row={name=tree.name,native=true,talents={},learned=T.totals[ti] or 0,total=0,
+                    groupIcon=(tree.groupIcon or 0)>0 and tree.groupIcon or nil}
+                trees[#trees+1]=row
+                for i,d in ipairs(tree.talents) do
+                    local rank=T.actual[T.Key(ti,i)] or 0
+                    local node={name=d.name,row=d.row,col=d.col,max=d.max,spellID=d.spellID,learned=rank,
+                        nativeIcon=d.nativeIcon or T.GuideIcon(d.name,d.max),dependencies=d.dependencies,
+                        confirmed=d.confirmed,effective=d.effective,increased=d.increased}
+                    row.talents[i]=node
+                    ranks[node]=rank
+                end
+            end
+        end
+    end
+    if #trees==0 then return end
+    local w=math.floor((width+6)/#trees)-6
+    local height=treeHeight(M.body,trees,w,M.scroll:GetHeight()+M.y-20)
+    for i,tree in ipairs(trees) do
+        treeCard(M.body,ns.State.class,tree,w,height,8+(w+6)*(i-1),M.y,ranks)
+    end
+    M.y=M.y-height
 end
 
 local providers={{value="all",label="All sources"},{value="wowhead",label="Wowhead Forever"},{value="builds",label="WoW Forever Builds"}}
@@ -421,7 +426,7 @@ function M.TalentLibrary()
     guideOptions(view,provider)
     local width=M.width-16
     if view=="learned" then
-        learnedTrees(width,math.max(240,M.scroll:GetHeight()+M.y-20))
+        learnedTrees(width)
         return
     end
     local class
@@ -490,8 +495,6 @@ function M.TalentLibrary()
     end
     local trees,ranks,steps=guideTrees(class[1],guide)
     local height=math.max(380,M.scroll:GetHeight()+M.y-18)
-    local hasArt=false
-    for _,tree in ipairs(trees) do if tree.icons>0 then hasArt=true end end
     local panel=U.Panel(M.body,width,height,8,M.y,"talentGuideReference")
     local half=math.floor((width-36)/2)
     local status="No verified "..(modeTitles[mode] or "matching").." build for "..spec[1].." in this selection. Reference trees only."
@@ -499,7 +502,7 @@ function M.TalentLibrary()
     local source=guide and (guide.source or "WoW Forever Builds")
     local independent=(mode=="pve" or mode=="leveling") and not (guide and guide.inferred)
     local selectorHeight=28
-    if hasArt and U.Button then
+    if U.Button then
         local button=U.Button(panel,M.talentShowNames and "Icons" or "Names",92,function()
             M.talentShowNames=not M.talentShowNames;M.Render()
         end)
@@ -636,20 +639,11 @@ function M.TalentLibrary()
         if detail then U.Tooltip(link,detail[1],{detail[2],"Independent Wowhead reference. Select and copy the URL."}) end
     end
     local y=labelOffset+6+math.ceil(label:GetStringHeight())
-    -- Give the longest tree its natural height. The existing journal pager
-    -- keeps every row reachable at 720p, including the large-text name view.
-    local footer=(guide or independent or hasArt or saveWidth>0) and 48 or 10
-    local card=math.max(180,height-y-footer)
-    local line=math.ceil(15*(ns.db and ns.db.settings.textScale or 1))+6
-    for _,tree in ipairs(trees) do
-        if tree.useNames then card=math.max(card,64+#tree.talents*line)
-        else
-            for _,node in ipairs(tree.talents) do card=math.max(card,73+41*(node.row or 1)) end
-        end
-    end
+    local footer=(guide or independent or saveWidth>0) and 48 or 10
+    local w=math.floor((width-32)/3)
+    local card=treeHeight(panel,trees,w,math.max(180,height-y-footer))
     height=y+card+footer
     panel:SetHeight(height)
-    local w=math.floor((width-32)/3)
     for i,tree in ipairs(trees) do
         treeCard(panel,class[1],tree,w,card,10+(w+6)*(i-1),-y,ranks)
     end

@@ -15,7 +15,8 @@ function T.Display(key)
     local definition=T.Definition(key); local node=T.nodes[key]
     if not definition then return {} end
     local description=node and node.spell and ns.Safe(ns.API.Call("C_Spell","GetSpellDescription",node.spell))
-    return {name=node and node.name or definition.name,icon=node and node.icon or "Interface\\Icons\\"..definition.icon,description=description,match=node and node.match}
+    local icon=node and node.icon or T.GuideIcon and T.GuideIcon(definition.name,definition.max)
+    return {name=node and node.name or definition.name,icon=icon or "Interface\\Icons\\"..definition.icon,description=description,match=node and node.match}
 end
 function T.Read()
     T.revision=(T.revision or 0)+1
@@ -97,21 +98,24 @@ local function treeLabel(name)
     if label=="feral" then return "feralcombat" end
     return label
 end
+function T.TreeByName(name)
+    local label=treeLabel(name)
+    for _,choice in ipairs((ns.Data.gearTrees or {})[ns.State.class] or {}) do
+        if label==treeLabel(choice[1]) then return choice end
+    end
+end
 function T.GearTree(index)
     local tree=T.Definitions()[index]
     local choices=(ns.Data.gearTrees or {})[ns.State.class]
     if not tree or not choices then return end
-    local liveName=treeLabel(tree.name)
-    for _,choice in ipairs(choices) do
-        if liveName==treeLabel(choice[1]) then return choice end
-    end
+    local named=T.TreeByName(tree.name)
+    if named then return named end
     -- Never treat a display index as a specialization. A renamed group
     -- can still match the same unique set of talent names, tiers and caps.
     for _,reference in ipairs((ns.Data.referenceTalents or {})[ns.State.class] or {}) do
         if T.GuideGroup(reference)==index then
-            for _,choice in ipairs(choices) do
-                if treeLabel(reference.name)==treeLabel(choice[1]) then return choice end
-            end
+            local referenceTree=T.TreeByName(reference.name)
+            if referenceTree then return referenceTree end
         end
     end
     local matched
@@ -135,8 +139,8 @@ function T.Detect()
     T.detected=not T.available and "Allocation unavailable" or total==0 and "Unallocated" or T.hybrid and "Hybrid allocation" or ((tree and tree.name or "Unknown").." leaning")
     local primary,secondary=T.GearTree(top),T.GearTree(second)
     local role=primary and primary[2]
-    local tied=total>0 and T.totals[top]==T.totals[second]
-    local mixedTie=tied and (not secondary or secondary[2]~=role)
+    T.tied=total>0 and T.totals[top]==T.totals[second]
+    local mixedTie=T.tied and (not secondary or secondary[2]~=role)
     T.uncertain=ns.char.playstyle=="auto" and (not T.available or total==0 or mixedTie or T.mismatches>0 or not role)
     local priorities=ns.Data.priorities or {}
     local manual=ns.char.playstyle~="auto" and priorities[ns.char.playstyle] and ns.char.playstyle or nil
@@ -147,7 +151,13 @@ function T.Detect()
     ns.State.role=T.role
 end
 function T.Total(ranks) local n=0;if type(ranks)~="table" then return n end; for _,v in pairs(ranks) do if type(v)=="number" and v==v and v~=math.huge and v~=-math.huge then n=n+v end end; return n end
-function T.Budget(level) return math.max(0, math.min(level or ns.Rules.Cap(),ns.Rules.Cap())-9) end
+function T.Budget(level)
+    local report=T.rankReport
+    if report and report.nativeBudget and report.class==ns.State.class and
+        level==ns.State.level and level==report.level then return report.nativeBudget end
+    -- Saved plans and publisher previews at other levels use the standard curve.
+    return math.max(0,math.min(level or ns.Rules.Cap(),ns.Rules.Cap())-9)
+end
 function T.Valid(ranks,level)
     if type(ranks)~="table" then return false,"Invalid allocation" end
     for key,rank in pairs(ranks) do
@@ -450,7 +460,10 @@ function T.GuideStatus(guide,count)
         if learned[key]==(T.actual[key] or 0)+1 then
             local name=T.Definition(key).name.." "..learned[key]
             first=first or name
-            if spent>=budget then return message.." - level "..(spent+10).." preview - "..name end
+            if spent>=budget then
+                if T.rankReport and T.rankReport.nativeBudget then return message.." - next point preview - "..name end
+                return message.." - level "..(spent+10).." preview - "..name
+            end
             local node=T.nodes[key]
             local parent=parents[key]
             if (not parent or (T.actual[parent] or 0)>=T.Definition(parent).max)
@@ -533,6 +546,7 @@ function T.Next()
         if rank>((b.ranks or {})[key] or 0) then return nil,"Your learned allocation differs from this build at "..(T.Display(key).name or key)..". Update the plan or choose a matching build." end
     end
     if T.Total(T.actual)>=T.Budget(ns.State.level) then
+        if T.rankReport and T.rankReport.nativeBudget then return nil,"All currently available talent points are allocated." end
         return nil,ns.State.level>=ns.Rules.Cap() and "All points at the active level cap are allocated." or ("Your next talent point is available at level "..math.max(10,ns.State.level+1)..".")
     end
     if #(b.order or {})==0 then return nil,"This plan has no purchase order. Compare learned and planned ranks in Plan." end

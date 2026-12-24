@@ -1,27 +1,230 @@
 local addonName, ns = ...
 local J=ns.Journey
+-- Scope the filter to one rendered surface. Compare whole lines, retaining
+-- punctuation, links and layout from the first occurrence and never touching
+-- route steps, counters or progression keys.
+function J.NoteFilter(...)
+    local seen={}
+    local function fresh(...)
+        local lines={}
+        for i=1,select("#",...) do
+            local block=select(i,...)
+            if type(block)=="string" then
+                for line in block:gmatch("[^\r\n]+") do
+                    local key=line:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):lower():gsub("%s+"," "):match("^%s*(.-)%s*$")
+                    key=key:gsub("^at the destination%s*[:%-]%s*",""):gsub("%.$","")
+                    if key~="" and not seen[key] then lines[#lines+1]=line;seen[key]=true end
+                end
+            end
+        end
+        if lines[1] then return table.concat(lines,"\n") end
+    end
+    fresh(...)
+    return fresh
+end
+function J.NoteLines(title,lines)
+    local fresh=J.NoteFilter(title)
+    local result={}
+    for _,line in ipairs(lines) do
+        local text=fresh(line)
+        if text then result[#result+1]=text end
+    end
+    return result
+end
+-- Preserve an authored qualifier such as "inside" without repeating the
+-- item and source names already printed immediately before it.
+local function fieldNote(goal,names)
+    local text=goal.note
+    if not text or text:find("in your bags",1,true) or text:match(" x%d+$") then return end
+    local function strip(name)
+        if not name or name=="" then return end
+        local lower=text:lower()
+        for _,prefix in ipairs({"","the ","from ","from the ","in ","in the "}) do
+            local label=prefix..name:lower()
+            if lower==label or lower==label.."s" or lower==label.."." then text="";return end
+            if lower:sub(1,#label)==label and text:sub(#label+1):match("^[,;:]%s+") then
+                text=text:sub(#label+2):gsub("^%s+","");return
+            end
+        end
+    end
+    strip(goal.itemName)
+    for _,name in ipairs(names) do strip(name) end
+    if text~="" then return text end
+end
+local function collectionSource(goal,includeNote)
+    local names,seen={},{}
+    local function add(name)
+        if name and name~="" and not seen[name] then names[#names+1]=name;seen[name]=true end
+    end
+    add(goal.from or goal.objName);add(goal.fromAlso)
+    local object=goal.fromKind=="object" or not goal.from and goal.objName
+    if not object then
+        for _,npc in ipairs(goal.fromNpcs or {}) do add(npc.npcName) end
+    end
+    if not names[1] then
+        -- Notes can describe fishing, crafting or a container inside a
+        -- dungeon. Don't present their guide stops as NPC drop locations.
+        if includeNote then return goal.note end
+        return
+    end
+    local prefix=object and "World object: " or "Loot from: "
+    local location=""
+    if type(goal.map)=="number" and type(goal.x)=="number" and type(goal.y)=="number"
+        and goal.x>=0 and goal.x<=1 and goal.y>=0 and goal.y<=1 then
+        local info=ns.Safe(ns.API.Call("C_Map","GetMapInfo",goal.map))
+        local zone=type(info)=="table" and ns.Safe(info.name)
+        location=(goal.spread and " · Search near " or " · Guide stop in ")..(type(zone)=="string" and zone or "Map #"..goal.map)..string.format(" %.1f, %.1f",goal.x*100,goal.y*100)
+    end
+    local note=includeNote and fieldNote(goal,names)
+    local suffix=note and " · "..note or ""
+    -- Compact guide rows already have their own note and entrance lines.
+    local full=prefix..table.concat(names," / ")..location..suffix
+    if #names>3 then
+        return prefix..table.concat(names," / ",1,3).." +"..(#names-3)..location..suffix,full
+    end
+    return full
+end
+
+-- The journal also lists outdoor prerequisites. A matching quest is
+-- evidence for instructions, never for an item spawn at its hand-in.
+local journalEntries,questIndex
+function J.ActiveDungeonQuest(id,goal)
+    local entries=ns.Journal.Entries()
+    if journalEntries~=entries then
+        journalEntries,questIndex=entries,{}
+        for _,d in ipairs(entries) do
+            for _,q in ipairs(d.questSource or {}) do
+                if not q.classic and ns.Rules.ForeverContent(q) then
+                    if questIndex[q.id]==nil then questIndex[q.id]={quest=q,dungeon=d}
+                    else questIndex[q.id]=false end
+                end
+            end
+        end
+    end
+    local record=questIndex[id]
+    if not record or not J.OnQuest(id) or not ns.Journal.QuestAccess(record.quest) or J.ReadyToTurnIn(id) then return end
+    local objectives=ns.Safe(ns.API.Call("C_QuestLog","GetQuestObjectives",id))
+    if type(objectives)~="table" then return end
+    for index,o in ipairs(objectives) do
+        o=ns.Safe(o)
+        if J.ObjectiveUnfinished(o) and (not goal or not goal.oi or goal.oi==index)
+            and (not goal or not goal.nativeText or ns.Safe(o.text)==goal.title) then
+            return record.quest,record.dungeon
+        end
+    end
+end
+local function dungeonHint(quest,goal)
+    local q=J.ActiveDungeonQuest(quest,goal)
+    if not q then return end
+    if ns.Data.questFieldTips[quest] then return ns.Data.questFieldTips[quest] end
+    local hint=J.NoteFilter(q.title,q.goal,"Optional introductory quest:","OPTIONAL, not required")(q.note)
+    if hint then return hint end
+    return q.goal
+end
+local function orderedSources(quest)
+    local matches=J.QuestItemSources(quest)
+    local order={}
+    for i,record in pairs(matches) do if record then order[#order+1]=i end end
+    table.sort(order)
+    return matches,order
+end
+function J.QuestSearchStops(quest)
+    local matches,order=orderedSources(quest)
+    local stops={}
+    for _,i in ipairs(order) do
+        local g=matches[i].goal
+        -- Only use a stop attached to this exact collection. Generic quest
+        -- pins, en-route handoffs and inferred pickup locations do not qualify.
+        if matches[i].unfinished and g.map and g.x and g.y and not g.enrouteDestination then
+            local point=ns.Navigation.FinalLocation(g)
+            if point and not point.native and not point.handoff then
+                stops[#stops+1]={key=g.item,goal=g,point=point,name="Guide stop - "..J.ItemName(g)}
+            end
+        end
+    end
+    local objects=ns.Data.questObjectStops[quest]
+    if objects and J.ActiveDungeonQuest(quest) then
+        local objectives=ns.Safe(ns.API.Call("C_QuestLog","GetQuestObjectives",quest))
+        local active={}
+        for _,o in ipairs(type(objectives)=="table" and objectives or {}) do
+            o=ns.Safe(o)
+            local text=type(o)=="table" and ns.Safe(o.text)
+            if type(text)=="string" then
+                local label=text:lower():gsub("%d+%s*/%s*%d+",""):gsub("^check%s+",""):gsub("[:%s]+$","")
+                if active[label]~=nil then active[label]=false
+                else active[label]=J.ObjectiveUnfinished(o) end
+            end
+        end
+        for _,p in ipairs(objects) do
+            if active[p.objective:lower()] then
+                stops[#stops+1]={key=p.objective,point=p,name="Guide stop - "..p.name}
+            end
+        end
+    end
+    return stops
+end
+function J.QuestSourceLines(quest,itemsOnly)
+    local matches,order=orderedSources(quest)
+    local lines={}
+    for _,i in ipairs(order) do
+        local goal=matches[i].goal
+        local source=collectionSource(goal,true)
+        local item=J.ItemName(goal)
+        if source then
+            local text=source:sub(1,#item)==item and source or item.." — "..source
+            local entry=ns.Travel.QuestApproach(goal)
+            if entry and entry.map==goal.map and entry.label and entry.x and entry.y then
+                text=text..string.format(" · Approach via %s %.1f, %.1f",entry.label,entry.x*100,entry.y*100)
+            end
+            lines[#lines+1]=text
+        end
+    end
+    if not itemsOnly and not lines[1] then
+        local hint=dungeonHint(quest)
+        if hint then lines[1]=hint end
+    end
+    return lines
+end
 -- Present exact route item/object identities. Names never imply a live spawn.
 function J.ObjectiveDetail(goal)
     local detail={};if not goal then return detail end
-    if goal.item then
-        local item=ns.API.Item(goal.item)
-        detail.item=goal.item;detail.name=item and item.name or goal.itemName or "Item #"..goal.item
-        detail.icon=item and item.icon or ns.Safe(ns.API.Call("C_Item","GetItemIconByID",goal.item))
-        detail.link=item and item.link or "item:"..goal.item
+    local source=goal
+    if goal.t=="complete" and goal.quest and not goal.item and not goal.from and not goal.objName then
+        local matches=J.QuestItemSources(goal.quest)
+        local index=goal.oi or next(matches)
+        local match=matches[index]
+        if match and (goal.oi or not next(matches,index)) and (not goal.nativeText or goal.title==match.text) then source=match.goal end
     end
-    if goal.from then
-        detail.source=(goal.fromKind=="object" and "World object: " or "Loot from: ")..goal.from
-        if goal.fromAlso then detail.source=detail.source.." / "..goal.fromAlso end
-    elseif goal.objName then detail.source="World object: "..goal.objName end
-    if goal.quest and goal.t=="collect" and J.OnQuest(goal.quest) and not J.PreparationCount(goal) and not J.ItemObjective(goal) then
+    if source.item then
+        local item=ns.API.Item(source.item)
+        detail.item=source.item;detail.name=item and item.name or source.itemName or "Item #"..source.item
+        detail.icon=item and item.icon or ns.Safe(ns.API.Call("C_Item","GetItemIconByID",source.item))
+        detail.link=item and item.link or "item:"..source.item
+    end
+    local collecting=goal.quest and goal.t=="collect" and goal.item
+    local objective=collecting and J.ItemObjective(goal)
+    local preparation=collecting and J.PreparationCount(goal)
+    if collecting and J.OnQuest(goal.quest) and not preparation and not objective then
         detail.unmatched=true
         detail.source="Live item objective not matched yet. Check the native quest log; this action cannot auto-complete from a numbered counter."
     end
-    if goal.t=="collect" and goal.item and J.PreparationCount(goal) then detail.source="Preparation supply; not a numbered quest objective. "..(detail.source or "") end
     if goal.t=="collect" and J.ItemSourceConflict(goal) then
         detail.unmatched=true;detail.source="Item identity conflict between source and client. Source location advice is withheld; check the native quest log."
     end
-    if detail.source and goal.spread and not detail.unmatched then detail.source=detail.source..". Search around the marked area." end
+    if not detail.unmatched then
+        detail.source,detail.fullSource=collectionSource(source,source~=goal)
+        if not detail.source and goal.t=="complete" and goal.quest and not goal.item then
+            detail.source=J.NoteFilter(goal.note,goal.title)(dungeonHint(goal.quest,goal))
+        end
+        if not detail.source and objective then
+            for _,match in pairs(J.QuestItemSources(goal.quest)) do
+                if match and match.goal.item==goal.item then
+                    detail.source,detail.fullSource=collectionSource(match.goal,not goal.note);break
+                end
+            end
+        end
+    end
+    if preparation and not objective and not detail.unmatched then detail.source="Preparation supply; not a numbered quest objective. "..(detail.source or "") end
     if detail.item and not goal.itemName and (goal.t=="collect" or goal.t=="use" or goal.t=="buy") then detail.source="Item: "..detail.name..(detail.source and ". "..detail.source or "") end
     return detail
 end
@@ -235,12 +438,12 @@ function J.TaskBundle(step,current)
         -- Only remove the source quantity when a readable live counter replaces it.
         if progress and progress:match("%d+%s*/%s*%d+") then caption=caption:gsub(" x%d+$","") end
         local detail=J.ObjectiveDetail(g)
-        if detail.source then details[#details+1]=caption..": "..detail.source end
+        if detail.source then details[#details+1]=caption.." — "..(detail.fullSource or detail.source) end
         if g.note then details[#details+1]=g.note end
         lines[#lines+1]=(done and (evidence=="skipped" and "Skipped: " or "Done: ") or "")..caption..(progress and "  "..progress or "")
     end
     return {goal=current,current=true,text=taskTitle.."\n"..table.concat(lines,"\n"),
-        taskTitle=taskTitle,place=place,mixedStops=mixedStops,members=run,details=details,bundled=true,finished=finished,skipped=skipped,total=#run,
+        taskTitle=taskTitle,place=place,mixedStops=mixedStops,members=run,details=J.NoteLines(taskTitle,details),bundled=true,finished=finished,skipped=skipped,total=#run,
         summary=finished.." / "..#run.." finished"..(skipped>0 and (" · "..skipped.." skipped") or "")}
 end
 local function nearbyQuestWork(steps,index,current,bundle)
@@ -546,7 +749,13 @@ function J.View(compact)
             view.connectionMissing=not directions and not (view.point and view.point.stages and #view.point.stages>0)
             if view.connectionMissing then
                 view.status=view.point and view.point.approach and "Signed approach - crossing unverified" or "Destination only"
-                view.hint="No verified connection to "..name..". Open Journey for nearby work or choose another guide."
+                -- Only the generated zone caption can be replaced by a visible
+                -- destination. A named stop or signed approach carries extra information.
+                if not view.point or view.point==destination and not view.point.label then
+                    view.bearingZone=name
+                end
+                view.connectionAdvice="Open Journey for nearby work or choose another guide."
+                view.hint="No verified connection to "..name..". "..view.connectionAdvice
                 if not view.connectionHint then view.travelInstructions=view.hint end
             else
                 view.status=directions and directions.title or "On the way"

@@ -49,6 +49,7 @@ foreach ($scriptName in @('Import-TalentGuides.cjs','Import-WowheadTalents.cjs',
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-PublishedProfessions.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-EncounterOrder.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-DungeonTrash.py'))
+[void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/generate_totem_observations.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-WalkingTerrain.py'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Import-DungeonMinimaps.ps1'))
 [void]$sourceFiles.Add((Join-Path $reviewRoot 'tools/Survey-Caves.py'))

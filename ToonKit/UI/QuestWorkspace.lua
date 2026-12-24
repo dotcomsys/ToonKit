@@ -1,11 +1,32 @@
 local addonName, ns = ...
 
 local partyTooltipHooks={}
+local function appendSources(tooltip,quest)
+    if not ns.db or not ns.db.settings.modules.journey then return end
+    local lines=ns.Journey.QuestSourceLines(quest)
+    if #lines==0 then return end
+    local seen,added={}
+    local name=tooltip.GetName and ns.Safe(tooltip:GetName())
+    if type(name)=="string" and tooltip.NumLines then
+        for i=1,ns.Safe(tooltip:NumLines(),0) do
+            local left=_G[name.."TextLeft"..i]
+            local text=left and left.GetText and ns.Safe(left:GetText())
+            if type(text)=="string" then seen[text]=true end
+        end
+    end
+    for _,line in ipairs(lines) do
+        if not seen[line] then tooltip:AddLine(line,.72,.86,1,true);seen[line]=true;added=true end
+    end
+    return added
+end
 local function addNativePartyProgress(owner,quest)
     quest=ns.Safe(quest)
     if not owner or type(quest)~="number" then return end
     for _,tooltip in pairs({GameTooltip,WorldMapTooltip}) do
-        if tooltip.IsOwned and tooltip:IsOwned(owner) and ns.UI.AppendQuestParty(tooltip,quest,owner) then tooltip:Show();return end
+        if tooltip.IsOwned and tooltip:IsOwned(owner) then
+            local added=appendSources(tooltip,quest)
+            if ns.UI.AppendQuestParty(tooltip,quest,owner) or added then tooltip:Show();return end
+        end
     end
 end
 local function observeNativeQuestTooltips()
@@ -143,6 +164,37 @@ function V.Menu(anchor,items,width)
     end
     f:SetHeight(y+7);f:SetClampedToScreen(true);f:Show()
 end
+function V.QuestMenu(anchor,q,expanded)
+    local id=q.id
+    local actions={{"Show on map",function() V.Details(q) end},
+        {ns.char.questFocus==id and "Unfocus quest" or "Focus quest destination",function() V.Focus(q) end}}
+    if ns.db.settings.modules.journey then
+        local J=ns.Journey
+        for _,stop in ipairs(J.QuestSearchStops(id)) do
+            local key=stop.key
+            actions[#actions+1]={stop.name,function()
+                -- A quest update may complete or reorder the objectives while
+                -- this menu is open. Resolve by item again before moving a pin.
+                for _,current in ipairs(J.QuestSearchStops(id)) do
+                    if current.key==key then return ns.Navigation.FollowMarker(current,true) end
+                end
+                ns.Message("That objective is no longer active or could not be matched.")
+            end}
+        end
+        local _,dungeon=J.ActiveDungeonQuest(id)
+        if dungeon then
+            actions[#actions+1]={"Quest guide - "..dungeon.name,function()
+                local _,current=J.ActiveDungeonQuest(id)
+                if current then ns.Main.OpenDungeonSource(current,{quest=id}) end
+            end}
+        end
+    end
+    actions[#actions+1]={"Untrack quest",function() V.Untrack(q) end}
+    actions[#actions+1]={expanded and "Collapse objectives" or "Expand objectives",function()
+        ns.char.questTrackerCollapsed[id]=expanded;V.UpdateTracker()
+    end}
+    V.Menu(anchor,actions)
+end
 local function collapse(onlyObjectives)
     ns.char.questTrackerCollapsed=ns.char.questTrackerCollapsed or {};ns.char.questTrackerZones=ns.char.questTrackerZones or {}
     for _,entry in ipairs(records()) do
@@ -154,16 +206,12 @@ function V.AnchorTracker(f)
     local left,top=f:GetLeft(),f:GetTop();if not left or not top then return end
     f:ClearAllPoints();f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",left,top)
 end
-local function trackerPage(f,delta)
-    local range=f.viewport:GetVerticalScrollRange()
-    local step=math.max(1,f.viewport:GetHeight()-28)
-    local pages=1+math.ceil(range/step)
-    f.page=math.min(pages,math.max(1,(f.page or 1)+delta))
-    f.viewport:SetVerticalScroll(math.min(range,(f.page-1)*step))
-    f.viewport:EnableMouseWheel(pages>1 and ns.db.settings.questTrackerScroll==true)
-    f.notice:SetShown(pages>1)
-    f.notice.text:SetText(f.page.." / "..pages)
-    f.prev:SetEnabled(f.page>1);f.next:SetEnabled(f.page<pages)
+local function trackerButton(f,parent,role)
+    local b=U.New("Button",parent,nil,role)
+    if role=="quest" or role=="zone" then ns.Connected.TrackerRow(b,f.viewport)
+    else ns.Connected.RelayWheel(b,f.viewport) end
+    f.wheelTargets[#f.wheelTargets+1]=b
+    return b
 end
 function V.CreateTracker()
     if V.tracker then return end
@@ -172,7 +220,8 @@ function V.CreateTracker()
     f:SetPoint("TOPRIGHT",UIParent,"TOPRIGHT",-180,-250)
     local pos=ns.db.settings.positions.questTracker
     if pos then f:ClearAllPoints();f:SetPoint(pos.point,UIParent,pos.relative,pos.x,pos.y) end
-    local header=CreateFrame("Button",nil,f);header:SetPoint("TOPLEFT");header:SetPoint("TOPRIGHT");header:SetHeight(24);header:RegisterForClicks("LeftButtonUp","RightButtonUp");header:RegisterForDrag("LeftButton")
+    local header=CreateFrame("Button",nil,f);f.header=header
+    header:SetHeight(24);header:RegisterForClicks("LeftButtonUp","RightButtonUp");header:RegisterForDrag("LeftButton")
     header:SetScript("OnDragStart",function() if not combat() and (not ns.db.settings.locked or IsControlKeyDown()) then f:StartMoving() end end)
     header:SetScript("OnDragStop",function() f:StopMovingOrSizing();V.AnchorTracker(f);local a,_,b,x,y=f:GetPoint();ns.db.settings.positions.questTracker={point=a,relative=b,x=x,y=y} end)
     header:SetScript("OnClick",function(self,button)
@@ -184,22 +233,18 @@ function V.CreateTracker()
     trim:SetColorTexture(.68,.50,.27,.8)
     f.title=U.Label(header,"Quests",0,-3,300,"GameFontNormal")
     f.title:SetTextColor(1,.88,.65);f.title:SetShadowColor(0,0,0,1);f.title:SetShadowOffset(1,-1)
-    f.viewport=CreateFrame("ScrollFrame",nil,f);f.viewport:SetPoint("TOPLEFT",0,-27);f.viewport:SetPoint("BOTTOMRIGHT",0,28)
+    f.viewport=CreateFrame("ScrollFrame",nil,f)
+    f.viewport.journalWheel=true
     f.body=CreateFrame("Frame",nil,f.viewport);f.body._managed=true;f.viewport:SetScrollChild(f.body)
-    f.notice=CreateFrame("Button",nil,f);f.notice:SetPoint("BOTTOMLEFT");f.notice:SetPoint("BOTTOMRIGHT");f.notice:SetHeight(24)
-    f.viewport:EnableMouseWheel(false)
-    f.viewport:SetScript("OnMouseWheel",function(_,delta)
-        if ns.db.settings.questTrackerScroll==true and delta~=0 then trackerPage(f,delta>0 and -1 or 1) end
-    end)
-    f.notice.text=U.Label(f.notice,"",0,0,78,"GameFontHighlightSmall")
-    f.notice.text:ClearAllPoints();f.notice.text:SetPoint("CENTER",-10,0);f.notice.text:SetJustifyH("CENTER")
-    f.prev=U.Button(f.notice,"Prev",59,function() trackerPage(f,-1) end)
-    f.next=U.Button(f.notice,"Next",59,function() trackerPage(f,1) end)
-    f.prev:SetPoint("RIGHT",f.notice.text,"LEFT",-3,0)
-    f.next:SetPoint("LEFT",f.notice.text,"RIGHT",3,0)
+    ns.ObjectiveExtras.Create(f)
     local size=CreateFrame("Button",nil,f);size:SetPoint("BOTTOMRIGHT");size:SetSize(20,20);size:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     size:SetScript("OnMouseDown",function() if not combat() and IsControlKeyDown() then f:StartSizing("BOTTOMRIGHT") end end)
-    size:SetScript("OnMouseUp",function() f:StopMovingOrSizing();ns.db.settings.questTrackerWidth=math.max(240,f:GetWidth());ns.db.settings.questTrackerHeight=math.max(140,f:GetHeight());V.UpdateTracker() end)
+    size:SetScript("OnMouseUp",function()
+        f:StopMovingOrSizing()
+        ns.db.settings.questTrackerWidth=math.max(240,f:GetWidth())
+        if not ns.db.settings.questTrackerCollapsed then ns.db.settings.questTrackerHeight=math.max(140,f:GetHeight()) end
+        V.UpdateTracker()
+    end)
     U.Tooltip(size,"Resize tracker",{"Ctrl-drag. Header right-click: collapse and layout options."});V.AnchorTracker(f)
 end
 function V.ShowTracker(resetPosition)
@@ -282,6 +327,21 @@ local function updateQuestTimers(frame)
     elseif not active then stopQuestTimers(frame) end
 end
 
+-- The timer and recipe pane stay outside the scrolling quest body. Layout
+-- may change even while the watched quests and their deadlines stay put.
+local function reflow(f)
+    ns.ObjectiveExtras.Layout(f)
+    local view=f.viewport
+    if view:IsShown() then
+        ns.Connected.TrackerScroll(view,f.body)
+        local wheel=view.limit>1 and ns.db.settings.questTrackerScroll==true
+        if f.wheelEnabled~=wheel then
+            view:EnableMouseWheel(wheel)
+            for _,button in ipairs(f.wheelTargets) do button:EnableMouseWheel(wheel) end
+            f.wheelEnabled=wheel
+        end
+    end
+end
 function V.UpdateTracker()
     if not ns.db or not ns.char then return end
     if not combat() then
@@ -294,12 +354,12 @@ function V.UpdateTracker()
     if not f:IsShown() then stopQuestTimers(f);return end
     f.background:SetShown(ns.db.settings.trackerTransparent==false)
     local width=math.max(240,ns.db.settings.questTrackerWidth or 320);local height=math.max(140,ns.db.settings.questTrackerHeight or 480)
-    f:SetWidth(width);f:SetHeight(ns.db.settings.questTrackerCollapsed and 24 or height);f.title:SetWidth(width-20)
+    f:SetWidth(width);f.title:SetWidth(width-20)
     f:SetScale((ns.db.settings.windowScales or {}).questTracker or ns.db.settings.scale or 1)
     local rows,known=records();f.title:SetText((ns.db.settings.questTrackerCollapsed and "+ " or "- ").."Quests ("..(known and #rows or "?")..")")
     f.viewport:SetShown(not ns.db.settings.questTrackerCollapsed)
     if ns.db.settings.questTrackerCollapsed then
-        f.notice:Hide();f.drawSignature=nil;stopQuestTimers(f);return
+        f.drawSignature=nil;stopQuestTimers(f);reflow(f);return
     end
     ns.char.questTrackerCollapsed=ns.char.questTrackerCollapsed or {};ns.char.questTrackerZones=ns.char.questTrackerZones or {}
     local settings=ns.db.settings
@@ -326,16 +386,17 @@ function V.UpdateTracker()
         end
     end
     signature=table.concat(signature,"\031")
-    if f.drawSignature==signature then updateQuestTimers(f);return end
+    if f.drawSignature==signature then reflow(f);updateQuestTimers(f);return end
     f.drawSignature=nil
-    f.notice:Hide();U.Release(f.body);f.body:SetWidth(width)
+    f.wheelTargets={};f.wheelEnabled=nil
+    U.Release(f.body);f.body:SetWidth(width)
     f.questTimerLabels={}
     local zones,order={},{}
     for _,entry in ipairs(rows) do if not zones[entry.zone] then zones[entry.zone]={};order[#order+1]=entry.zone end;table.insert(zones[entry.zone],entry) end
     local y=0
     for _,zone in ipairs(order) do local name=zone
         local closed=ns.char.questTrackerZones[name]
-        local z=U.New("Button",f.body,nil,"zone");z:SetPoint("TOPLEFT",0,-y);z:SetSize(width,24)
+        local z=trackerButton(f,f.body,"zone");z:SetPoint("TOPLEFT",0,-y);z:SetSize(width,24)
         z.symbol=z.symbol or z:CreateTexture(nil,"ARTWORK");z.symbol:SetSize(12,12);z.symbol:SetPoint("TOPLEFT",0,-2)
         z.symbol:SetTexture(closed and "Interface\\Buttons\\UI-PlusButton-UP" or "Interface\\Buttons\\UI-MinusButton-UP")
         local heading=U.Label(z,name.." ("..#zones[name]..")",17,0,width-20,"GameFontNormal");heading:SetTextColor(1,.82,.3);heading:SetShadowColor(0,0,0,1);heading:SetShadowOffset(1,-1)
@@ -344,7 +405,7 @@ function V.UpdateTracker()
         z:SetScript("OnClick",function() ns.char.questTrackerZones[name]=not ns.char.questTrackerZones[name];V.UpdateTracker() end);y=y+headingHeight+2
         if not closed then for _,entry in ipairs(zones[name]) do
             local q=entry.quest;local expanded=not ns.char.questTrackerCollapsed[q.id]
-            local b=U.New("Button",f.body,nil,"quest");b:SetPoint("TOPLEFT",15,-y);b:SetWidth(width-15);b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+            local b=trackerButton(f,f.body,"quest");b:SetPoint("TOPLEFT",15,-y);b:SetWidth(width-15);b:RegisterForClicks("LeftButtonUp","RightButtonUp")
             local timerWidth=f.questDeadlines[q.id] and math.min(width/3,64*(settings.textScale or 1)) or 0
             local title=U.Label(b,"["..(entry.level>0 and entry.level or "?").."] "..q.title..(entry.complete and " (Complete)" or ""),32,0,width-62-timerWidth,"GameFontNormal")
             title:SetTextColor(difficulty(q));title:SetShadowColor(0,0,0,1);title:SetShadowOffset(1,-1)
@@ -356,9 +417,9 @@ function V.UpdateTracker()
                 f.questTimerLabels[q.id]=timer
             end
             local h=title:GetStringHeight()+4
-            local chevron=U.New("Button",b,nil,"collapse");chevron:SetPoint("TOPLEFT",0,-2);chevron:SetSize(12,12)
+            local chevron=trackerButton(f,b,"collapse");chevron:SetPoint("TOPLEFT",0,-2);chevron:SetSize(12,12)
             chevron:SetNormalTexture(expanded and "Interface\\Buttons\\UI-MinusButton-UP" or "Interface\\Buttons\\UI-PlusButton-UP")
-            local focus=U.New("Button",b,nil,"focusQuest");focus:SetPoint("TOPLEFT",14,-1);focus:SetSize(15,15)
+            local focus=trackerButton(f,b,"focusQuest");focus:SetPoint("TOPLEFT",14,-1);focus:SetSize(15,15)
             focus:SetNormalTexture("Interface\\Buttons\\UI-RadioButton")
             local focused=ns.char.questFocus==q.id
             focus:GetNormalTexture():SetTexCoord(focused and .5 or 0,focused and .75 or .25,0,1)
@@ -373,7 +434,7 @@ function V.UpdateTracker()
             end
             b:SetHeight(h)
             b:SetScript("OnClick",function(self,button)
-                if button=="RightButton" then V.Menu(self,{{"Show on map",function() V.Details(q) end},{ns.char.questFocus==q.id and "Unfocus quest" or "Focus quest destination",function() V.Focus(q) end},{"Untrack quest",function() V.Untrack(q) end},{expanded and "Collapse objectives" or "Expand objectives",function() ns.char.questTrackerCollapsed[q.id]=expanded;V.UpdateTracker() end}})
+                if button=="RightButton" then V.QuestMenu(self,q,expanded)
                 elseif IsShiftKeyDown() then
                     local chat=type(ChatEdit_GetActiveWindow)=="function" and ChatEdit_GetActiveWindow()
                     local link=native("GetQuestLink",q.id)
@@ -383,7 +444,14 @@ function V.UpdateTracker()
                     else V.Untrack(q) end
                 else V.Details(q) end
             end)
-            U.Tooltip(b,q.title,{"Click: native quest details. Right-click: options. Shift-click: Untrack / chat link."},nil,q.id)
+            U.Tooltip(b,q.title,{"Drag to scroll. Click for quest details. Right-click for directions and options. Shift-click to untrack or link in chat."},nil,q.id)
+            -- Resolve current objectives at hover time. Replacing the pooled
+            -- button's script avoids accumulating hooks as the tracker redraws.
+            local enter=b:GetScript("OnEnter")
+            b:SetScript("OnEnter",function(self)
+                enter(self)
+                if GameTooltip:IsOwned(self) and appendSources(GameTooltip,q.id) then GameTooltip:Show() end
+            end)
             y=y+h+5
         end end
     end
@@ -392,11 +460,33 @@ function V.UpdateTracker()
         U.Label(f.body,known and empty or "Native watched quests are unavailable.",0,0,width,"GameFontHighlightSmall");y=24
     end
     f.body:SetHeight(math.max(1,y))
-    f.viewport:UpdateScrollChildRect()
-    trackerPage(f,0)
+    reflow(f)
     f.drawSignature=signature
     updateQuestTimers(f)
 end
+ns.Listen("SLEEPING_BAG_CHANGED",function()
+    local f=V.tracker
+    if f and f:IsShown() and ns.ObjectiveExtras.Tick(f) then reflow(f) end
+end)
+local function refreshRecipes()
+    local f=V.tracker
+    if not f then return end
+    f.professions.dirty=true
+    ns.After("recipeTrackerRefresh",function()
+        if f:IsShown() and f.professions.dirty then reflow(f) end
+    end,.12)
+end
+ns.Listen("TRACKED_RECIPES_CHANGED",refreshRecipes)
+ns.Listen("PROFESSION_DATA_CHANGED",refreshRecipes)
+ns.Listen("STATE_CHANGED",function(kind)
+    if ns.Changed(kind,"inventory","identity") then refreshRecipes() end
+end)
+ns.Listen("ITEM_DATA_READY",function(ids)
+    local p=V.tracker and V.tracker.professions
+    if p and p.items and type(ids)=="table" then
+        for id in pairs(ids) do if p.items[id] then refreshRecipes();return end end
+    end
+end)
 for _,event in ipairs({"PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","QUEST_LOG_UPDATE","QUEST_WATCH_LIST_CHANGED","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do ns.On(event,function() ns.After("questTrackerRefresh",V.UpdateTracker) end) end
 ns.On("ADDON_LOADED",function(loaded)
     if loaded=="Blizzard_ObjectiveTracker" then ns.After("questTrackerRefresh",V.UpdateTracker) end
@@ -414,7 +504,10 @@ ns.On("QUEST_REMOVED",function(id) if ns.char then V.ClearFocus(ns.Safe(id)) end
 ns.On("UNIT_QUEST_LOG_CHANGED",function(unit)
     if ns.Safe(unit)=="player" then refreshWatchedObjectives() end
 end)
-ns.Listen("SETTINGS_CHANGED",function() ns.After("questTrackerRefresh",V.UpdateTracker) end)
+ns.Listen("SETTINGS_CHANGED",function()
+    if V.tracker then V.tracker.professions.dirty=true;V.tracker.drawSignature=nil end
+    ns.After("questTrackerRefresh",V.UpdateTracker)
+end)
 ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"quests","identity","watch") then ns.After("questTrackerRefresh",V.UpdateTracker,0.25) end end)
 
 ns.On("QUEST_ACCEPTED",function(first,second)
@@ -431,3 +524,74 @@ ns.On("QUEST_WATCH_LIST_CHANGED",function(id,added)
     if ns.Safe(added)==false then V.ClearFocus(ns.Safe(id)) end
     ns.Emit("STATE_CHANGED","watch")
 end)
+
+-- The client controls which world objects sparkle. Only touch the native
+-- fallback effect, leaving outline mode and other highlights to the player.
+do
+    local effect="outlineModeShowLootEffectWhenDisabled"
+    local writing,preset
+    local function readEffect()
+        local get=C_CVar and C_CVar.GetCVar or GetCVar
+        if not ns.API.Client().supported or type(get)~="function" then return end
+        local ok,value=pcall(get,effect)
+        value=ok and ns.Safe(value)
+        if value=="0" or value=="1" then return value end
+    end
+    local function writeEffect(value)
+        local set=C_CVar and C_CVar.SetCVar or SetCVar
+        if type(set)~="function" then return false end
+        writing=true
+        local ok=pcall(set,effect,value)
+        writing=nil
+        return ok and readEffect()==value
+    end
+    local function disable(message)
+        ns.db.settings.questSparkles=false
+        ns.Message(message)
+        ns.Emit("STATE_CHANGED","questSparkles")
+    end
+    local function apply()
+        local enabled=ns.db.settings.questSparkles==true
+        local prior=ns.db.questSparklesPrior
+        local refresh=preset
+        preset=nil
+        if not enabled and not prior then return end
+        local current=readEffect()
+        if not enabled then
+            -- Restore only a value we actually replaced and still own.
+            if prior=="0" and (not current or current=="1" and not writeEffect("0")) then
+                ns.Message("Unable to restore the previous quest sparkle setting. ToonKit will retry on login.")
+                return
+            end
+            ns.db.questSparklesPrior=nil
+        elseif prior and current=="0" and not refresh then
+            -- A separate change to this effect takes precedence over ToonKit.
+            ns.db.questSparklesPrior=nil
+            disable("Quest sparkles were turned off outside ToonKit. Keeping that choice.")
+        elseif current=="1" or current=="0" and writeEffect("1") then
+            -- Keep the original value across reloads and graphics presets.
+            ns.db.questSparklesPrior=prior or current
+        else
+            disable("Quest sparkles are unavailable. The game could not read or enable the effect.")
+        end
+    end
+    local function update()
+        if ns.db and (ns.db.settings.questSparkles or ns.db.questSparklesPrior) then
+            ns.OutOfCombat("questSparkles",apply)
+        end
+    end
+    ns.On("PLAYER_LOGIN",update)
+    ns.Listen("SETTINGS_CHANGED",function(key)
+        if not key or key=="questSparkles" then update() end
+    end)
+    ns.On("CVAR_UPDATE",function(name)
+        if writing or not ns.db or not ns.db.settings.questSparkles then return end
+        name=ns.Safe(name)
+        if type(name)~="string" then return end
+        name=name:lower():gsub("_","")
+        -- Presets can reset the effect and publish several events together.
+        if name=="graphicsquality" or name=="raidgraphicsquality" then preset=true
+        elseif name~=effect:lower() then return end
+        ns.After("questSparkles",update,.35)
+    end)
+end

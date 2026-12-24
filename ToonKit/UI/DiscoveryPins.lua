@@ -56,17 +56,25 @@ end
 function P.Stop()
     hideTrail()
     P.lastX=nil
+    if P.motion then P.motion:Hide() end
     if P.ticker then P.ticker:Cancel();P.ticker=nil end
     for _,button in ipairs(P.buttons) do button:Hide() end
 end
-function P.Pulse()
+local function rotates()
+    local value=ns.Safe(ns.API.Call("C_CVar","GetCVarBool","rotateMinimap"))
+    if value==nil then value=ns.Safe(ns.API.Call("C_CVar","GetCVar","rotateMinimap")) end
+    if value==nil and type(GetCVar)=="function" then value=ns.Safe(GetCVar("rotateMinimap")) end
+    return (value==true or value=="1" or value==1)
+        and not ns.Safe(ns.API.Call("C_Minimap","IsRotateMinimapIgnored"),false)
+end
+function P.Pulse(motion)
     if not Minimap or not Minimap:IsShown() or not ns.char or not enabled() then P.Stop();return end
-    if ns.db.settings.mapPassagePins~=false and not ns.Navigation.ticker and ns.Navigation.moving~=false then
+    if not motion and ns.db.settings.mapPassagePins~=false and not ns.Navigation.ticker and ns.Navigation.moving~=false then
         ns.Invoke("minimapObserve",ns.Travel.ObserveCrossing)
     end
     local map,x,y=ns.API.Position()
     map=map or ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"))
-    if map and map~=P.map then P.Refresh() end
+    if map and map~=P.map and not motion then P.Refresh() end
     local frame=ns.Data.doorFrames[map] or ns.Data.interiorFrames[map]
     if frame and not x and type(UnitPosition)=="function" then
         local north,west,_,c=UnitPosition("player")
@@ -79,7 +87,8 @@ function P.Pulse()
     local w,h
     if map then
         local now=GetTime()
-        if P.worldMap~=map or ((not P.worldWidth or not P.worldHeight) and now>=(P.worldRetry or 0)) then
+        if P.worldMap~=map or ((not P.worldWidth or not P.worldHeight or P.worldWidth<=0 or P.worldHeight<=0)
+            and now>=(P.worldRetry or 0)) then
             P.worldRetry=now+1
             P.worldMap=map;P.worldWidth,P.worldHeight=ns.API.Call("C_Map","GetMapWorldSize",map)
             P.worldWidth,P.worldHeight=ns.Safe(P.worldWidth),ns.Safe(P.worldHeight)
@@ -88,17 +97,22 @@ function P.Pulse()
     end
     w,h=ns.Safe(w),ns.Safe(h)
     if frame and (not w or not h or w<=0 or h<=0) then w,h=frame.w,frame.h end
-    local rotate=ns.Safe(ns.API.Call("C_CVar","GetCVarBool","rotateMinimap"),false)
+    if not motion then
+        P.rotating=rotates()
+        if P.motion then P.motion:SetShown(P.rotating) end
+    end
+    local rotate=P.rotating
     local facing=0
     if rotate then facing=type(GetPlayerFacing)=="function" and ns.Safe(GetPlayerFacing()) or nil end
-    if not map or not x or not y or not radius or radius<=0 or not w or not h or w<=0 or h<=0 or rotate and facing==nil then
+    if not map or not x or not y or not radius or radius<=0 or not w or not h or w<=0 or h<=0 or type(facing)~="number" then
         hideTrail();P.lastX=nil;for _,button in ipairs(P.buttons) do button:Hide() end;return
     end
     local pixels=math.min(Minimap:GetWidth(),Minimap:GetHeight())*.5
     local route=ns.World.ShowTrail() and ns.WalkingNavigation.route
     local path=route and not route.pending and route.path
     local index=path and route.index
-    if P.path==path and P.index==index and P.lastMap==map and P.lastX==x and P.lastY==y and P.lastFacing==facing and P.lastRadius==radius and P.lastPixels==pixels then return end
+    if P.path==path and P.index==index and P.lastMap==map and P.lastX==x and P.lastY==y
+        and P.nearW==w and P.nearH==h and P.lastFacing==facing and P.lastRadius==radius and P.lastPixels==pixels then return end
     P.lastMap,P.lastX,P.lastY,P.lastFacing,P.lastRadius,P.lastPixels=map,x,y,facing,radius,pixels
     local cosine,sine=math.cos(facing),math.sin(facing)
     P.path,P.index=path,index
@@ -112,22 +126,33 @@ function P.Pulse()
         occupied[#occupied+1]={x=px,y=py}
         return false
     end
-    for i,entry in ipairs(P.points) do
-        local button=P.buttons[i];local point=entry.point
-        if point.map==map then
-            local dx,dy=(point.x-x)*w,-(point.y-y)*h
-            local px=(dx*cosine+dy*sine)/radius*pixels
-            local py=(-dx*sine+dy*cosine)/radius*pixels
-            -- Never clamp an off-map point onto the edge as though its position were exact.
-            if px*px+py*py<(pixels-button:GetWidth()/2)^2 and not overlaps(entry,px,py,button:GetWidth()) then
-                if button.entry.angle then ns.Navigation.RotateCrossing(button.icon,button.entry.angle,facing) end
-                px,py=math.floor(px+.5),math.floor(py+.5)
-                if button.pinX~=px or button.pinY~=py then
-                    button:ClearAllPoints();button:SetPoint("CENTER",Minimap,"CENTER",px,py)
-                    button.pinX,button.pinY=px,py
-                end
-                button:Show()
-            else button:Hide() end
+    -- Rotation cannot bring distant points into the circle. Build a nearby
+    -- set on the normal pulse so turning never scans the zone's pin list.
+    if not motion or not P.nearby or P.nearMap~=map or P.nearRadius~=radius or P.nearW~=w or P.nearH~=h
+        or ((x-P.nearX)*w)^2+((y-P.nearY)*h)^2>(radius*.25)^2 then
+        P.nearby={};P.nearX,P.nearY,P.nearMap,P.nearRadius,P.nearW,P.nearH=x,y,map,radius,w,h
+        for i,entry in ipairs(P.points) do
+            local point=entry.point
+            if point.map==map and ((point.x-x)*w)^2+((point.y-y)*h)^2<=(radius*1.3)^2 then
+                P.nearby[#P.nearby+1]=i
+            else P.buttons[i]:Hide() end
+        end
+    end
+    for _,i in ipairs(P.nearby) do
+        local button,entry=P.buttons[i],P.points[i]
+        local point=entry.point
+        local dx,dy=(point.x-x)*w,-(point.y-y)*h
+        local px=(dx*cosine+dy*sine)/radius*pixels
+        local py=(-dx*sine+dy*cosine)/radius*pixels
+        -- Never clamp an off-map point onto the edge as though its position were exact.
+        if px*px+py*py<(pixels-button:GetWidth()/2)^2 and not overlaps(entry,px,py,button:GetWidth()) then
+            if button.entry.angle then ns.Navigation.RotateCrossing(button.icon,button.entry.angle,facing) end
+            px,py=math.floor(px+.5),math.floor(py+.5)
+            if button.pinX~=px or button.pinY~=py then
+                button:ClearAllPoints();button:SetPoint("CENTER",Minimap,"CENTER",px,py)
+                button.pinX,button.pinY=px,py
+            end
+            button:Show()
         else button:Hide() end
     end
     if path and index then trail(path,index,map,x,y,w,h,pixels/radius,pixels-ns.World.PinSize(true)*.35,cosine,sine) end
@@ -135,7 +160,7 @@ end
 function P.Rebuild()
     if not ns.char or not enabled() or not Minimap or not Minimap:IsShown() then P.Stop();return end
     P.lastX=nil
-    P.points={}
+    P.points={};P.nearby=nil
     local map=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player"));P.map=map
     if not map then
         P.Stop()
@@ -342,8 +367,23 @@ function P.Refresh()
 end
 function P.Create()
     if P.hooked or not Minimap then return end
+    -- Keep bearings and the walking trail in the same frame. The slow ticker
+    -- still owns observations, map changes and checking rotation overrides.
+    P.motion=CreateFrame("Frame",nil,Minimap)
+    P.motion:Hide()
+    local elapsed=0
+    P.motion:SetScript("OnUpdate",function(_,delta)
+        elapsed=elapsed+delta
+        if elapsed<1/60 then return end
+        elapsed=elapsed%(1/60)
+        ns.Invoke("minimapMotion",P.Pulse,true)
+    end)
     P.hooked=true;Minimap:HookScript("OnShow",P.Refresh);Minimap:HookScript("OnHide",P.Stop);P.Refresh()
 end
+ns.On("CVAR_UPDATE",function(name)
+    name=ns.Safe(name)
+    if P.hooked and P.ticker and (name=="rotateMinimap" or name=="ROTATE_MINIMAP") then P.Pulse() end
+end)
 ns.Listen("STATE_CHANGED",function(kind)
     if ns.Changed(kind,"location") and not ns.Changed(kind,"quests","identity","journey","books") then
         if P.map~=ns.Safe(ns.API.Call("C_Map","GetBestMapForUnit","player")) then P.Refresh() end

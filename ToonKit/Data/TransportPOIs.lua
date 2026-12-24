@@ -25,6 +25,8 @@ add(1434, 25.7, 73.1, "Booty Bay", "Ratchet", "Boat")
 add(1444, 43.5, 42.6, "Forgotten Coast", "Feathermoon Isle", "Ferry", "Alliance")
 add(1444, 31.0, 39.5, "Feathermoon Isle", "Forgotten Coast", "Ferry", "Alliance")
 add(1446, 68.6, 23.0, "Steamwheedle Port", "Powderfuse Port", "Boat")
+-- Polestar TravelData.lua, boat-tanaris-powderfuse, endpoint B (both factions).
+add(2548, 80.60, 54.61, "Powderfuse Port", "Steamwheedle Port", "Boat")
 add(2521, 65.8, 83.8, "Valanaar Skydocks", "Dalaran", "Airship", "Alliance")
 add(1416, 12.8, 51.2, "Dalaran", "Valanaar Skydocks", "Airship", "Alliance")
 add(1411, 50.5, 12.7, "Orgrimmar", "Grom'gol", "Zeppelin", "Horde")

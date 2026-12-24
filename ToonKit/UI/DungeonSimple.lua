@@ -121,7 +121,9 @@ function V.RendererStatus()
     local state=V.render or {}
     return table.concat({state.mode or "Map closed","floor "..tostring(state.floor or "?"),
         "offset "..yn(c.method),"indices "..yn(c.indices),"lines "..yn(c.lines),
-        "edges "..(state.used or 0).."/"..(state.visible or 0),state.reason or c.reason or "ready"}," - ")
+        "edges "..(state.used or 0).."/"..(state.visible or 0),
+        "walls "..(state.walls or 0)..", floor patches "..(state.patches or 0),
+        state.reason or c.reason or "ready"}," - ")
 end
 local function follow(path,page,part,d)
     if not path then return end
@@ -295,7 +297,7 @@ end
 -- separate and order them by the source's progress along the route.
 local runNames={full="Full clear",tribute="Tribute run",purple="Purple side",orange="Orange side",
     both="Both sides",living="Living side",undead="Undead side",efficient="Efficient"}
-local function prepareRun(page)
+local function prepareRun(page,preferred)
     local id=page.floor or page.id
     local paths=ns.Data.dungeonFloorRoutes[id]
     local runs,found={},{}
@@ -305,7 +307,7 @@ local function prepareRun(page)
             runs[#runs+1]={value=path.variant,label=runNames[path.variant] or path.variant}
         end
     end
-    local run=found[V.run] and V.run or runs[1] and runs[1].value
+    local run=found[preferred] and preferred or runs[1] and runs[1].value
     local function filter(rows)
         if not run or not rows then return rows end
         local list={}
@@ -1148,6 +1150,7 @@ end
 local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,visit)
     local width=left:GetWidth()-24
     local y=12
+    left:SetScript("OnMouseWheel",nil);left:EnableMouseWheel(false)
     if #pages>1 then
         local index=selected.listIndex
         local w=math.floor((width-8)/3)
@@ -1378,12 +1381,18 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
             if pin.index==focus then V.pinStart=1+math.floor((i-1)/capacity)*capacity;break end
         end
     end
-    local start=math.max(1,math.min(V.pinStart or 1,1+math.floor(math.max(0,n-1)/capacity)*capacity))
+    local start=math.max(1,math.min(V.pinStart or 1,n-capacity+1))
+    local function scrollStops(_,delta)
+        local nextStart=math.max(1,math.min(start+(delta<0 and 1 or -1),n-capacity+1))
+        if nextStart~=start then V.pinStart=nextStart;M.Render() end
+    end
+    if n>capacity then left:EnableMouseWheel(true);left:SetScript("OnMouseWheel",scrollStops) end
     U.Label(left,"On this floor  ·  "..#pins.." stops",13,-y,width,"GameFontNormal")
     y=y+24
     for i=start,math.min(n,start+capacity-1) do
         local pin=pins[i];local note=notes[i-#pins]
         local b=U.New("Button",left,nil,"mapStop")
+        b:EnableMouseWheel(n>capacity);b:SetScript("OnMouseWheel",n>capacity and scrollStops or nil)
         b:SetSize(width,step-1);b:SetPoint("TOPLEFT",12,-y)
         b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
         local tag=pin and tostring(i) or "!"
@@ -1407,7 +1416,7 @@ local function mapRail(d,left,pages,rows,selected,choose,pins,focus,back,visits,
     end
     if n>capacity then
         local prev=U.Button(left,"Prev stops",width/2-2,function() V.pinStart=math.max(1,start-capacity);M.Render() end)
-        local nextPage=U.Button(left,"Next stops",width/2-2,function() V.pinStart=start+capacity;M.Render() end)
+        local nextPage=U.Button(left,"Next stops",width/2-2,function() V.pinStart=math.min(n-capacity+1,start+capacity);M.Render() end)
         prev:SetPoint("TOPLEFT",12,-y);nextPage:SetPoint("LEFT",prev,"RIGHT",4,0)
         prev:SetEnabled(start>1);nextPage:SetEnabled(start+capacity<=n)
     end
@@ -1499,6 +1508,15 @@ end
 -- Align nearby encounter icons with the elevated line. Never change the
 -- pin's horizontal location or pull it across a guide-only gap.
 local routeHeight=R.Height
+-- Half-width of the largest screen-aligned square, centered at the sample
+-- centroid, that stays inside this projected edge. A slope can make the
+-- far side of a cell much narrower than its near side.
+local function sampleInset(x,y,u,v,cx,cy)
+    local dx,dy=u-x,v-y
+    local span=math.abs(dx)+math.abs(dy)
+    if span==0 then return 0 end
+    return (dx*(cy-y)-dy*(cx-x))/span
+end
 -- Survey cells use two local axes, including on rotated picture maps.
 -- Each vertex has its own height. Leave unsupported cells transparent.
 local function reliefLayer(layer,mesh,project,enabled,band,window)
@@ -1506,7 +1524,7 @@ local function reliefLayer(layer,mesh,project,enabled,band,window)
     layer.facets=pool
     local n=0
     local v=Enum and Enum.VertexIndex
-    if enabled and mesh and (v or window.flat) then
+    if enabled and mesh then
         local a0,a1,b0,b1=unpack(mesh.axes)
         -- On clients without vertex offsets, preserve the original inscribed
         -- sample in every cell instead of collapsing a long run to one square.
@@ -1535,23 +1553,29 @@ local function reliefLayer(layer,mesh,project,enabled,band,window)
                 local light=math.max(.45,math.min(1.25,.87+(z-m)*.09))
                 if math.max(z,h,k,m)-math.min(z,h,k,m)>1 then face:SetColorTexture(.12,.73*light,.72*light,.84)
                 else face:SetColorTexture(.35*light,.57*light,.77*light,.77) end
-                if window.flat and not window.deform then
+                if not window.deform then
                     -- Inscribe a sample in this projected cell. Even for
                     -- rotated picture maps it cannot cover an adjacent gap.
-                    local side=math.abs(cross)/math.max(math.abs(c-a)+math.abs(d-b),math.abs(e-a)+math.abs(f-b))
-                    face:ClearAllPoints();face:SetSize(side,side)
-                    face:SetPoint("CENTER",layer,"TOPLEFT",(a+g)/2,-(b+j)/2)
+                    local cx,cy=(a+c+e+g)/4,(b+d+f+j)/4
+                    local side=2*math.min(sampleInset(a,b,c,d,cx,cy),sampleInset(c,d,g,j,cx,cy),
+                        sampleInset(g,j,e,f,cx,cy),sampleInset(e,f,a,b,cx,cy))
+                    if side>0 then
+                        face:ClearAllPoints();face:SetSize(side,side)
+                        face:SetPoint("CENTER",layer,"TOPLEFT",cx,-cy)
+                        face:Show()
+                    else face:Hide();n=n-1 end
                 else
                     face:SetVertexOffset(v.UpperLeft,a-l,t-b)
                     face:SetVertexOffset(v.UpperRight,c-r,t-d)
                     face:SetVertexOffset(v.LowerLeft,e-l,u-f)
                     face:SetVertexOffset(v.LowerRight,g-r,u-j)
+                    face:Show()
                 end
-                face:Show()
             end
         end
     end
     for i=n+1,#pool do pool[i]:Hide() end
+    return n
 end
 -- Coarse screen-space priority, rebuilt only on a camera change. The
 -- entire floor remains eligible; detail follows the selected room or run.
@@ -1607,9 +1631,11 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
     local _,mesh=ns.Forever.Floor(floor)
     local arch=ns.Data.architecture and ns.Data.architecture[floor]
     local caps=V.Capabilities(panel)
-    local rotate=caps.vertex and V.view~="plan"
+    -- Projection uses measured XYZ positions and the camera, independent
+    -- of the optional texture deformation API. Only map tiles need it.
+    local rotate=V.view=="blueprint" or V.view=="textured" and caps.vertex
     local hasWalls=arch and arch.edges and #arch.edges>0 and caps.lines
-    local canPlan=hasWalls or mesh and caps.vertex
+    local canPlan=hasWalls or mesh and (caps.lines or caps.vertex)
     local plan=V.blueprint and canPlan
     local mode=plan and (rotate and "3D blueprint" or "Overhead blueprint")
         or (rotate and "3D textures" or "Overhead textures")
@@ -1920,7 +1946,7 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         local blueprint=plan and (active or outline)
         -- A previous render may have left visible textures in this pooled
         -- layer. Clear those images even when the plan needs no tiles.
-        local painted=paintPlane(layer,not blueprint and tilesByPage[page],xy,active and rotate and 7*lift,rotate)
+        local painted=paintPlane(layer,not blueprint and caps.vertex and tilesByPage[page],xy,active and rotate and 7*lift,rotate)
         local paths=floorRoutes(page)
         local pins=active and bossMapPins(d,page)
         if active and (blueprint or mesh and rotate and not turning and V.relief~=false) then
@@ -1932,8 +1958,9 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
             local function refresh()
                 window.left,window.top=V.stackX,V.stackY
                 window.right,window.bottom=window.left+vw,window.top+vh
-                reliefLayer(surface,mesh,xy,(rotate or blueprint) and not turning,band,window)
+                V.render.patches=reliefLayer(surface,mesh,xy,(rotate or blueprint) and not turning,band,window)
                 V.render.used,V.render.visible,V.render.essential,V.render.merged=R.Edges(surface,floor,xy,limit,nil,band,window)
+                V.render.walls=surface.wallCount
             end
             redraw[#redraw+1]=refresh
             refresh()
@@ -2120,7 +2147,9 @@ local function paintStack(panel,d,pages,choose,width,height,selected,lookup,turn
         U.Tooltip(find,"Find me",{"Center on the player arrow or the current room if only its name is known."})
     end
     local legend
-    if not caps.lines then
+    if V.previewModel and plan and rotate then
+        legend="3D preview. Click 3D Blueprint to keep it."
+    elseif not caps.lines then
         legend="Line drawing unavailable. Use floor markers."
     elseif plan then
         legend=band and "Height slice. Blank areas have no survey here."
@@ -2265,7 +2294,7 @@ local function mapView(d,top,height)
     end
     local pages=V.MapPages(d);local lookup,rows={},{}
     for index,page in ipairs(pages) do
-        prepareRun(page)
+        prepareRun(page,V.run)
         lookup[page.id]=page;page.listIndex=index
         if page.floor then lookup[page.floor]=page end
         rows[#rows+1]={value=page.id,label=index..". "..page.name,subtitle=page.id==V.mapFloor and "Your current floor" or nil,
@@ -2377,14 +2406,23 @@ local function mapView(d,top,height)
     local caps=V.Capabilities(left)
     local key=selected and (selected.floor or selected.id)
     local arch=key and ns.Data.architecture and ns.Data.architecture[key]
-    local canPlan=(caps.lines and arch and arch.edges and #arch.edges>0) or (caps.vertex and ns.Data.floorRelief[key])
+    local canPlan=(caps.lines and arch and arch.edges and #arch.edges>0)
+        or ((caps.lines or caps.vertex) and ns.Data.floorRelief[key])
     -- Resolve the requested view for this floor only. Visiting an unsurveyed
     -- wing must not overwrite the preferred view for the next mapped room.
     local preferred=ns.db.settings.dungeonMapMode
+    -- Older flat-only clients could leave the journal pinned in 2D. Offer
+    -- one surveyed dungeon preview, without changing that saved preference.
+    if firstView then V.previewModel=nil end
+    if canPlan and d.kind~="raid" and not ns.db.dungeonModelSeen then
+        ns.db.dungeonModelSeen=true
+        if preferred=="map" then V.previewModel=true end
+    end
+    if V.previewModel and canPlan and preferred=="map" then preferred="blueprint" end
     if not preferred or preferred=="auto" then preferred=ns.db.settings.dungeonBlueprint~=false and "blueprint" or "map" end
     local textured=selected and caps.vertex and #(floorTiles(selected) or {})>0
-    local available={map=true,plan=canPlan,blueprint=caps.vertex and canPlan,textured=textured}
-    local actual=available[preferred] and preferred or canPlan and (caps.vertex and "blueprint" or "plan")
+    local available={map=true,plan=canPlan,blueprint=canPlan,textured=textured}
+    local actual=available[preferred] and preferred or canPlan and "blueprint"
         or textured and "textured" or "map"
     V.view=actual
     V.blueprint=actual=="plan" or actual=="blueprint"
@@ -2413,7 +2451,8 @@ local function mapView(d,top,height)
         local reason=not canPlan and ("No blueprint available"..(caps.reason and " / "..caps.reason or "")) or caps.reason
         V.render={mode="2D",floor=key,reason=reason}
     end
-    if selected and not R.Current() and ns.Data.architecture[key] then title="Reference "..ns.Data.surveyBuild.." - "..title end
+    if selected and not arch and not ns.Data.floorRelief[key] then title="No 3D survey - "..title
+    elseif selected and not R.Current() then title="Reference "..ns.Data.surveyBuild.." - "..title end
     local vw,vh=panel:GetWidth()-24,height-97
     if step and #steps>1 then
         itinerary(panel,vw,steps,step,chooseFloor)
@@ -2435,6 +2474,7 @@ local function mapView(d,top,height)
             if pivot then V.stackFocus=pivot;V.focusPoint=pivot end
             V.stackX=nil;V.stackY=nil
             if stacked then V.zoom=math.min(3,V.stackZoom or 1) else V.stackZoom=V.zoom end
+            ns.db.dungeonModelSeen=true;V.previewModel=nil
             ns.db.settings.dungeonBlueprint=id=="plan" or id=="blueprint"
             ns.Preferences.Set("dungeonMapMode",id)
             M.Render()
@@ -2446,7 +2486,7 @@ local function mapView(d,top,height)
         local help={row[4]}
         if not enabled then
             help[1]=not selected and "No interior map for this instance."
-                or (id=="textured" or id=="blueprint") and not caps.vertex and "This client cannot tilt the map."
+                or id=="textured" and not caps.vertex and "This client cannot tilt map tiles. Use 3D Blueprint on surveyed floors."
                 or id=="textured" and "No map tiles for this floor."
                 or not caps.lines and "This client cannot draw the surveyed outlines."
                 or "No surveyed geometry for this floor."
@@ -2709,6 +2749,42 @@ local function questOrder(lookup)
     end)
     return groups,depth
 end
+-- A quest may refer to an encounter's room, an event or the boss itself.
+-- Link the landmark only when the text and the selected run are unambiguous.
+-- Looking up the authored stops must not move the player's current map.
+local function questEncounter(d,q)
+    local text=((q.goal or "").."\n"..(q.note or "")):lower()
+    -- Introductions name the next quest. A report about a boss or a stack
+    -- of items bearing its name also gives no reason to visit that boss.
+    if text:find("introductory step leading to ",1,true) or text:find("leads to ",1,true) then return end
+    local target,boss
+    for index,b in ipairs(d.encounters or {}) do
+        local name=b.name
+        local first=name and name~="" and text:find("%f[%w]"..name:lower():gsub("(%W)","%%%1").."%f[%W]")
+        if first then
+            local before=text:sub(1,first-1)
+            if target or before:match("about $") or before:match("don't kill $") or before:match("collect %d+ [^%.\n]+ of $") then return end
+            target,boss=index,b
+        end
+    end
+    if not target then return end
+    local match
+    for _,floor in ipairs(ns.Data.dungeonMinimapFloors[boss.instanceID or d.instanceID] or {}) do
+        local page={id=floor}
+        prepareRun(page,V.mapContext==d.slug and V.run or nil)
+        for _,pin in ipairs(page.stops) do
+            local same=pin.name==boss.name and not (pin.ids and pin.ids[1])
+            for _,id in ipairs(pin.ids or {}) do
+                if id==boss.id or id==boss.eventID then same=true end
+            end
+            if same then
+                if match then return end
+                match=pin
+            end
+        end
+    end
+    if match then return target,boss.name,match.note end
+end
 local function questView(d,left,right)
     local rows,lookup,labels={},{},{}
     local states,reasons={},{}
@@ -2797,18 +2873,43 @@ local function questView(d,left,right)
         end
         if state==3 or state==4 then questLocation("Pickup",q.from,q.startAt,"Show pickup") end
         section("Dungeon objectives")
+        local fresh=ns.Journey.NoteFilter()
+        local function instruction(text,font)
+            local line=fresh(text)
+            if line then M.Line(line,font) end
+        end
         local shown=false
         if state==1 or state==2 then
             local objectives=ns.API.Call("C_QuestLog","GetQuestObjectives",q.id)
             for _,objective in ipairs(type(objectives)=="table" and objectives or {}) do
                 local text=ns.Safe(objective.text)
                 if type(text)=="string" and text~="" then
-                    M.Line((ns.Safe(objective.finished)==true and "Completed · " or "")..text);shown=true
+                    M.Line((ns.Safe(objective.finished)==true and "Completed · " or "")..text)
+                    fresh(text);shown=true
                 end
             end
         end
-        if not shown then M.Line(q.goal or "Objective details unavailable.") end
-        if q.note and q.note~=q.goal then M.Line(q.note,"GameFontHighlightSmall") end
+        if q.goal then instruction(q.goal,shown and "GameFontHighlightSmall" or nil)
+        elseif not shown then M.Line("Objective details unavailable.") end
+        instruction(q.note,"GameFontHighlightSmall")
+        instruction(ns.Data.questFieldTips[q.id],"GameFontHighlightSmall")
+        if state==2 then
+            for _,line in ipairs(ns.Journey.QuestSourceLines(q.id,true)) do instruction(line,"GameFontHighlightSmall") end
+        end
+        local point=q.objectiveAt
+        if point then
+            instruction(point.place or point.zone,"GameFontHighlightSmall")
+            if point.map and point.x and point.y then M.Action("Show objective on map",function() C.Map(point) end,210) end
+        end
+        local index,name,hint=questEncounter(d,q)
+        if index then
+            local button=M.Action("Show "..name.." on map",function()
+                M.OpenPage("Dungeons",function()
+                    V.targetBoss=index;V.artChecked=false;V.tab="map"
+                end)
+            end,math.min(M.width-24,380))
+            U.Tooltip(button,name,{"Open the encounter marker for this quest reference.",hint})
+        end
         if state~=1 then questLocation("Turn-in",q.turnIn,q.turnInAt,"Show turn-in") end
         local fixed={}
         for _,r in ipairs(q.rewards or {}) do
@@ -2870,21 +2971,201 @@ local function showClassAdvice(rows)
         M.Line(row.text,"GameFontHighlight")
     end
 end
+local function totemPlan(d,boss)
+    if ns.State.class=="SHAMAN" and ns.API.Client().supported then return ns.TotemPlans.Get(d,boss) end
+end
+local function showTotemPlan(plan,pack)
+    M.Line(ns.TotemPlans.Summary(plan,pack),"GameFontNormal")
+    M.Line(plan[4],"GameFontHighlight")
+end
+-- A manual what-if pull. Keep selections in this visit to the journal,
+-- independent of the live guide, character settings and encounter state.
+local function totemPull(d)
+    local P=ns.TotemPlans
+    local options,names,bosses={},{},{}
+    for _,boss in ipairs(d.encounters) do if boss.npc then bosses[boss.npc]=true end end
+    for id in pairs(ns.Data.totemCasts[d.instanceID] or {}) do
+        if not bosses[id] and not P.Alias(d,id) and P.Selectable(id) then
+            options[#options+1]={value=id,label=ns.Data.totemNpcNames[id].." ("..id..")"}
+        end
+    end
+    table.sort(options,function(a,b) return a.label<b.label end)
+    local selected=V.totemPull or {}
+    for i,mob in ipairs(selected) do names[i]=ns.Data.totemNpcNames[mob.id] end
+    local pack=P.Pull(d,selected)
+    M.Heading("Trash pulls")
+    M.Line("Preview a pull by adding observed creatures. Verify which ones are hostile and grouped. The live guide checks your learned spells.","GameFontHighlightSmall")
+    if #selected<40 and #options>0 then
+        local choose=U.Cycle(M.body,options,nil,math.min(294,M.width-18),function(id)
+            if V.context~=d.slug then return end
+            selected[#selected+1]={id=id}
+            V.totemPull=selected;M.Render()
+        end,"Add a creature")
+        choose.choiceTitle="Observed in "..d.name
+        choose:SetPoint("TOPLEFT",8,M.y);M.y=M.y-choose:GetHeight()-4
+    end
+    if pack then
+        M.Action("Clear pull",function() V.totemPull=nil;M.Render() end,120)
+        M.Line(table.concat(names,", "))
+    end
+    return pack
+end
+local function totemPreparation(d)
+    local P=ns.TotemPlans
+    local pack=totemPull(d)
+    showTotemPlan(P.Get(d),pack)
+    for _,item in ipairs(pack or {}) do
+        M.Line(item.source.." - "..item.reason..". "..item.tip,"GameFontHighlightSmall")
+    end
+    if pack and not pack[1] then M.Line("No specific cast advice for this group. Use the dungeon setup.","GameFontHighlightSmall") end
+    for i,boss in ipairs(d.encounters) do
+        local plan=P.Get(d,boss)
+        if plan then
+            local index=i
+            M.Heading(i..". "..boss.name)
+            showTotemPlan(plan)
+            local advice=D.ClassAdvice(d,boss)
+            if advice then showClassAdvice(advice) end
+            M.Action("Bosses & Loot",function() showLoot(d,index) end,166)
+        end
+    end
+end
+-- A reference preview may show a spell the character has not learned.
+-- Use the same element priorities as the pull planner, but keep that status
+-- explicit and leave the live HUD and its role selection untouched.
+local function previewSpell(spell)
+    local bank=Enum and Enum.SpellBookSpellBank and ns.Safe(Enum.SpellBookSpellBank.Player)
+    local complete=type(bank)=="number"
+    if complete then
+        for i=#spell,4,-1 do
+            local known=ns.Safe((ns.API.Call("C_SpellBook","IsSpellKnown",spell[i],bank)))
+            if known==true then return spell[i],"Learned" end
+            if known~=false then complete=false end
+        end
+    end
+    return spell[4],complete and "Not learned" or "Check spellbook"
+end
+local function previewRole(mode,plan,pack,x,width)
+    local P=ns.TotemPlans
+    local entries,slots={},{}
+    P.Offer(plan,mode,pack,function(key,reason,tip)
+        local spell=P.spells[key]
+        if slots[spell[1]] then return end
+        slots[spell[1]]=true
+        entries[#entries+1]={spell=spell,reason=reason or spell[3],tip=tip}
+    end)
+    local damage=mode=="dps"
+    local panel=U.Panel(M.body,width,160,x,M.y,"totemPreview")
+    if damage then panel:SetBackdropColor(.15,.084,.04,1);panel:SetBackdropBorderColor(.85,.53,.22,1)
+    else panel:SetBackdropColor(.035,.115,.105,1);panel:SetBackdropBorderColor(.25,.67,.55,1) end
+    local title=U.Label(panel,damage and "DPS" or "Healing",10,-12,width-20,"GameFontNormalLarge")
+    title:SetJustifyH("CENTER")
+    if damage then title:SetTextColor(1,.75,.42) else title:SetTextColor(.55,.95,.79) end
+    local columns=math.max(1,math.min(#entries,math.floor((width-16)/(120*ns.db.settings.textScale))))
+    local y=title:GetStringHeight()+25
+    for first=1,#entries,columns do
+        local count=math.min(columns,#entries-first+1)
+        local w=math.floor((width-16)/count)
+        local h=0
+        for i=1,count do
+            local entry=entries[first+i-1]
+            local spell=entry.spell
+            local id,status=previewSpell(spell)
+            local tile=U.New("Frame",panel,nil,"totemIcon")
+            tile:SetPoint("TOPLEFT",8+(i-1)*w,-y);tile:SetWidth(w);tile:EnableMouse(true)
+            tile.rim=tile.rim or tile:CreateTexture(nil,"BACKGROUND")
+            tile.rim:SetSize(50,50);tile.rim:SetPoint("TOP",0,0)
+            if status=="Learned" then tile.rim:SetColorTexture(.93,.72,.35,1)
+            else tile.rim:SetColorTexture(.44,.43,.4,1) end
+            tile.icon=tile.icon or tile:CreateTexture(nil,"ARTWORK")
+            tile.icon:SetSize(46,46);tile.icon:SetPoint("TOP",0,-2);tile.icon:SetTexCoord(.07,.93,.07,.93)
+            local icon=ns.Safe((ns.API.Call("C_Spell","GetSpellTexture",id)))
+            tile.icon:SetTexture(icon or 134400)
+            tile.icon:SetDesaturated(status=="Not learned")
+            local name=U.Label(tile,spell[2]:gsub(" Totem$",""),3,-57,w-6,"GameFontHighlight")
+            name:SetJustifyH("CENTER")
+            local top=60+name:GetStringHeight()
+            local note=U.Label(tile,status,3,-top,w-6,"GameFontHighlightSmall")
+            note:SetJustifyH("CENTER")
+            if status=="Learned" then note:SetTextColor(.58,.93,.64)
+            else note:SetTextColor(.95,.77,.49) end
+            tile:SetHeight(top+note:GetStringHeight()+4)
+            h=math.max(h,tile:GetHeight())
+            U.Tooltip(tile,spell[2],{spell[1].." - "..status,entry.reason,entry.tip})
+            C.RelayWheel(tile,M.body.journalScroll)
+        end
+        y=y+h+10
+    end
+    return panel,y+3
+end
+local function totemPreview(d)
+    local index=V.totemBoss or 1
+    local choices={{value=0,label="Trash pulls"}}
+    for i,boss in ipairs(d.encounters) do choices[#choices+1]={value=i,label=i..". "..boss.name} end
+    local plan=ns.TotemPlans.Get(d,d.encounters[index])
+    M.Line(ns.db.settings.totemGuide==false
+        and "Enable Dungeon totem HUD in Settings to show it in party dungeons."
+        or "The Shaman HUD appears automatically in party dungeons.","GameFontHighlightSmall")
+    local width=M.width-16
+    local wrap=width<744
+    local chooser=U.Cycle(M.body,choices,index,wrap and width or width-500,function(i)
+        if V.context~=d.slug then return end
+        V.totemBoss=i;M.Render()
+    end)
+    chooser.choiceTitle="Choose a boss or trash pulls"
+    chooser:SetPoint("TOPLEFT",8,M.y)
+    if wrap then M.y=M.y-chooser:GetHeight()-5 end
+    local right=U.Button(M.body,"All encounter notes",wrap and math.floor(width*.38) or 184,function()
+        V.totemNotes=true;M.Render()
+    end)
+    right:SetPoint("TOPRIGHT",-8,M.y)
+    local position=U.Button(M.body,"Position HUD",wrap and math.floor(width*.28) or 140,function()
+        ns.TotemHUD.PositionDemo()
+    end)
+    position:SetPoint("TOPRIGHT",right,"TOPLEFT",-6,0)
+    U.Tooltip(position,"Position HUD",{"Drag the HUD into place. Outside a dungeon, the preview lasts 20 seconds."})
+    local loot=U.Button(M.body,"Bosses & Loot",wrap and math.floor(width*.34)-12 or 158,function() showLoot(d,index) end)
+    loot:SetPoint("TOPRIGHT",position,"TOPLEFT",-6,0)
+    if index==0 and #D.Trash(d).loot==0 then
+        loot:SetEnabled(false)
+        U.Tooltip(loot,"No zone-wide loot listed")
+    end
+    M.y=M.y-math.max(wrap and 0 or chooser:GetHeight(),right:GetHeight(),position:GetHeight(),loot:GetHeight())-12
+    local pack=index==0 and totemPull(d) or nil
+    local w=math.floor((width-12)/2)
+    local left,lh=previewRole("dps",plan,pack,8,w)
+    local healing,rh=previewRole("healer",plan,pack,20+w,w)
+    local height=math.max(lh,rh)
+    left:SetHeight(height);healing:SetHeight(height)
+    M.y=M.y-height-12
+    local lead=pack and pack[1]
+    M.Line(lead and lead.source.." - "..lead.reason..". "..lead.tip or plan[4],"GameFontHighlight")
+end
 local function classPreparation(d,plan,top,height)
-    local pane=C.Pane(M.body,M.width-16,height,8,top,"dungeonPreparation",true)
+    local shaman=totemPlan(d)
+    local preview=shaman and not V.totemNotes
+    local pane=C.Pane(M.body,M.width-16,height,8,top,"dungeonPreparation",not preview)
     C.Read(pane,function()
         M.Line(plan.title.." - "..d.name,"GameFontNormalLarge")
+        if preview then return totemPreview(d) end
+        if shaman then
+            local back=U.Button(M.body,"Back to HUD preview",190,function() V.totemNotes=nil;M.Render() end)
+            back:SetPoint("TOPLEFT",8,M.y)
+            M.y=M.y-back:GetHeight()-6
+        end
+        if not plan.tools then return totemPreparation(d) end
         local summary="Learned "..plan.learned.." of "..plan.tools.." listed spells"
         if plan.unknown==plan.tools then summary="Spellbook unavailable. Check your spells before the pull."
         elseif plan.unknown>0 then summary=summary.."  -  "..plan.unknown.." unconfirmed" end
         M.Line(summary,"GameFontHighlightSmall")
+        if shaman then return totemPreparation(d) end
         for _,entry in ipairs(plan) do
             local index=entry.index
             M.Heading(index..". "..entry.name)
             showClassAdvice(entry.rows)
             M.Action("Bosses & Loot",function() showLoot(d,index) end,166)
         end
-    end,d.slug..":classPreparation")
+    end,d.slug..(preview and ":totemPreview:"..(V.totemBoss or 1) or ":classPreparation"))
     M.y=top-height-8
 end
 local function bossView(d,left,right,state)
@@ -2918,6 +3199,8 @@ local function bossView(d,left,right,state)
             M.Line("Encounter - "..ns.UI.DisplayText(boss.eventName),"GameFontHighlightSmall")
         end
         if boss.wing and boss.wing~=d.name then M.Line(boss.wing,"GameFontHighlightSmall") end
+        local tactics=totemPlan(d,boss)
+        if tactics then showTotemPlan(tactics) end
         local advice=D.ClassAdvice and D.ClassAdvice(d,boss)
         if advice then showClassAdvice(advice) end
         local drops=D.Drops(d,"",boss)
@@ -3008,13 +3291,25 @@ function M.OpenDungeonSource(dungeon,item)
         end
     end)
 end
+local function hasSurvey(d)
+    local function measured(instance)
+        for _,floor in ipairs(ns.Data.dungeonMinimapFloors[instance] or {}) do
+            if ns.Data.floorRelief[floor] or ns.Data.architecture[floor] then return true end
+        end
+    end
+    if measured(d.instanceID) then return true end
+    for _,wing in ipairs(d.maps or {}) do if measured(wing.instanceID) then return true end end
+    for _,boss in ipairs(d.encounters or {}) do if measured(boss.instanceID) then return true end end
+end
 local function detail(d,entries,position)
     if V.context~=d.slug then
+        V.totemPull,V.totemNotes,V.totemBoss=nil,nil,nil
         V.context=d.slug;V.mapContext=nil;V.mapChosen=false;V.artChecked=false;V.zoom=1;V.panX=0;V.panY=0;V.item=nil;V.maps[d.slug]=nil
     end
     local heading=M.y
     local tab=V.tab or "quests"
     local plan=D.ClassPreparation and D.ClassPreparation(d)
+    if not plan and totemPlan(d) then plan={title="Shaman totems",label="Totems"} end
     if tab=="preparation" and not plan then tab="loot";V.tab=tab end
     local choices={}
     for _,entry in ipairs(entries) do choices[#choices+1]={value=entry.slug,label=entry.name} end
@@ -3043,10 +3338,13 @@ local function detail(d,entries,position)
         travel.choiceTitle=d.name.." · Recorded approaches and portals"
         travel:SetPoint("LEFT",following,"RIGHT",12,0)
     end
+    local surveyed=hasSurvey(d)
     local options={
         {value="quests",label="Quests",icon="Interface\\Icons\\INV_Misc_Book_09"},
         {value="loot",label="Bosses & Loot",icon="Interface\\Icons\\INV_Misc_Bag_10"},
-        {value="map",label="Map",icon="Interface\\Icons\\INV_Misc_Map_01"},
+        {value="map",label=surveyed and "Map & 3D" or "Map",icon="Interface\\Icons\\INV_Misc_Map_01",
+            tooltip={surveyed and "Choose 3D Blueprint on surveyed floors. Right-drag to turn and tilt."
+                or "No surveyed 3D model. Check the available maps and landmarks."}},
     }
     if plan then options[#options+1]={value="preparation",label=plan.label} end
     local width=math.min(#options*150,M.width-150)

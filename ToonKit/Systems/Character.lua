@@ -12,6 +12,20 @@ function S.Identity()
     S.race=ns.Safe(race,"Unknown"); S.raceToken=ns.Safe(raceToken,S.race); S.faction=ns.Safe(UnitFactionGroup("player"),"Neutral")
     S.level=ns.Safe(UnitLevel("player"),1)
 end
+-- ITEM_DATA_LOAD_RESULT invalidates the API cache even on a duplicate reply.
+-- Compare its flat, sanitized facts before invalidating the inventory revision.
+local function sameItemInfo(old,current)
+    if old==current then return true end
+    if not old or not current then return false end
+    for key,value in pairs(old) do if current[key]~=value then return false end end
+    for key in pairs(current) do if old[key]==nil then return false end end
+    return true
+end
+-- The Equipment catalog reads worn items and potential gear in the bags.
+-- Keep unknowns in scope until native inventory types resolve.
+local function gearCandidate(item)
+    return item and item.id and (not item.info or not item.info.equip or ns.Data.equipSlots[item.info.equip])
+end
 function S.Inventory(dirtyBags)
     local previous,previousSlots=S.bagLookup,S.bagSlots
     local equipment=S.equipment
@@ -27,13 +41,14 @@ function S.Inventory(dirtyBags)
         if not current then
             local id,link,icon=ns.API.Equipped(slot[1])
             local info=(link or id) and ns.API.Item(link or id)
-            if not old or old.id~=id or old.link~=link or old.icon~=icon or old.info~=info then changed=true end
+            if not old or old.id~=id or old.link~=link or old.icon~=icon or not sameItemInfo(old.info,info) then changed=true end
             current={id=id,link=link,icon=icon,info=info}
         end
         S.equipment[slot[1]]=current
         local id=current.id
         if id then S.owned[id]=(S.owned[id] or 0)+1;S.inventoryItemIDs[id]=true end
     end
+    local gearChanged=changed
     local previousFree,previousCapacity,bagFree=S.free,S.capacity,S.bagFree
     S.free,S.capacity=0,0;S.bagSlots={};S.bagFree={}
     for _,bag in ipairs(ns.API.Bags()) do
@@ -74,6 +89,8 @@ function S.Inventory(dirtyBags)
                 if not item.id and type(item.link)=="string" then item.id=tonumber(item.link:match("item:(%d+)")) end
                 if item.id or item.link then
                     item.info=ns.API.Item(item.link or item.id)
+                    -- Recheck slot-specific facts on a fresh load even if the
+                    -- shared item description turns out to be identical.
                     local same=old and old.id==item.id and old.link==item.link and old.info==item.info
                     item.itemLevel=same and S.inventoryLevel==S.level and old.itemLevel
                         or ns.API.BagItemLevel(bag,slot,item.link,item.info)
@@ -82,11 +99,16 @@ function S.Inventory(dirtyBags)
                     if same and not refreshQuestData then item.quest=old.quest
                     else item.quest=ns.Safe(ns.API.Call("C_Container","GetContainerItemQuestInfo",bag,slot)) end
                 end
+                if not gearChanged and (gearCandidate(old) or gearCandidate(item)) then
+                    gearChanged=not old or old.id~=item.id or old.link~=item.link or old.count~=item.count
+                        or old.bound~=item.bound or old.itemLevel~=item.itemLevel or not sameItemInfo(old.info,item.info)
+                end
                 if not changed then
                     local quest,prior=item.quest,old and old.quest
                     changed=not old or old.id~=item.id or old.link~=item.link or old.count~=item.count
                         or old.quality~=item.quality or old.locked~=item.locked or old.bound~=item.bound
-                        or old.readable~=item.readable or old.icon~=item.icon or old.info~=item.info or old.itemLevel~=item.itemLevel
+                        or old.readable~=item.readable or old.icon~=item.icon or old.itemLevel~=item.itemLevel
+                        or not sameItemInfo(old.info,item.info)
                         or type(quest)~=type(prior) or type(quest)=="table" and
                             (ns.Safe(quest.questID)~=ns.Safe(prior.questID) or ns.Safe(quest.isQuestItem)~=ns.Safe(prior.isQuestItem)
                                 or ns.Safe(quest.isActive)~=ns.Safe(prior.isActive))
@@ -99,6 +121,7 @@ function S.Inventory(dirtyBags)
     S.inventoryQuestRevision=questRevision;S.inventoryLevel=S.level
     if not changed and S.free==previousFree and S.capacity==previousCapacity then return false end
     S.inventoryRevision=(S.inventoryRevision or 0)+1
+    if gearChanged or layoutChanged then S.gearInventoryRevision=S.inventoryRevision end
     -- Advisory metadata must not abort a successful native bag enumeration.
     if ns.InventoryRules then ns.Invoke("inventorySnapshot",ns.InventoryRules.Snapshot) end
     if ns.Gear then ns.Invoke("inventoryFarming",ns.Gear.UpdateFarming) end
@@ -210,6 +233,8 @@ function S.QueueRefresh(kind,force)
     ns.After("characterRefresh",function() local flags=S.pendingRefresh;S.pendingRefresh=nil;if flags then S.Refresh(flags) end end,0.25)
 end
 local eventKinds={ PLAYER_LEVEL_UP="identity", PLAYER_EQUIPMENT_CHANGED="equipment",
+    TRAIT_TREE_CHANGED="talents", TRAIT_TREE_CURRENCY_INFO_UPDATED="talents",
+    TRAIT_NODE_CHANGED="talents", TRAIT_NODE_CHANGED_PARTIAL="talents",
     QUEST_LOG_UPDATE="quests", QUEST_WATCH_UPDATE="quests", QUEST_ACCEPTED="quests", QUEST_REMOVED="quests", PLAYER_TALENT_UPDATE="talents",
     TRAIT_CONFIG_UPDATED="talents", TRAIT_CONFIG_CREATED="talents", ACTIVE_TALENT_GROUP_CHANGED="talents", PLAYER_SPECIALIZATION_CHANGED="talents", TRAIT_CONFIG_CHANGED="talents", TRAIT_CONFIG_LIST_UPDATED="talents", SPELLS_CHANGED="talents", ZONE_CHANGED_NEW_AREA="quests" }
 for event,kind in pairs(eventKinds) do

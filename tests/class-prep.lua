@@ -1,6 +1,7 @@
 -- Exercise the complete Forever journal and class rules with a mock player spellbook.
 local ns=dofile("tests/load.lua")
 local D=ns.Journal
+assert(ns.Data.classAdvice.SHAMAN.instances[48][2915][1].spell.element=="Fire")
 local dungeons={}
 for _,d in ipairs(D.Entries()) do
     if d.foreverLive and d.kind~="raid" and d.instanceID then dungeons[d.instanceID]=d end

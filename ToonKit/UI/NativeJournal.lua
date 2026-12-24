@@ -44,7 +44,7 @@ function M.NativeEncounter(d,boss)
     return true
 end
 for _,event in ipairs({"EJ_DIFFICULTY_UPDATE","EJ_LOOT_DATA_RECIEVED"}) do ns.On(event,function()
-    if ns.UI.main and ns.UI.main:IsShown() and M.tab=="Adventure" and M.sub=="Dungeons" then ns.After("nativeJournalRender",M.Render) end
+    if ns.UI.main and ns.UI.main:IsShown() and M.tab=="Adventure" and M.sub=="Dungeons" then M.QueueJournalRefresh(.15) end
 end) end
 local map=M.DungeonMap
 function M.DungeonMap(d,height)

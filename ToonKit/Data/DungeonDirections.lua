@@ -1,4 +1,19 @@
 local addonName, ns = ...
+-- Quest-specific reference hints. These are search areas, never sightings,
+-- completion evidence or loot-table entries. See FOREVER-1.94.md for sources.
+ns.Data.questFieldTips={
+    [2865]="Loot Scarabs inside Zul'Farrak for Uncracked Scarab Shells. Look for neutral beetles along the way.",
+    [3042]="In Zul'Farrak, loot Sandfury Blood Drinkers, Shadowcasters and Witch Doctors for Troll Temper.",
+    [2770]="Use the Mallet of Zul'Farrak at the gong by the pool. Defeat Gahz'rilla and loot the scale.",
+    [2988]="Search two Witherbark villages in The Hinterlands. The first two cages are in Zun'watha near 23, 59. Go east to Hiri'watha near 32, 57 for the third.",
+}
+ns.Data.questObjectStops={
+    [2988]={
+        {objective="First Cage",name="First cage in Zun'watha",map=1425,x=.233,y=.588},
+        {objective="Second Cage",name="Second cage in Zun'watha",map=1425,x=.231,y=.588},
+        {objective="Third Cage",name="Third cage in Hiri'watha",map=1425,x=.320,y=.573},
+    },
+}
 -- Encounter IDs from Forever Dungeon Routes. Quest 96395 in LiveForever
 -- and Wowhead Forever. The quest pin identifies a room, not an NPC spawn.
 -- Midpoints of the 71427 survey portals in audit/hall-71427.json.

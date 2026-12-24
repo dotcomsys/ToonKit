@@ -88,7 +88,7 @@ local feign=spell("Feign Death",30,5384)
 local stone=spell("Create Healthstone",10,6201,6202,5699,11729,11730)
 local ward=spell("Shadow Ward",32,6229,11739,11740,28610)
 local frost=spell("Frost Resistance Totem",24,8181,10478,10479)
-frost.element="Water"
+frost.element="Fire"
 
 local function add(token,tool,instance,id,npc,ability,flag,reason,tip)
     local instances=profiles[token].instances

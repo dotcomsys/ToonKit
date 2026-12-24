@@ -183,7 +183,7 @@ function M.JourneyRowDetail(row,goal,done,evidence,width,iconX,iconY)
 
         row.itemButton.art:SetTexture(detail.icon or "Interface\\Icons\\INV_Misc_Bag_08")
 
-        U.Tooltip(row.itemButton,detail.name,{detail.source or "Required by this route action."},detail.link,goal and goal.quest)
+        U.Tooltip(row.itemButton,detail.name,{detail.fullSource or detail.source or "Required by this route action."},detail.link,goal and goal.quest)
 
     end
 
@@ -360,11 +360,14 @@ function M.Journey()
 
     if view.amount then M.Line("Progress: "..view.amount,"GameFontNormal") end
 
-    if view.travelInstructions and view.travelInstructions~=view.title then M.Line(view.travelInstructions) elseif view.note then M.Line(view.note) end
+    local fresh=J.NoteFilter(view.title,view.contact,view.quest)
+    local instructions=fresh(view.travelInstructions or view.note)
+    if instructions then M.Line(instructions) end
 
     if view.travelItinerary then M.Line("Travel itinerary","GameFontNormal");M.Line(view.travelItinerary) end
 
-    M.Line(view.hint,"GameFontHighlightSmall")
+    local hint=fresh(view.hint)
+    if hint then M.Line(hint,"GameFontHighlightSmall") end
 
     if M.journeyDetails and #(view.scheduledLater or {})>0 then
 
@@ -717,8 +720,9 @@ local function layoutGuide()
 
     else f.progress:Hide();f.progressTrack:Hide();f.progressFill:Hide() end
 
+    local placed
     if destination and (not view.bundle or view.bundle.mixedStops) and destination~=view.title then
-        place(f.stepHeading,"Destination - "..destination,"GameFontNormalSmall")
+        placed=place(f.stepHeading,"Destination - "..destination,"GameFontNormalSmall")
         f.stepHeading:SetTextColor(.91,.78,.55)
     else f.stepHeading:Hide() end
 
@@ -731,6 +735,9 @@ local function layoutGuide()
 
     local count=math.min(math.max(0,#objectives-first+1),limit)
     hasMore=hasMore or first>1 or first+count<=#objectives
+    local fresh=J.NoteFilter(view.title,placed and destination)
+    local bearing=view.bearingZone and not view.paused and not view.recovery
+    local status=bearing and "No verified route" or view.status
 
     for i,row in ipairs(f.rows) do
 
@@ -780,8 +787,9 @@ local function layoutGuide()
             local textTop=8
             row.state:SetShown(showState==true)
             if showState then
+                fresh(status)
                 row.state:ClearAllPoints();row.state:SetPoint("TOPLEFT",inset,-7)
-                textTop=textTop+measure(row.state,view.status,cw-inset-12)
+                textTop=textTop+measure(row.state,status,cw-inset-12)
                 if view.blocked then row.state:SetTextColor(1,.66,.39)
                 elseif view.approach then row.state:SetTextColor(.65,.83,1)
                 else row.state:SetTextColor(.84,.76,.62) end
@@ -800,7 +808,7 @@ local function layoutGuide()
                 local sourceHeight=measure(row.source,detail.source,cw-inset-12)+3
                 if detail.unmatched then row.source:SetTextColor(1,.58,.34)
                 else row.source:SetTextColor(.72,.86,1) end
-                if y+textTop+h+sourceHeight+9<=viewHeight then h=h+sourceHeight;row.source:Show() else hasMore=true end
+                if y+textTop+h+sourceHeight+9<=viewHeight then h=h+sourceHeight;row.source:Show();fresh(detail.source) else hasMore=true end
             end
 
             row.skip:ClearAllPoints();row.skip:SetPoint("TOPRIGHT",1,-1);row.skip:Hide()
@@ -816,8 +824,8 @@ local function layoutGuide()
             hasMore=hasMore or overflow
             row:SetHeight(headingHeight+members+(members>0 and 3 or 0))
 
-            local lines={detail.source or "",row.current and (view.travelInstructions or view.actionNote or view.hint) or "Another action in this route group.","Click to show the destination. Skip task leaves it unfinished."}
-            if row.current and view.approachCaption then table.insert(lines,1,view.approachCaption) end
+            local lines={detail.fullSource or detail.source or "",row.current and (view.travelInstructions or view.actionNote or view.hint) or "Another action in this route group.","Click to show the destination. Skip task leaves it unfinished."}
+            if row.current and view.approachCaption and not bearing then table.insert(lines,1,view.approachCaption) end
 
             if o and o.bundled then
 
@@ -829,7 +837,7 @@ local function layoutGuide()
 
             if o and o.done then lines={o.evidence=="skipped" and "Skipped manually, not completed." or o.evidence=="manual" and "Acknowledged manually." or "Recorded from existing quest evidence."} end
 
-            U.Tooltip(row,title,lines,nil,row.goal and row.goal.quest)
+            U.Tooltip(row,title,J.NoteLines(title,lines),nil,row.goal and row.goal.quest)
 
             row.skip:Hide()
             local bottom=y+row:GetHeight()+2
@@ -847,7 +855,11 @@ local function layoutGuide()
 
     local showDirections=ns.db.settings.guideNotes~=false or view.blocked or view.route.live or view.connectionMissing
     local note=not view.paused and view.approachCaption or (showDirections and fullNote) or ""
-    if view.approachCaption and showDirections and fullNote and fullNote~="" and not view.paused then
+    if bearing then
+        -- The row and note tooltips retain the full direct-bearing warning.
+        -- Keep the caption if the destination heading did not fit.
+        if placed and destination==view.bearingZone then note=view.contact or view.actionNote or "" end
+    elseif view.approachCaption and showDirections and fullNote and fullNote~="" and not view.paused then
         note=fullNote:find(view.approachCaption,1,true) and fullNote or view.approachCaption.."\n"..fullNote
     end
     local entrance=not view.paused and not view.blocked and not view.approach
@@ -861,8 +873,7 @@ local function layoutGuide()
     if direction and not note:find(direction,1,true) then note=direction..(note~="" and "\n"..note or "") end
     local notesEnabled=showDirections or view.approachCaption or view.contact or entrance or direction
 
-    if note==view.title then note="" end
-    if note=="" and notesEnabled then note=view.contact or "" end
+    note=fresh(note) or notesEnabled and fresh(view.contact) or ""
 
     if notesEnabled and note~="" then
 
@@ -889,12 +900,10 @@ local function layoutGuide()
             noteVisible=place(f.note,note,"GameFontHighlightSmall")
         end
 
-        local extra,seen={}, {[note]=true,[view.title or ""]=true,[""]=true}
+        local extra={}
         for _,line in ipairs({view.contact or "",fullNote or view.hint or "",view.tripChecklist or ""}) do
-            if not seen[line] then
-                extra[#extra+1]=line
-                seen[line]=true
-            end
+            local text=fresh(line)
+            if text then extra[#extra+1]=text end
         end
         if long then table.insert(extra,1,note) end
         if expandable then hasMore=true;if not entrance then extra[#extra+1]="Click for Journey details." end end
@@ -929,10 +938,8 @@ local function layoutGuide()
 
     f.scheduled:Hide();f.scheduledHit:Hide();f.unrouted:Hide();f.serviceReminder:Hide()
     if not collapsed and not view.paused and not view.approach and (view.followup or view.supplySummary) then
-        local notes={}
-        if view.supplySummary then notes[#notes+1]=view.supplySummary end
-        if view.followup then notes[#notes+1]=view.followup end
-        place(f.serviceReminder,table.concat(notes,"\n"),"GameFontHighlightSmall")
+        local reminder=fresh(view.supplySummary,view.followup)
+        if reminder then place(f.serviceReminder,reminder,"GameFontHighlightSmall") end
     end
     if not collapsed and not view.paused then
         local slug=ns.TripPlanning.DungeonRouteSlug(view.route)
@@ -1244,7 +1251,8 @@ local function questPriorities()
     local view=J.View()
     M.Heading("Do next")
     M.Line(view.title)
-    if view.actionNote then M.Line(view.actionNote,"GameFontHighlightSmall") end
+    local note=J.NoteFilter(view.title)(view.actionNote)
+    if note then M.Line(note,"GameFontHighlightSmall") end
     if view.route.live then
         M.Action("Resume automatic leveling",function() J.Automatic();M.OpenJourneyPage("Now") end,235)
     elseif view.index then

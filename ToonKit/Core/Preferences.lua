@@ -8,6 +8,9 @@ local extra={simpleUI=true,theme="forever",accent="gold",textScale=1,rowDensity=
 extra.questMapPins=false;extra.flightMapPins=true;extra.journeyMinimap=false
 extra.bagStableLayout=true
 extra.auctionHover=true
+extra.healingFrames=false;extra.rotationGuide=false;extra.totemGuide=true;extra.totemUnits=true
+extra.rotationUnits=true;extra.totemClick=true
+extra.auctionAutoScan=true
 extra.questPickupPins=false;extra.mapDungeonPins=true;extra.mapBookPins=false;extra.openMapIntegration=true
 extra.worldPinSize=22;extra.miniPinSize=18
 extra.dungeonOverlay=false;extra.dungeonBlueprint=true
@@ -15,6 +18,7 @@ extra.dungeonMapMode="auto";extra.dungeonCamera={}
 extra.mapBoatPins=true
 extra.mapAccessPins=false;extra.mapWalkExits=true;extra.mapPassagePins=true;extra.mapGuidePins=true;extra.mapTransportPins=false
 extra.partyQuestSync=false;extra.questTrackerScroll=false
+extra.questSparkles=false
 extra.questTrackerEnabled=true;extra.questTrackerCollapsed=false;extra.questTrackerZone=false;extra.trackerTransparent=true
 extra.barPosition="top";extra.barScale=1;extra.barWidth=1100;extra.barFontSize=13;extra.barOpacity=.9
 extra.barAlignment="split"
@@ -27,12 +31,11 @@ for _,id in ipairs({"xp","rate","eta","rested","quests","mobs","session","money"
 for k,v in pairs(extra) do ns.Defaults[k]=v end
 P.integers={worldPinSize=true,miniPinSize=true,guideHeight=true,guideWidth=true,guideObjectives=true,bagCategoryColumns=true,bagIconSize=true,bagColumns=true,bagSpacing=true,guideNoteHeight=true}
 P.bounds={worldPinSize={12,40},miniPinSize={10,32},guideHeight={220,640},bagWidth={320,1000},bagHeight={180,900},guideWidth={280,440},guideObjectives={1,5},bagCategoryColumns={1,4},scale={.65,1.5},textScale={.85,1.3},bagIconSize={28,56},bagColumns={4,20},bagSpacing={0,12},guideNoteHeight={40,160}}
-P.choices={theme={forever=true,bronze=true,slate=true,umber=true},accent={gold=true,copper=true,ivory=true},rowDensity={compact=true,comfortable=true},bagSearchMode={filter=true,dim=true},startPage={Journey=true,Talents=true,Equipment=true,Farming=true,Dungeons=true,Raids=true,Books=true,Professions=true,Settings=true}}
+P.choices={theme={forever=true,bronze=true,slate=true,umber=true},accent={gold=true,copper=true,ivory=true},rowDensity={compact=true,comfortable=true},bagSearchMode={filter=true,dim=true},startPage={Journey=true,Talents=true,Equipment=true,Dungeons=true,Raids=true,Books=true,Professions=true,Settings=true}}
 P.bounds.barScale={.65,1.5};P.bounds.barWidth={400,2200};P.bounds.barFontSize={12,20};P.bounds.barOpacity={0,1}
 P.integers.barFontSize=true;P.integers.barWidth=true
 P.choices.barPosition={top=true,bottom=true,floating=true};P.choices.xpRateWindow={["0"]=true,["300"]=true,["900"]=true}
 P.choices.barAlignment={split=true,center=true}
-P.choices.startPage.Auctions=true
 P.choices.dungeonMapMode={auto=true,map=true,plan=true,blueprint=true,textured=true}
 P.bounds.xpProgressTextSize={10,18}
 P.integers.xpProgressTextSize=true
@@ -50,6 +53,7 @@ function P.Normalize()
     -- Preserve explicit choices from older accounts, including a hidden
     -- status bar, the bronze theme and a three-objective guide.
     if (tonumber(ns.db.statusBarRevision) or 0)<2 then ns.db.statusBarRevision=2 end
+    if ns.db.settings.startPage=="Farming" then ns.db.settings.startPage="Equipment" end
     ns.db.compactFieldGuide=true
     ns.db.foreverPresentation=true
     -- LoadStore supplies defaults for new preferences. Inventory choices are

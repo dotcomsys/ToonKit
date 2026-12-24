@@ -84,7 +84,8 @@ function M.RenderTaskMembers(parent,bundle,width,offset,compact,maxHeight,parchm
         row.mark:SetTexture(evidence=="skipped" and "Interface\\Buttons\\UI-GroupLoot-Pass-Up" or "Interface\\Buttons\\UI-CheckBox-Check");row.mark:SetShown(done==true)
         row.skip:SetShown(goal.id~=nil);row.skip:SetEnabled(not done and not ns.char.journeyPaused)
         local detail=J.ObjectiveDetail(goal)
-        U.Tooltip(row,text,{progress or "",detail.source or "",goal.note or "",done and (evidence=="skipped" and "Skipped manually; not completed." or "Completion recorded from quest evidence.") or "Click to follow this objective within the task. Other counters keep tracking."},detail.link,goal.quest)
+        local hints={progress or "",detail.fullSource or detail.source or "",goal.note or "",done and (evidence=="skipped" and "Skipped manually; not completed." or "Completion recorded from quest evidence.") or "Click to follow this objective within the task. Other counters keep tracking."}
+        U.Tooltip(row,text,J.NoteLines(text,hints),detail.link,goal.quest)
         U.Tooltip(row.skip,"Skip this objective",{text,"Skips only this objective. Undo restores it; no quest completion is recorded."})
         row:Show();y=y+row:GetHeight()
     end

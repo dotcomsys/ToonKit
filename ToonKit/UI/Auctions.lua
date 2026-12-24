@@ -1,13 +1,25 @@
 local addonName, ns = ...
 local M,U,A,P=ns.Main,ns.UI,ns.Auction,ns.Market
-local V={};ns.AuctionView=V
+local V={history={}};ns.AuctionView=V
 local function refresh()
-    if M.tab=="Auctions" and U.main and U.main:IsShown() then M.QueueJournalRefresh() end
+    if not V.frame or not V.frame:IsShown() then return end
+    ns.After("priceToolRefresh",function()
+        if V.frame:IsShown() then
+            local focus=type(GetCurrentKeyBoardFocus)=="function" and GetCurrentKeyBoardFocus()
+            for _=1,8 do
+                if not focus then break end
+                if focus==V.body then V.pending=true;return end
+                focus=focus.GetParent and focus:GetParent()
+            end
+            V.Render()
+        end
+    end,.2)
 end
 ns.Listen("MARKET_UPDATED",refresh)
+ns.Listen("STATE_CHANGED",function(kind) if ns.Changed(kind,"inventory","identity") then refresh() end end)
 ns.Listen("PROFESSION_DATA_CHANGED",refresh)
 ns.Listen("ITEM_DATA_READY",function(ids)
-    if M.tab=="Auctions" and type(ids)=="table" and V.visible then
+    if V.frame and V.frame:IsShown() and type(ids)=="table" and V.visible then
         for id in pairs(V.visible) do if ids[id] then refresh();return end end
     end
 end)
@@ -119,7 +131,7 @@ local function place(widget,x,y)
     return widget
 end
 local function panel(x,y,w,h,role)
-    local frame=place(U.New("Frame",M.body,nil,"ah:"..role),x,y)
+    local frame=place(U.New("Frame",V.body,nil,"ah:"..role),x,y)
     frame:SetSize(w,h)
     frame.bg=frame.bg or frame:CreateTexture(nil,"BACKGROUND")
     frame.bg:SetAllPoints();frame.bg:SetColorTexture(.067,.047,.028,.84)
@@ -136,6 +148,9 @@ end
 local function input(frame,x,y,w,field,hint,fn)
     local e=place(U.Edit(frame,w,V[field],fn),x,y)
     U.Placeholder(e,hint)
+    e:SetScript("OnEditFocusLost",function()
+        if V.pending then V.pending=nil;refresh() end
+    end)
     e:SetScript("OnTextChanged",function(self,user)
         if user then V[field]=self:GetText() end
         self.placeholder:SetShown(self:GetText()=="")
@@ -159,7 +174,7 @@ local function controls(w)
     button(bar,w-480,4,101,"Search",function() query:ClearFocus();submit(query:GetText()) end,not busy)
     button(bar,w-371,4,119,"Scan bags",function()
         A.LookupBags(setStatus)
-        if A.bagBrowse then reset("Bags");V.status=nil;M.Render() end
+        if A.bagBrowse then reset("Bags");V.status=nil;V.Render() end
     end,not busy and A.open,"Check up to 100 bag keys per click. Browse lows are estimates.")
     button(bar,w-244,4,130,"Scan market",function() browse("") end,not busy and A.open,
         "Read a market preview. Search a name to narrow the results, then check an item for buyouts.")
@@ -187,9 +202,9 @@ local blank={
 }
 local function listPane(frame,w,h,list,saved)
     input(frame,12,10,w-132,"filter","Filter names or IDs",function(value)
-        V.filter=value;V.first=1;V.choice=nil;M.Render()
+        V.filter=value;V.first=1;V.choice=nil;V.Render()
     end)
-    button(frame,w-106,8,96,"Filter",function() V.first=1;V.choice=nil;M.Render() end)
+    button(frame,w-106,8,96,"Filter",function() V.first=1;V.choice=nil;V.Render() end)
     local size=math.max(1,math.floor((h-92)/51))
     if V.first>#list then V.first=1 end
     local last=math.min(#list,V.first+size-1)
@@ -213,7 +228,7 @@ local function listPane(frame,w,h,list,saved)
         if row==current then b.shade:SetColorTexture(.36,.23,.08,.8)
         else b.shade:SetColorTexture(.13,.1,.07,i%2==1 and .65 or .23) end
         b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
-        b:SetScript("OnClick",function() selected(row);M.Render() end)
+        b:SetScript("OnClick",function() selected(row);V.Render() end)
         U.Item(b,id,7,-8,32,row.link)
         local caption=entry(b,48,6,w-70,(saved[who] and saved[who].watch and "* " or "")..name,"GameFontNormal")
         caption:SetWordWrap(false)
@@ -228,9 +243,9 @@ local function listPane(frame,w,h,list,saved)
     end
     if #list==0 then entry(frame,14,51,w-28,V.filter~="" and "No matches. Clear the filter and press Enter." or blank[V.tab],"GameFontNormal") end
     if #list>size then
-        button(frame,8,h-38,95,"Previous",function() V.first=math.max(1,V.first-size);M.Render() end,V.first>1)
+        button(frame,8,h-38,95,"Previous",function() V.first=math.max(1,V.first-size);V.Render() end,V.first>1)
         entry(frame,114,h-30,w-220,V.first.." - "..last.." of "..#list)
-        button(frame,w-100,h-38,92,"Next",function() V.first=last+1;M.Render() end,last<#list)
+        button(frame,w-100,h-38,92,"Next",function() V.first=last+1;V.Render() end,last<#list)
     end
     return current
 end
@@ -251,6 +266,11 @@ local function detailPane(frame,w,h,row,saved)
     local title=entry(frame,66,12,w-238,row.link or name,"GameFontNormalLarge")
     local head=math.max(36,16+title:GetStringHeight())
     local marker=row.link and "Exact link" or row.key.itemSuffix and row.key.itemSuffix~=0 and "Suffix "..row.key.itemSuffix or "Item key"
+    local preview=not low and P.TooltipPrice({id=id,link=row.link})
+    if preview and preview.preview and preview.lowest then
+        why=(preview.historical and "Historical low " or "Scan low ")..money(preview.lowest).." each"
+        stamp=preview.time
+    end
     local scope=entry(frame,66,head,w-88,marker.."  /  "..(low and money(low).." each" or why)..(stamp and "  /  "..P.Age(stamp) or ""))
     button(frame,w-155,13,140,"Check price",function() search(row) end,A.open and not V.busy and not A.bagBrowse,
         "Request the current buyouts for this item at an auctioneer.")
@@ -262,7 +282,7 @@ local function detailPane(frame,w,h,row,saved)
         if not r then return setStatus("Unable to save this search.") end
         if watch then r.watch=not r.watch end
         V.status=watch and (r.watch and "Watching item." or "Watch removed. Search saved.") or "Shopping list updated."
-        M.Render()
+        V.Render()
     end
     entry(frame,14,y+6,52,"Want")
     local qty=input(frame,69,y+1,59,"qty","Qty",function() save(false) end)
@@ -273,12 +293,12 @@ local function detailPane(frame,w,h,row,saved)
     button(frame,156+2*bw,y,bw,"Remove",function()
         if not old then return end
         for i,r in ipairs(A.Saved()) do if r==old then table.remove(A.Saved(),i);break end end
-        V.status="Search removed.";M.Render()
+        V.status="Search removed.";V.Render()
     end,old~=nil,"Remove this saved search and its watch.")
     y=y+height+10
     local options={{label="Prices",value="Prices"},{label="History",value="History"},
         {label="Selling",value="Selling"},{label="Crafting",value="Crafting"}}
-    local tabs=place(U.Options(frame,options,V.details,w-24,function(tab) V.details=tab;V.offset=0;M.Render() end,4),12,y)
+    local tabs=place(U.Options(frame,options,V.details,w-24,function(tab) V.details=tab;V.offset=0;V.Render() end,4),12,y)
     y=y+tabs:GetHeight()+10
     local function line(text,bold)
         local font=bold and "GameFontNormal" or "GameFontHighlightSmall"
@@ -291,8 +311,8 @@ local function detailPane(frame,w,h,row,saved)
         local last=math.min(#rows,V.offset+cap)
         for i=V.offset+1,last do line(format(rows[i])) end
         if #rows>cap then
-            button(frame,15,y,95,"Previous",function() V.offset=math.max(0,V.offset-cap);M.Render() end,V.offset>0)
-            button(frame,117,y,85,"Next",function() V.offset=last;M.Render() end,last<#rows)
+            button(frame,15,y,95,"Previous",function() V.offset=math.max(0,V.offset-cap);V.Render() end,V.offset>0)
+            button(frame,117,y,85,"Next",function() V.offset=last;V.Render() end,last<#rows)
             entry(frame,219,y+7,w-242,V.offset+1 .." - "..last.." of "..#rows)
             y=y+34
         end
@@ -367,9 +387,13 @@ local function detailPane(frame,w,h,row,saved)
     end
     return math.max(y+10,h)
 end
+local function currentScope()
+    return P.Scope()..":"..tostring(ns.API.Client().build)
+end
 local function syncScope()
-    local scope=P.Scope()..":"..tostring(ns.API.Client().build)
+    local scope=currentScope()
     if V.scope~=scope then
+        V.history={}
         V.scope=scope;V.status=nil;V.snapshot=nil;V.market=nil;V.query="";V.busy=nil
         reset(#A.Saved()>0 and "Shopping" or "Bags")
     end
@@ -379,7 +403,7 @@ end
 function M.OpenAuctionItem(link)
     local row=A.SearchItem(link)
     if not row then return false end
-    return M.OpenPage("Auctions",function()
+    return V.Show(function()
         syncScope()
         reset("Market")
         V.query=link;V.market={row};V.snapshot=nil
@@ -389,32 +413,71 @@ function M.OpenAuctionItem(link)
     end)
 end
 function M.OpenAuctionShopping()
-    return M.OpenPage("Auctions",function()
+    return V.Show(function()
         syncScope()
         reset("Shopping")
         if not V.busy then V.status=nil end
     end)
 end
-function M.Auctions()
+-- A requested price lookup leaves the current journal destination and
+-- reading position alone. Reuse a single tool window from bags or the AH.
+local reviewFields={"scope","tab","first","filter","query","choice","qty","details","offset","market","text"}
+function V.Back()
+    local previous=table.remove(V.history)
+    if not previous or previous.scope~=currentScope() then V.frame:Hide();return end
+    for _,key in ipairs(reviewFields) do V[key]=previous[key] end
+    V.snapshot=nil
+    if not V.busy then V.status=nil end
+    V.Render()
+end
+function V.Show(prepare)
+    if not V.frame then
+        local f=U.Window(1000,614,"Price lookup and shopping","priceLookup")
+        V.frame=f
+        f:SetFrameStrata("DIALOG")
+        V.back=U.Button(f,"Back",84,V.Back)
+        V.back:SetPoint("TOPRIGHT",-50,-12)
+        V.scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate")
+        V.scroll:SetPoint("TOPLEFT",10,-50);V.scroll:SetPoint("BOTTOMRIGHT",-32,12)
+        V.body=CreateFrame("Frame",nil,V.scroll)
+        V.body._managed=true
+        V.body:SetSize(958,552)
+        V.scroll:SetScrollChild(V.body)
+        f:SetScript("OnHide",function() V.history={};V.pending=nil end)
+    elseif V.frame:IsShown() and prepare and V.scope==currentScope() then
+        local previous={}
+        for _,key in ipairs(reviewFields) do previous[key]=V[key] end
+        table.insert(V.history,previous)
+        if #V.history>12 then table.remove(V.history,1) end
+    end
+    if prepare then prepare() end
+    V.frame:Show();V.scroll:SetVerticalScroll(0);V.Render()
+    return true
+end
+function V.Render()
+    V.pending=nil
+    U.Release(V.body)
     syncScope()
+    V.back:SetShown(#V.history>0)
     V.visible={}
-    local width=M.width-16
+    local width=V.body:GetWidth()-16
     local y=controls(width)
     local tabs={}
     for _,name in ipairs({"Bags","Shopping","Watchlist","Market","Crafting"}) do
         tabs[#tabs+1]={label=name=="Crafting" and "Recipes" or name,value=name}
     end
-    local opt=place(U.Options(M.body,tabs,V.tab,width,function(tab)
+    local opt=place(U.Options(V.body,tabs,V.tab,width,function(tab)
         reset(tab);if tab=="Crafting" then V.details="Crafting" end
-        M.Render()
+        V.Render()
     end,5),8,y)
     y=y+opt:GetHeight()+8
     local list,saved=roster()
-    local height=math.max(267,math.floor(M.scroll:GetHeight()-y-9))
+    local height=math.max(267,math.floor(V.scroll:GetHeight()-y-9))
     local lw=math.floor(width*.385)
     local left=panel(8,y,lw,height,"list")
     local right=panel(lw+18,y,width-lw-10,height,"details")
     local row=listPane(left,lw,height,list,saved)
     local result=detailPane(right,width-lw-10,height,row,saved)
-    left:SetHeight(result);right:SetHeight(result);M.y=-y-result
+    left:SetHeight(result);right:SetHeight(result)
+    V.body:SetHeight(y+result+8);V.scroll:UpdateScrollChildRect()
 end

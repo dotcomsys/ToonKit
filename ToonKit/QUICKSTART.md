@@ -2,19 +2,41 @@
 
 ToonKit supports the WoW Forever client. The version beside the journal title identifies the copy loaded by the game. Editing the development workspace does not change that copy.
 
+## Use the quest tracker
+
+Drag a quest or recipe row up or down to scroll that list. For wheel scrolling over quests, enable **Settings > Advanced settings > Journey > Tracker > Scroll quests with the mouse wheel**. Drag the Quests heading to move the tracker.
+
+Hover an unfinished quest for available item sources, directions and cave entrances. Right-click the quest and choose **Guide stop** for the item you need. This replaces the current arrow with a guide location. The point marks a search area. For dungeon quests, **Quest guide** opens the journal entry. Use **Show … on map** to see a linked encounter or room. Some quests still have only written directions.
+
+Enable **Settings > Everyday settings > Quest item sparkles** to use the game's effect on eligible objects. WoW decides what sparkles and can include quest givers. If the effect is hidden, check Outline Mode in Graphics. ToonKit leaves that setting alone. Turning off the option restores the previous sparkle value when ToonKit still controls it.
+
+Enable **Settings > Journey > Tracker > ToonKit quest tracker**. Enter a sleeping bag to see a **1:00** countdown above **Quests**. It disappears when you leave. When the game confirms a new Well-Rested stack below the cap, the next minute starts. If you reload inside the bag and the game provides no start time, the countdown starts again.
+
+Open **Professions > Recipes**. Filter by profession or learned recipes, search by name or spell ID, select a recipe and choose **Track recipe**. Open your own trade skill once if a learned recipe is missing. ToonKit remembers picks for this character and also shows recipes tracked in the game's profession window.
+
+The **Professions** section appears below your quests when you track your first recipe. Use **+** beside its heading to add more. Untracking the last recipe hides the section and gives that space back to quests.
+
+Each material shows **in bags / needed for one craft**. A **?** means the amount is unknown. Open the profession to refresh it. Check alternative and optional ingredients there. Click a tracked recipe to see details. Shift-click its title to untrack it, or right-click for options. Click either section heading to collapse that list. You can scroll a long recipe list independently of quests.
+
 ## Find the next action
 
-**Journey** shows your steps, the active objective and its destination. Browse guides changes the path. A manual dungeon pickup stays selected until you switch or use the return link. When the guide has no verified connection, choose a local log objective or inspect the destination. A bearing alone gives no path around obstacles.
+**Journey** uses the bundled Polestar Forever guide by default. Solo speedrun uses Polestar's solo campaign. Choose **Browse guides** to preview other routes and **Follow guide** to switch. A manual dungeon pickup stays selected until you switch or use the return link. Hover an unfinished collection objective to see available enemies, objects or guide instructions. A guide stop marks a search area. Spawns and drops can vary.
 
-**Equipment** opens on worn gear. Open **Upgrades**, **Pre-BiS** or **BiS** to search across slots. Open a slot for its candidates and requirements. A missing percentage can mean an empty baseline or incomplete item data. Try a manual build if native talents are unavailable. Refresh retries unresolved items.
+**Equipment** opens on worn gear. Open **Upgrades**, **Pre-BiS** or **BiS** to search across slots. The progress line updates as items load. You can read the first results and type a search while the remaining items arrive. Press Enter to apply the search. Each tab keeps its unfiltered all-slot results for the current session while your gear and build stay the same. You can switch tabs during a search and return to resume it. **Refresh** starts a new search and retries unresolved items. Open a slot for its candidates and requirements. A missing percentage can mean an empty baseline or incomplete item data. Try a manual build if native talents are unavailable.
 
 **Party quests** use native data first. If your group wants to share more, each player can enable **Settings > Journey > Tracker > Share quest progress**. This sends quest IDs, status and objective counts to the party on hover. No history is saved. An unavailable response does not imply a missing quest.
 
-**Auctions** opens from the journal, Bags or `/tk ah`. Enter an item ID or a link anywhere to read saved prices. Visit an auctioneer to search a name or use **Scan bags** and **Scan market**. A browse low is a preview. Select **Check price** for the listings. You still buy and sell in the native auction house.
+**Equipment > Tracked** shows your active targets. Choose **Completed** or **All tracked items** in the gear list to review older targets.
+
+Visit the auction house and leave it open until ToonKit reports a saved price count. Automatic refresh runs at most once every 15 minutes. You can disable **Refresh prices at the auctioneer** in Settings. Use **Refresh prices** or `/tk ah scan` at the auctioneer for a manual request. If the server is busy, a search for a specific item can still refresh its price.
+
+Type `/tk diagnostics` and look for **AH tooltip scan** to see the saved price count and the latest scan status. Hover a tradeable item for its asking price and age. Soulbound and quest items are excluded. Equipment needs a matching variant.
+
+Open **Price lookup and watchlist** from Bags or type `/tk ah`. Enter an item ID or link anywhere to read saved prices. Visit an auctioneer to search a name or use **Scan bags** and **Scan market**. Select **Check price** for the listings. You still buy and sell in the native auction house.
 
 Set **Want** before saving a shopping entry. **Watch** adds it to the watchlist. Use **History** for previous asks, **Selling** for alternatives and **Recipes** for learned crafts with fixed ingredients and output. Costs use the available quantities and whole lots. A missing or partial result cannot confirm the shopping bill. Estimated margins exclude fees. Optional provider estimates remain separate.
 
-Hover an item for its local asking price. Hold Shift for more information. To return to Shift-only prices, turn off **Auction prices on hover** in Settings. In **Crafting Materials** or on an eligible BoE equipment target, choose **Check auctions** to inspect that item. Use **Back** to return.
+Hover a tradeable item for its local asking price and age. Hold Shift for details. **AH scan** shows a snapshot low and **AH history** marks an older or unverified build. Neither establishes current availability. Turn off **Auction prices on hover** for Shift-only prices. In **Crafting Materials** or on an eligible BoE equipment target, choose **Check auctions** to inspect that item. Close the lookup to return.
 
 ## Crafting Materials
 
@@ -22,7 +44,28 @@ Hover a material for professions and an example recipe. Hold Shift for more exam
 
 **Learned** means your character knows the recipe. **Client recipe** means the client lists the material. **Guide** and **Catalog** are examples. **Quest craft** requires quest progress. **Unconfirmed** means ToonKit could not verify how to learn it. **Unverified** flags a disagreement with live data. Use **Hide references** for learned recipes only. Open your profession to refresh them.
 
+## Set up combat help
+
+Open **Settings > Everyday settings**. Class controls also appear in **Advanced settings > Character**. Each panel can be moved outside combat.
+
+- **Click to heal** is off by default. It needs an active Holy Paladin, Holy or Discipline Priest, Restoration Druid or Restoration Shaman build that the game can confirm. Hover a health bar to see the learned heals bound to left and right click. Click a player's bar to cast on that player. The panel switches between party and raid layouts. Changes to the buttons wait until combat ends.
+- **Rotation and cooldowns** is off by default. Type `/tk cooldowns on` to see your rotation and up to three key cooldowns for your build. Gold highlights WoW's next suggestion when available. **Reference** is a priority list for manual play. Hover for the spell and purpose. The icons show remaining time and charges when available. **?** means WoW withheld information. Check target, range and effects before casting. Drag the title to move it. Use `/tk cooldowns reset` to restore its position or `/tk cooldowns off` to hide it.
+  The bar detects your spec from learned talents, including points earned ahead of a guide's leveling schedule. While the talent window is loading, it can use confirmed purchases or the game's point totals for all three trees. Unapplied changes and build previews never select a rotation. The planner uses a higher current-level budget only when the game's spent points match the purchased ranks. Check **Native spec**, **Rotation spec** and **Talent points** in `/tk diagnostics` to see the readings.
+- **Player frame cooldowns** repeats the key cooldowns beside your player frame when space permits. Turn this off to keep just the movable panel. Both displays are read-only.
+- **Dungeon totem HUD** is on by default for Shamans. Enter a party dungeon and look above the action bars. Click the role to cycle through Auto, DPS and Healing. Auto uses your party role, then your build. **Details** opens the full guide and health bars. **Less** closes the details. Closing the full guide hides the prompts for that visit.
+- **Click to drop totems** lets you left-click a learned spell on the live HUD. Each click casts one totem. Follow the gold numbers starting at **1**. The side buttons hold alternatives. Hover for the spell and reason. During combat, the numbers move while the buttons keep their spells. New bindings, moves and closing wait until combat ends. Turn this setting off for advice alone.
+- **Active totems** appear below the HUD with an icon and time left per element. Hover a slot for its name. Green checks mark matching spells on the buttons. Orange means five seconds or less. A question mark means the game withheld the time. This row tracks spells cast from your other bars too.
+- **Totem unit frames** shows learned totem icons beside enemy target and boss frames. Party members and your own frame get cues for healing, poison and disease. These are alternatives for the Water slot. If a frame is hidden or the layout is unreadable, look for a named cue by the HUD. Use your own spells for urgent healing or cleansing. The icons never target or cast. Turn off **Totem unit frames** to keep just the main advice.
+
+Type `/tk totems` outside combat to position the HUD. Drag its title or a preview icon, then choose **Done**. The preview is read-only and lasts 20 seconds outdoors. Use `/tk totems reset` for the default position. Unlock ToonKit windows before dragging.
+
+Open **Dungeons → Totems** to compare both roles for one encounter at a time. Choose **All encounter notes** to see the full reference. For **Trash pulls**, choose **Add a creature** once per enemy, including duplicates. **Clear pull** starts over. Observed creatures may be friendly or absent. The preview never changes the live recommendations.
+
+Target an enemy to preview it in a dungeon. The live guide combines readable enemies linked to your party through threat or targeting. The count shows how many it recognized. **Possible** describes a previous observation. **Casting** means the client exposed that spell on a current cast or channel. Hidden enemies, auras and casts can leave the guide with only part of the pull. Keep area damage away from crowd control.
+
 ## Prepare for a dungeon
+
+Scroll over the boss, loot, quest or preparation pane to move it independently. Drag its scrollbar for longer lists. Choose **Map & 3D > 3D Blueprint** to explore surveyed terrain. Right-drag to rotate and tilt. When a model comes from an earlier game build, check the layout in game before relying on it. A floor with no survey uses the map and available landmarks.
 
 In **Dungeons**, select a dungeon and open your class prep tab, called **Totems** for Shamans. Check which spells you know before the pull. Choose **Bosses & Loot** under a boss to see the tip beside the loot. Linked map pins also show preparation advice. If a dungeon has no verified tips for your class, use the usual quests, bosses and map tabs.
 
@@ -37,7 +80,7 @@ In the Hall of Thanes, turn left before the closed central entrance and descend 
 
 ## Follow a plan
 
-- In **Talents > Build guides**, choose a spec for your character, then your level or Full build. Wowhead Forever supplies final allocations. ToonKit infers an order for level previews. Published core leaves points open. WoW Forever Builds supplies separate published orders. Click a source label to copy its address. A list with full talent names appears when icons are missing. Green marks the next point the client allows. Hover a node to compare learned and preview ranks. Save preview creates a separate plan without changing your active plan. A conflict later in the order does not invalidate a shorter preview.
+- In **Talents > Build guides**, choose a spec for your character, then your level or Full build. Wowhead Forever supplies final allocations. ToonKit infers an order for level previews. Published core leaves points open. WoW Forever Builds supplies separate published orders. Click a source label to copy its address. The three trees keep their tier and column positions as spell icons load. Missing art gets a label in the same cell. Choose **Names** for a text list. Green marks the next point the client allows. Hover a node to compare learned and preview ranks. Save preview creates a separate plan without changing your active plan. A conflict later in the order does not invalidate a shorter preview.
 - In **Professions**, pick a gathering area and choose **Start** or use **Nearest** in that zone to check for a reachable start. Numbers suggest a circuit. Missing terrain leaves gaps. Choose a point manually when a walk cannot be established. **Repeat** keeps the circuit active. Pause or Stop returns to Journey. Clear a manual waypoint before resuming. Fishing targets just the selected spot.
 - For crafting, open the profession window to refresh learned recipes. Select a step to inspect the skill range and shortages. Grey or unchecked steps do not contribute to confirmed totals.
 - In **Equipment**, a percentage compares weighted slot scores. A two-handed replacement includes the off-hand. An unmet source or level requirement can leave an item available for preview. Search the auction house again if a shopping price is over an hour old. An empty complete search clears the usable price.
@@ -57,6 +100,8 @@ The floating guide keeps the active task visible without scrolling. Hover for th
 In **Settings > Adjust sizes** or **Advanced settings > Maps > Markers**, enter each size and press Enter. World map icons default to 22 pixels (12–40) and minimap icons to 18 (10–32). Continent views use smaller markers. These settings affect ToonKit icons only.
 
 The default layers show dungeon and raid entrances, local cave openings and your current destination. Overlapping entrances share a world map pin. Right-click to cycle through them. Zoom in for caves on a seamless map.
+
+For Powderfuse Port, enable **ToonKit layers > Boats and ferries (both maps)**. Look for **Boat to Steamwheedle Port** at **80.60, 54.61** in Riverglades. Click the boat on the world map or nearby minimap to follow the pier. Both factions can use this marker.
 
 This update switches off optional layers once for existing characters. Use **ToonKit layers** on the world map to enable extra quest, travel, book or gear markers. Book pins appear while browsing the Books map. Flight-master tooltips still work with the extra flight layer off.
 

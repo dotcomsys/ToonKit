@@ -181,7 +181,7 @@ function U.Edit(parent,width,text,callback)
     e:SetText(text or "")
     e:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     e:SetScript("OnEditFocusLost",function()
-        if ns.Main and ns.Main.pendingRefresh then ns.Main.pendingRefresh=nil;ns.After("journalAfterEdit",ns.Main.Render) end
+        if ns.Main and ns.Main.pendingRefresh then ns.Main.pendingRefresh=nil;ns.Main.QueueJournalRefresh(.15) end
     end)
     e:SetScript("OnEnterPressed",callback and function(self) local value=self:GetText();self:ClearFocus();callback(value) end or nil)
     return e
@@ -590,6 +590,7 @@ function U.FlatRoster(parent,values,current,width,height,onChange,key,context)
 end
 function U.Cycle(parent,values,current,width,onChange,label)
     local b=U.Button(parent,"",width)
+    b.choiceValue=current
     local function choices() return type(values)=="function" and values() or values end
     local function caption()
         for _,v in ipairs(choices()) do if v.value==current then return (label or "")..tostring(v.label) end end
@@ -597,6 +598,7 @@ function U.Cycle(parent,values,current,width,onChange,label)
     end
     b:SetText(U.DisplayText(caption()))
     b:SetScript("OnClick",function()
+        current=b.choiceValue
         local rows=choices();if #rows==0 then return end
         if not U.choiceWindow then
             local page=U.Window(900,620,"Choose an option","choiceWorkspace");U.choiceWindow=page
@@ -635,7 +637,7 @@ function U.Cycle(parent,values,current,width,onChange,label)
                 if col==0 and i>1 then y=y+line+10;line=0 end
                 local value=row.value
                 local choice=U.Button(page.content,tostring(row.label),cw-12,function()
-                    current=value;b:SetText(U.DisplayText(caption()));page:Hide();onChange(value)
+                    current=value;b.choiceValue=value;b:SetText(U.DisplayText(caption()));page:Hide();onChange(value)
                 end,"choice")
                 selectionRule(choice,value==current)
                 if row.tooltip then U.Tooltip(choice,row.label,row.tooltip) end

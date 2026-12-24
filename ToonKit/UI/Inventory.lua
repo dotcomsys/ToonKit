@@ -1528,6 +1528,11 @@ local function installPriceButton()
     b:SetPoint("BOTTOMRIGHT",AuctionHouseFrame,"TOPRIGHT",-12,1)
     b:SetClampedToScreen(true)
     B.priceButton=b
+    local scan=U.Button(AuctionHouseFrame,"Refresh prices",136,function() ns.Auction.ScanPrices() end)
+    scan:SetPoint("RIGHT",b,"LEFT",-4,0)
+    scan:SetClampedToScreen(true)
+    U.Tooltip(scan,"Refresh auction prices",{"Save asking prices for item tooltips. A market scan can take a moment."})
+    B.scanButton=scan
 end
 ns.On("AUCTION_HOUSE_SHOW",function() ns.After("auctionPricePanel",installPriceButton) end)
 ns.On("AUCTION_HOUSE_CLOSED",function() if B.priceWindow then B.priceWindow:Hide() end end)
@@ -1591,7 +1596,7 @@ function B.MoreTools()
         {"Bag destinations",function() ns.InventoryOrganizer.BagPreferences(B.bagFilter or 0) end},
         {"Mark items seen",function() I.MarkSeen() end},
         {"AH shopping and selling",function() B.Shopping(1) end},
-        {"Open Auctions journal",function() ns.Main.OpenPage("Auctions") end},
+        {"Price lookup and watchlist",function() ns.AuctionView.Show() end},
         {"Check bag AH prices",function()
             if B.offlineKey then ns.Message("Select your live bags first.") else ns.Auction.LookupBags() end
         end},

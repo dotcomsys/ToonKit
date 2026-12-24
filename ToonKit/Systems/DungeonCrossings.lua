@@ -203,7 +203,7 @@ function C.Observe()
                 route=p.route,leg=p.leg,visit=p.visit,encounter=p.encounter,direction=p.returning and "return" or "forward"}
             C.last="Saved "..describe(r).." on this character."
             walk=nil
-            if ns.Main and ns.Main.QueueJournalRefresh then ns.Main.QueueJournalRefresh() end
+            if ns.Main and ns.Main.QueueDungeonRefresh then ns.Main.QueueDungeonRefresh() end
         end
     end
 end

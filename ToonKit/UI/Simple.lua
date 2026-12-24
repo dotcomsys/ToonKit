@@ -411,7 +411,7 @@ local function timeline(view)
     end
     if goal then
         guideRow((view.index or 1)..". "..view.title,function() J.Destination(J.View()) end,
-            M.JourneyIcon(goal),{view.actionNote or view.travelInstructions or view.hint},goal.quest,true,"journeyActiveStep")
+            M.JourneyIcon(goal),J.NoteLines(view.title,{view.actionNote or view.travelInstructions or view.hint}),goal.quest,true,"journeyActiveStep")
     end
     for _,entry in ipairs(view.upcoming or {}) do
         local p,g=entry.point,entry.goal
@@ -597,14 +597,23 @@ function M.Journey()
     end
     local task=C.Pane(M.body,taskWidth,height,wide and leftWidth+16 or 8,top,"journeyCurrent",true)
     local guide=C.Pane(M.body,guideWidth,height,width-guideWidth-8,top,"journeyGuide")
+    -- Current task and expanded instructions are side by side. Keep a line
+    -- in the task when it is already visible, even after opening Details.
+    local fresh=J.NoteFilter(view.title)
+    local bearing=view.bearingZone and not view.paused and not view.recovery
+    if bearing then fresh(view.bearingZone) end
+    local detail=J.ObjectiveDetail(view.goal)
+    local function instruction(text,font)
+        local line=fresh(text)
+        if line then M.Line(line,font or "GameFontHighlightSmall") end
+    end
     C.Read(task,function()
         if not wide then M.Line(view.route.name or "Journey","GameFontNormal") end
         local status=view.blocked and "Prerequisite" or view.paused and "Paused" or view.status
         if not status or status=="" then status=view.step and "Current objective" or view.progress end
-        M.Line(status,"GameFontNormal")
+        instruction(status,"GameFontNormal")
         local row=U.New("Button",M.body,nil,"journeyCurrentAction");row:SetPoint("TOPLEFT",8,M.y);row:SetWidth(M.width-16)
         row.icon=row.icon or row:CreateTexture(nil,"ARTWORK");row.icon:SetPoint("TOPLEFT",0,-2);row.icon:SetSize(20,20)
-        local detail=J.ObjectiveDetail(view.goal)
         M.JourneyRowDetail(row,view.goal,false,nil,M.width-16,0,-2);row.source:Hide()
         local inset=detail.item and 54 or 28
         local title=U.Label(row,view.title,inset,-2,M.width-inset-26,"GameFontNormalLarge")
@@ -623,34 +632,35 @@ function M.Journey()
         local membersHeight=M.RenderTaskMembers(row,view.bundle,M.width-28,headerHeight,false,nil,not task.lightText)
         row:SetHeight(headerHeight+membersHeight);M.y=M.y-row:GetHeight()-6
         row:SetScript("OnClick",function() J.Destination(J.View()) end)
-        U.Tooltip(row,view.title,{view.actionNote or view.travelInstructions or view.hint},nil,view.goal and view.goal.quest)
-        if detail.source and not view.approach then M.Line(detail.source,"GameFontHighlightSmall") end
+        U.Tooltip(row,view.title,J.NoteLines(view.title,{detail.fullSource or detail.source or "",view.actionNote or view.travelInstructions or view.hint}),nil,view.goal and view.goal.quest)
+        if not view.approach then instruction(detail.source) end
         if view.amount then M.Line(M.JourneyObjectiveAmount(view.title,view.amount),"GameFontNormal") end
-        if view.quest then M.Line(view.quest,"GameFontHighlightSmall") end
+        instruction(view.quest)
         local point=view.pickup or view.point
         local mapInfo=point and point.map and ns.API.Call("C_Map","GetMapInfo",point.map)
         local destination=type(mapInfo)=="table" and ns.Safe(mapInfo.name)
-        if view.approachCaption then
-            if view.approachCaption~=status and view.approachCaption~=view.travelInstructions then M.Line(view.approachCaption,"GameFontHighlightSmall") end
-        elseif type(destination)=="string" and destination~="" then M.Line(destination,"GameFontHighlightSmall") end
-        if view.pickup then M.Line("First: "..J.GoalText(view.pickup),"GameFontNormal")
-        elseif view.contact then M.Line(view.contact,"GameFontNormal") end
+        if bearing then
+            if not (view.route.live or ns.db.settings.guideNotes~=false or M.journeyNotes) then instruction(view.approachCaption) end
+        elseif view.approachCaption then
+            instruction(view.approachCaption)
+        elseif type(destination)=="string" then instruction(destination) end
+        if view.pickup then instruction("First: "..J.GoalText(view.pickup),"GameFontNormal")
+        elseif view.contact then instruction(view.contact,"GameFontNormal") end
         local note
         if view.blocked then note=view.hint
         elseif view.route.live or ns.db.settings.guideNotes~=false then
             note=view.travelInstructions or view.actionNote or view.hint
         end
-        if note and note~="" and note~=view.title and note~=view.contact and note~=status then
-            M.Line(note,"GameFontHighlightSmall")
-        end
-        if view.approach and view.actionNote and view.actionNote~=note and view.actionNote~=view.title and ns.db.settings.guideNotes~=false then
-            M.Line("At the destination - "..view.actionNote,"GameFontHighlightSmall")
+        instruction(note)
+        if view.approach and ns.db.settings.guideNotes~=false then
+            local arrival=fresh(view.actionNote)
+            if arrival then M.Line("At the destination - "..arrival,"GameFontHighlightSmall") end
         end
         if not view.approach then
-            if view.supplySummary then M.Line(view.supplySummary,"GameFontNormal") end
-            if view.followup then M.Line(view.followup,"GameFontHighlight") end
+            instruction(view.supplySummary,"GameFontNormal")
+            instruction(view.followup,"GameFontHighlight")
         end
-        if view.tripChecklist then M.Line(view.tripChecklist,"GameFontHighlightSmall") end
+        instruction(view.tripChecklist)
         M.DungeonPreparationLink(view.route,view.goal)
         local approach=not view.blocked and not view.paused and not view.approach and ns.Travel.QuestApproach(view.goal)
         if approach and (approach.access or approach.z or not ns.Travel.returnDoor) then
@@ -821,7 +831,7 @@ function M.Journey()
                 ns.Navigation.Refresh();ns.Emit("STATE_CHANGED","journey");M.Render()
             end)
         end
-        if view.serviceReminder and not view.service then M.Line(view.serviceReminder,"GameFontNormal") end
+        if view.serviceReminder and not view.service then instruction(view.serviceReminder,"GameFontNormal") end
 
         if view.stopPreview and #view.stopPreview>0 then
             M.Line("At this stop","GameFontNormal")
@@ -836,13 +846,12 @@ function M.Journey()
                 end,"Interface\\Icons\\INV_Misc_Map_01")
             end
         end
-        local instructions=view.travelInstructions or view.actionNote or view.hint
-        if instructions and instructions~="" then
+        if view.transport and ns.db.settings.guideNotes==false then fresh(view.transport.text) end
+        local hint=bearing and view.connectionHint and view.connectionAdvice or view.hint
+        local instructions=fresh(view.travelInstructions,view.actionNote,view.step and view.step.detail,view.travelItinerary,hint,detail.source)
+        if instructions then
             M.Action(M.journeyNotes and "Hide instructions" or view.approach and "Travel directions" or "Full instructions",function() M.journeyNotes=not M.journeyNotes;M.Render() end,200)
-        end
-        if M.journeyNotes then
-            M.y=M.y-8;M.Line(instructions or "")
-            local detail=J.ObjectiveDetail(view.goal);if detail.source then M.Line(detail.source,"GameFontHighlightSmall") end
+            if M.journeyNotes then M.y=M.y-8;M.Line(instructions) end
         end
     end,"guide:"..section..":"..key)
     M.y=top-height-8
@@ -858,17 +867,17 @@ end
 function M.Settings()
     if M.helpOpen then
         M.Heading("Getting started")
-        M.Line("Choose a task below. Back returns to the page you left. Previous and Next move through a long page.")
+        M.Line("Choose a task below. Back returns to the page you left. Use the mouse wheel to scroll.")
         M.Row("Check your current objective and travel directions.","Open Journey",function() M.OpenJourneyPage("Now") end)
         M.Row("Review the quests you have already accepted.","My quests",function() ns.QuestWorkspace.OpenLog() end)
         M.Row("Search your inventory and check your free space.","Open bags",function() ns.Inventory.Toggle() end)
         M.Row("Compare upgrades across slots or choose one slot to inspect.","Find equipment",function() M.OpenQuickGear() end)
         M.Row("Look up materials, recipe uses and suppliers. You can browse before learning a profession.","Crafting Materials",function() M.OpenReagentUses() end)
-        M.Row("Check Auction House asking prices. Hover over an item for a quick quote and hold Shift for more detail.","Auctions",function() M.OpenPage("Auctions") end)
+        M.Line("Hover over a tradeable item for its auction price. Hold Shift for details. Visit an auctioneer to refresh prices.")
         M.Heading("Explore your journal")
         for _,entry in ipairs(M.journalTabs) do
             local name=entry[1]
-            if name~="Journey" and name~="Equipment" and name~="Auctions" then
+            if name~="Journey" and name~="Equipment" then
                 M.Row(entry[3],name,function()
                     if name=="Talents" then M.OpenPage(name,function() M.talentPage="Library" end)
                     else M.OpenPage(name) end
@@ -893,11 +902,14 @@ function M.Settings()
     M.Heading("Make yourself comfortable")
     M.Line("Choose what you want to see while playing. Your quests, routes and saved plans stay intact.")
     toggle("guide","Route guide","Show your current route action while playing.")
-    toggle("questTrackerEnabled","Quest tracker","Show tracked quests by zone and difficulty.")
+    toggle("questTrackerEnabled","Quest tracker","Show quest objectives, tracked recipes and a one-minute timer while in a sleeping bag.")
+    toggle("questSparkles","Quest item sparkles","Use WoW's sparkle effect on eligible objects and quest givers. You may need to turn off Outline Mode in Graphics.")
+    M.CombatOptions(toggle)
     toggle("partyQuestSync","Share quest progress","Exchange objective counts on hover with other opted-in ToonKit party members.")
     toggle("xpDisplay","XP and status bar","Show the XP and utility bar.")
     toggle("inventory","ToonKit bags","Organize your carried items in one bag window.")
     toggle("auctionHover","Auction prices on hover","See available asking prices on item tooltips. Hold Shift for details or turn this off to use Shift only.")
+    toggle("auctionAutoScan","Refresh prices at the auctioneer","Request market prices when you open the auction house. You can also type /tk ah scan there.")
     M.Row("Map icons and pathways","Adjust sizes",function() M.OpenSettings("Maps","Markers") end)
     toggle("mapPins","World map markers")
     toggle("flightMapPins","Green flight master icons","Show on both maps. Hover for recorded times.")
